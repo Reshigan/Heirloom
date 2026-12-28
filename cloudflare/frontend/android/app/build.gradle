@@ -16,8 +16,29 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release signing reads a properties file that lives OUTSIDE the repo
+    // (storeFile, storePassword, keyAlias, keyPassword). Point at it with
+    // HEIRLOOM_KEYSTORE_PROPS. Unset, release builds stay unsigned.
+    def keystorePropsPath = System.getenv('HEIRLOOM_KEYSTORE_PROPS')
+    def keystoreProps = new Properties()
+    if (keystorePropsPath && file(keystorePropsPath).exists()) {
+        file(keystorePropsPath).withInputStream { keystoreProps.load(it) }
+    }
+    signingConfigs {
+        release {
+            if (keystoreProps['storeFile']) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystoreProps['storeFile']) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

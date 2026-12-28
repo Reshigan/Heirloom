@@ -12,6 +12,7 @@ import { EASE } from '../motion';
 import { SurfaceRing } from '../cosmic/CosmicUI';
 
 const ITEMS: Array<{ label: string; to: string; hint: string }> = [
+  { label: 'ask',         to: '/ask',         hint: 'a question for someone' },
   { label: 'search',      to: '/search',      hint: 'find anything settled' },
   { label: 'inbox',       to: '/inbox',       hint: 'what has reached you' },
   { label: 'on this day', to: '/on-this-day', hint: 'this date, before' },

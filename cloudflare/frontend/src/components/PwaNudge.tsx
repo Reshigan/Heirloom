@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { useFocusTrap } from '../lib/useFocusTrap';
@@ -93,6 +94,7 @@ function IOSSteps() {
 
 export function PwaNudge() {
   const { isAuthenticated } = useAuthStore();
+  const { pathname } = useLocation();
   const [mode, setMode] = useState<Mode>('hidden');
   const [dwellElapsed, setDwellElapsed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -157,7 +159,9 @@ export function PwaNudge() {
     return () => cancelAnimationFrame(r);
   }, [mode]);
 
-  if (mode === 'hidden') return null;
+  // The Ask loop is a new member's first action, and an answering relative's
+  // only one. An install card over that form costs the answer.
+  if (mode === 'hidden' || /^\/(ask|q)(\/|$)/.test(pathname)) return null;
 
   return (
     <aside

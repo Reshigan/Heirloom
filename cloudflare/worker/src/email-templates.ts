@@ -1163,6 +1163,40 @@ export const threadInvitationEmail = (
   `),
 });
 
+// The Ask loop is end-to-end encrypted, so this mail cannot name the relative
+// or quote the question: the server never sees either. It only says that an
+// answer exists and where the asker's own device can open it.
+export const askAnsweredEmail = (askerName: string, askUrl: string) => ({
+  subject: 'Your question has been answered',
+  html: baseTemplate(`
+    <h2>An answer is waiting for you</h2>
+    <p>Dear ${esc(askerName)},</p>
+    <p>Someone in your family has answered a question you asked.</p>
+    <p>Open Heirloom on the phone or computer you asked from to hear it. The answer is
+    encrypted so that only people holding the link can open it. We cannot read it, which is
+    why it is not in this email.</p>
+    <a href="${safeUrl(askUrl)}" class="button-warm">OPEN MY QUESTIONS</a>
+    <p class="muted" style="font-size: 14px; margin-top: 28px;">One question a week adds up to a
+    life story.</p>
+  `),
+});
+
+// The weekly question (crons/ask-nudge.ts). The question is from the public
+// starter list — the server cannot see what a member has asked before.
+export const askWeeklyEmail = (name: string, question: string, askUrl: string) => ({
+  subject: 'This week\u2019s question for someone you love',
+  html: baseTemplate(`
+    <h2>This week\u2019s question</h2>
+    <p>Dear ${esc(name)},</p>
+    <p>Here is one to send to a parent, a grandparent, or anyone whose stories you want to keep:</p>
+    <div class="info-box">
+      <p>${esc(question)}</p>
+    </div>
+    <p>It takes a minute. They tap a link and talk. You can change the question before you send it.</p>
+    <a href="${safeUrl(askUrl)}" class="button-warm">SEND THIS QUESTION</a>
+  `),
+});
+
 export const newFeaturesAnnouncementEmail = (userName: string) => ({
   subject: 'New Features: Legacy Playbook, Story Artifacts & More',
   html: baseTemplate(`
