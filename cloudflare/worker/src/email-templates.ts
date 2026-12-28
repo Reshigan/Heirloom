@@ -1181,6 +1181,22 @@ export const askAnsweredEmail = (askerName: string, askUrl: string) => ({
   `),
 });
 
+// The weekly question (crons/ask-nudge.ts). The question is from the public
+// starter list — the server cannot see what a member has asked before.
+export const askWeeklyEmail = (name: string, question: string, askUrl: string) => ({
+  subject: 'This week\u2019s question for someone you love',
+  html: baseTemplate(`
+    <h2>This week\u2019s question</h2>
+    <p>Dear ${esc(name)},</p>
+    <p>Here is one to send to a parent, a grandparent, or anyone whose stories you want to keep:</p>
+    <div class="info-box">
+      <p>${esc(question)}</p>
+    </div>
+    <p>It takes a minute. They tap a link and talk. You can change the question before you send it.</p>
+    <a href="${safeUrl(askUrl)}" class="button-warm">SEND THIS QUESTION</a>
+  `),
+});
+
 export const newFeaturesAnnouncementEmail = (userName: string) => ({
   subject: 'New Features: Legacy Playbook, Story Artifacts & More',
   html: baseTemplate(`

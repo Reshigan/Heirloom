@@ -25,6 +25,7 @@ import { wrappedRoutes } from './routes/wrapped';
 import { inheritRoutes } from './routes/inherit';
 import { shareRoutes } from './routes/share';
 import { asksRoutes } from './routes/asks';
+import { sendAskNudges } from './crons/ask-nudge';
 import { aiRoutes, generateAndCachePrompts } from './routes/ai';
 import { giftVoucherRoutes } from './routes/gift-vouchers';
 import { supportRoutes } from './routes/support';
@@ -1173,6 +1174,15 @@ export default {
 
       // Weekly engagement nudges
       await sendPostReminderEmails(env);
+
+      // The Ask loop's weekly question. Isolated: a failure here must not
+      // starve the jobs below it.
+      try {
+        const askNudges = await sendAskNudges(env);
+        logger.info(`Ask nudges — candidates:${askNudges.candidates} sent:${askNudges.sent}`);
+      } catch (e) {
+        logger.error('Ask nudge error:', e);
+      }
 
       // Weekly content prompts for active users
       logger.info('Sending weekly content prompts...');

@@ -98,6 +98,8 @@ export function Ask() {
       }));
     },
   });
+  const people = [...new Set((asks ?? []).map((a) => a.toName).filter((n): n is string => !!n))].slice(0, 6);
+  const answered = (asks ?? []).filter((a) => a.answeredAt).length;
   const { data: prompts } = useQuery({
     queryKey: ['ask-prompts'],
     queryFn: () => threadsApi.starterPrompts({ audience: 'parent' }).then((r) => r.data.prompts.slice(0, 4)),
@@ -178,7 +180,18 @@ export function Ask() {
         ) : (
           <form onSubmit={create}>
             <label htmlFor="ask-to" style={quiet}>Who are you asking?</label>
-            <input id="ask-to" className="hl-input" style={{ ...field, marginBottom: 24 }} placeholder="Mom, Grandpa Joe, Aunt Lindiwe" value={toName} maxLength={60} onChange={(e) => setToName(e.target.value)} />
+            <input id="ask-to" className="hl-input" style={{ ...field, marginBottom: people.length ? 8 : 24 }} placeholder="Mom, Grandpa Joe, Aunt Lindiwe" value={toName} maxLength={60} onChange={(e) => setToName(e.target.value)} />
+            {people.length > 0 && (
+              // People asked before, from this device's own decrypted list: one
+              // tap to ask them again is what makes a weekly habit possible.
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
+                {people.map((name) => (
+                  <button key={name} type="button" className="hl-btn ghost" style={{ textTransform: 'none', letterSpacing: 0, fontFamily: 'var(--serif)', fontSize: 16 }} aria-pressed={toName === name} onClick={() => setToName(name)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <label htmlFor="ask-q" style={quiet}>Your question</label>
             <textarea id="ask-q" className="hl-input" style={{ ...field, lineHeight: 1.5, marginBottom: 16, resize: 'vertical' }} rows={3} value={question} maxLength={300} onChange={(e) => setQuestion(e.target.value)} />
@@ -206,6 +219,12 @@ export function Ask() {
         {isLoading ? <ProgressHair /> : asks?.length ? (
           <section>
             <h2 style={{ ...prose, fontSize: 20, margin: '0 0 16px' }}>Your questions</h2>
+            {answered > 0 && (
+              <p style={{ ...quiet, marginBottom: 24 }}>
+                {answered} {answered === 1 ? 'answer' : 'answers'} so far.{' '}
+                <Link to="/ask/book" style={{ color: 'var(--warm)' }}>Make them into a book to print or keep</Link>. It is free.
+              </p>
+            )}
             {asks.map((a) => (
               <div key={a.id} style={{ borderLeft: `3px solid ${a.answeredAt ? 'var(--warm)' : 'var(--rule)'}`, paddingLeft: 16, marginBottom: 28 }}>
                 {a.url && a.question && a.toName ? (

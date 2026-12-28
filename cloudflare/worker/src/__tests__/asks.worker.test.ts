@@ -15,6 +15,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { env, SELF } from 'cloudflare:test';
 import { applyMigrations } from './helpers/migrate';
+import { askNudgeCandidates } from '../crons/ask-nudge';
 import { isAskKey, newAskKey, openBytes, openText, sealBytes, sealText } from '../../../frontend/src/lib/askCrypto';
 
 const API = 'http://localhost';
@@ -249,5 +250,41 @@ describe('the Ask loop', () => {
 
   it('404s an unknown link', async () => {
     expect((await SELF.fetch(pub('nope'))).status).toBe(404);
+  });
+});
+
+describe('the weekly question', () => {
+  const seed = async (id: string, opts: { verified?: boolean; askAgeDays: number | null; optedOut?: boolean; nudgedDaysAgo?: number }) => {
+    await env.DB!.prepare(
+      `INSERT INTO users (id, email, password_hash, first_name, last_name, email_verified) VALUES (?, ?, 'x', 'N', 'T', ?)`,
+    ).bind(id, `${id}@heirloom.test`, opts.verified === false ? 0 : 1).run();
+    if (opts.askAgeDays != null) {
+      await env.DB!.prepare(
+        `INSERT INTO asks (id, token, user_id, question, to_name, created_at) VALUES (?, ?, ?, 'x', 'x', datetime('now', ?))`,
+      ).bind(`ask-${id}`, `tok-${id}`, id, `-${opts.askAgeDays} days`).run();
+    }
+    if (opts.optedOut) {
+      await env.DB!.prepare(
+        `INSERT INTO email_preferences (id, user_id, content_prompts, created_at, updated_at) VALUES (?, ?, 0, datetime('now'), datetime('now'))`,
+      ).bind(`ep-${id}`, id).run();
+    }
+    if (opts.nudgedDaysAgo != null) {
+      await env.DB!.prepare(`INSERT INTO ask_nudges (user_id, sent_at) VALUES (?, datetime('now', ?))`)
+        .bind(id, `-${opts.nudgedDaysAgo} days`).run();
+    }
+  };
+
+  it('goes only to verified members who asked before, not this week, and have not opted out', async () => {
+    await applyMigrations(env.DB!);
+    await seed('n-due', { askAgeDays: 8 });
+    await seed('n-due-again', { askAgeDays: 20, nudgedDaysAgo: 7 });
+    await seed('n-recent-ask', { askAgeDays: 2 });
+    await seed('n-never-asked', { askAgeDays: null });
+    await seed('n-opted-out', { askAgeDays: 8, optedOut: true });
+    await seed('n-unverified', { askAgeDays: 8, verified: false });
+    await seed('n-just-nudged', { askAgeDays: 8, nudgedDaysAgo: 1 });
+
+    const ids = (await askNudgeCandidates(env as any)).map((c) => c.id).filter((id) => id.startsWith('n-')).sort();
+    expect(ids).toEqual(['n-due', 'n-due-again']);
   });
 });

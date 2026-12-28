@@ -39,3 +39,10 @@ CREATE TABLE IF NOT EXISTS ask_replies (
 );
 
 CREATE INDEX IF NOT EXISTS idx_ask_replies_ask ON ask_replies (ask_id, created_at);
+
+-- Weekly "this week's question" mail to askers. One row per member: when the
+-- last one went, so nobody is nudged more than once a week.
+CREATE TABLE IF NOT EXISTS ask_nudges (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  sent_at TEXT NOT NULL
+);

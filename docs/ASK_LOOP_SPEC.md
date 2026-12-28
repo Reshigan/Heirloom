@@ -107,12 +107,34 @@ What follows from this:
 - Plaintext lengths are capped in the client (question 300, name 60, typed
   answer 5000, reply 500); the server caps the matching ciphertext size.
 
+## The weekly question
+
+`cloudflare/worker/src/crons/ask-nudge.ts`, run in the Sunday cron block.
+Members who have asked before, have not asked in six days, have a verified
+address and have not turned off content prompts get one mail with one question
+from the public starter list. Its button opens `/ask?q=<question>`. On `/ask`,
+people asked before appear as one-tap choices. The job knows nothing about
+what was asked or of whom. At most one mail a week per member
+(`ask_nudges`).
+
+## The book
+
+`/ask/book` lays out every answered question the device can open as a book:
+typed answers as prose, spoken answers as a QR code that opens the recording,
+replies beneath. The browser's print dialog prints it or saves a PDF. It is
+assembled on the member's device, because no server can read the answers, and
+it is free.
+
+The codes carry the link, and the link carries the key. A printed book
+therefore opens its own recordings, and should be treated as the family's.
+
 ## Known limits of v1
 
 - Recordings are stored as the browser made them (WebM/Opus on Chrome and
   Android, MP4/AAC on iOS). Older Safari cannot play WebM. No transcoding.
 - No transcript, and none is possible on the server.
-- Answers do not appear in the family archive, the feed, or the printed book.
+- Answers do not appear in the family archive or the feed. The book is a
+  browser print, not a bound hardcover order.
 - The recording is downloaded and decrypted whole before it plays. Fine at
   10 MB on a phone, not far beyond.
 - An asker's keys do not follow them to a second device.
@@ -123,7 +145,7 @@ What follows from this:
 
 1. Let the asker save an answer into the family archive from their own
    device, so it reaches the feed and the book. The server cannot do this.
-2. Weekly nudge: "ask the next question", honouring email preferences.
+2. A bound hardcover of the book, ordered from the member's device.
 3. Push notification to the asker alongside the email.
 4. Sync an asker's keys across their devices with a per-account key the
    server cannot read.
