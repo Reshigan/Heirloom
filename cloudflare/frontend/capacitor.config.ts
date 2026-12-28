@@ -1,7 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'blue.heirloom.blue',
+  // Must match the native projects (ios PRODUCT_BUNDLE_IDENTIFIER, android applicationId).
+  appId: 'blue.heirloom.app',
   appName: 'Heirloom',
   webDir: 'dist',
   
