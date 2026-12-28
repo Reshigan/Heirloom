@@ -31,6 +31,7 @@ const HANDLED_PREFIXES = [
   'pricing',
   'terms',
   'privacy',
+  'q',
 ];
 
 // Generic, privacy-safe card identical in spirit to the SPA homepage shell.
