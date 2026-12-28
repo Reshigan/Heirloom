@@ -87,6 +87,7 @@ const CSS = `
 .ask-book-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 16px 24px; border-bottom: 1px solid #ddd; font-size: 16px; }
 .ask-book-bar a, .ask-book-bar button { font: inherit; color: #111; background: #fff; border: 1px solid #111; padding: 12px 20px; min-height: 48px; cursor: pointer; text-decoration: none; }
 .ask-book-bar button { background: #111; color: #fff; }
+.ask-book h1, .ask-book h2 { text-shadow: none; color: #111; }
 .ask-book-sheet { max-width: 38rem; margin: 0 auto; padding: 48px 24px 96px; }
 .ask-book h1 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: 2.6rem; line-height: 1.1; margin: 20vh 0 1rem; }
 .ask-book-entry { padding-top: 3rem; break-inside: avoid; }
