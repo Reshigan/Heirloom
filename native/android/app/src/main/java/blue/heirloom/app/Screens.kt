@@ -4,12 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
@@ -22,9 +24,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -59,6 +64,7 @@ fun App(vm: AppViewModel) {
     when {
         !vm.signedIn -> AuthScreen(vm)
         vm.current != null -> AnswerScreen(vm)
+        vm.bookOpen -> BookScreen(vm)
         else -> HomeScreen(vm)
     }
 }
@@ -144,7 +150,7 @@ private fun ShareButtons(share: Share) {
     Btn("Share another way", Modifier.fillMaxWidth(), kind = Kind.Ghost) { shareSheet(context, share) }
 }
 
-private fun askedOn(createdAt: String): String = try {
+internal fun askedOn(createdAt: String): String = try {
     LocalDateTime.parse(createdAt.replace(' ', 'T').take(19)).atOffset(ZoneOffset.UTC)
         .atZoneSameInstant(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))
 } catch (e: Exception) {
@@ -216,6 +222,9 @@ private fun HomeScreen(vm: AppViewModel) {
                 Gap(12)
                 val answered = asks.count { it.answeredAt != null }
                 if (answered > 0) BasicText("$answered ${if (answered == 1) "answer" else "answers"} so far.", style = Quiet)
+                if (asks.any { it.answeredAt != null && it.key != null }) {
+                    Btn("Make them into a book to print or keep", kind = Kind.Plain, style = Quiet) { vm.openBook() }
+                }
                 Gap(16)
                 asks.forEach { a ->
                     val share = a.share
@@ -340,5 +349,71 @@ private fun AnswerScreen(vm: AppViewModel) {
         BasicText("Who in your family has a story you have never heard?", style = Quiet)
         Gap(16)
         Btn("Ask them a question", Modifier.fillMaxWidth(), kind = Kind.Ghost, onClick = back)
+    }
+}
+
+// ── the book ────────────────────────────────────────────────────────────────
+
+@Composable
+private fun BookScreen(vm: AppViewModel) {
+    val context = LocalContext.current
+    val back = { vm.closeBook() }
+    BackHandler(onBack = back)
+    val pages = vm.book
+    // Held so the off-screen page outlives the print dialog. Not saved: it holds the answers.
+    val printing = remember { mutableStateOf<Any?>(null) }
+
+    Page {
+        Btn("Back to questions", kind = Kind.Plain, onClick = back)
+        Gap(16)
+        when {
+            vm.bookFailed -> {
+                BasicText("The answers could not be loaded. Please check your connection and try again.", style = Quiet)
+                Btn("Try again", kind = Kind.Plain) { vm.loadBook() }
+            }
+            pages == null -> {
+                BasicText("Opening your family's answers…", style = Quiet)
+                ProgressLine()
+            }
+            pages.isEmpty() -> BasicText(
+                if (vm.bookLocked > 0) "Your answered questions are encrypted, and this device does not hold their keys. Open the book on the device you asked from."
+                else "There are no answers yet. When someone answers a question you asked, it will appear here as a page of your book.",
+                style = Quiet,
+            )
+            else -> {
+                Heading(BOOK_TITLE)
+                Gap(8)
+                BasicText(bookNames(pages), style = Quiet.copy(fontStyle = Italic))
+                Gap(16)
+                bookNotes(pages, vm.bookLocked).forEach { BasicText(it, Modifier.padding(bottom = 12.dp), Quiet) }
+                Gap(12)
+                Btn("Print, or save as PDF", Modifier.fillMaxWidth()) { printing.value = printBook(context, bookHtml(pages, vm.bookLocked, ::qrDataUri)) }
+
+                pages.forEach { p ->
+                    Rule()
+                    Heading(p.open.question, Subtitle)
+                    Gap(6)
+                    BasicText(bookBy(p), style = Quiet.copy(fontStyle = Italic))
+                    Gap(16)
+                    p.open.answerText?.let { BasicText(it, Modifier.padding(bottom = 16.dp), Prose) }
+                    if (p.open.hasAudio) {
+                        Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val code = remember(p.ask.id) { qrBitmap(AskCrypto.link(p.ask.token, p.ask.key!!)).asImageBitmap() }
+                            Image(code, "Code that opens the recording", Modifier.size(132.dp))
+                            BasicText("${p.open.toName} answered this out loud.\nScan to listen.", Modifier.padding(start = 20.dp), Quiet)
+                        }
+                    }
+                    p.open.replies.forEach { r ->
+                        BasicText(
+                            buildAnnotatedString {
+                                withStyle(SpanStyle(color = BoneDim)) { append("${r.name}: ") }
+                                append(r.body)
+                            },
+                            Modifier.padding(bottom = 12.dp), Quiet.copy(color = Bone),
+                        )
+                    }
+                }
+            }
+        }
     }
 }

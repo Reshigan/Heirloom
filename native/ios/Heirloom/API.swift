@@ -132,7 +132,17 @@ actor API {
         return nil
     }
 
+    /// Remembered so sign-out can stop notices to this phone.
+    private var pushToken: String?
+
+    func registerPush(_ token: String) async {
+        guard session != nil else { return }
+        pushToken = token
+        _ = try? await send("POST", "/push/register", json: ["token": token, "platform": "ios"])
+    }
+
     func signOut() async {
+        if let pushToken { _ = try? await send("DELETE", "/push/unregister", json: ["token": pushToken]) }
         _ = try? await send("POST", "/auth/logout")
         store(nil)
     }

@@ -19,6 +19,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: blue.heirloom.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
+    entitlements:
+      path: Heirloom/Heirloom.entitlements
+      properties:
+        aps-environment: development
     info:
       path: Heirloom/Info.plist
       properties:
