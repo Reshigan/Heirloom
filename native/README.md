@@ -42,3 +42,11 @@ cd native/ios && xcodegen generate && xcodebuild test -project Heirloom.xcodepro
 
 Debug builds read the API base from the `HEIRLOOM_API` environment variable;
 release builds ignore it.
+
+## Push
+
+The iOS app registers its APNs token with `POST /push/register` after the
+member sends their first question. Delivery needs the worker secrets
+`APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_PRIVATE_KEY` and `APNS_BUNDLE_ID`; until
+they are set the server falls back to email. Android push is not built: it
+needs a Firebase project (`google-services.json`) first.

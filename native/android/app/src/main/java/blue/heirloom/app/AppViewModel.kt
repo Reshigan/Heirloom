@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,6 +46,9 @@ data class OpenAsk(
     val audioType: String?,
     val replies: List<Reply>,
 )
+
+/** One answered question in the book. */
+data class BookPage(val ask: MyAsk, val open: OpenAsk)
 
 enum class Audio { None, Loading, Ready, Failed }
 
@@ -127,6 +131,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun clearSession() {
         closeAnswer()
+        closeBook()
         signedIn = false
         asks = null
         fresh = null
@@ -246,6 +251,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // since been closed can tell, and throw its result away.
     private var visit = 0
 
+    /** Blocking. Fetches one ask and opens it with its key. */
+    private fun fetch(token: String, key: String): OpenAsk {
+        val s = api.call("GET", "/asks/public/$token")
+        return OpenAsk(
+            question = AskCrypto.openText(key, s.getString("question")),
+            toName = AskCrypto.openText(key, s.getString("toName")),
+            fromName = s.optString("fromName"),
+            answered = !s.isNull("answeredAt"),
+            answerText = s.str("answerText")?.let { AskCrypto.openText(key, it) },
+            hasAudio = s.optBoolean("hasAudio"),
+            audioType = s.str("audioType"),
+            replies = s.getJSONArray("replies").mapObjects {
+                Reply(AskCrypto.openText(key, it.getString("name")), AskCrypto.openText(key, it.getString("body")))
+            },
+        )
+    }
+
     fun openAnswer(ask: MyAsk) {
         if (ask.key == null) return
         closeAnswer()
@@ -261,21 +283,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         openFailed = false
         viewModelScope.launch {
             val loaded = try {
-                io {
-                    val s = api.call("GET", "/asks/public/${ask.token}")
-                    OpenAsk(
-                        question = AskCrypto.openText(key, s.getString("question")),
-                        toName = AskCrypto.openText(key, s.getString("toName")),
-                        fromName = s.optString("fromName"),
-                        answered = !s.isNull("answeredAt"),
-                        answerText = s.str("answerText")?.let { AskCrypto.openText(key, it) },
-                        hasAudio = s.optBoolean("hasAudio"),
-                        audioType = s.str("audioType"),
-                        replies = s.getJSONArray("replies").mapObjects {
-                            Reply(AskCrypto.openText(key, it.getString("name")), AskCrypto.openText(key, it.getString("body")))
-                        },
-                    )
-                }
+                io { fetch(ask.token, key) }
             } catch (e: Exception) {
                 null
             }
@@ -386,6 +394,64 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 replySending = false
             }
         }
+    }
+
+    // ── the book ────────────────────────────────────────────────────────────
+
+    var bookOpen by mutableStateOf(false); private set
+    /** Null until loaded. Held in memory only, and dropped when the book closes. */
+    var book by mutableStateOf<List<BookPage>?>(null); private set
+    /** Answered asks left out because this device cannot open them. */
+    var bookLocked by mutableStateOf(0); private set
+    var bookFailed by mutableStateOf(false); private set
+    private var bookVisit = 0
+
+    fun openBook() {
+        bookOpen = true
+        loadBook()
+    }
+
+    fun loadBook() {
+        val mine = ++bookVisit
+        bookFailed = false
+        // The list comes newest first. A book reads forward.
+        val answered = asks.orEmpty().filter { it.answeredAt != null }.reversed()
+        viewModelScope.launch {
+            var locked = 0
+            val pages = try {
+                io {
+                    // ponytail: one request per answer, one after another. Fine for a family's
+                    // dozens; fetch a few at a time if books grow to hundreds.
+                    answered.mapNotNull { a ->
+                        val key = a.key
+                        try {
+                            if (key == null) null else BookPage(a, fetch(a.token, key))
+                        } catch (e: IOException) {
+                            throw e // offline: fail the whole book and let them try again
+                        } catch (e: Exception) {
+                            null
+                        }.also { if (it == null) locked++ }
+                    }
+                }
+            } catch (e: Exception) {
+                null
+            }
+            if (mine != bookVisit) return@launch
+            if (pages == null) {
+                bookFailed = true
+            } else {
+                book = pages
+                bookLocked = locked
+            }
+        }
+    }
+
+    fun closeBook() {
+        bookVisit++
+        bookOpen = false
+        book = null
+        bookLocked = 0
+        bookFailed = false
     }
 
     override fun onCleared() = closeAnswer()

@@ -19,6 +19,11 @@ final class AskLoopUITests: XCTestCase {
         wait(for: [up], timeout: 5)
         try XCTSkipUnless(alive, "no local worker on :8787")
         app.launchEnvironment["HEIRLOOM_API"] = api
+        // The notification question arrives after the first ask.
+        addUIInterruptionMonitor(withDescription: "notifications") { alert in
+            alert.buttons.element(boundBy: 0).tap()
+            return true
+        }
         app.launch()
     }
 
@@ -66,6 +71,12 @@ final class AskLoopUITests: XCTestCase {
         try post("/asks/public/\(token)/answer", "application/json", body)
         try openAnswer()
         XCTAssertTrue(app.staticTexts["In Umlazi, in 1948."].waitForExistence(timeout: 10))
+
+        // The book holds it.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        button("Make them into a book to print or keep").tap()
+        XCTAssertTrue(app.staticTexts["In Umlazi, in 1948."].waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Print, or save as PDF").exists)
     }
 
     // MARK: steps

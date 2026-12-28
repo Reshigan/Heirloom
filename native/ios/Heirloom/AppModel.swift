@@ -26,6 +26,7 @@ final class AppModel: ObservableObject {
         if let s = await API.shared.current {
             signedIn = true
             firstName = s.firstName
+            await Push.enable(asking: false)
             await loadAsks()
         }
     }
@@ -33,6 +34,7 @@ final class AppModel: ObservableObject {
     func didSignIn() async {
         firstName = await API.shared.current?.firstName ?? ""
         signedIn = true
+        await Push.enable(asking: false)
         await loadAsks()
     }
 
@@ -75,6 +77,7 @@ final class AppModel: ObservableObject {
         let made = Ask(id: created.id, token: created.token, key: key, question: question,
                        toName: toName, answeredAt: nil, replies: 0)
         asks.insert(made, at: 0)
+        Task { await Push.enable(asking: true) }
         return made
     }
 

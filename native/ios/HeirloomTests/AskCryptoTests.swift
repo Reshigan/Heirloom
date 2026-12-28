@@ -28,4 +28,35 @@ final class AskCryptoTests: XCTestCase {
         XCTAssertEqual(s.count, 12 + plain.count + 16)
         XCTAssertEqual(try AskCrypto.open(s, key: k), plain)
     }
+
+    func testBookKeepsWordsAsWordsAndRendersPages() throws {
+        let page = BookPage(id: "1", question: "Where <b>were</b> you born?", toName: "Gogo & Co",
+                            answeredAt: "2026-12-28 10:00:00", answerText: "<script>alert(1)</script>",
+                            listenLink: URL(string: "https://heirloom.blue/q/t#k"), replies: [("Thandi", "\"Thank you\"")])
+        let text = Book.text([page])
+        // Their words stay words: markup-looking text is printed as written.
+        XCTAssertTrue(text.string.contains("<script>alert(1)</script>"))
+        XCTAssertTrue(text.string.contains("Gogo & Co"))
+        var codes = 0
+        text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { v, _, _ in if v != nil { codes += 1 } }
+        XCTAssertEqual(codes, 1)
+        XCTAssertTrue(Book.day("2026-12-28 10:00:00").contains("2026"))
+
+        // Render to PDF the way the print sheet does.
+        let renderer = UIPrintPageRenderer()
+        renderer.addPrintFormatter(Book.formatter([page]), startingAtPageAt: 0)
+        let paper = CGRect(x: 0, y: 0, width: 595, height: 842)
+        renderer.setValue(paper, forKey: "paperRect")
+        renderer.setValue(paper.insetBy(dx: 0, dy: 0), forKey: "printableRect")
+        let pdf = NSMutableData()
+        UIGraphicsBeginPDFContextToData(pdf, paper, nil)
+        XCTAssertGreaterThan(renderer.numberOfPages, 0)
+        for i in 0..<renderer.numberOfPages {
+            UIGraphicsBeginPDFPage()
+            renderer.drawPage(at: i, in: UIGraphicsGetPDFContextBounds())
+        }
+        UIGraphicsEndPDFContext()
+        XCTAssertGreaterThan(pdf.length, 2000)
+        if let out = ProcessInfo.processInfo.environment["BOOK_PDF_OUT"] { pdf.write(toFile: out, atomically: true) }
+    }
 }

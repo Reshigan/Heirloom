@@ -130,6 +130,10 @@ struct AskView: View {
 
     @ViewBuilder private var list: some View {
         Text("Your questions").font(Deep.display(22)).foregroundStyle(Deep.bone)
+        if model.asks.contains(where: { $0.answeredAt != nil && $0.key != nil }) {
+            NavigationLink("Make them into a book to print or keep") { BookView() }
+                .buttonStyle(QuietButton(color: Deep.warm))
+        }
         if model.loadingAsks { ProgressHair() }
         if let e = model.listError { Text(e).font(Deep.body(17)).foregroundStyle(Deep.warm) }
         if model.asks.isEmpty && !model.loadingAsks && model.listError == nil {
