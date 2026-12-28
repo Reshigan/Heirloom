@@ -78,7 +78,8 @@ class Api(private val store: Store, private val onSignedOut: () -> Unit) {
         }
     }
 
-    private companion object {
-        const val BASE = "https://api.heirloom.blue/api"
+    companion object {
+        /** Only the instrumented walk-through changes this, to reach a local worker. */
+        @Volatile var BASE = "https://api.heirloom.blue/api"
     }
 }
