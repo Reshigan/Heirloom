@@ -1439,8 +1439,11 @@ export async function sendContentPrompts(env: Env) {
       }, 'CONTENT_PROMPT');
       
       await env.DB.prepare(`
+        -- 'weekly': the table's CHECK allows memory|voice|letter|weekly. This
+        -- wrote 'prompt', which failed after the mail had gone, so nothing
+        -- recorded the send and the 3-day guard above never applied.
         INSERT INTO post_reminder_emails (user_id, reminder_type, sent_at)
-        VALUES (?, 'prompt', ?)
+        VALUES (?, 'weekly', ?)
       `).bind(user.id, nowISO).run();
       
       sent++;

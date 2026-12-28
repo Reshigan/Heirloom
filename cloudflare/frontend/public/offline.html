@@ -15,7 +15,7 @@
     <style>
       :root {
         --ink: #070d14; --ink-card: #122031; --bone: #f2e6d0;
-        --bone-dim: rgba(242, 230, 208, 0.55); --bone-faint: rgba(242, 230, 208, 0.32);
+        --bone-dim: rgba(242, 230, 208, 0.72); --bone-faint: rgba(242, 230, 208, 0.62);
         --rule: rgba(242, 230, 208, 0.08); --rule-warm: rgba(224, 160, 98, 0.22);
         --warm: #e0a062; --ease: cubic-bezier(0.16, 1, 0.3, 1);
         --serif: 'Source Serif 4', Georgia, serif;
@@ -28,7 +28,7 @@
          (or 'system' resolving light) wins, not just the OS preference. */
       :root[data-theme="light"] {
           --ink: #eef2f6; --ink-card: #dfe6ee; --bone: #120d08;
-          --bone-dim: rgba(18, 13, 8, 0.66); --bone-faint: rgba(18, 13, 8, 0.42);
+          --bone-dim: rgba(18, 13, 8, 0.66); --bone-faint: rgba(18, 13, 8, 0.62);
           --rule: rgba(18, 13, 8, 0.1); --rule-warm: rgba(150, 86, 22, 0.24);
           --warm: #965616;
       }
@@ -42,7 +42,7 @@
       .top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0 0; }
       .mark { font-size: 16px; color: var(--warm); line-height: 1; font-weight: 300; }
       .tag, .eyebrow, .holdtag, .status { font-family: var(--mono); text-transform: uppercase; }
-      .tag { font-size: 9px; letter-spacing: 0.22em; color: var(--bone-faint); }
+      .tag { font-size: 11px; letter-spacing: 0.22em; color: var(--bone-faint); }
       .eyebrow { font-size: 11px; letter-spacing: 0.2em; color: var(--warm); }
       h1 { font-weight: 300; font-size: 28px; line-height: 1.15; margin: 12px 0 0; letter-spacing: -0.016em; }
       .lede { color: var(--bone-dim); font-style: italic; line-height: 1.6; margin: 18px 0 0; font-size: 14px; }
@@ -64,10 +64,10 @@
       .held:first-of-type { border-top: 1px solid var(--rule); }
       .held .tick { width: 12px; height: 2px; background: var(--warm); align-self: center; }
       .held .text { font-size: 14px; color: var(--bone); font-style: italic; }
-      .holdtag { font-size: 9px; letter-spacing: 0.18em; color: var(--bone-faint); }
+      .holdtag { font-size: 11px; letter-spacing: 0.18em; color: var(--bone-faint); }
       .avail { font-size: 13.5px; line-height: 1.85; color: var(--bone-dim); }
       .statusbar { display: flex; justify-content: space-between; align-items: center; margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--rule); }
-      .status { font-size: 10px; letter-spacing: 0.16em; color: var(--bone-dim); }
+      .status { font-size: 11px; letter-spacing: 0.16em; color: var(--bone-dim); }
       a.sync { color: var(--warm); text-decoration: none; }
     </style>
   </head>
