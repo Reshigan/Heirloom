@@ -1,0 +1,180 @@
+import SwiftUI
+
+/// Home: ask a question, share its link, and see the questions already asked.
+struct AskView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.openURL) private var openURL
+    @State private var toName = ""
+    @State private var question = ""
+    @State private var prompts: [StarterPrompts.Prompt] = []
+    @State private var sending = false
+    @State private var error: String?
+    @State private var made: Ask?
+    @State private var arming: String?
+
+    private var ready: Bool {
+        !toName.trimmingCharacters(in: .whitespaces).isEmpty && question.trimmingCharacters(in: .whitespaces).count >= 3
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Ask someone a question").font(Deep.display(32)).foregroundStyle(Deep.bone).padding(.top, 16)
+                Text("They get a link, tap it, and talk. No account, nothing to install. Only people with the link can open the answer, and we cannot.")
+                    .font(Deep.body()).foregroundStyle(Deep.boneDim).lineSpacing(5)
+
+                if let made, let link = made.link {
+                    shareCard(made, link)
+                } else {
+                    form
+                }
+
+                Rectangle().fill(Deep.rule).frame(height: 1).padding(.top, 20)
+                list
+            }
+            .deepPage()
+            .padding(.bottom, 48)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await model.loadAsks() }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Sign out") { Task { await model.signOut() } }.buttonStyle(QuietButton(color: Deep.boneDim))
+            }
+        }
+        .toolbarBackground(Deep.ground, for: .navigationBar)
+        .task {
+            if prompts.isEmpty { prompts = Array(((try? await API.shared.starterPrompts()) ?? []).prefix(4)) }
+        }
+    }
+
+    // MARK: the form
+
+    @ViewBuilder private var form: some View {
+        Field(label: "Who are you asking?") {
+            TextField("", text: $toName, prompt: Text("Mom, Grandpa Joe, Aunt Lindiwe").foregroundStyle(Deep.bone.opacity(0.35)))
+                .onChange(of: toName) { _, v in if v.count > 60 { toName = String(v.prefix(60)) } }
+        }
+        if !model.people.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(model.people, id: \.self) { name in
+                        Button(name) { toName = name }
+                            .font(Deep.body(17))
+                            .foregroundStyle(toName == name ? Deep.warm : Deep.bone)
+                            .padding(.horizontal, 14).frame(minHeight: 48)
+                            .overlay(Rectangle().stroke(toName == name ? Deep.warm : Deep.bone.opacity(0.3), lineWidth: 1))
+                    }
+                }
+            }
+        }
+        Field(label: "Your question") {
+            TextField("", text: $question, axis: .vertical).lineLimit(2...6)
+                .onChange(of: question) { _, v in if v.count > 300 { question = String(v.prefix(300)) } }
+        }
+        if !prompts.isEmpty {
+            Text("Or start with one of these:").font(Deep.body(16)).foregroundStyle(Deep.boneDim)
+            ForEach(prompts) { p in
+                Button { question = String(p.prompt_text.prefix(300)) } label: {
+                    Text(p.prompt_text).font(Deep.body(17)).foregroundStyle(Deep.warm)
+                        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                }
+            }
+        }
+        if let error { Text(error).font(Deep.body(17)).foregroundStyle(Deep.warm) }
+        if sending { ProgressHair() }
+        Button("Get the link") { Task { await send() } }
+            .buttonStyle(PrimaryButton())
+            .disabled(!ready || sending)
+    }
+
+    private func send() async {
+        sending = true
+        error = nil
+        defer { sending = false }
+        do {
+            made = try await model.ask(toName: toName.trimmingCharacters(in: .whitespaces),
+                                       question: question.trimmingCharacters(in: .whitespaces))
+            question = ""
+        } catch let e as APIError {
+            error = e.message
+        } catch {
+            self.error = "That did not send. Please check your connection and try again."
+        }
+    }
+
+    // MARK: after asking
+
+    @ViewBuilder private func shareCard(_ ask: Ask, _ link: URL) -> some View {
+        let message = "I have a question for you. Tap this and just talk: \(link.absoluteString)"
+        Text("Your question for \(ask.toName) is ready. Send them the link.")
+            .font(Deep.body(19)).foregroundStyle(Deep.bone)
+        Button("Send on WhatsApp") {
+            var c = URLComponents(string: "https://wa.me/")!
+            c.queryItems = [URLQueryItem(name: "text", value: message)]
+            if let url = c.url { openURL(url) }
+        }
+        .buttonStyle(PrimaryButton())
+        ShareLink(item: message) {
+            Text("Share another way").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PrimaryButton())
+        Text("Keep this link. The answer opens on this device, or anywhere the whole link is opened.")
+            .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
+        Button("Ask another question") { made = nil }.buttonStyle(QuietButton(color: Deep.warm))
+    }
+
+    // MARK: the list
+
+    @ViewBuilder private var list: some View {
+        Text("Your questions").font(Deep.display(22)).foregroundStyle(Deep.bone)
+        if model.loadingAsks { ProgressHair() }
+        if let e = model.listError { Text(e).font(Deep.body(17)).foregroundStyle(Deep.warm) }
+        if model.asks.isEmpty && !model.loadingAsks && model.listError == nil {
+            Text("Nothing asked yet. Your questions and their answers will appear here.")
+                .font(Deep.body(17)).foregroundStyle(Deep.boneDim)
+        }
+        ForEach(model.asks) { ask in
+            VStack(alignment: .leading, spacing: 6) {
+                if ask.key == nil {
+                    Text("Asked on another device. Open it there.").font(Deep.body(17)).foregroundStyle(Deep.boneDim)
+                } else {
+                    Text(ask.question).font(Deep.body(19)).foregroundStyle(Deep.bone)
+                    Text(status(ask)).font(Deep.body(16)).foregroundStyle(Deep.boneDim)
+                }
+                HStack(spacing: 24) {
+                    if ask.key != nil, ask.answeredAt != nil {
+                        NavigationLink("Open the answer") { AnswerView(ask: ask) }.buttonStyle(QuietButton(color: Deep.warm))
+                    } else if let link = ask.link {
+                        ShareLink("Send again", item: "I have a question for you. Tap this and just talk: \(link.absoluteString)")
+                            .buttonStyle(QuietButton(color: Deep.warm))
+                    }
+                    Button(arming == ask.id ? "Tap again to remove" : "Remove") {
+                        if arming == ask.id {
+                            arming = nil
+                            Task { await model.remove(ask) }
+                        } else {
+                            arming = ask.id
+                        }
+                    }
+                    .buttonStyle(QuietButton(color: Deep.boneDim))
+                }
+                if arming == ask.id {
+                    Text("The link stops working and any recording is deleted.")
+                        .font(Deep.body(15)).foregroundStyle(Deep.boneDim)
+                }
+            }
+            .padding(.vertical, 10)
+            .overlay(alignment: .bottom) { Rectangle().fill(Deep.rule).frame(height: 1) }
+        }
+    }
+
+    private func status(_ ask: Ask) -> String {
+        guard ask.answeredAt != nil else { return "Waiting for \(ask.toName)" }
+        switch ask.replies {
+        case 0: return "\(ask.toName) answered"
+        case 1: return "\(ask.toName) answered · 1 reply"
+        default: return "\(ask.toName) answered · \(ask.replies) replies"
+        }
+    }
+}
