@@ -1163,26 +1163,21 @@ export const threadInvitationEmail = (
   `),
 });
 
-export const askAnsweredEmail = (
-  askerName: string,
-  toName: string,
-  question: string,
-  listenUrl: string,
-  askUrl: string,
-) => ({
-  subject: `${toName} answered your question`,
+// The Ask loop is end-to-end encrypted, so this mail cannot name the relative
+// or quote the question: the server never sees either. It only says that an
+// answer exists and where the asker's own device can open it.
+export const askAnsweredEmail = (askerName: string, askUrl: string) => ({
+  subject: 'Your question has been answered',
   html: baseTemplate(`
-    <h2>${esc(toName)} answered</h2>
+    <h2>An answer is waiting for you</h2>
     <p>Dear ${esc(askerName)},</p>
-    <p>You asked <span class="warm">${esc(toName)}</span>:</p>
-    <div class="info-box">
-      <p>${esc(question)}</p>
-    </div>
-    <p>The answer is waiting. Share the same link with the rest of the family so they can
-    listen and reply.</p>
-    <a href="${safeUrl(listenUrl)}" class="button-warm">LISTEN TO THE ANSWER</a>
+    <p>Someone in your family has answered a question you asked.</p>
+    <p>Open Heirloom on the phone or computer you asked from to hear it. The answer is
+    encrypted so that only people holding the link can open it. We cannot read it, which is
+    why it is not in this email.</p>
+    <a href="${safeUrl(askUrl)}" class="button-warm">OPEN MY QUESTIONS</a>
     <p class="muted" style="font-size: 14px; margin-top: 28px;">One question a week adds up to a
-    life story. <a href="${safeUrl(askUrl)}">Ask the next one</a>.</p>
+    life story.</p>
   `),
 });
 

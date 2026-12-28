@@ -5,7 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClothShell } from '../loom/components/ClothShell';
 import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
-import { askApi, threadsApi, type AskSummary } from '../services/api';
+import { askApi, threadsApi } from '../services/api';
+import { askKeyFor, askLink, forgetAskKey, newAskKey, openText, rememberAskKey, sealText } from '../lib/askCrypto';
 
 /**
  * Ask — /ask, the member side of the Ask loop (docs/ASK_LOOP_SPEC.md).
@@ -13,7 +14,22 @@ import { askApi, threadsApi, type AskSummary } from '../services/api';
  * Write one question, name the relative, get a link to send them. The link is
  * the whole mechanism, so the share step is the page's main event: the system
  * share sheet where there is one, WhatsApp and copy everywhere.
+ *
+ * End-to-end encrypted. Each ask gets a key made here. It goes into the link
+ * and into this device's storage, and nowhere else, so the list below can only
+ * open the asks this device made.
  */
+
+interface MyAsk {
+  id: string;
+  /** null when this device does not hold the key for the ask. */
+  url: string | null;
+  question: string | null;
+  toName: string | null;
+  answeredAt: string | null;
+  createdAt: string;
+  replies: number;
+}
 
 const prose: React.CSSProperties = { fontFamily: 'var(--serif)', fontSize: 18, lineHeight: 1.6, color: 'var(--bone)' };
 const quiet: React.CSSProperties = { ...prose, fontSize: 16, color: 'var(--bone-dim)' };
@@ -52,18 +68,35 @@ function ShareRow({ ask }: { ask: { url: string; toName: string; question: strin
 
 export function Ask() {
   const queryClient = useQueryClient();
-  const [toName, setToName] = useState('');
   // ?q= lets a social post or the weekly question deep-link straight into a
   // ready-to-send ask (marketing/SOCIAL_STRATEGY.md).
   const [params] = useSearchParams();
+  const [toName, setToName] = useState('');
   const [question, setQuestion] = useState(() => (params.get('q') ?? '').slice(0, 300));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fresh, setFresh] = useState<{ url: string; toName: string; question: string } | null>(null);
 
-  const { data: asks, isLoading } = useQuery<AskSummary[]>({
+  const { data: asks, isLoading } = useQuery<MyAsk[]>({
     queryKey: ['asks'],
-    queryFn: () => askApi.list().then((r) => r.data.asks),
+    queryFn: async () => {
+      const { data } = await askApi.list();
+      return Promise.all(data.asks.map(async (a): Promise<MyAsk> => {
+        const base = { id: a.id, answeredAt: a.answeredAt, createdAt: a.createdAt, replies: a.replies };
+        const key = askKeyFor(a.id);
+        if (!key) return { ...base, url: null, question: null, toName: null };
+        try {
+          return {
+            ...base,
+            url: askLink(a.token, key),
+            question: await openText(key, a.question),
+            toName: await openText(key, a.toName),
+          };
+        } catch {
+          return { ...base, url: null, question: null, toName: null };
+        }
+      }));
+    },
   });
   const { data: prompts } = useQuery({
     queryKey: ['ask-prompts'],
@@ -76,8 +109,14 @@ export function Ask() {
     setSending(true);
     setError(null);
     try {
-      const { data } = await askApi.create({ question: question.trim(), toName: toName.trim() });
-      setFresh({ url: data.ask.url, toName: toName.trim(), question: question.trim() });
+      const plain = { question: question.trim(), toName: toName.trim() };
+      const key = newAskKey();
+      const { data } = await askApi.create({
+        question: await sealText(key, plain.question),
+        toName: await sealText(key, plain.toName),
+      });
+      rememberAskKey(data.ask.id, key);
+      setFresh({ url: askLink(data.ask.token, key), ...plain });
       setQuestion('');
       queryClient.invalidateQueries({ queryKey: ['asks'] });
     } catch (err) {
@@ -90,7 +129,10 @@ export function Ask() {
 
   const revoke = async (id: string) => {
     if (!window.confirm('Remove this question? The link will stop working and any recording will be deleted.')) return;
-    await askApi.revoke(id).catch(() => { /* the refetch below shows the truth */ });
+    try {
+      await askApi.revoke(id);
+      forgetAskKey(id);
+    } catch { /* the refetch below shows the truth */ }
     queryClient.invalidateQueries({ queryKey: ['asks'] });
   };
 
@@ -117,7 +159,8 @@ export function Ask() {
           Ask someone a question
         </h1>
         <p style={{ ...quiet, marginBottom: 32 }}>
-          They get a link, tap it, and talk. No account, nothing to install. You hear the answer here.
+          They get a link, tap it, and talk. No account, nothing to install. The question and the
+          answer are encrypted on your devices. Only people with the link can open them, and we cannot.
         </p>
 
         {fresh ? (
@@ -125,7 +168,10 @@ export function Ask() {
             <p style={{ ...prose, marginBottom: 8 }}>Your question for {fresh.toName} is ready. Send them the link:</p>
             <p style={{ ...quiet, wordBreak: 'break-all', marginBottom: 20 }}>{fresh.url}</p>
             <ShareRow ask={fresh} />
-            <button type="button" className="hl-btn text" style={{ minHeight: 48, marginTop: 20 }} onClick={() => setFresh(null)}>
+            <p style={{ ...quiet, marginTop: 20 }}>
+              Keep this link. The answer opens on this device, or anywhere the whole link is opened.
+            </p>
+            <button type="button" className="hl-btn text" style={{ minHeight: 48, marginTop: 8 }} onClick={() => setFresh(null)}>
               Ask another question
             </button>
           </section>
@@ -162,16 +208,30 @@ export function Ask() {
             <h2 style={{ ...prose, fontSize: 20, margin: '0 0 16px' }}>Your questions</h2>
             {asks.map((a) => (
               <div key={a.id} style={{ borderLeft: `3px solid ${a.answeredAt ? 'var(--warm)' : 'var(--rule)'}`, paddingLeft: 16, marginBottom: 28 }}>
-                <p style={{ ...prose, margin: 0 }}>{a.question}</p>
-                <p style={{ ...quiet, margin: '4px 0 10px' }}>
-                  {a.answeredAt
-                    ? `${a.toName} answered${a.replies ? ` · ${a.replies} ${a.replies === 1 ? 'reply' : 'replies'}` : ''}`
-                    : `Waiting for ${a.toName}`}
-                </p>
-                {a.answeredAt
-                  ? <a className="hl-btn" href={a.url}>Listen</a>
-                  : <ShareRow ask={a} />}
-                <button type="button" className="hl-btn text" style={{ minHeight: 44, marginLeft: 16, opacity: 0.7 }} onClick={() => revoke(a.id)}>
+                {a.url && a.question && a.toName ? (
+                  <>
+                    <p style={{ ...prose, margin: 0 }}>{a.question}</p>
+                    <p style={{ ...quiet, margin: '4px 0 10px' }}>
+                      {a.answeredAt
+                        ? `${a.toName} answered${a.replies ? ` · ${a.replies} ${a.replies === 1 ? 'reply' : 'replies'}` : ''}`
+                        : `Waiting for ${a.toName}`}
+                    </p>
+                    {a.answeredAt
+                      ? <a className="hl-btn" href={a.url}>Listen</a>
+                      : <ShareRow ask={{ url: a.url, question: a.question, toName: a.toName }} />}
+                  </>
+                ) : (
+                  <>
+                    <p style={{ ...prose, margin: 0 }}>
+                      A question you asked on {new Date(a.createdAt.replace(' ', 'T') + 'Z').toLocaleDateString()}
+                      {a.answeredAt ? ' has been answered.' : ' is waiting for an answer.'}
+                    </p>
+                    <p style={{ ...quiet, margin: '4px 0 10px' }}>
+                      It is encrypted, and this device does not hold its key. Open it on the device you asked from, or from the link you sent.
+                    </p>
+                  </>
+                )}
+                <button type="button" className="hl-btn text" style={{ minHeight: 44, marginLeft: a.url ? 16 : 0, opacity: 0.7 }} onClick={() => revoke(a.id)}>
                   Remove
                 </button>
               </div>

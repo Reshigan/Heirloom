@@ -5,15 +5,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClothShell } from '../loom/components/ClothShell';
 import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
-import { askApi, type PublicAsk } from '../services/api';
+import { askApi } from '../services/api';
+import { isAskKey, openBytes, openText, sealBytes, sealText } from '../lib/askCrypto';
 import { useAuthStore } from '../stores/authStore';
 
 /**
- * AskAnswer — /q/:token, the one link of the Ask loop (docs/ASK_LOOP_SPEC.md).
+ * AskAnswer — /q/:token#key, the one link of the Ask loop (docs/ASK_LOOP_SPEC.md).
  *
  * Before an answer: the question and one way to answer it, by voice or text,
  * with no account. After: the answer, the family's replies, and a way to ask
  * a question of your own.
+ *
+ * End-to-end encrypted. The key is the part of the link after the #, which
+ * the browser keeps to itself. Everything is decrypted here and encrypted
+ * here; the server only ever holds what it cannot read.
  *
  * The reader arrives cold from a chat message and is often elderly, so this
  * page breaks from the house voice on purpose: plain words, body text at 18px
@@ -22,6 +27,17 @@ import { useAuthStore } from '../stores/authStore';
 
 // Long enough for a story, short enough to stay well under the 10 MB upload cap.
 const MAX_SECONDS = 8 * 60;
+
+interface OpenAsk {
+  question: string;
+  toName: string;
+  fromName: string;
+  answeredAt: string | null;
+  answerText: string | null;
+  hasAudio: boolean;
+  audioType: string | null;
+  replies: { name: string; body: string }[];
+}
 
 const prose: React.CSSProperties = {
   fontFamily: 'var(--serif)',
@@ -35,7 +51,7 @@ const field: React.CSSProperties = { fontSize: 18, minHeight: 48 };
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-function Answerer({ token, ask, onDone }: { token: string; ask: PublicAsk; onDone: () => void }) {
+function Answerer({ token, askKey, ask, onDone }: { token: string; askKey: string; ask: OpenAsk; onDone: () => void }) {
   const [mode, setMode] = useState<'idle' | 'recording' | 'review' | 'typing'>('idle');
   const [seconds, setSeconds] = useState(0);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -88,8 +104,12 @@ function Answerer({ token, ask, onDone }: { token: string; ask: PublicAsk; onDon
     setSending(true);
     setError(null);
     try {
-      if (mode === 'typing') await askApi.publicAnswerText(token, text.trim());
-      else if (blob) await askApi.publicAnswerAudio(token, blob);
+      // Encrypted on this device, before anything leaves it.
+      if (mode === 'typing') {
+        await askApi.publicAnswerText(token, await sealText(askKey, text.trim()));
+      } else if (blob) {
+        await askApi.publicAnswerAudio(token, await sealBytes(askKey, await blob.arrayBuffer()), blob.type);
+      }
       onDone();
     } catch (e) {
       const status = (e as { response?: { status?: number } }).response?.status;
@@ -112,7 +132,7 @@ function Answerer({ token, ask, onDone }: { token: string; ask: PublicAsk; onDon
         <>
           <button type="button" className="hl-btn" style={big} onClick={start}>Record my answer</button>
           <p style={{ ...quiet, marginTop: 20 }}>
-            Just talk, the way you would on the phone. Only your family will hear it.
+            Just talk, the way you would on the phone. Only people your family shares this link with can hear it.
           </p>
           <button type="button" className="hl-btn text" style={{ minHeight: 48, marginTop: 8 }} onClick={() => setMode('typing')}>
             I would rather type
@@ -167,7 +187,35 @@ function Answerer({ token, ask, onDone }: { token: string; ask: PublicAsk; onDon
   );
 }
 
-function Answered({ token, ask, justSent, onReplied }: { token: string; ask: PublicAsk; justSent: boolean; onReplied: () => void }) {
+/** Fetches the sealed recording, opens it here, and plays it from memory. */
+function Recording({ token, askKey, type }: { token: string; askKey: string; type: string | null }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let made: string | null = null;
+    let gone = false;
+    askApi.publicAudio(token)
+      .then((r) => openBytes(askKey, r.data))
+      .then((plain) => {
+        if (gone) return;
+        made = URL.createObjectURL(new Blob([plain], { type: type || 'audio/webm' }));
+        setUrl(made);
+      })
+      .catch(() => { if (!gone) setFailed(true); });
+    return () => { gone = true; if (made) URL.revokeObjectURL(made); };
+  }, [token, askKey, type]);
+
+  if (failed) return <p role="alert" style={quiet}>The recording could not be opened. Please try the link again.</p>;
+  if (!url) return <ProgressHair />;
+  return (
+    <audio controls src={url} style={{ width: '100%' }}>
+      Your browser cannot play this recording.
+    </audio>
+  );
+}
+
+function Answered({ token, askKey, ask, justSent, onReplied }: { token: string; askKey: string; ask: OpenAsk; justSent: boolean; onReplied: () => void }) {
   const [name, setName] = useState('');
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
@@ -179,7 +227,10 @@ function Answered({ token, ask, justSent, onReplied }: { token: string; ask: Pub
     setSending(true);
     setError(null);
     try {
-      await askApi.publicReply(token, { name: name.trim(), body: body.trim() });
+      await askApi.publicReply(token, {
+        name: await sealText(askKey, name.trim()),
+        body: await sealText(askKey, body.trim()),
+      });
       setBody('');
       onReplied();
     } catch {
@@ -201,11 +252,7 @@ function Answered({ token, ask, justSent, onReplied }: { token: string; ask: Pub
         {ask.question}
       </h1>
 
-      {ask.hasAudio && (
-        <audio controls preload="metadata" src={askApi.audioUrl(token)} style={{ width: '100%' }}>
-          Your browser cannot play this recording.
-        </audio>
-      )}
+      {ask.hasAudio && <Recording token={token} askKey={askKey} type={ask.audioType} />}
       {ask.answerText && <div style={{ ...prose, whiteSpace: 'pre-wrap' }}>{ask.answerText}</div>}
       <p style={{ ...quiet, fontStyle: 'italic', marginTop: 16 }}>{ask.toName}</p>
 
@@ -245,11 +292,29 @@ export function AskAnswer() {
   const { token } = useParams<{ token: string }>();
   const queryClient = useQueryClient();
   const [justSent, setJustSent] = useState(false);
+  // Read once: the fragment is the key, and it never goes to the server.
+  const [askKey] = useState(() => window.location.hash.slice(1));
+  const hasKey = isAskKey(askKey);
 
-  const { data, isLoading, isError } = useQuery<PublicAsk>({
+  const { data, isLoading, isError } = useQuery<OpenAsk>({
     queryKey: ['ask', token],
-    queryFn: () => askApi.publicGet(token!).then((r) => r.data),
-    enabled: Boolean(token),
+    queryFn: async () => {
+      const { data: s } = await askApi.publicGet(token!);
+      return {
+        question: await openText(askKey, s.question),
+        toName: await openText(askKey, s.toName),
+        fromName: s.fromName,
+        answeredAt: s.answeredAt,
+        answerText: s.answerText ? await openText(askKey, s.answerText) : null,
+        hasAudio: s.hasAudio,
+        audioType: s.audioType,
+        replies: await Promise.all(s.replies.map(async (r) => ({
+          name: await openText(askKey, r.name),
+          body: await openText(askKey, r.body),
+        }))),
+      };
+    },
+    enabled: Boolean(token) && hasKey,
     retry: false,
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['ask', token] });
@@ -257,9 +322,9 @@ export function AskAnswer() {
   return (
     <ClothShell topbarCenter={<HLogo size={22} />}>
       <Helmet>
-        <title>{data ? `${data.fromName} asked ${data.toName} a question — Heirloom` : 'A question — Heirloom'}</title>
+        {/* The title stays generic: titles reach browser history and sync. */}
+        <title>A question from your family — Heirloom</title>
         <meta name="robots" content="noindex" />
-        {/* The link is the key to this page: never hand it to another site as a referrer. */}
         <meta name="referrer" content="no-referrer" />
       </Helmet>
       <div
@@ -275,16 +340,20 @@ export function AskAnswer() {
           margin: '0 auto',
         }}
       >
-        {isLoading ? (
+        {!hasKey ? (
+          <p style={{ ...quiet, paddingTop: '30vh', textAlign: 'center' }}>
+            This link is incomplete, so the question cannot be opened. Ask the person who sent it to send the whole link again.
+          </p>
+        ) : isLoading ? (
           <div style={{ paddingTop: '40vh' }}><ProgressHair /></div>
         ) : isError || !data ? (
           <p style={{ ...quiet, paddingTop: '30vh', textAlign: 'center' }}>
             This link no longer works. Ask the person who sent it for a new one.
           </p>
         ) : data.answeredAt ? (
-          <Answered token={token!} ask={data} justSent={justSent} onReplied={refresh} />
+          <Answered token={token!} askKey={askKey} ask={data} justSent={justSent} onReplied={refresh} />
         ) : (
-          <Answerer token={token!} ask={data} onDone={() => { setJustSent(true); refresh(); }} />
+          <Answerer token={token!} askKey={askKey} ask={data} onDone={() => { setJustSent(true); refresh(); }} />
         )}
       </div>
     </ClothShell>

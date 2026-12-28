@@ -1,14 +1,21 @@
 /**
  * The Ask loop, end to end through the real handlers (docs/ASK_LOOP_SPEC.md).
  *
- * The public half runs with no account, so its guards are the part worth
- * testing: an ask is answered once, a revoked link is dead, replies wait for
- * an answer, and one member cannot revoke another's ask.
+ * The loop is end-to-end encrypted, so these tests play both roles: they seal
+ * and open with the browser's own code (frontend/src/lib/askCrypto) and drive
+ * the worker with what that produces. That proves the two halves agree, and
+ * lets the tests assert the property that matters most: nothing readable ever
+ * reaches the server, and the server refuses readable text if it is sent.
+ *
+ * The public half runs with no account, so its guards are tested too: an ask
+ * is answered once, a revoked link is dead, replies wait for an answer, and
+ * one member cannot revoke another's ask.
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import { env, SELF } from 'cloudflare:test';
 import { applyMigrations } from './helpers/migrate';
+import { isAskKey, newAskKey, openBytes, openText, sealBytes, sealText } from '../../../frontend/src/lib/askCrypto';
 
 const API = 'http://localhost';
 
@@ -30,18 +37,40 @@ async function registerUser(): Promise<string> {
 }
 
 const authed = (token: string) => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
+const json = { 'Content-Type': 'application/json' };
 
-async function createAsk(token: string): Promise<{ id: string; token: string }> {
+async function createAsk(token: string): Promise<{ id: string; token: string; key: string }> {
+  const key = newAskKey();
   const res = await SELF.fetch(`${API}/api/asks`, {
     method: 'POST',
     headers: authed(token),
-    body: JSON.stringify({ question: 'What was your first job?', toName: 'Gogo' }),
+    body: JSON.stringify({
+      question: await sealText(key, 'What was your first job?'),
+      toName: await sealText(key, 'Gogo'),
+    }),
   });
   expect(res.status).toBe(201);
-  return ((await res.json()) as any).ask;
+  return { ...((await res.json()) as any).ask, key };
 }
 
 const pub = (token: string, path = '') => `${API}/api/asks/public/${token}${path}`;
+
+describe('ask crypto', () => {
+  it('opens what it seals, and nothing else does', async () => {
+    const key = newAskKey();
+    expect(isAskKey(key)).toBe(true);
+    const sealed = await sealText(key, 'umama wami');
+    expect(sealed).not.toContain('umama');
+    expect(await openText(key, sealed)).toBe('umama wami');
+    await expect(openText(newAskKey(), sealed)).rejects.toThrow();
+    // Same words, fresh iv: two sealings never match.
+    expect(await sealText(key, 'umama wami')).not.toBe(sealed);
+    // A flipped byte is caught, not decrypted to garbage.
+    const bytes = await sealBytes(key, new Uint8Array([1, 2, 3]));
+    bytes[bytes.length - 1] ^= 1;
+    await expect(openBytes(key, bytes)).rejects.toThrow();
+  });
+});
 
 describe('the Ask loop', () => {
   let user: string;
@@ -52,128 +81,158 @@ describe('the Ask loop', () => {
   });
 
   it('refuses to create an ask without a session', async () => {
+    const key = newAskKey();
     const res = await SELF.fetch(`${API}/api/asks`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: 'q', toName: 'n' }),
+      headers: json,
+      body: JSON.stringify({ question: await sealText(key, 'q'), toName: await sealText(key, 'n') }),
     });
     expect(res.status).toBe(401);
   });
 
-  it('needs both a question and a name', async () => {
-    const res = await SELF.fetch(`${API}/api/asks`, {
+  it('refuses readable text everywhere it takes content', async () => {
+    const plainAsk = await SELF.fetch(`${API}/api/asks`, {
       method: 'POST',
       headers: authed(user),
-      body: JSON.stringify({ question: '   ', toName: 'Gogo' }),
+      body: JSON.stringify({ question: 'What was your first job?', toName: 'Gogo' }),
     });
-    expect(res.status).toBe(400);
+    expect(plainAsk.status).toBe(400);
+
+    const ask = await createAsk(user);
+    const plainAnswer = await SELF.fetch(pub(ask.token, '/answer'), {
+      method: 'POST', headers: json, body: JSON.stringify({ text: 'I sold newspapers.' }),
+    });
+    expect(plainAnswer.status).toBe(400);
+
+    await SELF.fetch(pub(ask.token, '/answer'), {
+      method: 'POST', headers: json, body: JSON.stringify({ text: await sealText(ask.key, 'I sold newspapers.') }),
+    });
+    const plainReply = await SELF.fetch(pub(ask.token, '/replies'), {
+      method: 'POST', headers: json, body: JSON.stringify({ name: 'Sipho', body: 'hello' }),
+    });
+    expect(plainReply.status).toBe(400);
   });
 
-  it('runs the whole loop with a spoken answer', async () => {
+  it('runs the whole loop with a spoken answer, and the server never sees a word', async () => {
     const ask = await createAsk(user);
 
-    // The relative opens the link with no account.
+    // The relative opens the link with no account and decrypts with the #key.
     const before = (await (await SELF.fetch(pub(ask.token))).json()) as any;
-    expect(before).toMatchObject({ question: 'What was your first job?', toName: 'Gogo', fromName: 'Thandi', answeredAt: null });
+    expect(before.fromName).toBe('Thandi');
+    expect(before.answeredAt).toBeNull();
+    expect(await openText(ask.key, before.question)).toBe('What was your first job?');
+    expect(await openText(ask.key, before.toName)).toBe('Gogo');
 
     // A reply has nothing to attach to yet.
     const early = await SELF.fetch(pub(ask.token, '/replies'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Sipho', body: 'hello' }),
+      headers: json,
+      body: JSON.stringify({ name: await sealText(ask.key, 'Sipho'), body: await sealText(ask.key, 'hello') }),
     });
     expect(early.status).toBe(409);
 
     const audio = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
-    const answer = await SELF.fetch(pub(ask.token, '/answer'), {
+    const sealedAudio = await sealBytes(ask.key, audio);
+    const answer = await SELF.fetch(pub(ask.token, `/answer?type=${encodeURIComponent('audio/webm')}`), {
       method: 'POST',
-      headers: { 'Content-Type': 'audio/webm;codecs=opus' },
-      body: audio,
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: sealedAudio,
     });
     expect(answer.status).toBe(201);
 
     // Answered once. A second voice does not overwrite the first.
     const again = await SELF.fetch(pub(ask.token, '/answer'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: 'someone else' }),
+      headers: json,
+      body: JSON.stringify({ text: await sealText(ask.key, 'someone else') }),
     });
     expect(again.status).toBe(409);
 
-    // The family listens: whole file, then a byte range as <audio> asks for it.
-    const whole = await SELF.fetch(pub(ask.token, '/audio'));
-    expect(whole.status).toBe(200);
-    expect(whole.headers.get('Content-Type')).toBe('audio/webm');
-    expect(new Uint8Array(await whole.arrayBuffer())).toEqual(audio);
-
-    const part = await SELF.fetch(pub(ask.token, '/audio'), { headers: { Range: 'bytes=2-5' } });
-    expect(part.status).toBe(206);
-    expect(part.headers.get('Content-Range')).toBe('bytes 2-5/8');
-    expect(new Uint8Array(await part.arrayBuffer())).toEqual(audio.slice(2, 6));
-
-    const tail = await SELF.fetch(pub(ask.token, '/audio'), { headers: { Range: 'bytes=-3' } });
-    expect(tail.headers.get('Content-Range')).toBe('bytes 5-7/8');
+    // The family listens: the server hands back the sealed bytes untouched...
+    const got = await SELF.fetch(pub(ask.token, '/audio'));
+    expect(got.status).toBe(200);
+    expect(got.headers.get('Content-Type')).toBe('application/octet-stream');
+    const gotBytes = new Uint8Array(await got.arrayBuffer());
+    expect(gotBytes).toEqual(sealedAudio);
+    // ...and only the key in the link turns them back into the recording.
+    expect(new Uint8Array(await openBytes(ask.key, gotBytes))).toEqual(audio);
+    await expect(openBytes(newAskKey(), gotBytes)).rejects.toThrow();
 
     // ...and replies.
     const reply = await SELF.fetch(pub(ask.token, '/replies'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Sipho', body: 'I never knew that.' }),
+      headers: json,
+      body: JSON.stringify({
+        name: await sealText(ask.key, 'Sipho'),
+        body: await sealText(ask.key, 'I never knew that.'),
+      }),
     });
     expect(reply.status).toBe(201);
 
     const after = (await (await SELF.fetch(pub(ask.token))).json()) as any;
     expect(after.hasAudio).toBe(true);
+    expect(after.audioType).toBe('audio/webm');
     expect(after.answeredAt).toBeTruthy();
-    expect(after.replies).toEqual([expect.objectContaining({ name: 'Sipho', body: 'I never knew that.' })]);
+    expect(after.replies).toHaveLength(1);
+    expect(await openText(ask.key, after.replies[0].name)).toBe('Sipho');
+    expect(await openText(ask.key, after.replies[0].body)).toBe('I never knew that.');
 
-    // Nothing readable is at rest: not the words in D1, not the voice in R2.
-    const row = await env.DB!.prepare(`SELECT question, to_name FROM asks WHERE id = ?`).bind(ask.id).first<any>();
-    expect(row.question.startsWith('enc:v1:')).toBe(true);
-    expect(row.question).not.toContain('first job');
-    expect(row.to_name).not.toContain('Gogo');
-    const replyRow = await env.DB!.prepare(`SELECT name, body FROM ask_replies WHERE ask_id = ?`).bind(ask.id).first<any>();
-    expect(replyRow.body).not.toContain('never knew');
-    expect(replyRow.name).not.toContain('Sipho');
+    // Nothing readable is held anywhere: not in D1, not in R2, not on the wire.
+    const row = JSON.stringify(await env.DB!.prepare(`SELECT * FROM asks WHERE id = ?`).bind(ask.id).first());
+    const replyRow = JSON.stringify(await env.DB!.prepare(`SELECT * FROM ask_replies WHERE ask_id = ?`).bind(ask.id).first());
+    const wire = JSON.stringify(after);
+    for (const held of [row, replyRow, wire]) {
+      for (const secret of ['first job', 'Gogo', 'Sipho', 'never knew', ask.key]) {
+        expect(held).not.toContain(secret);
+      }
+    }
     const stored = new Uint8Array(await (await env.STORAGE!.get(`asks/${ask.id}`))!.arrayBuffer());
+    expect(stored).toEqual(sealedAudio);
     expect(stored.length).toBe(12 + audio.length + 16); // iv + ciphertext + GCM tag
-    expect(Array.from(stored.slice(12, 20))).not.toEqual(Array.from(audio));
 
-    // The asker sees it in their list.
+    // The asker's list carries the same sealed fields for their device to open.
     const mine = (await (await SELF.fetch(`${API}/api/asks`, { headers: authed(user) })).json()) as any;
-    expect(mine.asks.find((a: any) => a.id === ask.id)).toMatchObject({ replies: 1, toName: 'Gogo' });
+    const listed = mine.asks.find((a: any) => a.id === ask.id);
+    expect(listed.replies).toBe(1);
+    expect(listed.token).toBe(ask.token);
+    expect(await openText(ask.key, listed.toName)).toBe('Gogo');
   });
 
   it('accepts a typed answer', async () => {
     const ask = await createAsk(user);
     const res = await SELF.fetch(pub(ask.token, '/answer'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: 'I sold newspapers.' }),
+      headers: json,
+      body: JSON.stringify({ text: await sealText(ask.key, 'I sold newspapers.') }),
     });
     expect(res.status).toBe(201);
     const view = (await (await SELF.fetch(pub(ask.token))).json()) as any;
-    expect(view).toMatchObject({ answerText: 'I sold newspapers.', hasAudio: false });
-    const row = await env.DB!.prepare(`SELECT answer_text FROM asks WHERE id = ?`).bind(ask.id).first<any>();
-    expect(row.answer_text).not.toContain('newspapers');
+    expect(view.hasAudio).toBe(false);
+    expect(await openText(ask.key, view.answerText)).toBe('I sold newspapers.');
   });
 
-  it('rejects an empty answer', async () => {
+  it('rejects a recording with no type or no content', async () => {
     const ask = await createAsk(user);
-    const res = await SELF.fetch(pub(ask.token, '/answer'), {
+    const noType = await SELF.fetch(pub(ask.token, '/answer'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: '  ' }),
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: await sealBytes(ask.key, new Uint8Array([1, 2, 3])),
     });
-    expect(res.status).toBe(400);
+    expect(noType.status).toBe(400);
+    const empty = await SELF.fetch(pub(ask.token, '/answer?type=audio%2Fmp4'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: new Uint8Array(28),
+    });
+    expect(empty.status).toBe(400);
   });
 
   it('only lets the asker revoke, and revoking kills the link and the audio', async () => {
     const ask = await createAsk(user);
-    await SELF.fetch(pub(ask.token, '/answer'), {
+    await SELF.fetch(pub(ask.token, '/answer?type=audio%2Fmp4'), {
       method: 'POST',
-      headers: { 'Content-Type': 'audio/mp4' },
-      body: new Uint8Array([9, 9, 9]),
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: await sealBytes(ask.key, new Uint8Array([9, 9, 9])),
     });
 
     const stranger = await registerUser();

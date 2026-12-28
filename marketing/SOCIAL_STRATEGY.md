@@ -55,10 +55,15 @@ Four formats. All of them end on a question the viewer can send.
    and it cannot be automated. Start with the founder's own family.
 3. **The answer, as audio.** A twenty-second clip of a real answer over a
    still photograph, with captions. Only ever with the written consent of the
-   person speaking and the person who asked.
+   person speaking and the person who asked. Answers are end-to-end
+   encrypted, so a clip can only come from a family that chooses to send one.
 4. **The list.** "Ten questions to ask your father while you can sit with
    him." Carousel on Instagram, pin on Pinterest, article on the site. Each
    question is its own deep link.
+
+Say the privacy claim plainly and often, because it is true and rare: the
+question and the answer are encrypted on the family's own devices and the
+company cannot open them.
 
 Rules that do not bend: no invented statistics, no fabricated families or
 testimonials, no urgency, no grief as bait. These are already in `voice.ts`.

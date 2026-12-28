@@ -236,41 +236,46 @@ export const lettersApi = {
 // B4: public, unauthenticated letter read. Plain fetch against the worker origin
 // (the public share endpoint lives under /api/share, on the same host as the
 // authed API). No auth header — a share token unlocks the letter on its own.
-// The Ask loop (docs/ASK_LOOP_SPEC.md). `public*` calls need no account: the
-// link token is the access control.
-export interface AskSummary {
+// The Ask loop (docs/ASK_LOOP_SPEC.md). End-to-end encrypted: every string
+// marked "sealed" is ciphertext from lib/askCrypto, and so is the recording.
+// `public*` calls need no account: the link token is the access control, and
+// the key in the link's #fragment (never sent here) is what opens the content.
+export interface SealedAskSummary {
   id: string;
-  url: string;
-  question: string;
-  toName: string;
+  token: string;
+  question: string; // sealed
+  toName: string;   // sealed
   answeredAt: string | null;
   createdAt: string;
   replies: number;
 }
-export interface PublicAsk {
-  question: string;
-  toName: string;
+export interface SealedPublicAsk {
+  question: string;          // sealed
+  toName: string;            // sealed
   fromName: string;
   answeredAt: string | null;
-  answerText: string | null;
+  answerText: string | null; // sealed
   hasAudio: boolean;
-  replies: { name: string; body: string; createdAt: string }[];
+  audioType: string | null;
+  replies: { name: string; body: string; createdAt: string }[]; // name, body sealed
 }
 export const askApi = {
-  create: (data: { question: string; toName: string }) =>
-    api.post<{ ask: { id: string; url: string } }>('/asks', data),
-  list: () => api.get<{ asks: AskSummary[] }>('/asks'),
+  create: (sealed: { question: string; toName: string }) =>
+    api.post<{ ask: { id: string; token: string } }>('/asks', sealed),
+  list: () => api.get<{ asks: SealedAskSummary[] }>('/asks'),
   revoke: (id: string) => api.delete(`/asks/${id}`),
-  publicGet: (token: string) => api.get<PublicAsk>(`/asks/public/${token}`),
-  publicAnswerText: (token: string, text: string) =>
-    api.post(`/asks/public/${token}/answer`, { text }),
-  publicAnswerAudio: (token: string, audio: Blob) =>
-    api.post(`/asks/public/${token}/answer`, audio, {
-      headers: { 'Content-Type': audio.type || 'audio/webm' },
+  publicGet: (token: string) => api.get<SealedPublicAsk>(`/asks/public/${token}`),
+  publicAnswerText: (token: string, sealedText: string) =>
+    api.post(`/asks/public/${token}/answer`, { text: sealedText }),
+  publicAnswerAudio: (token: string, sealedAudio: Uint8Array, type: string) =>
+    api.post(`/asks/public/${token}/answer`, sealedAudio, {
+      params: { type: type.split(';')[0] || 'audio/webm' },
+      headers: { 'Content-Type': 'application/octet-stream' },
     }),
-  publicReply: (token: string, data: { name: string; body: string }) =>
-    api.post(`/asks/public/${token}/replies`, data),
-  audioUrl: (token: string) => `${API_URL}/asks/public/${token}/audio`,
+  publicAudio: (token: string) =>
+    api.get<ArrayBuffer>(`/asks/public/${token}/audio`, { responseType: 'arraybuffer' }),
+  publicReply: (token: string, sealed: { name: string; body: string }) =>
+    api.post(`/asks/public/${token}/replies`, sealed),
 };
 
 export const shareApi = {

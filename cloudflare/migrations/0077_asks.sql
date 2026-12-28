@@ -8,6 +8,10 @@
 -- require the author to hold a user account, and the person answering here
 -- does not.
 
+-- End-to-end encrypted: question, to_name, answer_text, ask_replies.name and
+-- ask_replies.body hold ciphertext made in the browser. The key lives only in
+-- the link fragment and on the asker's device. The server cannot read them.
+
 CREATE TABLE IF NOT EXISTS asks (
   id TEXT PRIMARY KEY,
   -- Unguessable link token. Possession of the link is the access control.

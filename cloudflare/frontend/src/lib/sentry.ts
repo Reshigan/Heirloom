@@ -20,7 +20,25 @@ export function initSentry(): void {
     replaysOnErrorSampleRate: 0,
     // Don't report errors from browser extensions or local dev.
     denyUrls: [/extensions\//i, /^chrome:\/\//i],
+    // A URL #fragment can be a decryption key (the Ask loop link, /q/:token#key).
+    // It must never leave the browser, so it is cut from everything reported.
+    beforeSend(event) {
+      if (event.request?.url) event.request.url = dropFragment(event.request.url);
+      return event;
+    },
+    beforeSendTransaction(event) {
+      if (event.request?.url) event.request.url = dropFragment(event.request.url);
+      return event;
+    },
+    beforeBreadcrumb(crumb) {
+      for (const k of ['url', 'from', 'to'] as const) {
+        if (typeof crumb.data?.[k] === 'string') crumb.data[k] = dropFragment(crumb.data[k]);
+      }
+      return crumb;
+    },
   });
 }
+
+const dropFragment = (url: string): string => url.split('#')[0];
 
 export { Sentry };

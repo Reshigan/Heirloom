@@ -20,10 +20,14 @@ an account first.
 
 ## The unit is a link
 
-One ask has one unguessable link, `heirloom.blue/q/<token>`. The same link is
-the answer page before it is answered and the listening page after. It is
-shared the way families already talk: WhatsApp, SMS, any share sheet. Email is
-not required at any step.
+One ask has one unguessable link, `heirloom.blue/q/<token>#<key>`. The same
+link is the answer page before it is answered and the listening page after. It
+is shared the way families already talk: WhatsApp, SMS, any share sheet. Email
+is not required at any step.
+
+The part after the `#` is the encryption key. Browsers never send a fragment
+to a server, so the link is both the address and the only thing that can open
+what is at it.
 
 ## Screens
 
@@ -41,62 +45,88 @@ elderly, arriving from a chat message. No product vocabulary. Body text is
 ## API
 
 Mounted at `/api/asks`. Routes under `/public` need no auth and are rate
-limited per IP.
+limited per IP. Every content field is ciphertext made in a browser
+(`e2e:v1:` + base64 of iv and AES-256-GCM output). The server rejects
+anything else with `400`.
 
 | Method and path | Auth | Purpose |
 |---|---|---|
-| `POST /api/asks` | yes | Create. Body `{ question, toName }`. Returns `{ ask: { id, token, url } }`. Max 20 a day per user. |
-| `GET /api/asks` | yes | The caller's asks, newest first, with reply counts. |
-| `DELETE /api/asks/:id` | yes | Revoke. The link stops working and the audio is removed from storage. |
-| `GET /api/asks/public/:token` | no | The ask, the answer if any, the replies. |
-| `POST /api/asks/public/:token/answer` | no | Answer once. Either an `audio/*` body up to 10 MB, or JSON `{ text }`. Emails the asker. |
-| `GET /api/asks/public/:token/audio` | no | The recording. Honours `Range`. |
-| `POST /api/asks/public/:token/replies` | no | Body `{ name, body }`. Only after the ask is answered. Max 50 per ask. |
+| `POST /api/asks` | yes | Create. Body `{ question, toName }`, both sealed. Returns `{ ask: { id, token } }`. The client builds the link. Max 20 a day per user. |
+| `GET /api/asks` | yes | The caller's asks, newest first, sealed, with reply counts. |
+| `DELETE /api/asks/:id` | yes | Revoke. The link stops working and the recording is removed from storage. |
+| `GET /api/asks/public/:token` | no | The ask, the answer if any, the replies. Sealed. |
+| `POST /api/asks/public/:token/answer` | no | Answer once. Either a sealed recording as `application/octet-stream` with `?type=audio/...`, up to 10 MB, or JSON `{ text }` sealed. Emails the asker. |
+| `GET /api/asks/public/:token/audio` | no | The sealed recording, whole. |
+| `POST /api/asks/public/:token/replies` | no | Body `{ name, body }`, both sealed. Only after the ask is answered. Max 50 per ask. |
 
 ## Data
 
 Migration `0077_asks.sql`: tables `asks` and `ask_replies`. Audio lives in R2
-at `asks/<ask id>`.
+at `asks/<ask id>`. All of it is ciphertext.
 
 The loop is deliberately self-contained. It does not write `thread_entries` or
 `voice_recordings`: those need an account for the author, and their file
 routes only serve the owner.
 
+## Encryption
+
+End to end. Code: `cloudflare/frontend/src/lib/askCrypto.ts`.
+
+- The asker's browser makes a random 256-bit key for each ask.
+- The key goes in the link fragment and in that device's `localStorage`.
+  It is never sent to the server and the server has no copy.
+- The question, the relative's name, the typed answer, every reply and the
+  recording are encrypted in the browser before upload and decrypted in the
+  browser after download.
+- The server stores and returns blobs. It cannot read a question, transcribe
+  an answer, moderate a reply, or quote anything in an email.
+
+What the server does know: who asked, when, whether an ask was answered and
+when, how many replies it has, the recording's size and media type, the
+asker's first name, and the IP addresses of requests.
+
+What follows from this:
+
+- The answered email says only that an answer exists and points to `/ask`.
+- The asker's list opens only on the device that made the ask. On any other
+  device it shows the date and status, and says where to open it.
+- If the asker clears that browser's storage and has lost the link, the
+  content cannot be recovered by anyone, including us.
+- Anyone given the whole link can open the ask. Sharing the link is sharing
+  the key.
+
 ## Privacy and abuse
 
-- Encrypted at rest. The question, the names, the typed answer, every reply
-  and the recording are AES-256-GCM encrypted with `ENCRYPTION_MASTER_KEY`
-  before they reach D1 or R2. With no key configured the routes return `503`
-  and store nothing.
-- This is not end-to-end encryption. The platform holds the key, the same
-  position the privacy page takes for the rest of the product. End-to-end is
-  possible for this loop by carrying a key in the link fragment; the cost is
-  that the asker can only open answers on a device that has the link.
-- Responses are `no-store` and the page sends no referrer.
-- Access is by possession of the link, the same model as the existing shared
-  note (`/note/:token`). Tokens are 96 random bits. Pages are `noindex`.
+- Tokens are 96 random bits. Pages are `noindex` and send no referrer.
+  Responses are `no-store`. Error reports have URL fragments removed.
+- The link preview shown by chat apps is generic. It cannot show the
+  question, since the server cannot read it.
 - The asker can revoke an ask. Revoking deletes the recording.
 - An ask can be answered once. A second attempt gets `409`.
 - Upload size is checked from `Content-Length` and again from the bytes read.
-- Text lengths are capped: question 300, name 60, typed answer 5000, reply 500.
+- Plaintext lengths are capped in the client (question 300, name 60, typed
+  answer 5000, reply 500); the server caps the matching ciphertext size.
 
 ## Known limits of v1
 
 - Recordings are stored as the browser made them (WebM/Opus on Chrome and
   Android, MP4/AAC on iOS). Older Safari cannot play WebM. No transcoding.
-- No transcript.
+- No transcript, and none is possible on the server.
 - Answers do not appear in the family archive, the feed, or the printed book.
-- The recording is decrypted whole on each request. Fine at 10 MB, not beyond.
+- The recording is downloaded and decrypted whole before it plays. Fine at
+  10 MB on a phone, not far beyond.
+- An asker's keys do not follow them to a second device.
+- Replies cannot be moderated by the server.
 - Anyone holding the link before it is answered can answer it.
-- Replies are not moderated beyond length and count caps.
 
 ## Next, in order
 
-1. Put answered asks into the archive as entries by the relative, so they
-   reach the feed and the book.
+1. Let the asker save an answer into the family archive from their own
+   device, so it reaches the feed and the book. The server cannot do this.
 2. Weekly nudge: "ask the next question", honouring email preferences.
 3. Push notification to the asker alongside the email.
-4. Transcribe with the Workers AI Whisper binding already in the worker.
+4. Sync an asker's keys across their devices with a per-account key the
+   server cannot read.
 5. Make `/ask` the first thing a new account does, ahead of the current
    onboarding.
 
