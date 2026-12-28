@@ -16,6 +16,7 @@
 import type { AppEnv } from '../index';
 import { sendEmail } from '../utils/email';
 import { askWeeklyEmail } from '../email-templates';
+import { sendPushToUser } from '../routes/push-notifications';
 
 type Env = AppEnv['Bindings'];
 
@@ -61,9 +62,19 @@ export async function sendAskNudges(env: Env): Promise<{ candidates: number; sen
     const user = candidates[i];
     const question = prompts[i % prompts.length].prompt_text;
     try {
-      const mail = askWeeklyEmail(user.first_name, question, `${appUrl}/ask?q=${encodeURIComponent(question)}`);
-      const result = await sendEmail(env, { from: 'Heirloom <noreply@heirloom.blue>', to: user.email, ...mail }, 'ask_weekly');
-      // Only a mail that left counts: a failed send is retried next Sunday.
+      const path = `/ask?q=${encodeURIComponent(question)}`;
+      // Push first, mail for members with no registered device (same rule as
+      // the answered notice in routes/asks.ts).
+      let result: { success: boolean } = await sendPushToUser(env, user.id, {
+        title: 'This week\u2019s question',
+        body: question,
+        data: { url: path },
+      });
+      if (!result.success) {
+        const mail = askWeeklyEmail(user.first_name, question, `${appUrl}${path}`);
+        result = await sendEmail(env, { from: 'Heirloom <noreply@heirloom.blue>', to: user.email, ...mail }, 'ask_weekly');
+      }
+      // Only a notice that left counts: a failed send is retried next Sunday.
       if (!result.success) continue;
       await env.DB.prepare(
         `INSERT INTO ask_nudges (user_id, sent_at) VALUES (?, datetime('now'))
