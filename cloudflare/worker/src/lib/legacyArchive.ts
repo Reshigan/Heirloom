@@ -31,7 +31,7 @@ function b64ToBytes(s: string): Uint8Array {
 // ── key derivation ──────────────────────────────────────────────────────────
 let cachedKey: { secret: string; key: CryptoKey } | null = null;
 
-async function deriveKey(env: Env): Promise<CryptoKey | null> {
+export async function deriveKey(env: Env): Promise<CryptoKey | null> {
   const secret = env.ENCRYPTION_MASTER_KEY;
   if (!secret) return null;
   if (cachedKey && cachedKey.secret === secret) return cachedKey.key;

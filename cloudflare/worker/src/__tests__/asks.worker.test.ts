@@ -111,6 +111,9 @@ describe('the Ask loop', () => {
     expect(part.headers.get('Content-Range')).toBe('bytes 2-5/8');
     expect(new Uint8Array(await part.arrayBuffer())).toEqual(audio.slice(2, 6));
 
+    const tail = await SELF.fetch(pub(ask.token, '/audio'), { headers: { Range: 'bytes=-3' } });
+    expect(tail.headers.get('Content-Range')).toBe('bytes 5-7/8');
+
     // ...and replies.
     const reply = await SELF.fetch(pub(ask.token, '/replies'), {
       method: 'POST',
@@ -123,6 +126,18 @@ describe('the Ask loop', () => {
     expect(after.hasAudio).toBe(true);
     expect(after.answeredAt).toBeTruthy();
     expect(after.replies).toEqual([expect.objectContaining({ name: 'Sipho', body: 'I never knew that.' })]);
+
+    // Nothing readable is at rest: not the words in D1, not the voice in R2.
+    const row = await env.DB!.prepare(`SELECT question, to_name FROM asks WHERE id = ?`).bind(ask.id).first<any>();
+    expect(row.question.startsWith('enc:v1:')).toBe(true);
+    expect(row.question).not.toContain('first job');
+    expect(row.to_name).not.toContain('Gogo');
+    const replyRow = await env.DB!.prepare(`SELECT name, body FROM ask_replies WHERE ask_id = ?`).bind(ask.id).first<any>();
+    expect(replyRow.body).not.toContain('never knew');
+    expect(replyRow.name).not.toContain('Sipho');
+    const stored = new Uint8Array(await (await env.STORAGE!.get(`asks/${ask.id}`))!.arrayBuffer());
+    expect(stored.length).toBe(12 + audio.length + 16); // iv + ciphertext + GCM tag
+    expect(Array.from(stored.slice(12, 20))).not.toEqual(Array.from(audio));
 
     // The asker sees it in their list.
     const mine = (await (await SELF.fetch(`${API}/api/asks`, { headers: authed(user) })).json()) as any;
@@ -139,6 +154,8 @@ describe('the Ask loop', () => {
     expect(res.status).toBe(201);
     const view = (await (await SELF.fetch(pub(ask.token))).json()) as any;
     expect(view).toMatchObject({ answerText: 'I sold newspapers.', hasAudio: false });
+    const row = await env.DB!.prepare(`SELECT answer_text FROM asks WHERE id = ?`).bind(ask.id).first<any>();
+    expect(row.answer_text).not.toContain('newspapers');
   });
 
   it('rejects an empty answer', async () => {

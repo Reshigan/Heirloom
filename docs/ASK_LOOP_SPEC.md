@@ -64,6 +64,15 @@ routes only serve the owner.
 
 ## Privacy and abuse
 
+- Encrypted at rest. The question, the names, the typed answer, every reply
+  and the recording are AES-256-GCM encrypted with `ENCRYPTION_MASTER_KEY`
+  before they reach D1 or R2. With no key configured the routes return `503`
+  and store nothing.
+- This is not end-to-end encryption. The platform holds the key, the same
+  position the privacy page takes for the rest of the product. End-to-end is
+  possible for this loop by carrying a key in the link fragment; the cost is
+  that the asker can only open answers on a device that has the link.
+- Responses are `no-store` and the page sends no referrer.
 - Access is by possession of the link, the same model as the existing shared
   note (`/note/:token`). Tokens are 96 random bits. Pages are `noindex`.
 - The asker can revoke an ask. Revoking deletes the recording.
@@ -77,6 +86,7 @@ routes only serve the owner.
   Android, MP4/AAC on iOS). Older Safari cannot play WebM. No transcoding.
 - No transcript.
 - Answers do not appear in the family archive, the feed, or the printed book.
+- The recording is decrypted whole on each request. Fine at 10 MB, not beyond.
 - Anyone holding the link before it is answered can answer it.
 - Replies are not moderated beyond length and count caps.
 

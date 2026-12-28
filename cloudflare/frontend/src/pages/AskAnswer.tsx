@@ -259,6 +259,8 @@ export function AskAnswer() {
       <Helmet>
         <title>{data ? `${data.fromName} asked ${data.toName} a question — Heirloom` : 'A question — Heirloom'}</title>
         <meta name="robots" content="noindex" />
+        {/* The link is the key to this page: never hand it to another site as a referrer. */}
+        <meta name="referrer" content="no-referrer" />
       </Helmet>
       <div
         style={{

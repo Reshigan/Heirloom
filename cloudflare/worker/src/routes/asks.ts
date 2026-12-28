@@ -7,6 +7,11 @@
  *
  * Auth: the member-side routes use requireAuth. Everything under /public is
  * open to whoever holds the link token, and is rate limited per IP.
+ *
+ * At rest: every word and every recording is AES-256-GCM encrypted with the
+ * worker's ENCRYPTION_MASTER_KEY before it reaches D1 or R2. Unlike the legacy
+ * tables this fails CLOSED — with no key configured, nothing is stored. The
+ * platform holds the key, so this is encryption at rest, not end-to-end.
  */
 
 import { Hono } from 'hono';
@@ -15,6 +20,7 @@ import type { AppEnv } from '../index';
 import { requireAuth } from '../lib/auth';
 import { sendEmail } from '../utils/email';
 import { askAnsweredEmail } from '../email-templates';
+import { deriveKey } from '../lib/legacyArchive';
 
 export const asksRoutes = new Hono<AppEnv>();
 
@@ -39,6 +45,64 @@ interface AskRow {
   revoked_at: string | null;
   created_at: string;
 }
+
+// ── encryption at rest ──────────────────────────────────────────────────────
+// Sealed form is iv (12 bytes) followed by the GCM ciphertext. Text columns
+// hold it base64-encoded behind a version prefix.
+const SEALED = 'enc:v1:';
+
+class NoKeyError extends Error {}
+
+async function key(env: AppEnv['Bindings']): Promise<CryptoKey> {
+  const k = await deriveKey(env);
+  if (!k) throw new NoKeyError('ENCRYPTION_MASTER_KEY is not configured');
+  return k;
+}
+
+async function sealBytes(env: AppEnv['Bindings'], plain: ArrayBuffer | Uint8Array): Promise<Uint8Array> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(env), plain as BufferSource));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv);
+  out.set(ct, 12);
+  return out;
+}
+
+async function openBytes(env: AppEnv['Bindings'], sealed: Uint8Array): Promise<ArrayBuffer> {
+  return crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: sealed.subarray(0, 12) as BufferSource },
+    await key(env),
+    sealed.subarray(12) as BufferSource,
+  );
+}
+
+async function seal(env: AppEnv['Bindings'], text: string): Promise<string> {
+  const sealed = await sealBytes(env, new TextEncoder().encode(text));
+  let bin = '';
+  for (let i = 0; i < sealed.length; i++) bin += String.fromCharCode(sealed[i]);
+  return SEALED + btoa(bin);
+}
+
+async function open(env: AppEnv['Bindings'], stored: string): Promise<string>;
+async function open(env: AppEnv['Bindings'], stored: string | null): Promise<string | null>;
+async function open(env: AppEnv['Bindings'], stored: string | null): Promise<string | null> {
+  if (stored == null) return null;
+  if (!stored.startsWith(SEALED)) throw new Error('ask field is not sealed');
+  const bin = atob(stored.slice(SEALED.length));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(await openBytes(env, bytes));
+}
+
+// No key means no storage, not cleartext storage.
+asksRoutes.onError((err, c) => {
+  if (err instanceof NoKeyError) {
+    console.error('asks: refusing to store or read without an encryption key');
+    return c.json({ error: 'This is not available right now. Please try again later.' }, 503);
+  }
+  console.error('asks route error:', err);
+  return c.json({ error: 'Something went wrong. Please try again.' }, 500);
+});
 
 const clean = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
@@ -109,7 +173,7 @@ asksRoutes.post('/', requireAuth, async (c) => {
   const token = newToken();
   await c.env.DB.prepare(
     `INSERT INTO asks (id, token, user_id, question, to_name) VALUES (?, ?, ?, ?, ?)`,
-  ).bind(id, token, userId, question, toName).run();
+  ).bind(id, token, userId, await seal(c.env, question), await seal(c.env, toName)).run();
 
   return c.json({ ask: { id, token, url: askUrl(c, token), question, toName } }, 201);
 });
@@ -129,15 +193,15 @@ asksRoutes.get('/', requireAuth, async (c) => {
   }>();
 
   return c.json({
-    asks: rows.results.map((r) => ({
+    asks: await Promise.all(rows.results.map(async (r) => ({
       id: r.id,
       url: askUrl(c, r.token),
-      question: r.question,
-      toName: r.to_name,
+      question: await open(c.env, r.question),
+      toName: await open(c.env, r.to_name),
       answeredAt: r.answered_at,
       createdAt: r.created_at,
       replies: r.replies,
-    })),
+    }))),
   });
 });
 
@@ -170,14 +234,21 @@ asksRoutes.get('/public/:token', async (c) => {
       ).bind(ask.id).all<{ name: string; body: string; created_at: string }>()).results
     : [];
 
+  // The link is the key to this page, so nothing between here and the reader
+  // may keep a copy.
+  c.header('Cache-Control', 'no-store');
   return c.json({
-    question: ask.question,
-    toName: ask.to_name,
+    question: await open(c.env, ask.question),
+    toName: await open(c.env, ask.to_name),
     fromName: asker?.first_name ?? 'Your family',
     answeredAt: ask.answered_at,
-    answerText: ask.answer_text,
+    answerText: await open(c.env, ask.answer_text),
     hasAudio: !!ask.audio_key,
-    replies: replies.map((r) => ({ name: r.name, body: r.body, createdAt: r.created_at })),
+    replies: await Promise.all(replies.map(async (r) => ({
+      name: await open(c.env, r.name),
+      body: await open(c.env, r.body),
+      createdAt: r.created_at,
+    }))),
   });
 });
 
@@ -201,7 +272,7 @@ asksRoutes.post('/public/:token/answer', async (c) => {
     if (bytes.byteLength === 0) return c.json({ error: 'The recording was empty' }, 400);
     if (bytes.byteLength > MAX_AUDIO_BYTES) return c.json({ error: 'That recording is too long' }, 413);
     audioKey = `asks/${ask.id}`;
-    await c.env.STORAGE.put(audioKey, bytes, { httpMetadata: { contentType } });
+    await c.env.STORAGE.put(audioKey, await sealBytes(c.env, bytes));
   } else {
     const body = await c.req.json().catch(() => ({}));
     answerText = clean(body.text, MAX_ANSWER_TEXT);
@@ -212,7 +283,7 @@ asksRoutes.post('/public/:token/answer', async (c) => {
   const claimed = await c.env.DB.prepare(
     `UPDATE asks SET answer_text = ?, audio_key = ?, audio_type = ?, answered_at = datetime('now')
      WHERE id = ? AND answered_at IS NULL`,
-  ).bind(answerText, audioKey, audioKey ? contentType : null, ask.id).run();
+  ).bind(answerText ? await seal(c.env, answerText) : null, audioKey, audioKey ? contentType : null, ask.id).run();
   if (!claimed.meta.changes) return c.json({ error: 'This question has already been answered' }, 409);
 
   // Telling the asker is the return trip of the loop, but the answer is
@@ -223,8 +294,8 @@ asksRoutes.post('/public/:token/answer', async (c) => {
     if (asker?.email) {
       const mail = askAnsweredEmail(
         asker.first_name,
-        ask.to_name,
-        ask.question,
+        await open(c.env, ask.to_name),
+        await open(c.env, ask.question),
         askUrl(c, ask.token),
         `${c.env.APP_URL || 'https://heirloom.blue'}/ask`,
       );
@@ -242,27 +313,36 @@ asksRoutes.get('/public/:token/audio', async (c) => {
   const ask = await liveAsk(c, c.req.param('token'));
   if (!ask?.audio_key) return c.json({ error: 'Not found' }, 404);
 
-  const hasRange = !!c.req.header('Range');
-  const object = await c.env.STORAGE.get(ask.audio_key, hasRange ? { range: c.req.raw.headers } : {});
+  const object = await c.env.STORAGE.get(ask.audio_key);
   if (!object) return c.json({ error: 'Not found' }, 404);
+  // The recording is sealed as one piece, so it is opened whole and any Range
+  // is cut from the plaintext. Bounded by MAX_AUDIO_BYTES.
+  // ponytail: whole-file decrypt per request; chunked sealing if recordings grow.
+  const audio = new Uint8Array(await openBytes(c.env, new Uint8Array(await object.arrayBuffer())));
 
   const headers = new Headers({
     'Content-Type': ask.audio_type || 'audio/webm',
     'Accept-Ranges': 'bytes',
-    // The link can be revoked, so nothing downstream may keep a copy for long.
-    'Cache-Control': 'private, max-age=300',
+    // The link can be revoked, and the bytes are private: no shared caches.
+    'Cache-Control': 'private, no-store',
     'Cross-Origin-Resource-Policy': 'cross-origin',
   });
 
-  const range = object.range as { offset?: number; length?: number } | undefined;
-  if (hasRange && range && typeof range.offset === 'number') {
-    const length = range.length ?? object.size - range.offset;
-    headers.set('Content-Range', `bytes ${range.offset}-${range.offset + length - 1}/${object.size}`);
-    headers.set('Content-Length', String(length));
-    return new Response(object.body, { status: 206, headers });
+  const range = /^bytes=(\d*)-(\d*)$/.exec(c.req.header('Range') || '');
+  if (range && (range[1] || range[2])) {
+    const size = audio.length;
+    // "bytes=-N" is the last N bytes; otherwise start-end with an open end allowed.
+    const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (start >= size || start > end) {
+      return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+    }
+    headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+    headers.set('Content-Length', String(end - start + 1));
+    return new Response(audio.slice(start, end + 1), { status: 206, headers });
   }
-  headers.set('Content-Length', String(object.size));
-  return new Response(object.body, { headers });
+  headers.set('Content-Length', String(audio.length));
+  return new Response(audio, { headers });
 });
 
 // POST /api/asks/public/:token/replies — the family answers back
@@ -283,6 +363,6 @@ asksRoutes.post('/public/:token/replies', async (c) => {
   }
 
   await c.env.DB.prepare(`INSERT INTO ask_replies (id, ask_id, name, body) VALUES (?, ?, ?, ?)`)
-    .bind(crypto.randomUUID(), ask.id, name, text).run();
+    .bind(crypto.randomUUID(), ask.id, await seal(c.env, name), await seal(c.env, text)).run();
   return c.json({ success: true }, 201);
 });
