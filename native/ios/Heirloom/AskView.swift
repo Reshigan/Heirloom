@@ -119,6 +119,8 @@ struct AskView: View {
             Text("Share another way").frame(maxWidth: .infinity)
         }
         .buttonStyle(PrimaryButton())
+        Text(link.absoluteString).font(Deep.label).foregroundStyle(Deep.boneDim).textSelection(.enabled)
+            .accessibilityIdentifier("ask-link")
         Text("Keep this link. The answer opens on this device, or anywhere the whole link is opened.")
             .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
         Button("Ask another question") { made = nil }.buttonStyle(QuietButton(color: Deep.warm))

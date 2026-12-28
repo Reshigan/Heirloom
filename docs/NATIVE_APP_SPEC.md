@@ -34,7 +34,7 @@ Base `https://api.heirloom.blue/api`. JSON. Authenticated calls send
 | `POST /auth/register` | `{email, password, firstName, lastName, acceptedTerms:true, source:"ios"\|"android"}` | as login |
 | `POST /auth/refresh` | `{refreshToken}` | `{token, refreshToken}` (the old refresh token dies) |
 | `POST /auth/logout` | none | |
-| `GET /threads/starter-prompts?audience=parent` | | `{prompts:[{id, prompt_text}]}` (no auth) |
+| `GET /threads/starter-prompts?audience=parent` | | `{prompts:[{id, prompt_text}]}` (Bearer) |
 | `POST /asks` | `{question, toName}` both sealed | `{ask:{id, token}}` |
 | `GET /asks` | | `{asks:[{id, token, question, toName, answeredAt, createdAt, replies}]}` sealed |
 | `DELETE /asks/:id` | | |

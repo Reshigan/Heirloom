@@ -53,6 +53,7 @@ struct Field<Content: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(Deep.body(16)).foregroundStyle(Deep.boneDim)
             content
+                .accessibilityLabel(label)
                 .font(Deep.body(19))
                 .foregroundStyle(Deep.bone)
                 .tint(Deep.warm)

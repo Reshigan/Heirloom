@@ -154,7 +154,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 prompts = io {
-                    api.call("GET", "/threads/starter-prompts?audience=parent").getJSONArray("prompts")
+                    api.call("GET", "/threads/starter-prompts?audience=parent", auth = true).getJSONArray("prompts")
                         .mapObjects { it.getString("prompt_text") }.take(4)
                 }
             } catch (e: Exception) { /* the form works without them */ }

@@ -47,7 +47,12 @@ private struct Empty: Decodable {}
 /// The edge API. Holds the session; refreshes it once on a 401.
 actor API {
     static let shared = API()
+    #if DEBUG
+    // Debug builds only: the UI tests point the app at a local worker.
+    private let base = URL(string: ProcessInfo.processInfo.environment["HEIRLOOM_API"] ?? "https://api.heirloom.blue/api")!
+    #else
     private let base = URL(string: "https://api.heirloom.blue/api")!
+    #endif
     private var session: Session? = Vault.readJSON("session", as: Session.self)
 
     var current: Session? { session }
@@ -135,7 +140,7 @@ actor API {
     // MARK: asks
 
     func starterPrompts() async throws -> [StarterPrompts.Prompt] {
-        (try await get("/threads/starter-prompts?audience=parent", auth: false) as StarterPrompts).prompts
+        (try await get("/threads/starter-prompts?audience=parent") as StarterPrompts).prompts
     }
 
     func createAsk(sealedQuestion: String, sealedToName: String) async throws -> CreatedAsk.Ask {

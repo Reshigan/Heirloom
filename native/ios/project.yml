@@ -29,10 +29,22 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIUserInterfaceStyle: Dark
         LSApplicationQueriesSchemes: [whatsapp]
+        # Plain http to this machine only, for the UI tests' local worker.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
   HeirloomTests:
     type: bundle.unit-test
     platform: iOS
     sources: [HeirloomTests]
+    dependencies:
+      - target: Heirloom
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+  HeirloomUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [HeirloomUITests, Heirloom/AskCrypto.swift]
     dependencies:
       - target: Heirloom
     settings:
@@ -44,4 +56,4 @@ schemes:
       targets:
         Heirloom: all
     test:
-      targets: [HeirloomTests]
+      targets: [HeirloomTests, HeirloomUITests]
