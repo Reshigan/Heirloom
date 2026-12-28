@@ -47,3 +47,31 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
 }
+
+// iOS 27 refuses to launch an app that has not adopted the scene lifecycle
+// (it traps in UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption).
+// The scene loads Main.storyboard itself (Info.plist, UISceneStoryboardFile);
+// this delegate only holds the window and hands links to Capacitor, which
+// still listens on the application-delegate proxy.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        // A cold launch from a link delivers it here, not to the methods below.
+        if let activity = connectionOptions.userActivities.first {
+            self.scene(scene, continue: activity)
+        }
+        self.scene(scene, openURLContexts: connectionOptions.urlContexts)
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        for context in URLContexts {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: context.url, options: [:])
+        }
+    }
+
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
+    }
+}
