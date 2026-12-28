@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 /**
  * PWA install + display helpers.
  *
@@ -55,6 +56,8 @@ export function getDeferredPrompt(): BeforeInstallPromptEvent | null {
 export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;
   return (
+    // The native app is already installed: every install hint keys off this.
+    Capacitor.isNativePlatform() ||
     window.matchMedia?.('(display-mode: standalone)').matches ||
     // iOS Safari
     (window.navigator as unknown as { standalone?: boolean }).standalone === true
