@@ -1163,6 +1163,29 @@ export const threadInvitationEmail = (
   `),
 });
 
+export const askAnsweredEmail = (
+  askerName: string,
+  toName: string,
+  question: string,
+  listenUrl: string,
+  askUrl: string,
+) => ({
+  subject: `${toName} answered your question`,
+  html: baseTemplate(`
+    <h2>${esc(toName)} answered</h2>
+    <p>Dear ${esc(askerName)},</p>
+    <p>You asked <span class="warm">${esc(toName)}</span>:</p>
+    <div class="info-box">
+      <p>${esc(question)}</p>
+    </div>
+    <p>The answer is waiting. Share the same link with the rest of the family so they can
+    listen and reply.</p>
+    <a href="${safeUrl(listenUrl)}" class="button-warm">LISTEN TO THE ANSWER</a>
+    <p class="muted" style="font-size: 14px; margin-top: 28px;">One question a week adds up to a
+    life story. <a href="${safeUrl(askUrl)}">Ask the next one</a>.</p>
+  `),
+});
+
 export const newFeaturesAnnouncementEmail = (userName: string) => ({
   subject: 'New Features: Legacy Playbook, Story Artifacts & More',
   html: baseTemplate(`

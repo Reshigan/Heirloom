@@ -236,6 +236,43 @@ export const lettersApi = {
 // B4: public, unauthenticated letter read. Plain fetch against the worker origin
 // (the public share endpoint lives under /api/share, on the same host as the
 // authed API). No auth header — a share token unlocks the letter on its own.
+// The Ask loop (docs/ASK_LOOP_SPEC.md). `public*` calls need no account: the
+// link token is the access control.
+export interface AskSummary {
+  id: string;
+  url: string;
+  question: string;
+  toName: string;
+  answeredAt: string | null;
+  createdAt: string;
+  replies: number;
+}
+export interface PublicAsk {
+  question: string;
+  toName: string;
+  fromName: string;
+  answeredAt: string | null;
+  answerText: string | null;
+  hasAudio: boolean;
+  replies: { name: string; body: string; createdAt: string }[];
+}
+export const askApi = {
+  create: (data: { question: string; toName: string }) =>
+    api.post<{ ask: { id: string; url: string } }>('/asks', data),
+  list: () => api.get<{ asks: AskSummary[] }>('/asks'),
+  revoke: (id: string) => api.delete(`/asks/${id}`),
+  publicGet: (token: string) => api.get<PublicAsk>(`/asks/public/${token}`),
+  publicAnswerText: (token: string, text: string) =>
+    api.post(`/asks/public/${token}/answer`, { text }),
+  publicAnswerAudio: (token: string, audio: Blob) =>
+    api.post(`/asks/public/${token}/answer`, audio, {
+      headers: { 'Content-Type': audio.type || 'audio/webm' },
+    }),
+  publicReply: (token: string, data: { name: string; body: string }) =>
+    api.post(`/asks/public/${token}/replies`, data),
+  audioUrl: (token: string) => `${API_URL}/asks/public/${token}/audio`,
+};
+
 export const shareApi = {
   getNote: (token: string) =>
     fetch(`${API_URL}/share/note/${token}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),

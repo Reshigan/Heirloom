@@ -24,6 +24,7 @@ import { adminRoutes } from './routes/admin';
 import { wrappedRoutes } from './routes/wrapped';
 import { inheritRoutes } from './routes/inherit';
 import { shareRoutes } from './routes/share';
+import { asksRoutes } from './routes/asks';
 import { aiRoutes, generateAndCachePrompts } from './routes/ai';
 import { giftVoucherRoutes } from './routes/gift-vouchers';
 import { supportRoutes } from './routes/support';
@@ -321,6 +322,9 @@ app.route('/api/auth', authRoutes);
 app.route('/api/inherit', inheritRoutes);
 // Public share surfaces (OG meta + SVG cards) — zero-budget viral reach.
 app.route('/api/share', shareRoutes);
+// The Ask loop — member routes guard themselves with requireAuth; /public/* is
+// open to whoever holds the link token (docs/ASK_LOOP_SPEC.md).
+app.route('/api/asks', asksRoutes);
 app.route('/api/gift-vouchers', giftVoucherRoutes);
 app.route('/api/influencer', influencerRoutes);
 app.route('/api/partner', partnerRoutes);
