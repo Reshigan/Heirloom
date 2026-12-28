@@ -1,4 +1,3 @@
-import { isNativePlatform } from '../services/pushNotificationService';
 import { useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useAuthStore } from '../stores/authStore';
@@ -162,8 +161,7 @@ export function PwaNudge() {
 
   // The Ask loop is a new member's first action, and an answering relative's
   // only one. An install card over that form costs the answer.
-  // Inside the native app there is nothing to install.
-  if (mode === 'hidden' || isNativePlatform() || /^\/(ask|q)(\/|$)/.test(pathname)) return null;
+  if (mode === 'hidden' || /^\/(ask|q)(\/|$)/.test(pathname)) return null;
 
   return (
     <aside
