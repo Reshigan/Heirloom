@@ -129,8 +129,11 @@ export function Ask() {
     }
   };
 
+  // Two taps, inline: the first arms the button, the second removes.
+  const [arming, setArming] = useState<string | null>(null);
   const revoke = async (id: string) => {
-    if (!window.confirm('Remove this question? The link will stop working and any recording will be deleted.')) return;
+    if (arming !== id) { setArming(id); return; }
+    setArming(null);
     try {
       await askApi.revoke(id);
       forgetAskKey(id);
@@ -250,8 +253,8 @@ export function Ask() {
                     </p>
                   </>
                 )}
-                <button type="button" className="hl-btn text" style={{ minHeight: 44, marginLeft: a.url ? 16 : 0, opacity: 0.7 }} onClick={() => revoke(a.id)}>
-                  Remove
+                <button type="button" className="hl-btn text" style={{ minHeight: 44, marginLeft: a.url ? 16 : 0, opacity: 0.7 }} onClick={() => revoke(a.id)} onBlur={() => setArming(null)}>
+                  {arming === a.id ? 'Tap again to remove. The link stops working and any recording is deleted.' : 'Remove'}
                 </button>
               </div>
             ))}

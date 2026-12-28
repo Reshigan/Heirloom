@@ -150,7 +150,7 @@ function Answerer({ token, askKey, ask, onDone }: { token: string; askKey: strin
       {mode === 'review' && previewUrl && (
         <>
           <p style={quiet}>Listen back if you like, then send it.</p>
-          <audio controls src={previewUrl} style={{ width: '100%', margin: '16px 0 24px' }} />
+          <audio controls src={previewUrl} style={{ width: '100%', margin: '16px 0 24px', colorScheme: 'dark' }} />
           <button type="button" className="hl-btn" style={big} disabled={sending} onClick={send}>
             {sending ? 'Sending…' : `Send to ${ask.fromName}`}
           </button>
@@ -209,7 +209,7 @@ function Recording({ token, askKey, type }: { token: string; askKey: string; typ
   if (failed) return <p role="alert" style={quiet}>The recording could not be opened. Please try the link again.</p>;
   if (!url) return <ProgressHair />;
   return (
-    <audio controls src={url} style={{ width: '100%' }}>
+    <audio controls src={url} style={{ width: '100%', colorScheme: 'dark' }}>
       Your browser cannot play this recording.
     </audio>
   );
