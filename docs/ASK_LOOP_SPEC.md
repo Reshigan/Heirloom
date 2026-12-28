@@ -117,6 +117,15 @@ people asked before appear as one-tap choices. The job knows nothing about
 what was asked or of whom. At most one mail a week per member
 (`ask_nudges`).
 
+## Push first, mail as fallback
+
+Both notices to the asker (answered, weekly question) go as a push
+notification when the member has a registered device, and as mail only when
+they have none. A push opens the app on the device that holds the key; a mail
+often opens somewhere that cannot read the answer. "Sent" means queued for a
+device, not confirmed delivered. The answering relative is never notified by
+either: the asker's own message carries the link.
+
 ## The book
 
 `/ask/book` lays out every answered question the device can open as a book:

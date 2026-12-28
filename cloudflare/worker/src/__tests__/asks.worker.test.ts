@@ -212,6 +212,31 @@ describe('the Ask loop', () => {
     expect(await openText(ask.key, view.answerText)).toBe('I sold newspapers.');
   });
 
+  it('tells the asker by push when they have a device, and queues none when they do not', async () => {
+    const queued = async () =>
+      (await env.DB!.prepare(`SELECT title, body, data FROM push_notification_queue WHERE title = 'Your question has been answered'`).all<any>()).results;
+    const answer = async (token: string, key: string) =>
+      SELF.fetch(pub(token, '/answer'), { method: 'POST', headers: json, body: JSON.stringify({ text: await sealText(key, 'Peaches.') }) });
+
+    const before = (await queued()).length;
+    const noDevice = await createAsk(user);
+    expect((await answer(noDevice.token, noDevice.key)).status).toBe(201);
+    expect((await queued()).length).toBe(before);
+
+    const owner = await env.DB!.prepare(`SELECT user_id FROM asks WHERE id = ?`).bind(noDevice.id).first<{ user_id: string }>();
+    await env.DB!.prepare(
+      `INSERT INTO device_tokens (id, user_id, token, platform, created_at, updated_at) VALUES ('dt-ask', ?, 'tok', 'ios', datetime('now'), datetime('now'))`,
+    ).bind(owner!.user_id).run();
+    const withDevice = await createAsk(user);
+    expect((await answer(withDevice.token, withDevice.key)).status).toBe(201);
+    const rows = await queued();
+    expect(rows.length).toBe(before + 1);
+    // The notice carries no content: the server has none to give.
+    expect(rows[rows.length - 1].body).not.toContain('Peaches');
+    expect(JSON.parse(rows[rows.length - 1].data).url).toBe('/ask');
+    await env.DB!.prepare(`DELETE FROM device_tokens WHERE id = 'dt-ask'`).run();
+  });
+
   it('rejects a recording with no type or no content', async () => {
     const ask = await createAsk(user);
     const noType = await SELF.fetch(pub(ask.token, '/answer'), {

@@ -21,6 +21,7 @@ import type { AppEnv } from '../index';
 import { requireAuth } from '../lib/auth';
 import { sendEmail } from '../utils/email';
 import { askAnsweredEmail } from '../email-templates';
+import { sendPushToUser } from './push-notifications';
 
 export const asksRoutes = new Hono<AppEnv>();
 
@@ -246,13 +247,23 @@ asksRoutes.post('/public/:token/answer', async (c) => {
   if (!claimed.meta.changes) return c.json({ error: 'This question has already been answered' }, 409);
 
   // Telling the asker is the return trip of the loop, but the answer is
-  // already safe — a mail failure must not fail the relative's request. The
-  // mail names nobody and quotes nothing: the server cannot read either, and
+  // already safe — a failure here must not fail the relative's request. The
+  // notice names nobody and quotes nothing: the server cannot read either, and
   // it sends the asker to /ask because only their own device holds the key.
   try {
     const asker = await c.env.DB.prepare(`SELECT email, first_name FROM users WHERE id = ?`)
       .bind(ask.user_id).first<{ email: string; first_name: string }>();
-    if (asker?.email) {
+    // Push first: it opens the app on the device that holds the key. Mail is
+    // for members with no registered device.
+    // ponytail: "pushed" means queued for a device, not delivered. If a dead
+    // token swallows it the member gets nothing; add a delivery-receipt
+    // fallback if that shows up in practice.
+    const pushed = await sendPushToUser(c.env, ask.user_id, {
+      title: 'Your question has been answered',
+      body: 'Open Heirloom to hear it.',
+      data: { url: '/ask' },
+    });
+    if (!pushed.success && asker?.email) {
       const mail = askAnsweredEmail(asker.first_name, `${c.env.APP_URL || 'https://heirloom.blue'}/ask`);
       await sendEmail(c.env, { from: 'Heirloom <noreply@heirloom.blue>', to: asker.email, ...mail }, 'ask_answered');
     }
