@@ -1,0 +1,400 @@
+package blue.heirloom.app
+
+import android.app.Application
+import android.media.MediaPlayer
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One of the member's asks. key, question and toName are null when this device cannot open it. */
+data class MyAsk(
+    val id: String,
+    val token: String,
+    val key: String?,
+    val question: String?,
+    val toName: String?,
+    val answeredAt: String?,
+    val createdAt: String,
+    val replies: Int,
+) {
+    val share: Share? get() = if (key != null && question != null && toName != null) Share(AskCrypto.link(token, key), toName, question) else null
+}
+
+data class Share(val url: String, val toName: String, val question: String) {
+    val text: String get() = "$toName, I have a question for you: \"$question\" Tap the link and just talk. I would love to hear your answer. $url"
+}
+
+data class Reply(val name: String, val body: String)
+
+data class OpenAsk(
+    val question: String,
+    val toName: String,
+    val fromName: String,
+    val answered: Boolean,
+    val answerText: String?,
+    val hasAudio: Boolean,
+    val audioType: String?,
+    val replies: List<Reply>,
+)
+
+enum class Audio { None, Loading, Ready, Failed }
+
+// org.json's optString turns a JSON null into the text "null".
+private fun JSONObject.str(name: String): String? = if (isNull(name)) null else getString(name)
+private fun <T> JSONArray.mapObjects(f: (JSONObject) -> T): List<T> = (0 until length()).map { f(getJSONObject(it)) }
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = Store(app)
+    private val api = Api(store) { viewModelScope.launch(Dispatchers.Main) { clearSession() } }
+
+    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
+    private fun said(e: Exception, fallback: String): String =
+        (e as? ApiException)?.message?.takeIf { it.isNotBlank() } ?: fallback
+
+    init {
+        // A recording left behind by a killed process.
+        app.cacheDir.listFiles { f -> f.name.startsWith(AUDIO_PREFIX) }?.forEach { it.delete() }
+    }
+
+    // ── session ─────────────────────────────────────────────────────────────
+
+    var signedIn by mutableStateOf(store.token != null); private set
+    var authBusy by mutableStateOf(false); private set
+    var authError by mutableStateOf<String?>(null)
+    /** Set while sign-in is waiting for a two-factor code. */
+    var tempToken by mutableStateOf<String?>(null)
+
+    fun signIn(email: String, password: String) = auth("Invalid email or password.") {
+        api.call("POST", "/auth/login", JSONObject().put("email", email.trim()).put("password", password))
+    }
+
+    fun verifyCode(code: String) = auth("That code did not work. Please try again.") {
+        api.call("POST", "/auth/verify-2fa", JSONObject().put("tempToken", tempToken).put("code", code.trim()))
+    }
+
+    fun signUp(email: String, password: String, firstName: String, lastName: String) = auth("Your account could not be created. Please try again.") {
+        api.call(
+            "POST", "/auth/register",
+            JSONObject().put("email", email.trim()).put("password", password)
+                .put("firstName", firstName.trim()).put("lastName", lastName.trim())
+                .put("acceptedTerms", true).put("source", "android"),
+        )
+    }
+
+    private fun auth(fallback: String, request: () -> JSONObject) {
+        if (authBusy) return
+        authBusy = true
+        authError = null
+        viewModelScope.launch {
+            try {
+                val r = io {
+                    request().also {
+                        if (!it.optBoolean("requiresTwoFactor")) {
+                            store.setSession(it.getString("token"), it.getString("refreshToken"), it.optJSONObject("user")?.str("firstName"))
+                        }
+                    }
+                }
+                if (r.optBoolean("requiresTwoFactor")) {
+                    tempToken = r.getString("tempToken")
+                } else {
+                    tempToken = null
+                    signedIn = true
+                    loadAsks()
+                }
+            } catch (e: Exception) {
+                authError = said(e, if (e is ApiException) fallback else OFFLINE)
+            } finally {
+                authBusy = false
+            }
+        }
+    }
+
+    fun signOut() {
+        val token = store.token
+        store.signOut()
+        clearSession()
+        if (token != null) viewModelScope.launch { io { api.logout(token) } }
+    }
+
+    private fun clearSession() {
+        closeAnswer()
+        signedIn = false
+        asks = null
+        fresh = null
+        toName = ""
+        question = ""
+        replyName = ""
+    }
+
+    // ── asking ──────────────────────────────────────────────────────────────
+
+    val homeScroll = ScrollState(0)
+    var toName by mutableStateOf("")
+    var question by mutableStateOf("")
+    var sending by mutableStateOf(false); private set
+    var askError by mutableStateOf<String?>(null); private set
+    var fresh by mutableStateOf<Share?>(null)
+    var prompts by mutableStateOf<List<String>>(emptyList()); private set
+
+    var asks by mutableStateOf<List<MyAsk>?>(null); private set
+    var asksLoading by mutableStateOf(false); private set
+    var asksFailed by mutableStateOf(false); private set
+
+    fun loadPrompts() {
+        if (prompts.isNotEmpty()) return
+        viewModelScope.launch {
+            try {
+                prompts = io {
+                    api.call("GET", "/threads/starter-prompts?audience=parent").getJSONArray("prompts")
+                        .mapObjects { it.getString("prompt_text") }.take(4)
+                }
+            } catch (e: Exception) { /* the form works without them */ }
+        }
+    }
+
+    fun loadAsks() {
+        if (!signedIn || asksLoading) return
+        asksLoading = true
+        viewModelScope.launch {
+            try {
+                val loaded = io {
+                    api.call("GET", "/asks", auth = true).getJSONArray("asks").mapObjects { a ->
+                        val id = a.getString("id")
+                        val locked = MyAsk(id, a.getString("token"), null, null, null, a.str("answeredAt"), a.getString("createdAt"), a.optInt("replies"))
+                        val key = store.askKey(id) ?: return@mapObjects locked
+                        try {
+                            locked.copy(key = key, question = AskCrypto.openText(key, a.getString("question")), toName = AskCrypto.openText(key, a.getString("toName")))
+                        } catch (e: Exception) {
+                            locked
+                        }
+                    }
+                }
+                if (signedIn) asks = loaded
+                asksFailed = false
+            } catch (e: Exception) {
+                asksFailed = signedIn
+            } finally {
+                asksLoading = false
+            }
+        }
+    }
+
+    fun create() {
+        val plainQuestion = question.trim().take(MAX_QUESTION)
+        val plainName = toName.trim().take(MAX_NAME)
+        if (sending || plainQuestion.isEmpty() || plainName.isEmpty()) return
+        sending = true
+        askError = null
+        viewModelScope.launch {
+            try {
+                fresh = io {
+                    val key = AskCrypto.newKey()
+                    val ask = api.call(
+                        "POST", "/asks",
+                        JSONObject().put("question", AskCrypto.sealText(key, plainQuestion)).put("toName", AskCrypto.sealText(key, plainName)),
+                        auth = true,
+                    ).getJSONObject("ask")
+                    store.rememberAskKey(ask.getString("id"), key)
+                    Share(AskCrypto.link(ask.getString("token"), key), plainName, plainQuestion)
+                }
+                question = ""
+                loadAsks()
+            } catch (e: Exception) {
+                askError = said(e, "That did not save. Please try again.")
+            } finally {
+                sending = false
+            }
+        }
+    }
+
+    fun remove(id: String) {
+        viewModelScope.launch {
+            try {
+                io {
+                    api.call("DELETE", "/asks/$id", auth = true)
+                    store.forgetAskKey(id)
+                }
+            } catch (e: Exception) { /* the reload below shows the truth */ }
+            loadAsks()
+        }
+    }
+
+    // ── one answer ──────────────────────────────────────────────────────────
+
+    var current by mutableStateOf<MyAsk?>(null); private set
+    var open by mutableStateOf<OpenAsk?>(null); private set
+    var openFailed by mutableStateOf(false); private set
+    var audio by mutableStateOf(Audio.None); private set
+    var playing by mutableStateOf(false); private set
+    var replyName by mutableStateOf("")
+    var replyBody by mutableStateOf("")
+    var replySending by mutableStateOf(false); private set
+    var replyError by mutableStateOf<String?>(null); private set
+
+    private var player: MediaPlayer? = null
+    private var audioFile: File? = null
+    // Bumped on every open and close, so work started for an answer that has
+    // since been closed can tell, and throw its result away.
+    private var visit = 0
+
+    fun openAnswer(ask: MyAsk) {
+        if (ask.key == null) return
+        closeAnswer()
+        current = ask
+        if (replyName.isEmpty()) replyName = store.firstName.orEmpty()
+        loadAnswer()
+    }
+
+    fun loadAnswer() {
+        val ask = current ?: return
+        val key = ask.key ?: return
+        val mine = visit
+        openFailed = false
+        viewModelScope.launch {
+            val loaded = try {
+                io {
+                    val s = api.call("GET", "/asks/public/${ask.token}")
+                    OpenAsk(
+                        question = AskCrypto.openText(key, s.getString("question")),
+                        toName = AskCrypto.openText(key, s.getString("toName")),
+                        fromName = s.optString("fromName"),
+                        answered = !s.isNull("answeredAt"),
+                        answerText = s.str("answerText")?.let { AskCrypto.openText(key, it) },
+                        hasAudio = s.optBoolean("hasAudio"),
+                        audioType = s.str("audioType"),
+                        replies = s.getJSONArray("replies").mapObjects {
+                            Reply(AskCrypto.openText(key, it.getString("name")), AskCrypto.openText(key, it.getString("body")))
+                        },
+                    )
+                }
+            } catch (e: Exception) {
+                null
+            }
+            if (mine != visit) return@launch
+            if (loaded == null) {
+                if (open == null) openFailed = true
+                return@launch
+            }
+            open = loaded
+            if (!loaded.hasAudio || audio == Audio.Loading || audio == Audio.Ready) return@launch
+
+            audio = Audio.Loading
+            val made = try {
+                io {
+                    val plain = AskCrypto.openBytes(key, api.bytes("/asks/public/${ask.token}/audio"))
+                    val type = loaded.audioType.orEmpty()
+                    val ext = when {
+                        "mp4" in type || "m4a" in type || "aac" in type -> ".m4a"
+                        "ogg" in type -> ".ogg"
+                        "mpeg" in type -> ".mp3"
+                        else -> ".webm"
+                    }
+                    val file = File.createTempFile(AUDIO_PREFIX, ext, getApplication<Application>().cacheDir)
+                    try {
+                        file.writeBytes(plain)
+                        file to MediaPlayer().apply { setDataSource(file.path); prepare() }
+                    } catch (e: Exception) {
+                        file.delete()
+                        throw e
+                    }
+                }
+            } catch (e: Exception) {
+                null
+            }
+            if (mine != visit) {
+                made?.second?.release()
+                made?.first?.delete()
+                return@launch
+            }
+            if (made == null) {
+                audio = Audio.Failed
+                return@launch
+            }
+            audioFile = made.first
+            player = made.second.apply {
+                setOnCompletionListener { playing = false; it.seekTo(0) }
+            }
+            audio = Audio.Ready
+        }
+    }
+
+    /** Releases the player and deletes the decrypted recording. */
+    fun closeAnswer() {
+        visit++
+        player?.release()
+        player = null
+        audioFile?.delete()
+        audioFile = null
+        playing = false
+        audio = Audio.None
+        current = null
+        open = null
+        openFailed = false
+        replyBody = ""
+        replyError = null
+    }
+
+    fun togglePlay() {
+        val p = player ?: return
+        if (playing) p.pause() else p.start()
+        playing = !playing
+    }
+
+    fun pausePlayback() {
+        if (playing) togglePlay()
+    }
+
+    /** Position and length in seconds. Length is 0 when the recording does not say. */
+    fun playback(): Pair<Int, Int> {
+        val p = player ?: return 0 to 0
+        return p.currentPosition / 1000 to (p.duration.coerceAtLeast(0) / 1000)
+    }
+
+    fun sendReply() {
+        val ask = current ?: return
+        val key = ask.key ?: return
+        val name = replyName.trim().take(MAX_NAME)
+        val body = replyBody.trim().take(MAX_REPLY)
+        if (replySending || name.isEmpty() || body.isEmpty()) return
+        val mine = visit
+        replySending = true
+        replyError = null
+        viewModelScope.launch {
+            try {
+                io {
+                    api.call(
+                        "POST", "/asks/public/${ask.token}/replies",
+                        JSONObject().put("name", AskCrypto.sealText(key, name)).put("body", AskCrypto.sealText(key, body)),
+                    )
+                }
+                if (mine == visit) {
+                    replyBody = ""
+                    loadAnswer()
+                }
+            } catch (e: Exception) {
+                if (mine == visit) replyError = "Your reply did not send. Please try again."
+            } finally {
+                replySending = false
+            }
+        }
+    }
+
+    override fun onCleared() = closeAnswer()
+
+    companion object {
+        const val MAX_QUESTION = 300
+        const val MAX_NAME = 60
+        const val MAX_REPLY = 500
+        private const val AUDIO_PREFIX = "answer-audio"
+        private const val OFFLINE = "We could not reach Heirloom. Please check your connection and try again."
+    }
+}

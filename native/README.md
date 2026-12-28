@@ -14,3 +14,17 @@ xcodegen generate
 xcodebuild -project Heirloom.xcodeproj -scheme Heirloom \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test
 ```
+
+## Android
+
+```bash
+cd native/android
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+./gradlew testDebugUnitTest assembleDebug
+# Signed release: point HEIRLOOM_KEYSTORE_PROPS at a keystore properties file.
+HEIRLOOM_KEYSTORE_PROPS=/path/to/keystore.properties ./gradlew bundleRelease
+```
+
+minSdk 26. Compose BOM is pinned to 2025.12.00 until the project moves to
+AGP 9.1 and compileSdk 37.
