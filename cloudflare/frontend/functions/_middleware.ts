@@ -36,9 +36,10 @@ const HANDLED_PREFIXES = [
 
 // Generic, privacy-safe card identical in spirit to the SPA homepage shell.
 const HOME_CARD = {
-  title: 'Heirloom — your family’s thousand-year thread',
+  // Keep in step with <title> and the description in index.html.
+  title: 'Heirloom: ask your family one question, keep the answer in their voice',
   description:
-    'A perpetual, append-only archive owned by your bloodline, not a single account. The thread continues after you, after us, after the company.',
+    'Ask your mother, father or grandparent one question on WhatsApp. They tap the link and answer out loud. No app and no account for them.',
   image: '/og-image.png',
 };
 
