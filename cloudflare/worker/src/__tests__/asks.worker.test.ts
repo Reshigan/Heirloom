@@ -305,6 +305,60 @@ describe('the Ask loop', () => {
   });
 });
 
+describe('writing a spoken answer down', () => {
+  it('keeps only sealed words, only for the owner, only for a spoken answer', async () => {
+    const member = await registerUser();
+    const put = (who: string, id: string, text: unknown) => SELF.fetch(`${API}/api/asks/${id}/transcript`, {
+      method: 'PUT', headers: authed(who), body: JSON.stringify({ text }),
+    });
+    const typed = await createAsk(member);
+    await SELF.fetch(pub(typed.token, '/answer'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: await sealText(typed.key, 'typed') }),
+    });
+    expect((await put(member, typed.id, await sealText(typed.key, 'words'))).status).toBe(409);
+
+    const ask = await createAsk(member);
+    await SELF.fetch(pub(ask.token, '/answer?type=audio%2Fmp4'), {
+      method: 'POST', headers: { 'Content-Type': 'application/octet-stream' },
+      body: await sealBytes(ask.key, new Uint8Array([1, 2, 3])),
+    });
+    expect((await put(member, ask.id, 'We ate samp and beans.')).status).toBe(400); // readable text refused
+    expect((await put(await registerUser(), ask.id, await sealText(ask.key, 'x'))).status).toBe(404);
+    expect((await put(member, ask.id, await sealText(ask.key, 'We ate samp and beans.'))).status).toBe(200);
+
+    const open = (await (await SELF.fetch(pub(ask.token))).json()) as { transcript: string };
+    expect(await openText(ask.key, open.transcript)).toBe('We ate samp and beans.');
+    const list = (await (await SELF.fetch(`${API}/api/asks`, { headers: authed(member) })).json()) as
+      { asks: { id: string; hasAudio: boolean; transcript: string | null }[] };
+    expect(list.asks.find((a) => a.id === ask.id)).toMatchObject({ hasAudio: true, transcript: open.transcript });
+
+    expect((await put(member, ask.id, null)).status).toBe(200);
+    expect(((await (await SELF.fetch(pub(ask.token))).json()) as { transcript: null }).transcript).toBeNull();
+  });
+});
+
+describe('the gift demand test and the loop numbers', () => {
+  it('records interest and reports the loop to an admin only', async () => {
+    const want = (body: unknown) => SELF.fetch(`${API}/api/asks/gift-interest`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    expect((await want({ email: 'not-an-email' })).status).toBe(400);
+    expect((await want({})).status).toBe(201);
+    expect((await want({ email: 'Thandi@Example.com', ref: 'fb' })).status).toBe(201);
+
+    expect((await SELF.fetch(`${API}/api/admin/analytics/ask-loop`)).status).toBe(401);
+    await env.KV!.put('admin:session:test-admin', JSON.stringify({ adminId: 'a', role: 'ADMIN' }));
+    const res = await SELF.fetch(`${API}/api/admin/analytics/ask-loop`, { headers: { Authorization: 'Bearer test-admin' } });
+    expect(res.status).toBe(200);
+    const m = (await res.json()) as any;
+    expect(m.gift).toMatchObject({ wanted: 2, emails: 1 });
+    expect(m.loop.asks).toBeGreaterThan(0);
+    expect(m.loop.answered).toBeGreaterThan(0);
+    expect(m.loop.answered).toBeLessThanOrEqual(m.loop.asks);
+  });
+});
+
 describe('deleting an account', () => {
   it('erases the member, their asks, replies and recordings, and kills the links', async () => {
     const member = await registerUser();

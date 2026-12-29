@@ -73,6 +73,7 @@ const MemoryCards = lazy(() => import('./pages/MemoryCards').then(m => ({ defaul
 const NoteRead = lazy(() => import('./pages/NoteRead').then(m => ({ default: m.NoteRead })));
 const Ask = lazy(() => import('./pages/Ask').then(m => ({ default: m.Ask })));
 const AskAnswer = lazy(() => import('./pages/AskAnswer').then(m => ({ default: m.AskAnswer })));
+const GiftYear = lazy(() => import('./pages/GiftYear').then(m => ({ default: m.GiftYear })));
 const AskBook = lazy(() => import('./pages/AskBook').then(m => ({ default: m.AskBook })));
 
 // Heirloom v2 pages
@@ -353,6 +354,7 @@ export default function App() {
                                                             <Route path="/m/:token" element={<MemorialPublic />} />
                                                             <Route path="/note/:token" element={<NoteRead />} />
           <Route path="/q/:token" element={<AskAnswer />} />
+          <Route path="/gift/year" element={<GiftYear />} />
           <Route path="/ask" element={<ProtectedRoute><Ask /></ProtectedRoute>} />
           <Route path="/ask/book" element={<ProtectedRoute><AskBook /></ProtectedRoute>} />
           <Route path="/gift-memory/:token" element={<GiftReceive />} />

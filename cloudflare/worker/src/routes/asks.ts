@@ -38,6 +38,7 @@ const GCM_OVERHEAD = 12 + 16; // iv + tag
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024 + GCM_OVERHEAD;
 
 const SEALED = 'e2e:v1:';
+const MAX_TRANSCRIPT = 6000;
 
 /**
  * Accept a client-sealed field or nothing. This cannot prove the bytes are
@@ -59,6 +60,7 @@ interface AskRow {
   question: string;
   to_name: string;
   answer_text: string | null;
+  transcript: string | null;
   audio_key: string | null;
   audio_type: string | null;
   answered_at: string | null;
@@ -138,6 +140,7 @@ asksRoutes.post('/', requireAuth, async (c) => {
 asksRoutes.get('/', requireAuth, async (c) => {
   const rows = await c.env.DB.prepare(
     `SELECT a.id, a.token, a.question, a.to_name, a.answered_at, a.created_at,
+            a.transcript, a.audio_key IS NOT NULL AS has_audio,
             (SELECT COUNT(*) FROM ask_replies r WHERE r.ask_id = a.id) AS replies
      FROM asks a
      WHERE a.user_id = ? AND a.revoked_at IS NULL
@@ -146,6 +149,7 @@ asksRoutes.get('/', requireAuth, async (c) => {
   ).bind(c.get('userId')).all<{
     id: string; token: string; question: string; to_name: string;
     answered_at: string | null; created_at: string; replies: number;
+    transcript: string | null; has_audio: number;
   }>();
 
   return c.json({
@@ -157,6 +161,8 @@ asksRoutes.get('/', requireAuth, async (c) => {
       answeredAt: r.answered_at,
       createdAt: r.created_at,
       replies: r.replies,
+      hasAudio: !!r.has_audio,
+      transcript: r.transcript,
     })),
   });
 });
@@ -174,11 +180,41 @@ asksRoutes.delete('/:id', requireAuth, async (c) => {
     c.env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id = ?`).bind(ask.id),
     c.env.DB.prepare(
       `UPDATE asks SET revoked_at = datetime('now'), question = '', to_name = '',
-              answer_text = NULL, audio_key = NULL, audio_type = NULL WHERE id = ?`,
+              answer_text = NULL, audio_key = NULL, audio_type = NULL, transcript = NULL WHERE id = ?`,
     ).bind(ask.id),
   ]);
   if (ask.audio_key) await c.env.STORAGE.delete(ask.audio_key);
   return c.json({ success: true });
+});
+
+// PUT /api/asks/:id/transcript — the words of a spoken answer, written down on
+// the member's device and sealed there. Null clears it.
+asksRoutes.put('/:id/transcript', requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => ({})) as { text?: unknown };
+  const text = body.text === null ? null : sealedField(body.text, MAX_TRANSCRIPT);
+  if (body.text !== null && !text) return c.json({ error: 'An encrypted transcript is required' }, 400);
+
+  const ask = await c.env.DB.prepare(
+    `SELECT audio_key FROM asks WHERE id = ? AND user_id = ? AND revoked_at IS NULL`,
+  ).bind(c.req.param('id'), c.get('userId')).first<{ audio_key: string | null }>();
+  if (!ask) return c.json({ error: 'Not found' }, 404);
+  if (!ask.audio_key) return c.json({ error: 'Only a spoken answer can be written down' }, 409);
+
+  await c.env.DB.prepare(`UPDATE asks SET transcript = ? WHERE id = ?`).bind(text, c.req.param('id')).run();
+  return c.json({ success: true });
+});
+
+// POST /api/asks/gift-interest — someone said they want the gift. Public.
+// ponytail: no rate limit beyond Cloudflare's own; add one if the table is abused.
+asksRoutes.post('/gift-interest', async (c) => {
+  const b = await c.req.json().catch(() => ({})) as { email?: unknown; ref?: unknown };
+  const email = typeof b.email === 'string' && /^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$/.test(b.email.trim())
+    ? b.email.trim().toLowerCase() : null;
+  if (b.email && !email) return c.json({ error: 'That email address does not look right' }, 400);
+  const ref = typeof b.ref === 'string' && /^[a-z0-9_-]{1,32}$/i.test(b.ref) ? b.ref : '';
+  await c.env.DB.prepare(`INSERT INTO gift_interest (id, email, ref) VALUES (?, ?, ?)`)
+    .bind(crypto.randomUUID(), email, ref).run();
+  return c.json({ success: true }, 201);
 });
 
 // ============================================================================
@@ -208,6 +244,7 @@ asksRoutes.get('/public/:token', async (c) => {
     answerText: ask.answer_text,
     hasAudio: !!ask.audio_key,
     audioType: ask.audio_type,
+    transcript: ask.transcript,
     replies: replies.map((r) => ({ name: r.name, body: r.body, createdAt: r.created_at })),
   });
 });

@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import java.nio.ByteOrder
+import java.nio.ShortBuffer
 import kotlin.math.abs
 
 /**
@@ -68,12 +69,12 @@ class Recorded(private val all: ByteArray) : MediaDataSource() {
 }
 
 /**
- * Blocking. Decodes the recording in [source] and measures it. Null when this
- * device cannot decode it, or when [alive] turns false part way.
+ * Blocking. Decodes the recording in [source], handing each run of 16-bit
+ * samples to [each] with its sample rate and channel count. Returns the length
+ * in microseconds. Null when this device cannot decode it, when it holds no
+ * sound, or when [alive] turns false part way.
  */
-// ponytail: decodes the whole recording once, about a second per several minutes of speech.
-// Fine for answers of a few minutes; measure while playing if hour-long recordings arrive.
-fun measure(source: MediaDataSource, alive: () -> Boolean): Voice? {
+fun decode(source: MediaDataSource, alive: () -> Boolean, each: (ShortBuffer, Int, Int) -> Unit): Long? {
     val extractor = MediaExtractor()
     var codec: MediaCodec? = null
     try {
@@ -87,9 +88,9 @@ fun measure(source: MediaDataSource, alive: () -> Boolean): Voice? {
         codec.configure(format, null, null, 0)
         codec.start()
 
-        val levels = ArrayList<Float>()
         val info = MediaCodec.BufferInfo()
         var fed = false
+        var heard = false
         var lastUs = 0L
         var stalls = 0
         while (alive()) {
@@ -114,24 +115,22 @@ fun measure(source: MediaDataSource, alive: () -> Boolean): Voice? {
             }
             stalls = 0
             if (info.size > 0) {
-                // Only 16-bit output is measured, which is what decoders give unless asked otherwise.
-                val encoding = codec.getOutputFormat(o).let {
-                    if (it.containsKey(MediaFormat.KEY_PCM_ENCODING)) it.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
-                }
+                // Only 16-bit output is read, which is what decoders give unless asked otherwise.
+                val out = codec.getOutputFormat(o)
+                val encoding = if (out.containsKey(MediaFormat.KEY_PCM_ENCODING)) out.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
                 if (encoding != AudioFormat.ENCODING_PCM_16BIT) return null
                 val samples = codec.getOutputBuffer(o)!!.apply { position(info.offset); limit(info.offset + info.size) }
                     .order(ByteOrder.nativeOrder()).asShortBuffer()
-                var peak = 0
-                while (samples.hasRemaining()) peak = maxOf(peak, abs(samples.get().toInt()))
-                levels.add(peak / 32768f)
+                each(samples, out.getInteger(MediaFormat.KEY_SAMPLE_RATE), out.getInteger(MediaFormat.KEY_CHANNEL_COUNT))
+                heard = true
                 lastUs = maxOf(lastUs, info.presentationTimeUs)
             }
             codec.releaseOutputBuffer(o, false)
             if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
         }
-        if (!alive() || levels.isEmpty()) return null
+        if (!alive() || !heard) return null
         val saidUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
-        return Voice(squash(levels), (maxOf(saidUs, lastUs) / 1000).toInt())
+        return maxOf(saidUs, lastUs)
     } catch (e: Exception) {
         return null
     } finally {
@@ -139,6 +138,19 @@ fun measure(source: MediaDataSource, alive: () -> Boolean): Voice? {
         codec?.release()
         extractor.release()
     }
+}
+
+/** Blocking. Measures the recording in [source]. Null when [decode] gives nothing. */
+// ponytail: decodes the whole recording once, about a second per several minutes of speech.
+// Fine for answers of a few minutes; measure while playing if hour-long recordings arrive.
+fun measure(source: MediaDataSource, alive: () -> Boolean): Voice? {
+    val levels = ArrayList<Float>()
+    val us = decode(source, alive) { samples, _, _ ->
+        var peak = 0
+        while (samples.hasRemaining()) peak = maxOf(peak, abs(samples.get().toInt()))
+        levels.add(peak / 32768f)
+    } ?: return null
+    return Voice(squash(levels), (us / 1000).toInt())
 }
 
 /**

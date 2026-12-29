@@ -40,6 +40,7 @@ struct SealedPublicAsk: Decodable {
     let answerText: String?
     let hasAudio: Bool
     let audioType: String?
+    let transcript: String?
     let replies: [Reply]
 }
 private struct Empty: Decodable {}
@@ -195,6 +196,11 @@ actor API {
     func asks() async throws -> [SealedAskList.Row] { (try await get("/asks") as SealedAskList).asks }
 
     func removeAsk(_ id: String) async throws { _ = try await send("DELETE", "/asks/\(id)") }
+
+    /// The words of a spoken answer, sealed on this phone. Nil clears them.
+    func saveTranscript(_ askId: String, sealed: String?) async throws {
+        _ = try await send("PUT", "/asks/\(askId)/transcript", json: ["text": sealed ?? NSNull()])
+    }
 
     func publicAsk(_ token: String) async throws -> SealedPublicAsk { try await get("/asks/public/\(token)", auth: false) }
 

@@ -61,6 +61,12 @@ export function AdminDashboard() {
     enabled: !!localStorage.getItem('adminToken'),
   });
 
+  const { data: askLoop } = useQuery({
+    queryKey: ['admin-ask-loop'],
+    queryFn: () => adminApi.getAskLoop().then(r => r.data),
+    enabled: activeTab === 'askloop',
+  });
+
   const { data: revenue } = useQuery({
     queryKey: ['admin-revenue'],
     queryFn: () => adminApi.getAnalyticsRevenue().then(r => r.data),
@@ -213,6 +219,7 @@ export function AdminDashboard() {
     // Primary tabs — what the system is today
     const tabs = [
       { id: 'overview', label: 'Overview' },
+      { id: 'askloop', label: 'Ask loop' },
       { id: 'users', label: 'Users' },
       { id: 'support', label: 'Support' },
       { id: 'billing', label: 'Billing' },
@@ -306,6 +313,23 @@ export function AdminDashboard() {
             ))}
           </div>
         )}
+
+        {/* Ask loop: is anyone asking, answering, coming back, wanting the gift */}
+        {activeTab === 'askloop' && (() => {
+          const l = askLoop?.loop ?? {};
+          const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : 'no data yet');
+          return (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 1, border: '1px solid var(--rule)' }}>
+              <StatCard label="Questions asked" value={l.asks ?? 0} subtext={`${l.askers ?? 0} members · ${l.asks_last_7d ?? 0} this week`} />
+              <StatCard label="Answered within 7 days" value={pct(l.answered_in_7d ?? 0, l.asks_older_than_7d ?? 0)} subtext={`pass mark 40% · ${l.answered ?? 0} answered in all`} />
+              <StatCard label="Asked again within 14 days" value={pct(askLoop?.secondAskIn14d ?? 0, l.askers ?? 0)} subtext="pass mark 30% of askers" />
+              <StatCard label="New members with an answer in 7 days" value={pct(askLoop?.activation?.activated ?? 0, askLoop?.activation?.signups ?? 0)} subtext={`pass mark 30% · ${askLoop?.activation?.signups ?? 0} signups, last 90 days`} />
+              <StatCard label="Spoken answers" value={l.spoken ?? 0} subtext={`${l.written_down ?? 0} written down on a phone`} />
+              <StatCard label="Answers with a family reply" value={askLoop?.asksWithReply ?? 0} subtext={`${askLoop?.signupsFromLink ?? 0} signups came from an answer link`} />
+              <StatCard label="Gift page: said they want it" value={pct(askLoop?.gift?.wanted ?? 0, askLoop?.gift?.views ?? 0)} subtext={`pass mark 5% · ${askLoop?.gift?.wanted ?? 0} of ${askLoop?.gift?.views ?? 0} visits · ${askLoop?.gift?.emails ?? 0} left an email`} />
+            </div>
+          );
+        })()}
 
         {/* Overview Tab */}
         {activeTab === 'overview' && (

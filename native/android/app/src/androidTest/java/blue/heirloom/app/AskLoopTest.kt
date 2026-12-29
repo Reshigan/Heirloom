@@ -133,9 +133,69 @@ class AskLoopTest {
         see("Pause")
         assertTrue(mp4.isNotEmpty() && !InstrumentationRegistry.getInstrumentation().targetContext.cacheDir.walk().any { it.isFile && it.length() == mp4.size.toLong() })
 
+        // The words, typed by hand: a tone holds none, and not every phone can write a recording down.
+        tap("Pause")
+        if (canWrite(app)) {
+            see("Done on this phone. The recording is not sent anywhere.")
+            tap("Write it down")
+            see("This phone could not make out the words. You can type them here.")
+        } else {
+            see("This phone cannot write recordings down by itself yet.")
+            tap("Type the words yourself")
+        }
+        val words = "We played morabaraba under the tree."
+        type("What Gogo said", words)
+        tap("Keep these words")
+        see("Written down on this phone")
+        see(words)
+        // The server holds them sealed with the ask's key.
+        assertEquals(words, AskCrypto.openText(key, JSONObject(get("/asks/public/$token")).getString("transcript")))
+
+        // Corrected, and then in the book beside the code.
+        tap("Correct the words")
+        rule.onNode(field("What Gogo said")).performTextReplacement("$words Every day.")
+        tap("Keep these words")
+        see("$words Every day.")
+        tap("Back")
+        tap("Make them into a book to print or keep")
+        see("$words Every day.")
+        see("Scan to listen.", part = true)
+        tap("Back to questions")
+
+        deleteAccount(password)
+        app.close()
+    }
+
+    /**
+     * Real recognition, where this device has an on-device recogniser with a
+     * pack for its language. The asset is a synthetic voice with pauses of three
+     * and four seconds between its sentences, made on a Mac with:
+     * say -o say.aiff "My mother cooked chicken and rice every Sunday. [[slnc 3000]] We all sat at the long table in the kitchen. [[slnc 4000]] After lunch my father played the guitar, and the children danced in the yard until it was dark. [[slnc 3000]] Those were the happiest days of my life."
+     * ffmpeg -i say.aiff -ac 1 -c:a aac -b:a 32k spoken.m4a
+     */
+    @Test fun thisPhoneWritesASpokenAnswerDown() {
+        var app = ActivityScenario.launch(MainActivity::class.java)
+        val (_, password) = signUp()
+        val (token, key) = ask("What did your mother cook on Sundays?")
+        val m4a = InstrumentationRegistry.getInstrumentation().context.assets.open("spoken.m4a").use { it.readBytes() }
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4", "application/octet-stream", AskCrypto.sealBytes(key, m4a)))
+        app.close(); app = ActivityScenario.launch(MainActivity::class.java)
+        tap("Listen")
+        see("Play the recording")
+        val can = canWrite(app)
+        if (can) {
+            tap("Write it down")
+            rule.waitUntil(90_000) { rule.onAllNodes(field("What Gogo said")).fetchSemanticsNodes().isNotEmpty() }
+            val heard = rule.onNode(field("What Gogo said")).fetchSemanticsNode().config[SemanticsProperties.EditableText].text.lowercase()
+            // One word from each of the four sentences: none is dropped at a pause.
+            assertTrue("heard: $heard", listOf("chicken", "kitchen", "guitar", "happiest").all { it in heard })
+            tap("Keep these words")
+            see("Written down on this phone")
+        }
         tap("Back")
         deleteAccount(password)
         app.close()
+        assumeTrue("this device has no on-device recogniser with a pack for its language: recognition not tested", can)
     }
 
     // ── steps ──
@@ -169,6 +229,16 @@ class AskLoopTest {
         tap("Yes, delete it all for good")
         see("Your account has been deleted.")
         see("Sign in")
+    }
+
+    /** Whether this device can write a recording down by itself, once the open answer has found out. */
+    private fun canWrite(app: ActivityScenario<MainActivity>): Boolean {
+        var can: Boolean? = null
+        rule.waitUntil(10_000) {
+            app.onActivity { can = ViewModelProvider(it)[AppViewModel::class.java].canWrite }
+            can != null
+        }
+        return can!!
     }
 
     private fun text(s: String) = hasText(s, ignoreCase = true)
@@ -218,6 +288,8 @@ class AskLoopTest {
         }
         return c.responseCode.also { c.disconnect() }
     }
+
+    private fun get(path: String): String = URL(api + path).readText()
 
     /** A quiet 440 Hz tone: 8 kHz, 16-bit mono PCM. */
     private fun wav(seconds: Int): ByteArray {

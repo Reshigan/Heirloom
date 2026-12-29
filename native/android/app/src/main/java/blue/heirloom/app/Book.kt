@@ -80,7 +80,8 @@ fun bookHtml(pages: List<BookPage>, locked: Int, qr: (String) -> String): String
     for (p in pages) {
         append("<section class=\"entry\"><h2>").append(esc(p.open.question)).append("</h2>")
         append("<p class=\"by\">").append(esc(bookBy(p))).append("</p>")
-        p.open.answerText?.let { append("<p class=\"text\">").append(esc(it)).append("</p>") }
+        // A spoken answer that was written down prints its words, and keeps its code beside them.
+        listOfNotNull(p.open.answerText, p.open.transcript).forEach { append("<p class=\"text\">").append(esc(it)).append("</p>") }
         val key = p.ask.key
         if (p.open.hasAudio && key != null) {
             append("<div class=\"listen\"><img width=\"132\" height=\"132\" alt=\"Code that opens the recording\" src=\"")

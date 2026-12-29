@@ -147,3 +147,11 @@ its label must stay readable.
 At 840 points or wider (tablets, unfolded foldables) the home screen is two
 columns: asking on the left, "Your questions" on the right, each at most 560
 wide. Narrower, one column as before.
+
+## Written down (v2.2): the words of a spoken answer
+
+- `PUT /asks/:id/transcript` (Bearer), JSON `{"text": sealed}` or `{"text": null}` to clear. The text is sealed with the ask's key; at most 6000 UTF-16 units. 404 when the ask is not the caller's, 409 when the answer was not spoken.
+- `GET /asks` rows carry `hasAudio` and `transcript` (sealed or null). `GET /asks/public/:token` carries `transcript`.
+- The words are made on the member's phone with the platform's on-device recogniser only. The recording is never sent to a speech service. When the phone cannot do it, the member types the words by hand in the same field.
+- Answer screen: under the voice line, "Write it down" with the line "Done on this phone. The recording is not sent anywhere."; then an editable field with "Keep these words" and "Not now"; kept words show under the label `WRITTEN DOWN ON THIS PHONE` with "Correct the words".
+- The book prints the words and keeps the code beside them.

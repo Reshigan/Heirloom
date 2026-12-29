@@ -58,6 +58,19 @@ final class AskLoopUITests: XCTestCase {
         sleep(2)
         snap("4-voice-answer")
 
+        // Write the spoken answer down. The test recording is a tone, so the
+        // phone hears no words and offers the field to type them by hand.
+        button("Write it down").tap()
+        let words = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == %d OR elementType == %d)",
+            "Gogo's words", XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)).firstMatch
+        if !words.waitForExistence(timeout: 30) { app.tap(); snap("x-words-stuck") }
+        XCTAssertTrue(words.waitForExistence(timeout: 10), "no field for the words")
+        words.tap()
+        words.typeText("Samp and beans, every Sunday.")
+        button("Keep these words").tap()
+        XCTAssertTrue(app.staticTexts["Samp and beans, every Sunday."].waitForExistence(timeout: 10), "words not kept")
+        snap("4b-written-down")
+
         // Reply.
         type("Say something back to Gogo", "Thank you, Gogo.")
         button("Send reply").tap()

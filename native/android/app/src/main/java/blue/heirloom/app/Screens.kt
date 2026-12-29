@@ -436,6 +436,46 @@ private fun Recording(vm: AppViewModel) {
     }
 }
 
+/** Under the voice line: the words of a spoken answer, or the way to write them down. */
+@Composable
+private fun Written(vm: AppViewModel, ask: OpenAsk) {
+    val words = vm.words
+    val transcript = ask.transcript
+    Gap(24)
+    when {
+        words != null -> {
+            Field("What ${ask.toName} said", words, { vm.words = it }, max = MAX_TRANSCRIPT, lines = 4)
+            vm.wordsNote?.let { Status(it) }
+            Gap(16)
+            Btn(
+                if (vm.wordsSaving) "Keeping…" else "Keep these words", Modifier.fillMaxWidth(),
+                enabled = !vm.wordsSaving && (words.isNotBlank() || transcript != null),
+            ) { vm.keepWords() }
+            if (vm.wordsSaving) ProgressLine()
+            Btn("Not now", kind = Kind.Plain, enabled = !vm.wordsSaving) { vm.notNow() }
+        }
+        vm.writing -> {
+            BasicText("Writing it down…", style = Quiet)
+            ProgressLine()
+            Btn("Not now", kind = Kind.Plain) { vm.notNow() }
+        }
+        transcript != null -> {
+            Small("Written down on this phone")
+            Gap(8)
+            BasicText(transcript, style = Prose)
+            Btn("Correct the words", kind = Kind.Plain, style = Quiet) { vm.editWords() }
+        }
+        vm.canWrite == true && vm.audio == Audio.Ready -> {
+            Btn("Write it down", kind = Kind.Plain, style = Quiet) { vm.writeDown() }
+            BasicText("Done on this phone. The recording is not sent anywhere.", style = Quiet)
+        }
+        vm.canWrite == false || vm.audio == Audio.Failed -> {
+            if (vm.canWrite == false) BasicText("This phone cannot write recordings down by itself yet.", style = Quiet)
+            Btn("Type the words yourself", kind = Kind.Plain, style = Quiet) { vm.editWords() }
+        }
+    }
+}
+
 @Composable
 private fun AnswerScreen(vm: AppViewModel) {
     val back = { vm.closeAnswer(); vm.loadAsks() }
@@ -479,7 +519,10 @@ private fun AnswerScreen(vm: AppViewModel) {
         if (!ask.answered) return@Page
 
         Rise(4) {
-            if (ask.hasAudio) Recording(vm)
+            if (ask.hasAudio) {
+                Recording(vm)
+                Written(vm, ask)
+            }
             if (ask.hasAudio && ask.answerText != null) Gap(24)
             ask.answerText?.let { BasicText(it, style = Prose.copy(fontSize = 21.sp, lineHeight = 33.sp)) }
         }
@@ -557,7 +600,7 @@ private fun BookScreen(vm: AppViewModel) {
                     Gap(6)
                     BasicText(bookBy(p), style = Quiet.copy(fontStyle = Italic))
                     Gap(16)
-                    p.open.answerText?.let { BasicText(it, Modifier.padding(bottom = 16.dp), Prose) }
+                    listOfNotNull(p.open.answerText, p.open.transcript).forEach { BasicText(it, Modifier.padding(bottom = 16.dp), Prose) }
                     if (p.open.hasAudio) {
                         Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             val code = remember(p.ask.id) { qrBitmap(AskCrypto.link(p.ask.token, p.ask.key!!)).asImageBitmap() }

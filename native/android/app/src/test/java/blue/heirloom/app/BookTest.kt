@@ -7,9 +7,9 @@ import org.junit.Test
 
 class BookTest {
     private val key = "A".repeat(43)
-    private fun page(question: String, toName: String, answer: String?, audio: Boolean, replies: List<Reply> = emptyList()) = BookPage(
+    private fun page(question: String, toName: String, answer: String?, audio: Boolean, replies: List<Reply> = emptyList(), transcript: String? = null) = BookPage(
         MyAsk("id", "tok", key, question, toName, "2026-03-01 10:00:00", "2026-02-01 10:00:00", replies.size),
-        OpenAsk(question, toName, "Resh", true, answer, audio, null, replies),
+        OpenAsk(question, toName, "Resh", true, answer, audio, null, replies, transcript),
     )
 
     @Test fun escapesEverythingMarkupCares() {
@@ -36,6 +36,12 @@ class BookTest {
         val html = bookHtml(listOf(page("Q", "Oupa", "Typed", audio = false)), locked = 0) { error("no code wanted") }
         assertFalse(html.contains("<img"))
         assertTrue(html.contains("<p class=\"text\">Typed</p>"))
+    }
+
+    @Test fun aSpokenAnswerWrittenDownPrintsItsWordsBesideItsCode() {
+        val html = bookHtml(listOf(page("Q", "Gogo", null, audio = true, transcript = "Pap & <wors>")), locked = 0) { "data:x" }
+        assertTrue(html.contains("<p class=\"text\">Pap &amp; &lt;wors&gt;</p><div class=\"listen\"><img "))
+        assertTrue(html.contains("Scan to listen."))
     }
 
     // Only these leave an answer out of the book as locked. Anything else fails the whole book.
