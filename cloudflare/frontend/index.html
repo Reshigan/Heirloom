@@ -73,14 +73,14 @@
       #hl-splash .hl-splash-word { margin-top: 20px; font-size: 30px; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: rgba(242, 230, 208, 0.58); }
       #hl-splash .hl-splash-track { position: absolute; bottom: 96px; left: 20%; right: 20%; height: 1px; background: rgba(224, 160, 98, 0.18); overflow: hidden; }
       #hl-splash .hl-splash-fill { height: 1px; width: 30%; background: #e0a062; animation: hl-splash-shuttle 1400ms cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-      #hl-splash .hl-splash-label { position: absolute; bottom: 64px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(242, 230, 208, 0.32); }
+      #hl-splash .hl-splash-label { position: absolute; bottom: 64px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(242, 230, 208, 0.62); }
       /* Light theme — shallows splash so a light-mode visitor opens onto the
          shallows, not a flash of ground. Values mirror .loom[data-theme="light"]. */
       html[data-theme="light"] #hl-splash { background: #eef2f6; color: #120d08; }
       html[data-theme="light"] #hl-splash .hl-splash-word { color: rgba(18, 13, 8, 0.58); }
       html[data-theme="light"] #hl-splash .hl-splash-track { background: rgba(138, 78, 18, 0.18); }
       html[data-theme="light"] #hl-splash .hl-splash-fill { background: #8a4e12; }
-      html[data-theme="light"] #hl-splash .hl-splash-label { color: rgba(18, 13, 8, 0.40); }
+      html[data-theme="light"] #hl-splash .hl-splash-label { color: rgba(18, 13, 8, 0.66); }
       html[data-theme="light"] #hl-splash .hl-splash-mark g circle { stroke: #3a5582; }
       @keyframes hl-splash-shuttle { 0% { transform: translateX(-110%); } 100% { transform: translateX(440%); } }
       @media (prefers-reduced-motion: reduce) {
