@@ -305,6 +305,18 @@ describe('the Ask loop', () => {
   });
 });
 
+describe('the short signup', () => {
+  it('needs a first name only', async () => {
+    const res = await SELF.fetch(`${API}/api/auth/register`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: `short-${Date.now()}@heirloom.test`, password: 'ValidPassword123!', firstName: 'Thandi', lastName: ' ', acceptedTerms: true, source: 'home' }),
+    });
+    expect(res.status).toBeLessThan(300);
+    const row = await env.DB!.prepare(`SELECT last_name, signup_source FROM users WHERE first_name = 'Thandi' AND signup_source = 'home'`).first();
+    expect(row).toEqual({ last_name: '', signup_source: 'home' });
+  });
+});
+
 describe('writing a spoken answer down', () => {
   it('keeps only sealed words, only for the owner, only for a spoken answer', async () => {
     const member = await registerUser();

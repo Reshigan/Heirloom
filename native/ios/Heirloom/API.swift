@@ -30,7 +30,7 @@ struct CreatedAsk: Decodable {
     let ask: Ask
 }
 struct SealedAskList: Decodable {
-    struct Row: Decodable { let id, token, question, toName: String; let answeredAt: String?; let createdAt: String; let replies: Int }
+    struct Row: Decodable { let id, token, question, toName: String; let answeredAt: String?; let createdAt: String; let replies: Int; let hasAudio: Bool? }
     let asks: [Row]
 }
 struct SealedPublicAsk: Decodable {

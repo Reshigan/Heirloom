@@ -76,4 +76,49 @@ final class AskCryptoTests: XCTestCase {
         // fail cleanly and offer the link, which the answer screen does.
         XCTAssertThrowsError(try AVAudioPlayer(data: try fixture("browser", "webm")))
     }
+
+    // The voice line is drawn from the sound itself, measured in memory.
+    func testVoiceShapeIsMeasuredFromTheRecording() throws {
+        func fixture(_ name: String, _ ext: String) throws -> Data {
+            try Data(contentsOf: try XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: ext)))
+        }
+        for (name, ext) in [("browser", "mp4"), ("plain", "m4a")] {
+            let peaks = try XCTUnwrap(VoiceShape.peaks(try fixture(name, ext)), "\(name).\(ext) gave no shape")
+            XCTAssertEqual(peaks.count, RecordingPlayer.bars)
+            XCTAssertEqual(peaks.max() ?? 0, 1, accuracy: 0.001, "\(name).\(ext) is not scaled to its loudest moment")
+            XCTAssertTrue(peaks.allSatisfy { (0...1).contains($0) })
+        }
+        // What cannot be decoded gives no shape; the player then draws as it plays.
+        XCTAssertNil(VoiceShape.peaks(try fixture("browser", "webm")))
+        XCTAssertNil(VoiceShape.peaks(Data("not audio".utf8)))
+
+        // Silence, then a tone at half strength, then at full: the bars say so.
+        let rate = 8000
+        var wav = Data()
+        func le<T: FixedWidthInteger>(_ v: T) { withUnsafeBytes(of: v.littleEndian) { wav.append(contentsOf: $0) } }
+        wav.append(contentsOf: Array("RIFF".utf8)); le(UInt32(36 + rate * 6)); wav.append(contentsOf: Array("WAVEfmt ".utf8))
+        le(UInt32(16)); le(UInt16(1)); le(UInt16(1)); le(UInt32(rate)); le(UInt32(rate * 2)); le(UInt16(2)); le(UInt16(16))
+        wav.append(contentsOf: Array("data".utf8)); le(UInt32(rate * 6))
+        for i in 0..<rate * 3 {
+            let loud = i < rate ? 0.0 : i < rate * 2 ? 5000.0 : 10000.0
+            le(Int16(loud * sin(Double(i) * 2 * .pi * 440 / Double(rate))))
+        }
+        let shape = try XCTUnwrap(VoiceShape.peaks(wav))
+        XCTAssertEqual(shape[5], 0, accuracy: 0.01)
+        XCTAssertEqual(shape[28], 0.5, accuracy: 0.03)
+        XCTAssertEqual(shape[50], 1, accuracy: 0.01)
+    }
+
+    func testWaitingWordsAndWhenSendAgainIsOffered() {
+        let now = Date()
+        func ask(daysOld: Double, answered: Bool = false) -> Ask {
+            Ask(id: "1", token: "t", key: "k", question: "q", toName: "Gogo", answeredAt: answered ? "2026-12-28 10:00:00" : nil,
+                replies: 0, createdAt: now.addingTimeInterval(-daysOld * 86400))
+        }
+        XCTAssertEqual(ask(daysOld: 0).waiting(now: now), "Sent today. Waiting for Gogo.")
+        XCTAssertEqual(ask(daysOld: 1).waiting(now: now), "Sent yesterday. Waiting for Gogo.")
+        XCTAssertFalse(ask(daysOld: 2.9).canSendAgain(now: now))
+        XCTAssertTrue(ask(daysOld: 3).canSendAgain(now: now))
+        XCTAssertFalse(ask(daysOld: 9, answered: true).canSendAgain(now: now))
+    }
 }

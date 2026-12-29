@@ -1,6 +1,7 @@
 package blue.heirloom.app
 
 import android.app.Application
+import android.content.Context
 import android.media.MediaPlayer
 import android.os.Build
 import androidx.compose.foundation.ScrollState
@@ -38,6 +39,8 @@ data class MyAsk(
 
 data class Share(val url: String, val toName: String, val question: String) {
     val text: String get() = "$toName, I have a question for you: \"$question\" Tap the link and just talk. I would love to hear your answer. $url"
+    /** For passing an answer on to the family. The link carries the key, which is the point. */
+    val family: String get() = "Listen to $toName: $question $url"
 }
 
 data class Reply(val name: String, val body: String)
@@ -70,6 +73,10 @@ internal fun cannotDecrypt(e: Exception) = e is GeneralSecurityException || e is
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val store = Store(app)
     private val api = Api(store) { viewModelScope.launch(Dispatchers.Main) { clearSession() } }
+    // Which answers have been heard on this phone. Plain preferences, not the sealed Store:
+    // ask ids are not secret, and a Store that cannot be opened must not take this with it.
+    // ponytail: ids of removed asks stay in the set. A few bytes each; prune if it ever matters.
+    private val local = app.getSharedPreferences("heirloom-local", Context.MODE_PRIVATE)
 
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
     private fun said(e: Exception, fallback: String): String =
@@ -144,6 +151,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val firstName: String get() = store.firstName.orEmpty()
 
     fun signOut() {
+        forgetReminders()
         val token = store.token
         store.signOut()
         clearSession()
@@ -166,6 +174,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     api.deleteAccount(password)
                     store.clear()
                 }
+                forgetReminders()
+                local.edit().clear().apply()
+                heard = emptySet()
                 clearSession()
                 notice = "Your account has been deleted."
             } catch (e: Exception) {
@@ -194,6 +205,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         toName = ""
         question = ""
         replyName = ""
+    }
+
+    // ── heard, and the reminder ─────────────────────────────────────────────
+
+    var heard by mutableStateOf(local.getStringSet("heard", null).orEmpty().toSet()); private set
+    /** Whether the open answer had been heard before this visit. */
+    var heardBefore by mutableStateOf(false); private set
+
+    /** The open answer is being heard, or read. The first time, the reminder to ask again is set. */
+    private fun markHeard() {
+        val ask = current ?: return
+        if (ask.id in heard) return
+        heard = heard + ask.id
+        local.edit().putStringSet("heard", heard).apply()
+        ask.toName?.let { Reminder.set(getApplication(), it) }
+    }
+
+    private fun forgetReminders() {
+        asks.orEmpty().mapNotNull { it.toName }.distinct().forEach { Reminder.cancel(getApplication(), it) }
+    }
+
+    /** Back to the ask form with [name] filled in: from an answer, or from the reminder. */
+    fun askAgain(name: String) {
+        closeAnswer()
+        closeBook()
+        deleting = false
+        fresh = null
+        toName = name.trim().take(MAX_NAME)
+        viewModelScope.launch { homeScroll.scrollTo(0) }
+        loadAsks()
     }
 
     // ── asking ──────────────────────────────────────────────────────────────
@@ -283,9 +324,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     store.rememberAskKey(ask.getString("id"), key)
                     Share(AskCrypto.link(ask.getString("token"), key), plainName, plainQuestion)
                 }
+                // Asked again before the reminder: it is no longer wanted.
+                Reminder.cancel(getApplication(), plainName)
                 if (mine == session) {
                     fresh = made
                     question = ""
+                    homeScroll.scrollTo(0) // "Ready for …", the card and the send button, from the top
                     loadAsks()
                 }
             } catch (e: Exception) {
@@ -322,6 +366,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var openFailed by mutableStateOf(false); private set
     var audio by mutableStateOf(Audio.None); private set
     var playing by mutableStateOf(false); private set
+    /** Listen was tapped before the recording was ready: it plays as soon as it is. */
+    var wantPlay by mutableStateOf(false); private set
+    /** Playback has begun at least once on this visit, and has run to its end. */
+    var started by mutableStateOf(false); private set
+    var ended by mutableStateOf(false); private set
     /** The recording's measured sound. Null while it is measured, and when it cannot be. Memory only. */
     var voice by mutableStateOf<Voice?>(null); private set
     private var measuring: Job? = null
@@ -357,6 +406,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (ask.key == null) return
         closeAnswer()
         current = ask
+        heardBefore = ask.id in heard
         if (replyName.isEmpty()) replyName = store.firstName.orEmpty()
         loadAnswer()
     }
@@ -378,6 +428,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             open = loaded
+            if (loaded.answered && !loaded.hasAudio) markHeard() // a typed answer is heard when it is read
             if (loaded.hasAudio && canWrite != true) launch {
                 val found = onDeviceLanguage(getApplication())
                 language = found
@@ -407,12 +458,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (made == null) {
                 audio = Audio.Failed
+                wantPlay = false
                 return@launch
             }
             player = made.second.apply {
-                setOnCompletionListener { playing = false; it.seekTo(0) }
+                // The line stays full at the end; playing again starts from the beginning by itself.
+                // No seek back: a recording that cannot seek (fragmented MP4) answered it with an
+                // error, and an unhandled error calls this listener again, without end.
+                setOnCompletionListener { playing = false; ended = true }
+                setOnErrorListener { _, _, _ -> playing = false; ended = true; true }
             }
             audio = Audio.Ready
+            if (wantPlay) togglePlay()
             val plain = made.first
             recording = plain
             measuring = launch {
@@ -431,6 +488,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         player?.release()
         player = null
         playing = false
+        wantPlay = false
+        started = false
+        ended = false
         audio = Audio.None
         writer?.cancel()
         writer = null
@@ -445,10 +505,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         replyError = null
     }
 
-    fun togglePlay() {
+    /** The one control: plays, pauses, and before the recording is ready asks for it and plays it when it comes. */
+    fun listen() {
+        when (audio) {
+            Audio.Ready -> togglePlay()
+            Audio.Failed -> { wantPlay = true; loadAnswer() }
+            else -> wantPlay = true
+        }
+    }
+
+    private fun togglePlay() {
         val p = player ?: return
+        wantPlay = false
         if (playing) p.pause() else p.start()
         playing = !playing
+        if (playing) {
+            started = true
+            markHeard()
+        }
     }
 
     fun pausePlayback() {

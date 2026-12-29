@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,21 +35,30 @@ const prose: React.CSSProperties = { fontFamily: 'var(--serif)', fontSize: 18, l
 const quiet: React.CSSProperties = { ...prose, fontSize: 16, color: 'var(--bone-dim)' };
 const field: React.CSSProperties = { fontSize: 18, minHeight: 48 };
 
+// The worker's timestamps are UTC without a zone mark.
+const day = (stamp: string) =>
+  new Date(stamp.replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(stamp) ? '' : 'Z'))
+    .toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+
 const shareText = (a: { toName: string; question: string }) =>
   `${a.toName}, I have a question for you: "${a.question}" Tap the link and just talk. I would love to hear your answer.`;
 
 function ShareRow({ ask }: { ask: { url: string; toName: string; question: string } }) {
   const [copied, setCopied] = useState(false);
+  const [byHand, setByHand] = useState(false);
   const text = shareText(ask);
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(`${text} ${ask.url}`);
       setCopied(true);
-    } catch { /* clipboard refused — the link is on screen to copy by hand */ }
+    } catch {
+      setByHand(true); // clipboard refused: show the link to copy by hand
+    }
   };
 
   return (
+    <>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
       {/* The app scheme, never wa.me: a web address would carry the link's key
           to WhatsApp's server whenever the app is not installed. Phones only. */}
@@ -67,6 +76,13 @@ function ShareRow({ ask }: { ask: { url: string; toName: string; question: strin
         {copied ? 'Copied' : 'Copy the link'}
       </button>
     </div>
+    {byHand && (
+      <div role="status" style={{ marginTop: 12 }}>
+        <label htmlFor={`link-${ask.url.slice(-8)}`} style={quiet}>Copying did not work here. Select the link below and copy it yourself.</label>
+        <input id={`link-${ask.url.slice(-8)}`} className="hl-input" style={field} readOnly value={ask.url} onFocus={(e) => e.currentTarget.select()} />
+      </div>
+    )}
+    </>
   );
 }
 
@@ -80,6 +96,18 @@ export function Ask() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fresh, setFresh] = useState<{ url: string; toName: string; question: string } | null>(null);
+
+  // The home page's first-ask prompt hands over a name and a question, once.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('hl-first-ask');
+      if (!raw) return;
+      sessionStorage.removeItem('hl-first-ask');
+      const first = JSON.parse(raw) as { toName?: unknown; question?: unknown };
+      if (typeof first.toName === 'string') setToName(first.toName.slice(0, 60));
+      if (typeof first.question === 'string') setQuestion(first.question.slice(0, 300));
+    } catch { /* unreadable: start empty */ }
+  }, []);
 
   const { data: asks, isLoading } = useQuery<MyAsk[]>({
     queryKey: ['asks'],
@@ -174,11 +202,10 @@ export function Ask() {
 
         {fresh ? (
           <section aria-live="polite">
-            <p style={{ ...prose, marginBottom: 8 }}>Your question for {fresh.toName} is ready. Send them the link:</p>
-            <p style={{ ...quiet, wordBreak: 'break-all', marginBottom: 20 }}>{fresh.url}</p>
+            <p style={{ ...prose, marginBottom: 20 }}>Your question for {fresh.toName} is ready. Send them the link:</p>
             <ShareRow ask={fresh} />
             <p style={{ ...quiet, marginTop: 20 }}>
-              Keep this link. The answer opens on this device, or anywhere the whole link is opened.
+              We will tell you here when {fresh.toName} answers.
             </p>
             <button type="button" className="hl-btn text" style={{ minHeight: 48, marginTop: 8 }} onClick={() => setFresh(null)}>
               Ask another question
@@ -240,7 +267,7 @@ export function Ask() {
                     <p style={{ ...quiet, margin: '4px 0 10px' }}>
                       {a.answeredAt
                         ? `${a.toName} answered${a.replies ? ` · ${a.replies} ${a.replies === 1 ? 'reply' : 'replies'}` : ''}`
-                        : `Waiting for ${a.toName}`}
+                        : `Sent ${day(a.createdAt)}. Waiting for ${a.toName}.`}
                     </p>
                     {a.answeredAt
                       ? <a className="hl-btn" href={a.url}>Listen</a>
@@ -249,17 +276,23 @@ export function Ask() {
                 ) : (
                   <>
                     <p style={{ ...prose, margin: 0 }}>
-                      A question you asked on {new Date(a.createdAt.replace(' ', 'T') + 'Z').toLocaleDateString()}
+                      A question you asked on {day(a.createdAt)}
                       {a.answeredAt ? ' has been answered.' : ' is waiting for an answer.'}
                     </p>
                     <p style={{ ...quiet, margin: '4px 0 10px' }}>
-                      It is encrypted, and this device does not hold its key. Open it on the device you asked from, or from the link you sent.
+                      You asked this on another phone. Open it there.
                     </p>
                   </>
                 )}
-                <button type="button" className="hl-btn text" style={{ minHeight: 44, marginLeft: a.url ? 16 : 0, opacity: 0.7 }} onClick={() => revoke(a.id)} onBlur={() => setArming(null)}>
-                  {arming === a.id ? 'Tap again to remove. The link stops working and any recording is deleted.' : 'Remove'}
-                </button>
+                {arming === a.id ? (
+                  <div style={{ marginTop: 12 }}>
+                    <p style={{ ...quiet, margin: '0 0 4px' }}>Remove this question? The link stops working and any recording is deleted.</p>
+                    <button type="button" className="hl-btn text" style={{ minHeight: 44, marginRight: 28 }} onClick={() => revoke(a.id)}>Yes, remove</button>
+                    <button type="button" className="hl-btn text" style={{ minHeight: 44 }} autoFocus onClick={() => setArming(null)}>Keep it</button>
+                  </div>
+                ) : (
+                  <button type="button" className="hl-btn text" style={{ minHeight: 44, marginLeft: a.url ? 16 : 0 }} onClick={() => revoke(a.id)}>Remove</button>
+                )}
               </div>
             ))}
           </section>

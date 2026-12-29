@@ -28,6 +28,17 @@ enum Deep {
     /// swap: one state replacing another in place.
     static let swap = Animation.easeInOut(duration: 0.24)
 
+    /// "this phone" is wrong on an iPad.
+    static let device = UIDevice.current.userInterfaceIdiom == .pad ? "this device" : "this phone"
+    static let Device = UIDevice.current.userInterfaceIdiom == .pad ? "This device" : "This phone"
+
+    // Debug builds run by the UI tests (they set HEIRLOOM_API). Never true in release.
+    #if DEBUG
+    static let underTest = ProcessInfo.processInfo.environment["HEIRLOOM_API"] != nil
+    #else
+    static let underTest = false
+    #endif
+
     static func haptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
         UIImpactFeedbackGenerator(style: style).impactOccurred()
     }
@@ -64,18 +75,22 @@ struct HowItWorks: View {
 }
 
 /// The main action: a warm hairline box, full width, at least 52 high.
+/// Filled is for the one moment that matters most: hearing a voice.
 struct PrimaryButton: ButtonStyle {
+    var filled = false
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
+        let solid = filled && enabled
         configuration.label
             .font(Deep.action)
             .tracking(1.6)
             .textCase(.uppercase)
             // Disabled stays readable: dim bone on a dim outline, never a faded label.
-            .foregroundStyle(enabled ? Deep.warm : Deep.bone.opacity(0.62))
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .foregroundStyle(solid ? Deep.ground : enabled ? Deep.warm : Deep.bone.opacity(0.62))
+            .frame(maxWidth: .infinity, minHeight: filled ? 60 : 52)
             .overlay(Rectangle().stroke(enabled ? Deep.warm.opacity(0.7) : Deep.bone.opacity(0.25), lineWidth: 1))
-            .background(configuration.isPressed ? Deep.warm.opacity(0.12) : .clear)
+            .background(solid ? Deep.warm.opacity(configuration.isPressed ? 0.8 : 1)
+                : configuration.isPressed ? Deep.warm.opacity(0.12) : .clear)
             .contentShape(Rectangle())
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -94,6 +109,26 @@ struct QuietButton: ButtonStyle {
             .contentShape(Rectangle())
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// The way back, in the page's own type: the system bar and its glass are hidden.
+struct BackButton: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        Button("Back") { dismiss() }.buttonStyle(QuietButton(color: Deep.boneDim))
+            .frame(minWidth: 48, alignment: .leading)
+    }
+}
+
+// With the bar hidden the system drops swipe-back; this keeps it.
+extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        viewControllers.count > 1
     }
 }
 
@@ -138,6 +173,17 @@ extension View {
     func heading() -> some View { accessibilityAddTraits(.isHeader) }
 
     func rise(_ order: Int = 0) -> some View { modifier(Rise(order: order)) }
+
+    /// A pushed screen: no system bar, ground behind.
+    func deepScreen() -> some View {
+        background(Deep.ground.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            // Solid ground behind the clock, so scrolled text is cut clean and never blurred.
+            .overlay(alignment: .top) {
+                Color.clear.frame(maxWidth: .infinity).frame(height: 0).background(Deep.ground, ignoresSafeAreaEdges: .top)
+            }
+            .scrollDismissesKeyboard(.interactively)
+    }
 
     /// The page: ground behind, a reading column capped for tablets and unfolded phones.
     func deepPage() -> some View {

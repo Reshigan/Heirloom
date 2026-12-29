@@ -26,8 +26,11 @@ import { useLoomTheme, useLoomAccent } from './loom/theme';
 import { useDisplayPreferences } from './loom/useDisplayPreferences';
 
 import { Login } from './pages/Login';
-import { Signup } from './pages/Signup';
+import { Signup, isAskIntent } from './pages/Signup';
 import { NotFound } from './pages/NotFound';
+// The home page is eager: its first screen must be readable at once, with no
+// chunk fetch (and no loading fallback) between the visitor and the ask form.
+import { Marketing as LoomMarketing } from './pages/Marketing';
 
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword').then(m => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('./pages/ResetPassword').then(m => ({ default: m.ResetPassword })));
@@ -130,7 +133,6 @@ const LoomUnlock = lazy(() => import('./pages/Unlock').then(m => ({ default: m.U
 const LoomReadingRoom = lazy(() => import('./pages/ReadingRoom').then(m => ({ default: m.ReadingRoom })));
 const LoomConstellation = lazy(() => import('./pages/Constellation').then(m => ({ default: m.Constellation })));
 const ColourOfUs = lazy(() => import('./pages/ColourOfUs').then(m => ({ default: m.ColourOfUs })));
-const LoomMarketing = lazy(() => import('./pages/Marketing').then(m => ({ default: m.Marketing })));
 const LoomLetterRoom = lazy(() => import('./pages/LetterRoom').then(m => ({ default: m.LetterRoom })));
 const LoomVoiceRoom = lazy(() => import('./pages/VoiceRoom').then(m => ({ default: m.VoiceRoom })));
 const LoomProfile = lazy(() => import('./pages/Profile').then(m => ({ default: m.Profile })));
@@ -148,9 +150,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, _hasHydrated } = useAuthStore();
   const location = useLocation();
   if (!_hasHydrated) return <div style={{ minHeight: '100vh', backgroundColor: 'var(--ink)' }} />;
-  return isAuthenticated
-    ? <>{children}</>
-    : <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  if (isAuthenticated) return <>{children}</>;
+  const redirect = encodeURIComponent(location.pathname + location.search);
+  // A shared question link (/ask?q=...) is opened by people who have no
+  // account yet: send them to the short signup, which links on to sign-in.
+  const newcomer = location.pathname === '/ask' && new URLSearchParams(location.search).has('q');
+  return <Navigate to={newcomer ? `/signup?redirect=${redirect}&ref=ask` : `/login?redirect=${redirect}`} replace />;
 }
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -165,7 +170,9 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
     // Honor a ?redirect= param so gift/redeem flows land on the right page after login.
     // Sanitized via safeRedirect to prevent open redirect (same-origin paths only).
     const params = new URLSearchParams(window.location.search);
-    const to = safeRedirect(params.get('redirect'), '/loom/pwa');
+    // Ask-intent signups (ref=home|ask|gift) land on /ask, same as Signup's own
+    // navigate — the two must agree or this guard wins the race and bounces them.
+    const to = safeRedirect(params.get('redirect'), isAskIntent(params) ? '/ask' : '/loom/pwa');
     return <Navigate to={to} replace />;
   }
   return <>{children}</>;

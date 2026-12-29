@@ -23,7 +23,8 @@ authRoutes.post('/register', async (c) => {
     typeof body.source === 'string' && /^[a-z0-9_-]{1,32}$/i.test(body.source) ? body.source : null;
 
   // Validate input
-  if (!email || !password || !firstName || !lastName) {
+  // A last name is welcome but not required: the short signup asks for a first name only.
+  if (!email || !password || !firstName) {
     return c.json({ error: 'All fields are required' }, 400);
   }
 
@@ -55,7 +56,7 @@ authRoutes.post('/register', async (c) => {
   await c.env.DB.prepare(`
     INSERT INTO users (id, email, password_hash, first_name, last_name, terms_accepted_at, marketing_consent, signup_source, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).bind(userId, email.toLowerCase(), passwordHash, firstName, lastName, now, marketingConsent ? 1 : 0, signupSource, now, now).run();
+  `).bind(userId, email.toLowerCase(), passwordHash, firstName, typeof lastName === 'string' ? lastName.trim() : '', now, marketingConsent ? 1 : 0, signupSource, now, now).run();
   
   // Check for a paid Founder pledge made before this account existed. The
   // pledge webhook grants FOREVER when the email already has an account; this
@@ -215,7 +216,7 @@ authRoutes.post('/register', async (c) => {
       const { adminNewUserNotificationEmail } = await import('../email-templates');
       const emailContent = adminNewUserNotificationEmail(
         email.toLowerCase(),
-        `${firstName} ${lastName}`,
+        `${firstName} ${lastName ?? ''}`.trim(),
         new Date().toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })
       );
     

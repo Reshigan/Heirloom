@@ -1,5 +1,6 @@
 package blue.heirloom.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -15,7 +16,18 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) asked(intent)
         setContent { App(vm) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        asked(intent)
+    }
+
+    // The reminder was tapped: the ask form, with their name in it.
+    private fun asked(intent: Intent) {
+        intent.getStringExtra(Reminder.NAME)?.let { vm.askAgain(it) }
     }
 
     // Answers arrive while the app is away, so the list is read again on return.

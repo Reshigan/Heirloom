@@ -5,6 +5,7 @@ import { usePageMeta } from '../lib/usePageMeta';
 import { safeRedirect } from '../lib/safeRedirect';
 import { threadsApi, billingApi } from '../services/api';
 import { WaxSeal } from '../loom/cosmic/CosmicUI';
+import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
 import { PLAN_PRICE, PLAN_STORAGE } from '../lib/plans';
 import { handleRadioArrowKeys } from '../hooks/useRadioArrowKeys';
@@ -46,7 +47,7 @@ const TIERS: {
   // Never sell membership here. Every tier invites the whole family
   // (billing.ts TIER_LIMITS.maxFamilyMembers === -1); the tiers differ on
   // bloodlines and storage only. Storage reads from PLAN_STORAGE, one source.
-  { id: 'free', name: 'Free', price: PLAN_PRICE.FREE.amount, sub: PLAN_PRICE.FREE.cycle, body: `1 bloodline · ${PLAN_STORAGE.STARTER} · try every feature` },
+  { id: 'free', name: 'Free', price: PLAN_PRICE.FREE.amount, sub: PLAN_PRICE.FREE.cycle, body: `One family · ${PLAN_STORAGE.STARTER} · try every feature` },
   { id: 'family', name: 'Family', price: PLAN_PRICE.FAMILY.monthly, sub: PLAN_PRICE.FAMILY.perMonth, body: `unlimited bloodlines · ${PLAN_STORAGE.FAMILY} · voice · sealed notes` },
   { id: 'deep', name: 'Deep', price: PLAN_PRICE.DEEP.monthly, sub: PLAN_PRICE.DEEP.perMonth, body: `everything in Family · ${PLAN_STORAGE.DEEP} · video · priority support` },
 ];
@@ -54,7 +55,145 @@ const TIERS: {
 import { EASE } from '../loom/motion';
 import { useOpenWaterBloom } from '../loom/water/useOpenWater';
 
+/**
+ * Ask intent: the visitor came to send a question (from the home form, a
+ * shared /ask?q= link, or the gift page). They get the short form and land on
+ * /ask — never the plan picker, /begin or /onboarding. App.tsx's PublicRoute
+ * uses the same test so its post-signup redirect agrees with this page's.
+ */
+export function isAskIntent(params: URLSearchParams): boolean {
+  const redirect = safeRedirect(params.get('redirect'), '');
+  return /^\/ask([/?#]|$)/.test(redirect) || ['home', 'ask', 'gift'].includes(params.get('ref') ?? '');
+}
+
 export function Signup() {
+  const [searchParams] = useSearchParams();
+  return isAskIntent(searchParams) ? <ShortSignup /> : <LongSignup />;
+}
+
+// The short form: first name, email, password, terms. Everything else the long
+// form asks for can be given later, from inside the product.
+function ShortSignup() {
+  usePageMeta('Create your account', 'Create your account, then your question is ready to send.');
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const register = useAuthStore((s) => s.register);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const [errors, setErrors] = useState<SignupErrors>({});
+  const [isLoading, setIsLoading] = useState(false);
+
+  const submit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    const e: SignupErrors = {};
+    if (!name.trim()) e.firstName = 'Enter your first name.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'Enter your email address, like name@example.com.';
+    if (password.length < 8) e.password = 'Use at least 8 characters.';
+    if (!accepted) e.acceptedTerms = 'Tick the box to accept the terms.';
+    setErrors(e);
+    const first = (['firstName', 'email', 'password', 'acceptedTerms'] as const).find((k) => e[k]);
+    if (first) {
+      document.getElementById({ firstName: 'ss-name', email: 'ss-email', password: 'ss-pw', acceptedTerms: 'ss-terms' }[first])?.focus();
+      return;
+    }
+    setIsLoading(true);
+    try {
+      // This form asks for one name. A second word typed into it is used as the last name.
+      const [firstName, ...rest] = name.trim().split(/\s+/);
+      await register(email.trim(), password, firstName, rest.join(' '), {
+        acceptedTerms: true,
+        acceptedTermsAt: new Date().toISOString(),
+        marketingConsent: false,
+        marketingConsentAt: null,
+        source: signupSource() ?? searchParams.get('ref') ?? undefined,
+      });
+      navigate(safeRedirect(searchParams.get('redirect'), '/ask'), { replace: true });
+    } catch (err: any) {
+      setErrors({ submit: err.response?.data?.error || 'Your account was not created. Check your connection and try again.' });
+      setIsLoading(false);
+    }
+  };
+
+  const keep = new URLSearchParams();
+  for (const k of ['redirect', 'q', 'ref']) { const v = searchParams.get(k); if (v) keep.set(k, v); }
+
+  const field = (
+    id: string, label: string, key: 'firstName' | 'email' | 'password',
+    props: React.InputHTMLAttributes<HTMLInputElement>, hint?: string,
+  ) => (
+    <div>
+      <label className="fa-label" htmlFor={id}>{label}</label>
+      <input
+        id={id} className="fa-input" required {...props}
+        aria-invalid={errors[key] ? 'true' : undefined}
+        aria-describedby={errors[key] ? `${id}-err` : hint ? `${id}-hint` : undefined}
+      />
+      {errors[key]
+        ? <p id={`${id}-err`} role="alert" className="fa-error">{errors[key]}</p>
+        : hint ? <p id={`${id}-hint`} className="fa-note" style={{ marginTop: 6 }}>{hint}</p> : null}
+    </div>
+  );
+
+  return (
+    <main className="fa-page fa-veil fa-auth">
+      <nav className="fa-wrap fa-nav" aria-label="Site">
+        <HLogo size="md" wordmark href="/" />
+      </nav>
+      <div className="fa-auth-col">
+        <div>
+          <h1 className="fa-auth-h1">Create your account</h1>
+          <p className="fa-lede" style={{ marginTop: 10 }}>Then your question is ready to send.</p>
+        </div>
+        <form onSubmit={submit} noValidate style={{ display: 'grid', gap: 16 }}>
+          {field('ss-name', 'First name', 'firstName', {
+            type: 'text', autoComplete: 'given-name', value: name, onChange: (e) => setName(e.target.value),
+          })}
+          {field('ss-email', 'Email', 'email', {
+            type: 'email', autoComplete: 'email', inputMode: 'email', autoCapitalize: 'none',
+            value: email, onChange: (e) => setEmail(e.target.value),
+          })}
+          <div>
+            {field('ss-pw', 'Password', 'password', {
+              type: showPassword ? 'text' : 'password', autoComplete: 'new-password',
+              value: password, onChange: (e) => setPassword(e.target.value),
+            }, 'At least 8 characters.')}
+            <button type="button" className="fa-link" aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>
+              {showPassword ? 'Hide password' : 'Show password'}
+            </button>
+          </div>
+          <div>
+            <label className="fa-check">
+              <input
+                id="ss-terms" type="checkbox" required checked={accepted}
+                onChange={(e) => setAccepted(e.target.checked)}
+                aria-invalid={errors.acceptedTerms ? 'true' : undefined}
+                aria-describedby={errors.acceptedTerms ? 'ss-terms-err' : undefined}
+              />
+              <span>
+                I accept the <Link to="/terms">terms</Link> and the <Link to="/privacy">privacy notice</Link>.
+              </span>
+            </label>
+            {errors.acceptedTerms ? <p id="ss-terms-err" role="alert" className="fa-error">{errors.acceptedTerms}</p> : null}
+          </div>
+          {errors.submit ? <p role="alert" className="fa-error" style={{ margin: 0 }}>{errors.submit}</p> : null}
+          <button type="submit" className="fa-btn" disabled={isLoading}>
+            {isLoading ? 'Creating your account…' : 'Create my account'}
+          </button>
+          {isLoading ? <ProgressHair label="This takes a few seconds." /> : null}
+          <p className="fa-note">Free to start. No card needed.</p>
+        </form>
+        <p className="fa-note">
+          <Link className="fa-link" to={`/login?${keep}`}>I already have an account</Link>
+        </p>
+      </div>
+    </main>
+  );
+}
+
+function LongSignup() {
   // open water: visible drift + the memories-bloom, randomized per arrival
   useOpenWaterBloom();
   usePageMeta('Begin your family\'s Deep', "Let the first entry settle into the Deep. Free to start.");
@@ -110,7 +249,7 @@ export function Signup() {
 
   const validate = () => {
     const e: SignupErrors = {};
-    if (!form.threadName.trim()) e.threadName = 'Give your Deep a name';
+    if (!form.threadName.trim()) e.threadName = 'Enter your family name';
     if (!form.firstName.trim()) e.firstName = 'First name is required';
     if (!form.lastName.trim()) e.lastName = 'Last name is required';
     if (form.birthYear.trim()) {
@@ -244,16 +383,16 @@ export function Signup() {
 
         <form onSubmit={handleSubmit}>
           {/* step one · the thread's name */}
-          <StepEyebrow>step one · name your deep</StepEyebrow>
+          <StepEyebrow>Your family name</StepEyebrow>
           <Field
             label="what does your family call itself?"
             id="s-thread"
             value={form.threadName}
             onChange={(v) => set({ threadName: v })}
-            placeholder="e.g. The Smith Family Deep"
+            placeholder="e.g. Naidoo"
             error={errors.threadName}
           />
-          <Helper>It can be changed later. The Deep takes your name unless you give it its own.</Helper>
+          <Helper>You can change it later.</Helper>
 
           {/* step two · you */}
           <div style={{ marginTop: 44 }}>
@@ -509,7 +648,7 @@ export function Signup() {
           >
             <span aria-hidden className="hl-drop-breathe" style={{ width: 11, height: 11, borderRadius: '50%', background: 'var(--warm)', flex: 'none' }} />
             <span style={{ fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360, fontSize: 24, lineHeight: 1.2, color: 'var(--warm)' }}>
-              {isLoading ? 'beginning…' : 'begin'}
+              {isLoading ? 'Creating your account…' : 'Create my account'}
             </span>
           </button>
 
@@ -530,7 +669,7 @@ export function Signup() {
               ? 'next: set up Family at checkout · cancel anytime · your archive always exports free'
               : tier === 'deep'
               ? 'next: set up Deep at checkout · unlimited bloodline · cancel anytime'
-              : `no card on file · you begin free — 1 bloodline, ${PLAN_STORAGE.STARTER}, free forever · upgrade whenever you’re ready`}
+              : `no card on file · you begin free — one family, ${PLAN_STORAGE.STARTER}, free forever · upgrade whenever you’re ready`}
           </p>
         </form>
 
@@ -546,7 +685,7 @@ export function Signup() {
             color: 'var(--bone-faint)',
           }}
         >
-          already in the water?&nbsp;·&nbsp;
+          already have an account?&nbsp;·&nbsp;
           <Link
             to="/login"
             style={{
@@ -573,7 +712,7 @@ export function Signup() {
               color: 'var(--bone-faint)',
             }}
           >
-            encrypted at rest · server-held aes-gcm · access through your account
+            Private. Only your family can open it.
           </div>
         </div>
       </div>

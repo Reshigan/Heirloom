@@ -14,14 +14,6 @@ struct AuthView: View {
     @State private var busy = false
     @State private var error: String?
 
-    // iOS covers a new-password field with its own strong-password offer,
-    // which swallows the UI tests' typing. Debug builds under test skip it.
-    #if DEBUG
-    private static let underTest = ProcessInfo.processInfo.environment["HEIRLOOM_API"] != nil
-    #else
-    private static let underTest = false
-    #endif
-
     private var ready: Bool {
         if tempToken != nil { return code.count >= 6 }
         let base = email.contains("@") && password.count >= 8
@@ -58,13 +50,13 @@ struct AuthView: View {
                                 SecureField("", text: $password)
                             }
                         }
-                        .textContentType(Self.underTest ? nil : creating ? .newPassword : .password)
+                        .textContentType(Deep.underTest ? nil : creating ? .newPassword : .password)
                     }
                     Button(showPassword ? "Hide password" : "Show password") { showPassword.toggle() }
                         .buttonStyle(QuietButton(color: Deep.boneDim))
                     if creating {
                         Toggle(isOn: $accepted) {
-                            Text("I accept the [Terms](https://heirloom.blue/terms) and [Privacy Policy](https://heirloom.blue/privacy).")
+                            Text("I accept the [terms](https://heirloom.blue/terms) and the [privacy notice](https://heirloom.blue/privacy).")
                                 .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
                         }
                         .tint(Deep.warm)

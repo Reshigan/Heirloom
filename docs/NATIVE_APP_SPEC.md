@@ -155,3 +155,18 @@ wide. Narrower, one column as before.
 - The words are made on the member's phone with the platform's on-device recogniser only. The recording is never sent to a speech service. When the phone cannot do it, the member types the words by hand in the same field.
 - Answer screen: under the voice line, "Write it down" with the line "Done on this phone. The recording is not sent anywhere."; then an editable field with "Keep these words" and "Not now"; kept words show under the label `WRITTEN DOWN ON THIS PHONE` with "Correct the words".
 - The book prints the words and keeps the code beside them.
+
+## The answer arrives (v2.3): one tap to hear a voice
+
+This replaces the earlier wording where it differs.
+
+- **Home.** An answered question nobody has heard yet leads the screen, above the form: "{name} answered" in the display face, the question, and one filled "Listen". The accent colour marks unheard things only. The heard set is kept on the device; an install's first list load counts existing answers as heard. One starter question shows at a time, with "Use this question" and "Another". "Sign out" and "Delete my account" sit in a foot row at the very bottom.
+- **Rows.** "Sent {today|yesterday|date}. Waiting for {name}." "Send again" appears only when the question is three or more days old and unanswered.
+- **Share card.** Headline "Ready for {name}", the card, then "Send on WhatsApp" (or "Send the link" when WhatsApp is not installed), a quiet "Copy the link", and "We will tell you here when {name} answers." The raw link is not shown.
+- **Answer.** The name at 64 (96 at widths of 840 and more), `ANSWERED {date}`, the question, the voice line drawn from the real recording before it plays, and one "Listen". When playback stops, after 1.4 s: "Say something back", "Let the family hear this" (the share sheet with "Listen to {name}: {question}" and the link), and "Ask {name} another question" (back to the form with the name filled in). A typed answer says "Read" and "Let the family read this".
+- **Written down.** Beside "Write it down" there is "Type the words myself".
+- **Reminder.** Two days after an answer is first heard, one local notice composed on the device: "Ask {name} another question?". It is cancelled if the member asks that person again first. Permission is never requested for it. ponytail: Android 13 and later show nothing until the app holds the notification permission, which arrives with push.
+- **Chrome.** No system navigation bar: a text "Back" inside the page, with swipe-back kept.
+- **Delete account.** The list of what is deleted, then "Delete my account and everything in it", then "Yes, delete it all for good"; "Keep my account" is the accent action.
+- **Book.** A cover (title, names, count) before the pages; the action is "Print the book"; the note reads "Scan a code to hear the voice. Keep the book in the family."
+- **Sign in.** Headline "Ask someone you love a question." on both platforms; fields are underlines; quiet links are dim bone.
