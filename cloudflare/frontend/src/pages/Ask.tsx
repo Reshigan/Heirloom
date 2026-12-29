@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClothShell } from '../loom/components/ClothShell';
 import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
+import { enableWebPush, notificationPermission, webPushEnabled } from '../lib/webPush';
 import { askApi, threadsApi } from '../services/api';
 import { askKeyFor, askLink, forgetAskKey, newAskKey, openText, rememberAskKey, sealText } from '../lib/askCrypto';
 
@@ -83,6 +84,25 @@ function ShareRow({ ask }: { ask: { url: string; toName: string; question: strin
       </div>
     )}
     </>
+  );
+}
+
+/** Offers a browser notice, where the browser can give one. Mail is sent either way. */
+function TellMe({ name }: { name: string }) {
+  const [state, setState] = useState<'offer' | 'busy' | 'on' | 'no'>(
+    () => (notificationPermission() === 'denied' ? 'no' : 'offer'));
+  if (!webPushEnabled() || state === 'no') return null;
+  if (state === 'on') return <p role="status" style={quiet}>This device will tell you when {name} answers.</p>;
+  return (
+    <button
+      type="button" className="hl-btn ghost" style={{ minHeight: 48, marginTop: 8 }} disabled={state === 'busy'}
+      onClick={async () => {
+        setState('busy');
+        setState((await enableWebPush().catch(() => false)) ? 'on' : 'no');
+      }}
+    >
+      Notify me when {name} answers
+    </button>
   );
 }
 
@@ -207,6 +227,7 @@ export function Ask() {
             <p style={{ ...quiet, marginTop: 20 }}>
               We will tell you here when {fresh.toName} answers.
             </p>
+            <TellMe name={fresh.toName} />
             <button type="button" className="hl-btn text" style={{ minHeight: 48, marginTop: 8 }} onClick={() => setFresh(null)}>
               Ask another question
             </button>

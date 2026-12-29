@@ -1,5 +1,9 @@
 package blue.heirloom.app
 
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.content.pm.PackageManager
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -305,6 +309,15 @@ private fun Ready(vm: AppViewModel, fresh: Share) {
     val context = LocalContext.current
     val whatsApp = hasWhatsApp()
     var copied by remember(fresh) { mutableStateOf(false) }
+    // The one moment a notice makes sense: a question is on its way. Android stops asking after two refusals.
+    if (Build.VERSION.SDK_INT >= 33) {
+        val allow = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+        LaunchedEffect(fresh) {
+            if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                allow.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
     Heading("Ready for ${fresh.toName}")
     Gap(20)
     Column(Modifier.fillMaxWidth().border(1.dp, Bone.copy(alpha = 0.3f)).padding(18.dp).semantics(mergeDescendants = true) {}) {

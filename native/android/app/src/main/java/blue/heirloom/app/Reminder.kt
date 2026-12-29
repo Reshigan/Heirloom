@@ -18,8 +18,6 @@ import android.net.Uri
  */
 // ponytail: alarms do not survive a restart of the phone, so a reminder set before one is
 // lost. Keep the due times in the Store and set them again on boot if that matters.
-// ponytail: the manifest does not declare POST_NOTIFICATIONS (push is not built), so on
-// Android 13 and later notifications are never allowed and this stays silent there.
 class Reminder : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val name = intent.getStringExtra(NAME) ?: return

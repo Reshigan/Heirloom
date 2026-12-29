@@ -48,8 +48,10 @@ release builds ignore it.
 The iOS app registers its APNs token with `POST /push/register` after the
 member sends their first question. Delivery needs the worker secrets
 `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_PRIVATE_KEY` and `APNS_BUNDLE_ID`; until
-they are set the server falls back to email. Android push is not built: it
-needs a Firebase project (`google-services.json`) first.
+they are set the server falls back to email. Android uses no push
+service: while a question is waiting, `AnswerCheck` asks the server about every
+15 minutes and raises the notice on the phone. Android stretches that, to hours
+for an app that is seldom opened, so the server mails Android members as well.
 
 ## Android walk-through test
 

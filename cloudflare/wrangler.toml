@@ -79,7 +79,7 @@ ADMIN_NOTIFICATION_EMAIL = "admin@heirloom.blue"
 # every browser as the applicationServerKey); the matching private key is the
 # VAPID_PRIVATE_KEY secret below. VAPID_PUBLIC_KEY must equal the frontend's
 # VITE_VAPID_PUBLIC_KEY (cloudflare/frontend/.env.production).
-VAPID_PUBLIC_KEY = "nuiTXfo2MgIaSGqGMtQWPUU31OtXkBe3WT46vuHj-Bz0TfPg_XFvXskqlsZw-As_v0f-7iXtz1pt2TK28OQh-w"
+VAPID_PUBLIC_KEY = "BJ7ok136NjICGkhqhjLUFj1FN9TrV5AXt1k-Or7h4_gc9E3z4P1xb17JKpbGcPgLP79H_u4l7c9abdkytvDkIfs"
 VAPID_SUBJECT = "mailto:admin@heirloom.blue"
 
 # Secrets (set via `wrangler secret put`)

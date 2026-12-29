@@ -198,8 +198,9 @@ export async function sendWebPush(
     if (res.status === 201 || res.status === 200 || res.status === 202) {
       return { success: true };
     }
-    const gone = res.status === 404 || res.status === 410;
     const errBody = await res.text().catch(() => '');
+    // Apple's name for a subscription made with a different key: it never recovers.
+    const gone = res.status === 404 || res.status === 410 || errBody.includes('VapidPkHashMismatch');
     return { success: false, error: `WebPush ${res.status}: ${errBody}`.slice(0, 300), gone };
   } catch (error: any) {
     return { success: false, error: error?.message || 'Web push send failed' };

@@ -170,3 +170,10 @@ This replaces the earlier wording where it differs.
 - **Delete account.** The list of what is deleted, then "Delete my account and everything in it", then "Yes, delete it all for good"; "Keep my account" is the accent action.
 - **Book.** A cover (title, names, count) before the pages; the action is "Print the book"; the note reads "Scan a code to hear the voice. Keep the book in the family."
 - **Sign in.** Headline "Ask someone you love a question." on both platforms; fields are underlines; quiet links are dim bone.
+
+## Notices (v2.2)
+
+- **iOS:** APNs, as before. Free with the developer membership.
+- **Android:** a background check on the phone, no push service. Title "{name} answered", text "Tap to listen.", once per answer; the name is opened on the phone. Permission is asked for when the share card first appears. The check runs only while a question is waiting and stops at sign-out.
+- **Browser:** Web Push. "Notify me when {name} answers" under the share card, where the browser supports it (on iPhone only once the site is on the home screen).
+- **Mail** goes to everyone without a registered app device, whether or not a browser notice was sent.

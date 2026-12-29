@@ -71,7 +71,7 @@ private fun <T> JSONArray.mapObjects(f: (JSONObject) -> T): List<T> = (0 until l
 internal fun cannotDecrypt(e: Exception) = e is GeneralSecurityException || e is IllegalArgumentException
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
-    private val store = Store(app)
+    private val store = Store.of(app)
     private val api = Api(store) { viewModelScope.launch(Dispatchers.Main) { clearSession() } }
     // Which answers have been heard on this phone. Plain preferences, not the sealed Store:
     // ask ids are not secret, and a Store that cannot be opened must not take this with it.
@@ -219,10 +219,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (ask.id in heard) return
         heard = heard + ask.id
         local.edit().putStringSet("heard", heard).apply()
+        AnswerCheck.heard(getApplication(), ask.id)
         ask.toName?.let { Reminder.set(getApplication(), it) }
     }
 
     private fun forgetReminders() {
+        AnswerCheck.stop(getApplication())
         asks.orEmpty().mapNotNull { it.toName }.distinct().forEach { Reminder.cancel(getApplication(), it) }
     }
 
@@ -291,6 +293,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 if (mine == session) {
                     asks = loaded
+                    AnswerCheck.seen(getApplication(), loaded)
                     asksFailed = false
                 }
             } catch (e: Exception) {
