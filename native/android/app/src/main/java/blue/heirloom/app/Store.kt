@@ -17,11 +17,29 @@ import org.json.JSONObject
  */
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("heirloom", Context.MODE_PRIVATE)
-    private var data: JSONObject = load()
 
-    private fun keystoreKey(): SecretKey {
+    /**
+     * True when something is stored and it could not be opened. The stored blob
+     * is then left exactly as it is: nothing is saved until the app starts again.
+     */
+    // ponytail: a Keystore key that is truly gone (not a passing fault) leaves this
+    // true until the app's data is cleared. Add an explicit "start again on this
+    // phone" step if support ever sees it.
+    var broken = false; private set
+
+    private var data: JSONObject = try {
+        stored(prefs.getString(BLOB, null), ::open)?.let(::JSONObject) ?: JSONObject()
+    } catch (e: Exception) {
+        broken = true
+        JSONObject()
+    }
+
+    // Only saving may make the key. Opening never does: making one under the
+    // same name would replace the key the stored blob was sealed with.
+    private fun keystoreKey(create: Boolean): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        check(create) { "no key" }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
             init(
                 KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
@@ -33,21 +51,17 @@ class Store(context: Context) {
         }.generateKey()
     }
 
-    // Unreadable (fresh install, or a Keystore key that did not survive) means
-    // empty: the member signs in again and older asks show as locked.
-    private fun load(): JSONObject = try {
-        val raw = Base64.getDecoder().decode(prefs.getString(BLOB, null)!!)
+    private fun open(raw: ByteArray): ByteArray {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.DECRYPT_MODE, keystoreKey(), GCMParameterSpec(128, raw, 0, 12))
-        JSONObject(String(c.doFinal(raw, 12, raw.size - 12), Charsets.UTF_8))
-    } catch (e: Exception) {
-        JSONObject()
+        c.init(Cipher.DECRYPT_MODE, keystoreKey(create = false), GCMParameterSpec(128, raw, 0, 12))
+        return c.doFinal(raw, 12, raw.size - 12)
     }
 
     private fun save() {
+        if (broken) return // never write over a blob that could not be read
         // The Keystore insists on choosing the iv itself.
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.ENCRYPT_MODE, keystoreKey())
+        c.init(Cipher.ENCRYPT_MODE, keystoreKey(create = true))
         val sealed = c.iv + c.doFinal(data.toString().toByteArray(Charsets.UTF_8))
         prefs.edit().putString(BLOB, Base64.getEncoder().encodeToString(sealed)).commit()
     }
@@ -71,6 +85,13 @@ class Store(context: Context) {
         save()
     }
 
+    /** After the account is deleted: the session and every ask key go. */
+    @Synchronized fun clear() {
+        if (broken) return
+        data = JSONObject()
+        prefs.edit().remove(BLOB).commit()
+    }
+
     @Synchronized fun askKey(askId: String): String? =
         data.optJSONObject("keys")?.optString(askId)?.takeIf(AskCrypto::isKey)
 
@@ -89,3 +110,11 @@ class Store(context: Context) {
         const val BLOB = "sealed"
     }
 }
+
+/**
+ * The stored text, or null when nothing has been stored (a fresh install).
+ * Throws when there is a blob and it cannot be opened: the caller must then
+ * keep the blob, because a Keystore fault can pass and the keys are still in it.
+ */
+internal fun stored(blob: String?, open: (ByteArray) -> ByteArray): String? =
+    blob?.let { String(open(Base64.getDecoder().decode(it)), Charsets.UTF_8) }

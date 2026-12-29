@@ -37,4 +37,15 @@ class BookTest {
         assertFalse(html.contains("<img"))
         assertTrue(html.contains("<p class=\"text\">Typed</p>"))
     }
+
+    // Only these leave an answer out of the book as locked. Anything else fails the whole book.
+    @Test fun onlyAFailedDecryptCountsAsLocked() {
+        val wrongKey = runCatching { AskCrypto.openText(AskCrypto.newKey(), AskCrypto.sealText(AskCrypto.newKey(), "x")) }.exceptionOrNull() as Exception
+        val notSealed = runCatching { AskCrypto.openText(key, "plain") }.exceptionOrNull() as Exception
+        assertTrue(cannotDecrypt(wrongKey))
+        assertTrue(cannotDecrypt(notSealed))
+        assertFalse(cannotDecrypt(java.io.IOException("offline")))
+        assertFalse(cannotDecrypt(ApiException(500, "")))
+        assertFalse(cannotDecrypt(ApiException(404, "Not found")))
+    }
 }

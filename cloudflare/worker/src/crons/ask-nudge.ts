@@ -40,6 +40,8 @@ export async function askNudgeCandidates(env: Env): Promise<Candidate[]> {
        AND (n.sent_at IS NULL OR n.sent_at < datetime('now', '-6 days'))
        AND (SELECT MAX(a.created_at) FROM asks a
             WHERE a.user_id = u.id AND a.revoked_at IS NULL) < datetime('now', '-6 days')
+     -- Longest-waiting first, so a member whose send keeps failing cannot starve the rest.
+     ORDER BY COALESCE(n.sent_at, '') ASC, u.id
      LIMIT ?`,
   ).bind(BATCH).all<Candidate>();
   return rows.results;

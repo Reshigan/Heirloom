@@ -342,7 +342,8 @@ export async function processPushNotificationQueue(env: Env): Promise<{
           // queue stops retrying them: APNs/FCM strings, or a web `gone` flag.
           const expired = (sendResult as { gone?: boolean }).gone === true
             || sendResult.error?.includes('Unregistered')
-            || sendResult.error?.includes('InvalidRegistration');
+            || sendResult.error?.includes('InvalidRegistration')
+            || sendResult.error?.includes('BadDeviceToken');
           if (expired) {
             await env.DB.prepare(`
               UPDATE device_tokens SET is_active = 0, updated_at = ? WHERE id = ?

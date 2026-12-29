@@ -38,10 +38,17 @@ final class AppModel: ObservableObject {
         await loadAsks()
     }
 
-    func signOut() async {
-        await API.shared.signOut()
+    func signOut() {
+        Task { await API.shared.signOut() }
         // Keys stay: signing back in on this device should still open the
         // member's questions. They are useless without the account's list.
+        asks = []
+        signedIn = false
+    }
+
+    /// The account is gone, and so are the keys: there is nothing left for them to open.
+    func deleteAccount(password: String) async throws {
+        try await API.shared.deleteAccount(password: password)
         asks = []
         signedIn = false
     }
@@ -61,7 +68,7 @@ final class AppModel: ObservableObject {
             }
             listError = nil
         } catch let e as APIError where e.status == 401 {
-            await signOut()
+            signOut()
         } catch {
             listError = "Your questions could not be loaded. Please check your connection."
         }
@@ -73,7 +80,11 @@ final class AppModel: ObservableObject {
         let created = try await API.shared.createAsk(
             sealedQuestion: try AskCrypto.sealText(question, key: key),
             sealedToName: try AskCrypto.sealText(toName, key: key))
-        AskKeys.remember(created.id, key)
+        guard AskKeys.remember(created.id, key) else {
+            // Without the key kept, the answer could never be opened: take the question back.
+            try? await API.shared.removeAsk(created.id)
+            throw APIError(status: 0, message: "This phone could not keep the question's key. Restart the phone, open Heirloom and ask again.")
+        }
         let made = Ask(id: created.id, token: created.token, key: key, question: question,
                        toName: toName, answeredAt: nil, replies: 0)
         asks.insert(made, at: 0)

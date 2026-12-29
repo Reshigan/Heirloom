@@ -1,15 +1,23 @@
 package blue.heirloom.app
 
+import android.provider.Settings
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,6 +31,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.progressSemantics
@@ -33,24 +42,39 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -65,20 +89,73 @@ val BoneDim = Bone.copy(alpha = 0.72f)
 val Hairline = Bone.copy(alpha = 0.11f)
 val Warm = Color(0xFFE0A062)
 
-val Prose = TextStyle(fontFamily = FontFamily.Serif, fontSize = 19.sp, lineHeight = 30.sp, color = Bone)
-val Quiet = Prose.copy(fontSize = 17.sp, lineHeight = 27.sp, color = BoneDim)
-val Title = Prose.copy(fontSize = 32.sp, lineHeight = 38.sp)
-val Subtitle = Prose.copy(fontSize = 23.sp)
-val Label = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 1.6.sp, color = BoneDim)
+// The brand faces ship in the app (res/font, SIL OFL). Fraunces is one variable
+// file whose default weight is black, so the weight is always set.
+@OptIn(ExperimentalTextApi::class) // the variable-font overload of Font
+private fun fraunces(file: Int, style: FontStyle) =
+    Font(file, FontWeight.Normal, style, variationSettings = FontVariation.Settings(FontVariation.weight(400)))
+private val Fraunces = FontFamily(fraunces(R.font.fraunces, FontStyle.Normal), fraunces(R.font.fraunces_italic, FontStyle.Italic))
+// No bold face ships: emphasis is colour or Fraunces.
+private val SourceSerif = FontFamily(Font(R.font.source_serif_4), Font(R.font.source_serif_4_it, style = FontStyle.Italic))
+private val JetBrainsMono = FontFamily(Font(R.font.jetbrains_mono))
 
-/** The one page frame: dark ground, safe insets, a centred column that stops growing at 600dp. */
+val Prose = TextStyle(fontFamily = SourceSerif, fontSize = 19.sp, lineHeight = 30.sp, color = Bone)
+val Quiet = Prose.copy(fontSize = 17.sp, lineHeight = 27.sp, color = BoneDim)
+val Title = TextStyle(fontFamily = Fraunces, fontSize = 32.sp, lineHeight = 38.sp, color = Bone)
+val Subtitle = Title.copy(fontSize = 24.sp, lineHeight = 30.sp)
+/** The relative's name on their answer. */
+val Name = Title.copy(fontSize = 44.sp, lineHeight = 50.sp)
+val Label = TextStyle(fontFamily = JetBrainsMono, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 1.6.sp, color = BoneDim)
+/** Times and the link: mono, not letterspaced. */
+val Mono = Label.copy(fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = 0.sp)
+
+// ── motion: rise, press, swap. Nothing else moves. ──────────────────────────
+
+/** True when the system's animations are switched off. Then nothing moves or staggers; fades only. */
 @Composable
-fun Page(scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
+fun reducedMotion(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+}
+
+const val SWAP_MS = 240
+private val RiseEasing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+
+/** rise: content enters by fading in while moving up 12dp. Items in a group pass 0, 1, 2… and follow 70 ms apart. */
+@Composable
+fun Modifier.rise(order: Int = 0): Modifier {
+    val still = reducedMotion()
+    // Saved, so a rotation or a fold does not play the entrance again.
+    var seen by rememberSaveable { mutableStateOf(false) }
+    val shown = remember { Animatable(if (seen) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        shown.animateTo(1f, tween(420, if (still) 0 else order * 70, RiseEasing))
+        seen = true
+    }
+    return graphicsLayer {
+        alpha = shown.value
+        translationY = if (still) 0f else (1f - shown.value) * 12.dp.toPx()
+    }
+}
+
+/** A group of content that rises together. */
+@Composable
+fun Rise(order: Int = 0, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.rise(order), content = content)
+
+/** swap: one state replacing another in place. */
+@Composable
+fun <T> Swap(state: T, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) =
+    Crossfade(state, modifier, tween(SWAP_MS), label = "swap", content = content)
+
+/** The one page frame: dark ground, safe insets, a centred column that stops growing at [max]. */
+@Composable
+fun Page(scroll: ScrollState = rememberScrollState(), max: Int = 600, content: @Composable ColumnScope.() -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(Ground).verticalScroll(scroll).windowInsetsPadding(WindowInsets.safeDrawing),
+        // Insets outside the scroll: content never slides under the status bar.
+        Modifier.fillMaxSize().background(Ground).windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(scroll),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp), content = content)
+        Column(Modifier.widthIn(max = max.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp), content = content)
     }
 }
 
@@ -87,7 +164,22 @@ fun Page(scroll: ScrollState = rememberScrollState(), content: @Composable Colum
 @Composable fun Heading(text: String, style: TextStyle = Title) =
     BasicText(text, Modifier.semantics { heading() }, style)
 
-@Composable fun Small(text: String) = BasicText(text.uppercase(), style = Label)
+/** Drawn in capitals, but read out as it was written: a screen reader may spell capitals letter by letter. */
+fun Modifier.saidAs(written: String) = clearAndSetSemantics { text = AnnotatedString(written) }
+
+@Composable fun Small(text: String, color: Color = BoneDim) =
+    BasicText(text.uppercase(), Modifier.saidAs(text), Label.copy(color = color))
+
+/** The three steps, numbered in mono. Shown where there is nothing yet. */
+@Composable
+fun Steps() {
+    listOf("Ask one question.", "They tap the link and talk.", "Their voice is kept for your family, encrypted.").forEachIndexed { i, line ->
+        Row(Modifier.padding(top = if (i == 0) 0.dp else 10.dp).semantics(mergeDescendants = true) {}) {
+            BasicText("${i + 1}", Modifier.width(30.dp).alignByBaseline(), Mono.copy(color = Warm))
+            BasicText(line, Modifier.alignByBaseline(), Quiet)
+        }
+    }
+}
 
 /** Inline status in place of a toast. Announced by screen readers when it appears. */
 @Composable fun Status(text: String) =
@@ -97,25 +189,38 @@ fun Page(scroll: ScrollState = rememberScrollState(), content: @Composable Colum
 
 enum class Kind { Solid, Ghost, Plain }
 
+/** A disabled button keeps a readable label: dim bone, and Solid becomes an outline. */
 @Composable
 fun Btn(text: String, modifier: Modifier = Modifier, kind: Kind = Kind.Solid, enabled: Boolean = true, style: TextStyle? = null, onClick: () -> Unit) {
-    val shape = when (kind) {
-        Kind.Solid -> Modifier.background(Warm).padding(horizontal = 20.dp, vertical = 14.dp)
-        Kind.Ghost -> Modifier.border(1.dp, Bone.copy(alpha = 0.35f)).padding(horizontal = 20.dp, vertical = 14.dp)
-        Kind.Plain -> Modifier.padding(vertical = 12.dp)
+    val shape = when {
+        kind == Kind.Plain -> Modifier.padding(vertical = 12.dp)
+        kind == Kind.Solid && enabled -> Modifier.background(Warm).padding(horizontal = 20.dp, vertical = 14.dp)
+        else -> Modifier.border(1.dp, Bone.copy(alpha = 0.4f)).padding(horizontal = 20.dp, vertical = 14.dp)
     }
+    // press: 0.97 under a finger, and back.
+    val touch = remember { MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && !reducedMotion()) 0.97f else 1f, tween(120), label = "press")
     Box(
-        modifier.alpha(if (enabled) 1f else 0.4f).heightIn(min = if (kind == Kind.Plain) 48.dp else 54.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).then(shape),
+        modifier.graphicsLayer { scaleX = scale; scaleY = scale }.heightIn(min = if (kind == Kind.Plain) 48.dp else 54.dp)
+            .clickable(touch, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick).then(shape),
         contentAlignment = if (kind == Kind.Plain) Alignment.CenterStart else Alignment.Center,
     ) {
-        BasicText(
-            if (style == null) text.uppercase() else text,
-            style = (style ?: Label.copy(fontSize = 15.sp)).copy(
-                color = when (kind) { Kind.Solid -> Ground; Kind.Ghost -> Bone; Kind.Plain -> Warm },
-                textAlign = if (kind == Kind.Plain) TextAlign.Start else TextAlign.Center,
-            ),
-        )
+        Swap(text) { label ->
+            BasicText(
+                if (style == null) label.uppercase() else label,
+                Modifier.saidAs(label),
+                style = (style ?: Label.copy(fontSize = 15.sp)).copy(
+                    color = when {
+                        !enabled -> BoneDim
+                        kind == Kind.Solid -> Ground
+                        kind == Kind.Ghost -> Bone
+                        else -> Warm
+                    },
+                    textAlign = if (kind == Kind.Plain) TextAlign.Start else TextAlign.Center,
+                ),
+            )
+        }
     }
 }
 
@@ -130,17 +235,23 @@ fun Field(
     password: Boolean = false,
     keyboard: KeyboardType = KeyboardType.Text,
     capitalize: KeyboardCapitalization = KeyboardCapitalization.Sentences,
+    autofill: ContentType? = null,
 ) {
+    // Not saved: with the password showing, a restored screen would show it again unasked.
+    var shown by remember { mutableStateOf(false) }
     BasicText(label, Modifier.padding(bottom = 8.dp), Quiet)
     BasicTextField(
         value = value,
         onValueChange = { onChange(it.take(max)) },
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+        modifier = Modifier.fillMaxWidth().semantics {
+            contentDescription = label
+            if (autofill != null) contentType = autofill
+        },
         textStyle = Prose,
         singleLine = lines == 1,
         minLines = lines,
         cursorBrush = SolidColor(Warm),
-        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+        visualTransformation = if (password && !shown) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = if (password) KeyboardType.Password else keyboard,
             capitalization = if (password || keyboard != KeyboardType.Text) KeyboardCapitalization.None else capitalize,
@@ -148,14 +259,15 @@ fun Field(
         ),
         decorationBox = { inner ->
             Box(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).border(1.dp, Bone.copy(alpha = 0.35f)).padding(horizontal = 14.dp, vertical = 11.dp),
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).border(1.dp, Bone.copy(alpha = 0.4f)).padding(horizontal = 14.dp, vertical = 11.dp),
                 contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
             ) {
-                if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = Prose.copy(color = Bone.copy(alpha = 0.4f)))
+                if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = Prose.copy(color = Bone.copy(alpha = 0.5f)))
                 inner()
             }
         },
     )
+    if (password) Btn(if (shown) "Hide password" else "Show password", kind = Kind.Plain) { shown = !shown }
 }
 
 @Composable

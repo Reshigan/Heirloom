@@ -8,9 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import java.io.File
-import java.io.IOException
+import java.security.GeneralSecurityException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -56,6 +57,9 @@ enum class Audio { None, Loading, Ready, Failed }
 private fun JSONObject.str(name: String): String? = if (isNull(name)) null else getString(name)
 private fun <T> JSONArray.mapObjects(f: (JSONObject) -> T): List<T> = (0 until length()).map { f(getJSONObject(it)) }
 
+/** True when [e] is what opening sealed text or bytes with the wrong key, or none, throws. Anything else is a failure to load. */
+internal fun cannotDecrypt(e: Exception) = e is GeneralSecurityException || e is IllegalArgumentException
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val store = Store(app)
     private val api = Api(store) { viewModelScope.launch(Dispatchers.Main) { clearSession() } }
@@ -65,9 +69,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         (e as? ApiException)?.message?.takeIf { it.isNotBlank() } ?: fallback
 
     init {
-        // A recording left behind by a killed process.
-        app.cacheDir.listFiles { f -> f.name.startsWith(AUDIO_PREFIX) }?.forEach { it.delete() }
+        // Builds up to 2.0 kept the open recording in a file here. Recordings now stay in memory.
+        // ponytail: looks on every start; drop this once no 2.0 installs remain.
+        app.cacheDir.listFiles { f -> f.name.startsWith("answer-audio") }?.forEach { it.delete() }
     }
+
+    /** The saved session and keys could not be opened. They are kept as they are, and nothing else is shown. */
+    val storeBroken: Boolean get() = store.broken
 
     // ── session ─────────────────────────────────────────────────────────────
 
@@ -76,6 +84,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var authError by mutableStateOf<String?>(null)
     /** Set while sign-in is waiting for a two-factor code. */
     var tempToken by mutableStateOf<String?>(null)
+    /** One line on the sign-in screen, after the account is deleted. */
+    var notice by mutableStateOf<String?>(null); private set
 
     fun signIn(email: String, password: String) = auth("Invalid email or password.") {
         api.call("POST", "/auth/login", JSONObject().put("email", email.trim()).put("password", password))
@@ -98,6 +108,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (authBusy) return
         authBusy = true
         authError = null
+        notice = null
         viewModelScope.launch {
             try {
                 val r = io {
@@ -122,6 +133,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** The member's own first name, as their relative will see it. */
+    val firstName: String get() = store.firstName.orEmpty()
+
     fun signOut() {
         val token = store.token
         store.signOut()
@@ -129,9 +143,44 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (token != null) viewModelScope.launch { io { api.logout(token) } }
     }
 
+    var deleting by mutableStateOf(false)
+    var deleteBusy by mutableStateOf(false); private set
+    var deleteError by mutableStateOf<String?>(null)
+
+    /** Deletes the account for good. On success this device forgets the session and every ask key. */
+    fun deleteAccount(password: String) {
+        if (deleteBusy) return
+        deleteBusy = true
+        deleteError = null
+        val mine = session
+        viewModelScope.launch {
+            try {
+                io {
+                    api.deleteAccount(password)
+                    store.clear()
+                }
+                clearSession()
+                notice = "Your account has been deleted."
+            } catch (e: Exception) {
+                // A session that had really lapsed has already returned to sign-in.
+                if (mine == session) deleteError = said(e, if (e is ApiException) "Your account could not be deleted. Please try again." else OFFLINE)
+            } finally {
+                deleteBusy = false
+            }
+        }
+    }
+
+    // Bumped whenever the session ends, so work started for one member can tell,
+    // and never shows its result to whoever signs in next.
+    private var session = 0
+
     private fun clearSession() {
+        session++
         closeAnswer()
         closeBook()
+        deleting = false
+        deleteError = null
+        removeFailed = null
         signedIn = false
         asks = null
         fresh = null
@@ -166,9 +215,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // A reload asked for while one is in flight runs once that one lands: the
+    // one in flight may have read the list before the change that asked.
+    private var asksAgain = false
+
     fun loadAsks() {
-        if (!signedIn || asksLoading) return
+        if (!signedIn) return
+        if (asksLoading) {
+            asksAgain = true
+            return
+        }
         asksLoading = true
+        val mine = session
         viewModelScope.launch {
             try {
                 val loaded = io {
@@ -183,12 +241,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         }
                     }
                 }
-                if (signedIn) asks = loaded
-                asksFailed = false
+                if (mine == session) {
+                    asks = loaded
+                    asksFailed = false
+                }
             } catch (e: Exception) {
-                asksFailed = signedIn
+                if (mine == session) asksFailed = true
             } finally {
                 asksLoading = false
+                if (asksAgain) {
+                    asksAgain = false
+                    loadAsks()
+                }
             }
         }
     }
@@ -199,9 +263,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (sending || plainQuestion.isEmpty() || plainName.isEmpty()) return
         sending = true
         askError = null
+        val mine = session
         viewModelScope.launch {
             try {
-                fresh = io {
+                val made = io {
                     val key = AskCrypto.newKey()
                     val ask = api.call(
                         "POST", "/asks",
@@ -211,25 +276,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     store.rememberAskKey(ask.getString("id"), key)
                     Share(AskCrypto.link(ask.getString("token"), key), plainName, plainQuestion)
                 }
-                question = ""
-                loadAsks()
+                if (mine == session) {
+                    fresh = made
+                    question = ""
+                    loadAsks()
+                }
             } catch (e: Exception) {
-                askError = said(e, "That did not save. Please try again.")
+                if (mine == session) askError = said(e, "That did not save. Please try again.")
             } finally {
                 sending = false
             }
         }
     }
 
+    /** The id of an ask whose removal did not go through. */
+    var removeFailed by mutableStateOf<String?>(null); private set
+
     fun remove(id: String) {
+        removeFailed = null
+        val mine = session
         viewModelScope.launch {
             try {
                 io {
                     api.call("DELETE", "/asks/$id", auth = true)
                     store.forgetAskKey(id)
                 }
-            } catch (e: Exception) { /* the reload below shows the truth */ }
-            loadAsks()
+            } catch (e: Exception) {
+                if (mine == session) removeFailed = id
+            }
+            if (mine == session) loadAsks()
         }
     }
 
@@ -240,13 +315,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var openFailed by mutableStateOf(false); private set
     var audio by mutableStateOf(Audio.None); private set
     var playing by mutableStateOf(false); private set
+    /** The recording's measured sound. Null while it is measured, and when it cannot be. Memory only. */
+    var voice by mutableStateOf<Voice?>(null); private set
+    private var measuring: Job? = null
     var replyName by mutableStateOf("")
     var replyBody by mutableStateOf("")
     var replySending by mutableStateOf(false); private set
     var replyError by mutableStateOf<String?>(null); private set
 
     private var player: MediaPlayer? = null
-    private var audioFile: File? = null
     // Bumped on every open and close, so work started for an answer that has
     // since been closed can tell, and throw its result away.
     private var visit = 0
@@ -298,20 +375,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             audio = Audio.Loading
             val made = try {
                 io {
+                    // Held in memory only. The player and the measuring each read it through their own source.
                     val plain = AskCrypto.openBytes(key, api.bytes("/asks/public/${ask.token}/audio"))
-                    val type = loaded.audioType.orEmpty()
-                    val ext = when {
-                        "mp4" in type || "m4a" in type || "aac" in type -> ".m4a"
-                        "ogg" in type -> ".ogg"
-                        "mpeg" in type -> ".mp3"
-                        else -> ".webm"
-                    }
-                    val file = File.createTempFile(AUDIO_PREFIX, ext, getApplication<Application>().cacheDir)
+                    val mp = MediaPlayer()
                     try {
-                        file.writeBytes(plain)
-                        file to MediaPlayer().apply { setDataSource(file.path); prepare() }
+                        plain to mp.apply { setDataSource(Recorded(plain)); prepare() }
                     } catch (e: Exception) {
-                        file.delete()
+                        mp.release()
                         throw e
                     }
                 }
@@ -320,28 +390,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (mine != visit) {
                 made?.second?.release()
-                made?.first?.delete()
                 return@launch
             }
             if (made == null) {
                 audio = Audio.Failed
                 return@launch
             }
-            audioFile = made.first
             player = made.second.apply {
                 setOnCompletionListener { playing = false; it.seekTo(0) }
             }
             audio = Audio.Ready
+            val plain = made.first
+            measuring = launch {
+                val measured = withContext(Dispatchers.Default) { measure(Recorded(plain)) { isActive } }
+                if (mine == visit) voice = measured
+            }
         }
     }
 
-    /** Releases the player and deletes the decrypted recording. */
+    /** Releases the player, and with it the decrypted recording. */
     fun closeAnswer() {
         visit++
+        measuring?.cancel()
+        measuring = null
+        voice = null
         player?.release()
         player = null
-        audioFile?.delete()
-        audioFile = null
         playing = false
         audio = Audio.None
         current = null
@@ -361,10 +435,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (playing) togglePlay()
     }
 
-    /** Position and length in seconds. Length is 0 when the recording does not say. */
+    /** Position and length in milliseconds. Length is 0 when neither the recording nor measuring it says. */
     fun playback(): Pair<Int, Int> {
         val p = player ?: return 0 to 0
-        return p.currentPosition / 1000 to (p.duration.coerceAtLeast(0) / 1000)
+        return p.currentPosition to (p.duration.takeIf { it > 0 } ?: voice?.durationMs ?: 0)
+    }
+
+    /** Moves to [fraction] (0..1) of the way through. Does nothing while the length is unknown. */
+    fun seek(fraction: Float) {
+        val length = playback().second
+        if (length > 0) player?.seekTo((fraction.coerceIn(0f, 1f) * length).toInt())
     }
 
     fun sendReply() {
@@ -426,9 +506,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         val key = a.key
                         try {
                             if (key == null) null else BookPage(a, fetch(a.token, key))
-                        } catch (e: IOException) {
-                            throw e // offline: fail the whole book and let them try again
                         } catch (e: Exception) {
+                            // Only an answer this device cannot decrypt is left out. Offline, or the
+                            // server saying no, fails the whole book: a partial one is never printed.
+                            if (!cannotDecrypt(e)) throw e
                             null
                         }.also { if (it == null) locked++ }
                     }
@@ -460,7 +541,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         const val MAX_QUESTION = 300
         const val MAX_NAME = 60
         const val MAX_REPLY = 500
-        private const val AUDIO_PREFIX = "answer-audio"
         private const val OFFLINE = "We could not reach Heirloom. Please check your connection and try again."
     }
 }

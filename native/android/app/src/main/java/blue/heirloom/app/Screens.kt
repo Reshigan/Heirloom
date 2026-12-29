@@ -3,10 +3,13 @@ package blue.heirloom.app
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.autofill.ContentType
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,10 +21,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -30,6 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -37,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -50,19 +59,32 @@ private fun view(context: Context, url: String) {
     } catch (e: Exception) { /* no app on this device opens links */ }
 }
 
+private fun send(text: String) = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+
 private fun shareSheet(context: Context, share: Share) {
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, share.text)
-    context.startActivity(Intent.createChooser(send, null))
+    context.startActivity(Intent.createChooser(send(share.text), null))
 }
 
-// wa.me opens WhatsApp when it is installed and its web page when it is not.
-private fun whatsApp(context: Context, share: Share) =
-    view(context, "https://wa.me/?text=" + Uri.encode(share.text))
+// Straight to the WhatsApp app, never through wa.me: a web address would carry
+// the question and the link's key to a server when the app is not installed.
+private fun whatsApp(text: String) = send(text).setPackage("com.whatsapp")
 
 @Composable
 fun App(vm: AppViewModel) {
     when {
+        vm.storeBroken -> Page {
+            Small("Heirloom")
+            Gap(28)
+            Heading("Please restart your phone")
+            Gap(12)
+            BasicText(
+                "Heirloom could not open what it keeps on this phone. Nothing has been lost. " +
+                    "Please restart your phone, then open Heirloom again.",
+                style = Quiet,
+            )
+        }
         !vm.signedIn -> AuthScreen(vm)
+        vm.deleting -> DeleteScreen(vm)
         vm.current != null -> AnswerScreen(vm)
         vm.bookOpen -> BookScreen(vm)
         else -> HomeScreen(vm)
@@ -76,38 +98,44 @@ private fun AuthScreen(vm: AppViewModel) {
     val context = LocalContext.current
     var creating by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    // Not saved: a password or a code does not belong in the saved-instance bundle.
+    var password by remember { mutableStateOf("") }
     var firstName by rememberSaveable { mutableStateOf("") }
     var lastName by rememberSaveable { mutableStateOf("") }
     var terms by rememberSaveable { mutableStateOf(false) }
-    var code by rememberSaveable { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
 
     Page {
-        Small("Heirloom")
-        Gap(28)
-        if (vm.tempToken != null) {
-            Heading("One more step")
-            Gap(12)
-            BasicText("Enter the code from your authenticator app.", style = Quiet)
+        Rise {
+            Small("Heirloom")
             Gap(28)
+            if (vm.tempToken != null) {
+                Heading("One more step")
+                Gap(12)
+                BasicText("Enter the code from your authenticator app.", style = Quiet)
+            } else {
+                Heading(if (creating) "Create your account" else "Sign in")
+                Gap(16)
+                Steps()
+            }
+            Gap(28)
+        }
+        Rise(1) {
+        if (vm.tempToken != null) {
             Field("Your code", code, { code = it }, max = 12, keyboard = KeyboardType.Number)
             Gap(24)
             Btn(if (vm.authBusy) "Checking…" else "Continue", Modifier.fillMaxWidth(), enabled = !vm.authBusy && code.isNotBlank()) { vm.verifyCode(code) }
             Btn("Start again", kind = Kind.Plain, enabled = !vm.authBusy) { vm.tempToken = null; vm.authError = null; code = "" }
         } else {
-            Heading(if (creating) "Create your account" else "Sign in")
-            Gap(12)
-            BasicText("Ask someone in your family a question. They get a link, tap it, and talk.", style = Quiet)
-            Gap(28)
             if (creating) {
-                Field("Your first name", firstName, { firstName = it }, max = 60, capitalize = KeyboardCapitalization.Words)
+                Field("Your first name", firstName, { firstName = it }, max = 60, capitalize = KeyboardCapitalization.Words, autofill = ContentType.PersonFirstName)
                 Gap(20)
-                Field("Your last name", lastName, { lastName = it }, max = 60, capitalize = KeyboardCapitalization.Words)
+                Field("Your last name", lastName, { lastName = it }, max = 60, capitalize = KeyboardCapitalization.Words, autofill = ContentType.PersonLastName)
                 Gap(20)
             }
-            Field("Email", email, { email = it }, keyboard = KeyboardType.Email)
+            Field("Email", email, { email = it }, keyboard = KeyboardType.Email, autofill = ContentType.Username + ContentType.EmailAddress)
             Gap(20)
-            Field("Password", password, { password = it }, password = true)
+            Field("Password", password, { password = it }, password = true, autofill = if (creating) ContentType.NewPassword else ContentType.Password)
             if (creating) {
                 BasicText("At least 8 characters.", Modifier.padding(top = 8.dp), Quiet)
                 Gap(20)
@@ -129,7 +157,9 @@ private fun AuthScreen(vm: AppViewModel) {
         }
         if (vm.authBusy) ProgressLine()
         vm.authError?.let { Status(it) }
-        if (vm.tempToken == null) {
+        vm.notice?.let { Status(it) }
+        }
+        if (vm.tempToken == null) Rise(2) {
             Gap(16)
             Btn(if (creating) "I already have an account" else "I am new here. Create an account", kind = Kind.Plain, enabled = !vm.authBusy) {
                 creating = !creating
@@ -145,9 +175,19 @@ private fun AuthScreen(vm: AppViewModel) {
 @Composable
 private fun ShareButtons(share: Share) {
     val context = LocalContext.current
-    Btn("Send on WhatsApp", Modifier.fillMaxWidth()) { whatsApp(context, share) }
-    Gap(12)
-    Btn("Share another way", Modifier.fillMaxWidth(), kind = Kind.Ghost) { shareSheet(context, share) }
+    // Offered only when WhatsApp is on this phone (the manifest asks to see it).
+    val hasWhatsApp = remember { whatsApp("").resolveActivity(context.packageManager) != null }
+    if (hasWhatsApp) {
+        Btn("Send on WhatsApp", Modifier.fillMaxWidth()) {
+            try {
+                context.startActivity(whatsApp(share.text))
+            } catch (e: Exception) {
+                shareSheet(context, share) // removed since this screen was drawn
+            }
+        }
+        Gap(12)
+    }
+    Btn("Share another way", Modifier.fillMaxWidth(), kind = if (hasWhatsApp) Kind.Ghost else Kind.Solid) { shareSheet(context, share) }
 }
 
 internal fun askedOn(createdAt: String): String = try {
@@ -159,12 +199,33 @@ internal fun askedOn(createdAt: String): String = try {
 
 @Composable
 private fun HomeScreen(vm: AppViewModel) {
-    var arming by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.loadPrompts() }
-    val asks = vm.asks
-    val people = asks.orEmpty().mapNotNull { it.toName }.distinct().take(6)
+    BoxWithConstraints {
+        // 840 and wider (tablets, unfolded phones): asking on the left, the questions on the right, each 560 at most.
+        if (maxWidth >= 840.dp) {
+            Page(vm.homeScroll, max = 1232) {
+                Row(horizontalArrangement = Arrangement.spacedBy(64.dp)) {
+                    Column(Modifier.weight(1f)) { Asking(vm) }
+                    Column(Modifier.weight(1f)) {
+                        Gap(48) // level with the heading on the left
+                        Questions(vm)
+                    }
+                }
+            }
+        } else {
+            Page(vm.homeScroll) {
+                Asking(vm)
+                Rule()
+                Questions(vm)
+            }
+        }
+    }
+}
 
-    Page(vm.homeScroll) {
+@Composable
+private fun Asking(vm: AppViewModel) {
+    val people = vm.asks.orEmpty().mapNotNull { it.toName }.distinct().take(6)
+    Rise {
         Small("Heirloom")
         Gap(28)
         Heading("Ask someone a question")
@@ -175,48 +236,66 @@ private fun HomeScreen(vm: AppViewModel) {
             style = Quiet,
         )
         Gap(32)
-
-        val fresh = vm.fresh
-        if (fresh != null) {
-            BasicText("Your question for ${fresh.toName} is ready. Send them the link:", style = Prose)
-            Gap(8)
-            BasicText(fresh.url, style = Quiet)
-            Gap(20)
-            ShareButtons(fresh)
-            Gap(20)
-            BasicText("Keep this link. The answer opens on this device, or anywhere the whole link is opened.", style = Quiet)
-            Gap(8)
-            Btn("Ask another question", kind = Kind.Plain) { vm.fresh = null }
-        } else {
-            Field("Who are you asking?", vm.toName, { vm.toName = it }, max = AppViewModel.MAX_NAME, hint = "Mom, Grandpa Joe, Aunt Lindiwe", capitalize = KeyboardCapitalization.Words)
-            if (people.isNotEmpty()) {
-                Gap(10)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    people.forEach { name -> Btn(name, kind = Kind.Ghost, style = Quiet) { vm.toName = name } }
-                }
-            }
-            Gap(24)
-            Field("Your question", vm.question, { vm.question = it }, max = AppViewModel.MAX_QUESTION, lines = 3)
-            if (vm.question.isEmpty() && vm.prompts.isNotEmpty()) {
+    }
+    Swap(vm.fresh, Modifier.rise(1)) { fresh ->
+        Column {
+            if (fresh != null) {
+                BasicText("Your question for ${fresh.toName} is ready. Send them the link:", style = Prose)
                 Gap(16)
-                BasicText("Or start with one of these:", style = Quiet)
-                vm.prompts.forEach { p -> Btn(p, kind = Kind.Plain, style = Quiet) { vm.question = p } }
+                // What the relative sees when they open it.
+                Column(Modifier.fillMaxWidth().border(1.dp, Bone.copy(alpha = 0.3f)).padding(18.dp).semantics(mergeDescendants = true) {}) {
+                    Small("What ${fresh.toName} will see", Warm)
+                    Gap(10)
+                    BasicText("${vm.firstName.ifBlank { "Someone in your family" }} has a question for you.", style = Quiet)
+                    Gap(8)
+                    BasicText(fresh.question, style = Subtitle)
+                    Gap(8)
+                    BasicText("Tap the link and just talk. No account, nothing to install.", style = Quiet)
+                }
+                Gap(16)
+                BasicText(fresh.url, style = Mono)
+                Gap(20)
+                ShareButtons(fresh)
+                Gap(20)
+                BasicText("Keep this link. The answer opens on this device, or anywhere the whole link is opened.", style = Quiet)
+                Gap(8)
+                Btn("Ask another question", kind = Kind.Plain) { vm.fresh = null }
+            } else {
+                Field("Who are you asking?", vm.toName, { vm.toName = it }, max = AppViewModel.MAX_NAME, hint = "Mom, Grandpa Joe, Aunt Lindiwe", capitalize = KeyboardCapitalization.Words)
+                if (people.isNotEmpty()) {
+                    Gap(10)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        people.forEach { name -> Btn(name, kind = Kind.Ghost, style = Quiet) { vm.toName = name } }
+                    }
+                }
+                Gap(24)
+                Field("Your question", vm.question, { vm.question = it }, max = AppViewModel.MAX_QUESTION, lines = 3)
+                if (vm.question.isEmpty() && vm.prompts.isNotEmpty()) {
+                    Gap(16)
+                    BasicText("Or start with one of these:", style = Quiet)
+                    vm.prompts.forEach { p -> Btn(p, kind = Kind.Plain, style = Quiet) { vm.question = p } }
+                }
+                Gap(24)
+                Btn(if (vm.sending) "Saving…" else "Get the link", Modifier.fillMaxWidth(), enabled = !vm.sending && vm.toName.isNotBlank() && vm.question.isNotBlank()) { vm.create() }
+                if (vm.sending) ProgressLine()
+                vm.askError?.let { Status(it) }
             }
-            Gap(24)
-            Btn(if (vm.sending) "Saving…" else "Get the link", Modifier.fillMaxWidth(), enabled = !vm.sending && vm.toName.isNotBlank() && vm.question.isNotBlank()) { vm.create() }
-            if (vm.sending) ProgressLine()
-            vm.askError?.let { Status(it) }
         }
+    }
+}
 
-        Rule()
-
+@Composable
+private fun Questions(vm: AppViewModel) {
+    var arming by rememberSaveable { mutableStateOf<String?>(null) }
+    val asks = vm.asks
+    Rise(2) {
         when {
             asks == null && vm.asksFailed -> {
                 BasicText("Your questions could not be loaded. Please check your connection.", style = Quiet)
                 Btn("Try again", kind = Kind.Plain) { vm.loadAsks() }
             }
             asks == null -> ProgressLine()
-            asks.isEmpty() -> BasicText("Questions you ask will appear here, with the answers.", style = Quiet)
+            asks.isEmpty() -> Steps()
             else -> {
                 Heading("Your questions", Subtitle)
                 Gap(12)
@@ -255,6 +334,7 @@ private fun HomeScreen(vm: AppViewModel) {
                             } else {
                                 Btn("Remove", kind = Kind.Plain) { arming = a.id }
                             }
+                            if (vm.removeFailed == a.id) Status("This could not be removed. Please check your connection and try again.")
                         }
                     }
                 }
@@ -264,6 +344,53 @@ private fun HomeScreen(vm: AppViewModel) {
 
         Rule()
         Btn("Sign out", kind = Kind.Plain) { vm.signOut() }
+        Btn("Delete my account", kind = Kind.Plain) { vm.deleting = true }
+    }
+}
+
+// ── deleting the account ────────────────────────────────────────────────────
+
+@Composable
+private fun DeleteScreen(vm: AppViewModel) {
+    val back = { if (!vm.deleteBusy) { vm.deleting = false; vm.deleteError = null } }
+    BackHandler(onBack = back)
+    var password by remember { mutableStateOf("") }
+    var sure by remember { mutableStateOf(false) }
+
+    Page {
+        Btn("Keep my account", kind = Kind.Plain, enabled = !vm.deleteBusy, onClick = back)
+        Gap(16)
+        Rise {
+            Heading("Delete my account")
+            Gap(12)
+            BasicText("This deletes, for good:", style = Prose)
+            Gap(8)
+            listOf(
+                "Your Heirloom account.",
+                "Every question you asked.",
+                "Every answer your family gave, and every reply.",
+                "Every recording of their voices.",
+            ).forEach { BasicText(it, Modifier.padding(top = 6.dp), Quiet) }
+            Gap(16)
+            BasicText("The links you sent stop working. This cannot be undone, and we cannot bring any of it back.", style = Prose)
+            Gap(28)
+        }
+        Rise(1) {
+            Field("Your password", password, { password = it; sure = false }, password = true, autofill = ContentType.Password)
+            // Said here, beside the field it is about, where the keyboard does not cover it.
+            vm.deleteError?.let { Status(it) }
+            Gap(16)
+            if (!sure) {
+                Btn("Delete my account and everything in it", Modifier.fillMaxWidth(), kind = Kind.Ghost, enabled = password.isNotEmpty()) { sure = true }
+            } else {
+                BasicText("Are you sure? This is the last step.", style = Prose)
+                Gap(16)
+                Btn(if (vm.deleteBusy) "Deleting…" else "Yes, delete it all for good", Modifier.fillMaxWidth(), enabled = !vm.deleteBusy && password.isNotEmpty()) {
+                    vm.deleteAccount(password)
+                }
+            }
+            if (vm.deleteBusy) ProgressLine()
+        }
     }
 }
 
@@ -273,21 +400,38 @@ private fun clock(s: Int) = "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
 
 @Composable
 private fun Recording(vm: AppViewModel) {
-    when (vm.audio) {
-        Audio.None -> {}
-        Audio.Loading -> ProgressLine()
-        Audio.Failed -> BasicText("The recording could not be opened. Please try again.", style = Quiet)
-        Audio.Ready -> {
-            val at by produceState(vm.playback(), vm.playing) {
-                value = vm.playback()
-                while (vm.playing) {
-                    delay(250)
-                    value = vm.playback()
+    val haptic = LocalHapticFeedback.current
+    Swap(vm.audio) { audio ->
+        Column {
+            when (audio) {
+                Audio.None -> {}
+                Audio.Loading -> ProgressLine()
+                Audio.Failed -> BasicText("The recording could not be opened. Please try again.", style = Quiet)
+                Audio.Ready -> {
+                    var seeks by remember { mutableIntStateOf(0) }
+                    val at by produceState(vm.playback(), vm.playing, seeks, vm.voice) {
+                        value = vm.playback()
+                        while (vm.playing) {
+                            delay(50)
+                            value = vm.playback()
+                        }
+                    }
+                    // The bars once the sound is measured; until then, and if it cannot be, a plain line.
+                    Swap(vm.voice?.peaks) { peaks ->
+                        VoiceLine(peaks, if (at.second > 0) at.first.toFloat() / at.second else 0f) {
+                            vm.seek(it)
+                            seeks++
+                        }
+                    }
+                    Gap(4)
+                    BasicText(clock(at.first / 1000) + if (at.second > 0) " / ${clock(at.second / 1000)}" else "", style = Mono)
+                    Gap(16)
+                    Btn(if (vm.playing) "Pause" else "Play the recording", Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        vm.togglePlay()
+                    }
                 }
             }
-            Btn(if (vm.playing) "Pause" else "Play the recording", Modifier.fillMaxWidth()) { vm.togglePlay() }
-            Gap(8)
-            BasicText(if (at.second > 0) "${clock(at.first)} of ${clock(at.second)}" else clock(at.first), style = Quiet)
         }
     }
 }
@@ -297,6 +441,17 @@ private fun AnswerScreen(vm: AppViewModel) {
     val back = { vm.closeAnswer(); vm.loadAsks() }
     BackHandler(onBack = back)
     val ask = vm.open
+
+    // One soft haptic when the answer is ready to hear or read.
+    val haptic = LocalHapticFeedback.current
+    val ready = ask != null && ask.answered && (!ask.hasAudio || vm.audio == Audio.Ready || (vm.audio == Audio.Failed && ask.answerText != null))
+    var felt by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(ready) {
+        if (ready && !felt) {
+            felt = true
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        }
+    }
 
     Page {
         Btn("Back", kind = Kind.Plain, onClick = back)
@@ -311,26 +466,31 @@ private fun AnswerScreen(vm: AppViewModel) {
             return@Page
         }
 
-        BasicText("${ask.fromName} asked ${ask.toName}:", style = Quiet)
-        Gap(12)
-        Heading(ask.question)
-        Gap(32)
-        if (!ask.answered) {
-            BasicText("Waiting for ${ask.toName}", style = Quiet)
-            return@Page
+        // The answer arrives: their name first, alone; then the rest.
+        Rise { Heading(ask.toName, Name) }
+        Gap(8)
+        Rise(2) {
+            if (ask.answered) Small("Answered " + vm.current?.answeredAt?.let { askedOn(it) }.orEmpty(), Warm)
+            else Small("Waiting for ${ask.toName}", Warm)
+        }
+        Gap(20)
+        Rise(3) { BasicText(ask.question, style = Prose.copy(color = BoneDim)) }
+        Gap(28)
+        if (!ask.answered) return@Page
+
+        Rise(4) {
+            if (ask.hasAudio) Recording(vm)
+            if (ask.hasAudio && ask.answerText != null) Gap(24)
+            ask.answerText?.let { BasicText(it, style = Prose.copy(fontSize = 21.sp, lineHeight = 33.sp)) }
         }
 
-        if (ask.hasAudio) Recording(vm)
-        ask.answerText?.let { BasicText(it, style = Prose) }
-        Gap(16)
-        BasicText(ask.toName, style = Quiet.copy(fontStyle = Italic))
-
+        Rise(5) {
         Rule()
 
         ask.replies.forEach { r ->
             BasicText(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(color = BoneDim)) { append("${r.name}: ") }
+                    withStyle(SpanStyle(color = Warm)) { append("${r.name}: ") }
                     append(r.body)
                 },
                 Modifier.padding(bottom = 20.dp), Prose,
@@ -349,6 +509,7 @@ private fun AnswerScreen(vm: AppViewModel) {
         BasicText("Who in your family has a story you have never heard?", style = Quiet)
         Gap(16)
         Btn("Ask them a question", Modifier.fillMaxWidth(), kind = Kind.Ghost, onClick = back)
+        }
     }
 }
 
@@ -366,6 +527,7 @@ private fun BookScreen(vm: AppViewModel) {
     Page {
         Btn("Back to questions", kind = Kind.Plain, onClick = back)
         Gap(16)
+        Rise {
         when {
             vm.bookFailed -> {
                 BasicText("The answers could not be loaded. Please check your connection and try again.", style = Quiet)
@@ -414,6 +576,7 @@ private fun BookScreen(vm: AppViewModel) {
                     }
                 }
             }
+        }
         }
     }
 }

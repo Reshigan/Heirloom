@@ -23,6 +23,10 @@ export async function processScheduledDeletions(env: Env): Promise<{ deleted: nu
     const userId = row.id;
     try {
       // Collect R2 keys and KV session IDs before purging DB rows
+      // Ask-loop recordings live in R2 under their own keys.
+      const askRecordings = ((await env.DB.prepare(
+        `SELECT audio_key FROM asks WHERE user_id = ? AND audio_key IS NOT NULL`,
+      ).bind(userId).all()).results as any[]).map((r) => r.audio_key as string);
       const [memFiles, voiceFiles, activeSessions] = await Promise.all([
         env.DB.prepare(`SELECT file_key FROM memories WHERE user_id = ? AND file_key IS NOT NULL`).bind(userId).all(),
         env.DB.prepare(`SELECT file_key FROM voice_recordings WHERE user_id = ? AND file_key IS NOT NULL`).bind(userId).all(),
@@ -45,6 +49,9 @@ export async function processScheduledDeletions(env: Env): Promise<{ deleted: nu
 
       // Purge all DB rows — explicit because D1 does not enforce FK cascades
       await env.DB.batch([
+        env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id IN (SELECT id FROM asks WHERE user_id = ?)`).bind(userId),
+        env.DB.prepare(`DELETE FROM ask_nudges WHERE user_id = ?`).bind(userId),
+        env.DB.prepare(`DELETE FROM asks WHERE user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM thread_members WHERE user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM threads WHERE founder_user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM device_tokens WHERE user_id = ?`).bind(userId),
@@ -57,7 +64,6 @@ export async function processScheduledDeletions(env: Env): Promise<{ deleted: nu
         env.DB.prepare(`DELETE FROM post_reminder_emails WHERE user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM wrapped_data WHERE user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM support_tickets WHERE user_id = ?`).bind(userId),
-        env.DB.prepare(`DELETE FROM audit_logs WHERE user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM voice_recordings WHERE user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM letters WHERE user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM memories WHERE user_id = ?`).bind(userId),
@@ -75,6 +81,7 @@ export async function processScheduledDeletions(env: Env): Promise<{ deleted: nu
       // Delete R2 binary objects (memories + voice + avatars)
       const fileKeys = [
         ...(memFiles.results as any[]).map((r) => r.file_key as string),
+        ...askRecordings,
         ...(voiceFiles.results as any[]).map((r) => r.file_key as string),
       ];
       try {

@@ -235,6 +235,30 @@ describe('the Ask loop', () => {
     expect(rows[rows.length - 1].body).not.toContain('Peaches');
     expect(JSON.parse(rows[rows.length - 1].data).url).toBe('/ask');
     await env.DB!.prepare(`DELETE FROM device_tokens WHERE id = 'dt-ask'`).run();
+
+    // A device on a platform this deployment cannot reach is not a push:
+    // nothing is queued, so the email fallback runs.
+    await env.DB!.prepare(
+      `INSERT INTO device_tokens (id, user_id, token, platform, created_at, updated_at) VALUES ('dt-ask-a', ?, 'tok-a', 'android', datetime('now'), datetime('now'))`,
+    ).bind(owner!.user_id).run();
+    const unreachable = await createAsk(user);
+    expect((await answer(unreachable.token, unreachable.key)).status).toBe(201);
+    expect((await queued()).length).toBe(before + 1);
+    await env.DB!.prepare(`DELETE FROM device_tokens WHERE id = 'dt-ask-a'`).run();
+  });
+
+  it('accepts only real-looking device tokens and moves a phone to its latest member', async () => {
+    const reg = (who: string, token: string) => SELF.fetch(`${API}/api/push/register`, {
+      method: 'POST', headers: authed(who), body: JSON.stringify({ token, platform: 'ios' }),
+    });
+    expect((await reg(user, '../../x?y')).status).toBe(400);
+    const phone = 'ab'.repeat(32);
+    expect((await reg(user, phone)).status).toBe(200);
+    const next = await registerUser();
+    expect((await reg(next, phone)).status).toBe(200);
+    const rows = await env.DB!.prepare(`SELECT is_active FROM device_tokens WHERE token = ? ORDER BY is_active`).bind(phone).all<{ is_active: number }>();
+    expect(rows.results.map((r) => r.is_active)).toEqual([0, 1]);
+    await env.DB!.prepare(`DELETE FROM device_tokens WHERE token = ?`).bind(phone).run();
   });
 
   it('rejects a recording with no type or no content', async () => {
@@ -271,10 +295,36 @@ describe('the Ask loop', () => {
     expect((await SELF.fetch(pub(ask.token))).status).toBe(404);
     expect((await SELF.fetch(pub(ask.token, '/audio'))).status).toBe(404);
     expect(await env.STORAGE!.get(`asks/${ask.id}`)).toBeNull();
+    // Removed means erased, not hidden.
+    const left = await env.DB!.prepare(`SELECT question, to_name, answer_text, audio_key FROM asks WHERE id = ?`).bind(ask.id).first();
+    expect(left).toEqual({ question: '', to_name: '', answer_text: null, audio_key: null });
   });
 
   it('404s an unknown link', async () => {
     expect((await SELF.fetch(pub('nope'))).status).toBe(404);
+  });
+});
+
+describe('deleting an account', () => {
+  it('erases the member, their asks, replies and recordings, and kills the links', async () => {
+    const member = await registerUser();
+    const ask = await createAsk(member);
+    await SELF.fetch(pub(ask.token, '/answer?type=audio%2Fmp4'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: await sealBytes(ask.key, new Uint8Array([7, 7, 7])),
+    });
+    expect(await env.STORAGE!.get(`asks/${ask.id}`)).not.toBeNull();
+
+    const del = (password: string) => SELF.fetch(`${API}/api/settings/account`, {
+      method: 'DELETE', headers: authed(member), body: JSON.stringify({ password, confirmation: 'DELETE' }),
+    });
+    expect((await del('wrong-password')).status).toBe(401);
+    expect((await del('ValidPassword123!')).status).toBe(200);
+
+    expect(await env.DB!.prepare(`SELECT id FROM asks WHERE id = ?`).bind(ask.id).first()).toBeNull();
+    expect(await env.STORAGE!.get(`asks/${ask.id}`)).toBeNull();
+    expect((await SELF.fetch(pub(ask.token))).status).toBe(404);
   });
 });
 

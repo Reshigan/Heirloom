@@ -168,7 +168,15 @@ asksRoutes.delete('/:id', requireAuth, async (c) => {
   ).bind(c.req.param('id'), c.get('userId')).first<{ id: string; audio_key: string | null }>();
   if (!ask) return c.json({ error: 'Not found' }, 404);
 
-  await c.env.DB.prepare(`UPDATE asks SET revoked_at = datetime('now') WHERE id = ?`).bind(ask.id).run();
+  // Removed means gone: the sealed words and replies are erased, not just
+  // hidden. The emptied row stays so the daily ask limit still counts it.
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id = ?`).bind(ask.id),
+    c.env.DB.prepare(
+      `UPDATE asks SET revoked_at = datetime('now'), question = '', to_name = '',
+              answer_text = NULL, audio_key = NULL, audio_type = NULL WHERE id = ?`,
+    ).bind(ask.id),
+  ]);
   if (ask.audio_key) await c.env.STORAGE.delete(ask.audio_key);
   return c.json({ success: true });
 });
@@ -214,6 +222,7 @@ asksRoutes.post('/public/:token/answer', async (c) => {
   let answerText: string | null = null;
   let audioKey: string | null = null;
   let audioType: string | null = null;
+  let audioBytes: ArrayBuffer | null = null;
 
   if (contentType === 'application/octet-stream') {
     // A sealed recording. Its real media type rides in the query string
@@ -232,7 +241,7 @@ asksRoutes.post('/public/:token/answer', async (c) => {
     if (bytes.byteLength <= GCM_OVERHEAD) return c.json({ error: 'The recording was empty' }, 400);
     if (bytes.byteLength > MAX_AUDIO_BYTES) return c.json({ error: 'That recording is too long' }, 413);
     audioKey = `asks/${ask.id}`;
-    await c.env.STORAGE.put(audioKey, bytes);
+    audioBytes = bytes;
   } else {
     const body = await c.req.json().catch(() => ({}));
     answerText = sealedField(body.text, MAX_ANSWER_TEXT);
@@ -242,9 +251,24 @@ asksRoutes.post('/public/:token/answer', async (c) => {
   // The WHERE guards the race between two people answering the same link.
   const claimed = await c.env.DB.prepare(
     `UPDATE asks SET answer_text = ?, audio_key = ?, audio_type = ?, answered_at = datetime('now')
-     WHERE id = ? AND answered_at IS NULL`,
+     WHERE id = ? AND answered_at IS NULL AND revoked_at IS NULL`,
   ).bind(answerText, audioKey, audioType, ask.id).run();
   if (!claimed.meta.changes) return c.json({ error: 'This question has already been answered' }, 409);
+
+  // Store the recording only after winning the claim, so a second answerer
+  // can never overwrite the first one's recording. If storage fails, give the
+  // claim back so the relative can try again.
+  if (audioKey && audioBytes) {
+    try {
+      await c.env.STORAGE.put(audioKey, audioBytes);
+    } catch (err) {
+      await c.env.DB.prepare(
+        `UPDATE asks SET audio_key = NULL, audio_type = NULL, answered_at = NULL WHERE id = ?`,
+      ).bind(ask.id).run();
+      console.error('asks: recording store failed:', err);
+      return c.json({ error: 'The recording could not be saved. Please try again.' }, 503);
+    }
+  }
 
   // Telling the asker is the return trip of the loop, but the answer is
   // already safe — a failure here must not fail the relative's request. The

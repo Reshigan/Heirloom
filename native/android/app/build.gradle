@@ -12,13 +12,14 @@ android {
         // 26, not 24: java.util.Base64 and java.time without desugaring.
         minSdk 26
         targetSdk 36
-        versionCode 2
-        versionName "2.0"
+        versionCode 3
+        versionName "2.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     // Release signing reads a properties file that lives OUTSIDE the repo
     // (storeFile, storePassword, keyAlias, keyPassword). Point at it with
-    // HEIRLOOM_KEYSTORE_PROPS. Unset, release builds stay unsigned.
+    // HEIRLOOM_KEYSTORE_PROPS. Without it a release build stops (see the end of
+    // this file); debug builds and tests do not need it.
     def keystorePropsPath = System.getenv('HEIRLOOM_KEYSTORE_PROPS')
     def keystoreProps = new Properties()
     if (keystorePropsPath && file(keystorePropsPath).exists()) {
@@ -69,4 +70,16 @@ dependencies {
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test:runner:1.6.2'
+}
+
+// An unsigned release must never be built by accident.
+gradle.taskGraph.whenReady { graph ->
+    def release = graph.allTasks.any { it.project == project && it.name ==~ /(assemble|bundle|package|sign)Release.*/ }
+    def path = System.getenv('HEIRLOOM_KEYSTORE_PROPS')
+    if (release && !(path && file(path).exists())) {
+        throw new GradleException(
+            "Release builds must be signed. Set HEIRLOOM_KEYSTORE_PROPS to a properties file outside the repo " +
+            "(storeFile, storePassword, keyAlias, keyPassword). " +
+            (path ? "It points at '${path}', which does not exist." : "It is not set."))
+    }
 }

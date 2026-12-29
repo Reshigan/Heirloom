@@ -17,34 +17,58 @@ struct AskView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Ask someone a question").font(Deep.display(32)).foregroundStyle(Deep.bone).padding(.top, 16)
-                Text("They get a link, tap it, and talk. No account, nothing to install. Only people with the link can open the answer, and we cannot.")
-                    .font(Deep.body()).foregroundStyle(Deep.boneDim).lineSpacing(5)
-
-                if let made, let link = made.link {
-                    shareCard(made, link)
+        GeometryReader { space in
+            ScrollView {
+                // 840 and wider (tablets, unfolded phones): asking on the left,
+                // the questions on the right.
+                if space.size.width >= 840 {
+                    HStack(alignment: .top, spacing: 48) {
+                        asking.frame(maxWidth: 560, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 20) { list }.padding(.top, 16)
+                            .frame(maxWidth: 560, alignment: .leading)
+                    }
+                    .padding(.horizontal, 32).padding(.bottom, 48)
+                    .frame(maxWidth: .infinity)
                 } else {
-                    form
+                    VStack(alignment: .leading, spacing: 20) {
+                        asking
+                        Rectangle().fill(Deep.rule).frame(height: 1).padding(.top, 20)
+                        list
+                    }
+                    .deepPage()
+                    .padding(.bottom, 48)
                 }
-
-                Rectangle().fill(Deep.rule).frame(height: 1).padding(.top, 20)
-                list
             }
-            .deepPage()
-            .padding(.bottom, 48)
         }
+        .background(Deep.ground.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await model.loadAsks() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Sign out") { Task { await model.signOut() } }.buttonStyle(QuietButton(color: Deep.boneDim))
+                Button("Sign out") { model.signOut() }.buttonStyle(QuietButton(color: Deep.boneDim))
             }
         }
         .toolbarBackground(Deep.ground, for: .navigationBar)
+        .onChange(of: error) { _, now in Deep.announce(now) }
+        .onChange(of: model.listError) { _, now in Deep.announce(now) }
         .task {
             if prompts.isEmpty { prompts = Array(((try? await API.shared.starterPrompts()) ?? []).prefix(4)) }
+        }
+    }
+
+    private var asking: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Text("Ask someone a question").font(Deep.display(32)).foregroundStyle(Deep.bone).padding(.top, 16).heading().rise()
+            Text("They get a link, tap it, and talk. No account, nothing to install. Only people with the link can open the answer, and we cannot.")
+                .font(Deep.body()).foregroundStyle(Deep.boneDim).lineSpacing(5).rise(1)
+            Group {
+                if let made, let link = made.link {
+                    shareCard(made, link).transition(.opacity)
+                } else {
+                    form.transition(.opacity)
+                }
+            }
+            .animation(Deep.swap, value: made)
         }
     }
 
@@ -52,8 +76,8 @@ struct AskView: View {
 
     @ViewBuilder private var form: some View {
         Field(label: "Who are you asking?") {
-            TextField("", text: $toName, prompt: Text("Mom, Grandpa Joe, Aunt Lindiwe").foregroundStyle(Deep.bone.opacity(0.35)))
-                .onChange(of: toName) { _, v in if v.count > 60 { toName = String(v.prefix(60)) } }
+            TextField("", text: $toName, prompt: Text("Mom, Grandpa Joe, Aunt Lindiwe").foregroundStyle(Deep.bone.opacity(0.5)))
+                .onChange(of: toName) { _, v in if v.utf16.count > 60 { toName = v.capped(60) } }
         }
         if !model.people.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -70,12 +94,12 @@ struct AskView: View {
         }
         Field(label: "Your question") {
             TextField("", text: $question, axis: .vertical).lineLimit(2...6)
-                .onChange(of: question) { _, v in if v.count > 300 { question = String(v.prefix(300)) } }
+                .onChange(of: question) { _, v in if v.utf16.count > 300 { question = v.capped(300) } }
         }
         if !prompts.isEmpty {
             Text("Or start with one of these:").font(Deep.body(16)).foregroundStyle(Deep.boneDim)
             ForEach(prompts) { p in
-                Button { question = String(p.prompt_text.prefix(300)) } label: {
+                Button { question = p.prompt_text.capped(300) } label: {
                     Text(p.prompt_text).font(Deep.body(17)).foregroundStyle(Deep.warm)
                         .multilineTextAlignment(.leading).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                 }
@@ -109,12 +133,30 @@ struct AskView: View {
         let message = "I have a question for you. Tap this and just talk: \(link.absoluteString)"
         Text("Your question for \(ask.toName) is ready. Send them the link.")
             .font(Deep.body(19)).foregroundStyle(Deep.bone)
-        Button("Send on WhatsApp") {
-            var c = URLComponents(string: "https://wa.me/")!
-            c.queryItems = [URLQueryItem(name: "text", value: message)]
-            if let url = c.url { openURL(url) }
+        // What the relative will see when they open it.
+        VStack(alignment: .leading, spacing: 10) {
+            Text("What \(ask.toName) will see").font(Deep.label).tracking(2).textCase(.uppercase).foregroundStyle(Deep.warm)
+            Text("\(model.firstName.isEmpty ? "Someone in your family" : model.firstName) has a question for you.")
+                .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
+            Text(ask.question).font(Deep.display(24)).foregroundStyle(Deep.bone)
+            Text("Tap the link and just talk. No account, nothing to install.")
+                .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
         }
-        .buttonStyle(PrimaryButton())
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(Rectangle().stroke(Deep.bone.opacity(0.3), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .rise()
+        // The app itself, never wa.me: a web address would hand the link's key
+        // to WhatsApp's server whenever the app is not installed.
+        if UIApplication.shared.canOpenURL(URL(string: "whatsapp://send")!) {
+            Button("Send on WhatsApp") {
+                var c = URLComponents(string: "whatsapp://send")!
+                c.queryItems = [URLQueryItem(name: "text", value: message)]
+                if let url = c.url { openURL(url) }
+            }
+            .buttonStyle(PrimaryButton())
+        }
         ShareLink(item: message) {
             Text("Share another way").frame(maxWidth: .infinity)
         }
@@ -129,7 +171,7 @@ struct AskView: View {
     // MARK: the list
 
     @ViewBuilder private var list: some View {
-        Text("Your questions").font(Deep.display(22)).foregroundStyle(Deep.bone)
+        Text("Your questions").font(Deep.display(22)).foregroundStyle(Deep.bone).heading()
         if model.asks.contains(where: { $0.answeredAt != nil && $0.key != nil }) {
             NavigationLink("Make them into a book to print or keep") { BookView() }
                 .buttonStyle(QuietButton(color: Deep.warm))
@@ -137,8 +179,7 @@ struct AskView: View {
         if model.loadingAsks { ProgressHair() }
         if let e = model.listError { Text(e).font(Deep.body(17)).foregroundStyle(Deep.warm) }
         if model.asks.isEmpty && !model.loadingAsks && model.listError == nil {
-            Text("Nothing asked yet. Your questions and their answers will appear here.")
-                .font(Deep.body(17)).foregroundStyle(Deep.boneDim)
+            HowItWorks()
         }
         ForEach(model.asks) { ask in
             VStack(alignment: .leading, spacing: 6) {
@@ -148,22 +189,10 @@ struct AskView: View {
                     Text(ask.question).font(Deep.body(19)).foregroundStyle(Deep.bone)
                     Text(status(ask)).font(Deep.body(16)).foregroundStyle(Deep.boneDim)
                 }
-                HStack(spacing: 24) {
-                    if ask.key != nil, ask.answeredAt != nil {
-                        NavigationLink("Open the answer") { AnswerView(ask: ask) }.buttonStyle(QuietButton(color: Deep.warm))
-                    } else if let link = ask.link {
-                        ShareLink("Send again", item: "I have a question for you. Tap this and just talk: \(link.absoluteString)")
-                            .buttonStyle(QuietButton(color: Deep.warm))
-                    }
-                    Button(arming == ask.id ? "Tap again to remove" : "Remove") {
-                        if arming == ask.id {
-                            arming = nil
-                            Task { await model.remove(ask) }
-                        } else {
-                            arming = ask.id
-                        }
-                    }
-                    .buttonStyle(QuietButton(color: Deep.boneDim))
+                // Side by side where they fit; stacked at large text sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 24) { actions(ask) }
+                    VStack(alignment: .leading, spacing: 0) { actions(ask) }
                 }
                 if arming == ask.id {
                     Text("The link stops working and any recording is deleted.")
@@ -171,7 +200,40 @@ struct AskView: View {
                 }
             }
             .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .bottom) { Rectangle().fill(Deep.rule).frame(height: 1) }
+            .transition(.opacity)
+        }
+        .animation(Deep.swap, value: model.asks)
+        // An armed Remove does not wait for ever for a stray tap.
+        .task(id: arming) {
+            guard arming != nil else { return }
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { arming = nil }
+        }
+        NavigationLink("Delete my account") { DeleteAccountView() }
+            .buttonStyle(QuietButton(color: Deep.boneDim)).padding(.top, 24)
+    }
+
+    @ViewBuilder private func actions(_ ask: Ask) -> some View {
+        if ask.key != nil, ask.answeredAt != nil {
+            NavigationLink("Open the answer") { AnswerView(ask: ask) }.buttonStyle(QuietButton(color: Deep.warm))
+        } else if let link = ask.link {
+            ShareLink(item: "I have a question for you. Tap this and just talk: \(link.absoluteString)") { Text("Send again") }
+                .buttonStyle(QuietButton(color: Deep.warm))
+        }
+        Button(arming == ask.id ? "Tap again to remove" : "Remove") {
+            if arming == ask.id {
+                arming = nil
+                Task { await model.remove(ask) }
+            } else {
+                arming = ask.id
+                Deep.announce("Tap again to remove. The link stops working and any recording is deleted.")
+            }
+        }
+        .buttonStyle(QuietButton(color: Deep.boneDim))
+        if arming == ask.id {
+            Button("Keep it") { arming = nil }.buttonStyle(QuietButton(color: Deep.warm))
         }
     }
 

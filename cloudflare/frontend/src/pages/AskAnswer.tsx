@@ -51,7 +51,7 @@ const field: React.CSSProperties = { fontSize: 18, minHeight: 48 };
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-function Answerer({ token, askKey, ask, onDone }: { token: string; askKey: string; ask: OpenAsk; onDone: () => void }) {
+function Answerer({ token, askKey, ask, onDone }: { token: string; askKey: string; ask: OpenAsk; onDone: (mine: boolean) => void }) {
   const [mode, setMode] = useState<'idle' | 'recording' | 'review' | 'typing'>('idle');
   const [seconds, setSeconds] = useState(0);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -72,7 +72,8 @@ function Answerer({ token, askKey, ask, onDone }: { token: string; askKey: strin
     setError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+      // AAC in MP4 first: it is the one format every phone and both apps can play.
+      const type = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
         .find((t) => MediaRecorder.isTypeSupported(t));
       const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 48_000 });
       const chunks: Blob[] = [];
@@ -110,10 +111,10 @@ function Answerer({ token, askKey, ask, onDone }: { token: string; askKey: strin
       } else if (blob) {
         await askApi.publicAnswerAudio(token, await sealBytes(askKey, await blob.arrayBuffer()), blob.type);
       }
-      onDone();
+      onDone(true);
     } catch (e) {
       const status = (e as { response?: { status?: number } }).response?.status;
-      if (status === 409) return onDone(); // someone answered first — show that answer
+      if (status === 409) return onDone(false); // someone answered first — show that answer, without thanks
       setError(status === 413
         ? 'That recording is too long to send. Please record a shorter one.'
         : 'It did not send. Please check your connection and try again.');
@@ -293,10 +294,22 @@ export function AskAnswer() {
   const queryClient = useQueryClient();
   const [justSent, setJustSent] = useState(false);
   // Read once: the fragment is the key, and it never goes to the server.
-  const [askKey] = useState(() => window.location.hash.slice(1));
+  // A reload finds it in this tab's session storage.
+  const [askKey] = useState(() => {
+    const fromLink = window.location.hash.slice(1);
+    if (isAskKey(fromLink)) return fromLink;
+    try { return sessionStorage.getItem(`ask-key:${token}`) ?? ''; } catch { return ''; }
+  });
   const hasKey = isAskKey(askKey);
+  // Then take it out of the address bar, so it is not kept in browser history
+  // (which browsers sync to their makers).
+  useEffect(() => {
+    if (!hasKey || !window.location.hash) return;
+    try { sessionStorage.setItem(`ask-key:${token}`, askKey); } catch { /* private mode: a reload will need the link again */ }
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  }, [hasKey, askKey, token]);
 
-  const { data, isLoading, isError } = useQuery<OpenAsk>({
+  const { data, isLoading, isError, error, refetch } = useQuery<OpenAsk>({
     queryKey: ['ask', token],
     queryFn: async () => {
       const { data: s } = await askApi.publicGet(token!);
@@ -346,14 +359,20 @@ export function AskAnswer() {
           </p>
         ) : isLoading ? (
           <div style={{ paddingTop: '40vh' }}><ProgressHair /></div>
-        ) : isError || !data ? (
+        ) : !data && isError && (error as { response?: { status?: number } })?.response?.status !== 404 ? (
+          // Not a dead link: no signal, or the server is busy. Say so, and let them try again.
+          <div style={{ paddingTop: '30vh', textAlign: 'center' }}>
+            <p role="alert" style={quiet}>The question could not be loaded. Please check your connection.</p>
+            <button type="button" className="hl-btn" style={{ marginTop: 24 }} onClick={() => refetch()}>Try again</button>
+          </div>
+        ) : !data ? (
           <p style={{ ...quiet, paddingTop: '30vh', textAlign: 'center' }}>
             This link no longer works. Ask the person who sent it for a new one.
           </p>
         ) : data.answeredAt ? (
           <Answered token={token!} askKey={askKey} ask={data} justSent={justSent} onReplied={refresh} />
         ) : (
-          <Answerer token={token!} askKey={askKey} ask={data} onDone={() => { setJustSent(true); refresh(); }} />
+          <Answerer token={token!} askKey={askKey} ask={data} onDone={(mine) => { setJustSent(mine); refresh(); }} />
         )}
       </div>
     </ClothShell>

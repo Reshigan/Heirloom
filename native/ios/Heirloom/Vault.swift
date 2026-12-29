@@ -18,18 +18,37 @@ enum Vault {
         return SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
     }
 
-    static func write(_ name: String, _ data: Data?) {
+    /// True when the item is there but cannot be read right now (for example
+    /// before the first unlock after a restart). Absent is not unreadable.
+    static func unreadable(_ name: String) -> Bool {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: name,
+        ]
+        let status = SecItemCopyMatching(query as CFDictionary, nil)
+        return status != errSecSuccess && status != errSecItemNotFound
+    }
+
+    /// Updates in place, so a failed write never leaves the item deleted.
+    @discardableResult
+    static func write(_ name: String, _ data: Data?) -> Bool {
         let base: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: name,
         ]
-        SecItemDelete(base as CFDictionary)
-        guard let data else { return }
+        guard let data else {
+            let status = SecItemDelete(base as CFDictionary)
+            return status == errSecSuccess || status == errSecItemNotFound
+        }
+        let status = SecItemUpdate(base as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecSuccess { return true }
+        guard status == errSecItemNotFound else { return false }
         var add = base
         add[kSecValueData as String] = data
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(add as CFDictionary, nil)
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
     }
 
     static func readJSON<T: Decodable>(_ name: String, as type: T.Type) -> T? {
@@ -52,13 +71,18 @@ enum AskKeys {
         return AskCrypto.isKey(k) ? k : nil
     }
 
-    static func remember(_ askId: String, _ key: String) {
+    /// The keys exist nowhere else. If they cannot be read right now, writing
+    /// would replace every one of them with a single key, so do not write.
+    @discardableResult
+    static func remember(_ askId: String, _ key: String) -> Bool {
+        guard !Vault.unreadable(name) else { return false }
         var keys = all
         keys[askId] = key
-        Vault.writeJSON(name, keys)
+        return Vault.write(name, try? JSONEncoder().encode(keys))
     }
 
     static func forget(_ askId: String) {
+        guard !Vault.unreadable(name) else { return }
         var keys = all
         keys[askId] = nil
         Vault.writeJSON(name, keys)
