@@ -19,6 +19,13 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: blue.heirloom.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
+    postBuildScripts:
+      - name: No plain http in release
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$CONFIGURATION" = "Release" ]; then
+            /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$TARGET_BUILD_DIR/$INFOPLIST_PATH" || true
+          fi
     entitlements:
       path: Heirloom/Heirloom.entitlements
       properties:
@@ -27,6 +34,10 @@ targets:
       path: Heirloom/Info.plist
       properties:
         CFBundleDisplayName: Heirloom
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Only Apple's own AES-GCM and HTTPS: exempt from export paperwork.
+        ITSAppUsesNonExemptEncryption: false
         UIAppFonts: [Fraunces.ttf, Fraunces-Italic.ttf, SourceSerif4.ttf, SourceSerif4-It.ttf, JetBrainsMono.ttf]
         UILaunchScreen:
           UIColorName: Ground

@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import Heirloom
 
@@ -58,5 +59,21 @@ final class AskCryptoTests: XCTestCase {
         UIGraphicsEndPDFContext()
         XCTAssertGreaterThan(pdf.length, 2000)
         if let out = ProcessInfo.processInfo.environment["BOOK_PDF_OUT"] { pdf.write(toFile: out, atomically: true) }
+    }
+
+    // What browsers hand us. MediaRecorder writes fragmented MP4 (AAC); the
+    // web page now prefers it because it is the one format every phone plays.
+    func testPlaysWhatBrowsersRecord() throws {
+        func fixture(_ name: String, _ ext: String) throws -> Data {
+            try Data(contentsOf: try XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: ext)))
+        }
+        for (name, ext) in [("browser", "mp4"), ("plain", "m4a")] {
+            let player = try AVAudioPlayer(data: try fixture(name, ext))
+            XCTAssertTrue(player.prepareToPlay(), "\(name).\(ext) did not prepare")
+            XCTAssertEqual(player.duration, 3, accuracy: 0.5, "\(name).\(ext) has no usable duration")
+        }
+        // WebM/Opus (older Chrome, Firefox) is the known gap: the app must
+        // fail cleanly and offer the link, which the answer screen does.
+        XCTAssertThrowsError(try AVAudioPlayer(data: try fixture("browser", "webm")))
     }
 }

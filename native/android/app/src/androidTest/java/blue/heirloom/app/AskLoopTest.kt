@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
@@ -46,18 +48,9 @@ class AskLoopTest {
             .getSharedPreferences("heirloom", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
-    @Test fun askAnswerReplyRemoveBook() {
+    @Test fun askAnswerReplyRemoveBookDelete() {
         var app = ActivityScenario.launch(MainActivity::class.java)
-
-        // Sign up.
-        tap("I am new here. Create an account")
-        type("Your first name", "Thandi")
-        type("Your last name", "Tester")
-        type("Email", "ui-${UUID.randomUUID().toString().take(8)}@example.test")
-        type("Password", UUID.randomUUID().toString())
-        rule.onNode(isToggleable()).performScrollTo().performClick()
-        tap("Create my account")
-        see("Who are you asking?")
+        val (email, password) = signUp()
         see("Or start with one of these:")
 
         // A spoken answer.
@@ -78,7 +71,7 @@ class AskLoopTest {
         tap("Back")
         tap("Remove")
         tap("Tap again to remove. The link stops working and any recording is deleted.")
-        see("Questions you ask will appear here, with the answers.")
+        see("Their voice is kept for your family, encrypted.") // the empty state
         assertEquals(404, status("GET", "/asks/public/$token"))
 
         // A typed answer, then the book.
@@ -92,15 +85,97 @@ class AskLoopTest {
         tap("Make them into a book to print or keep")
         see("In Umlazi, in 1948.")
         see("Print, or save as PDF")
+
+        // Delete the account: a wrong password is said inline and changes nothing; the right one ends at sign-in.
+        tap("Back to questions")
+        tap("Delete my account")
+        see("This cannot be undone", part = true)
+        type("Your password", "not-the-password")
+        tap("Delete my account and everything in it")
+        tap("Yes, delete it all for good")
+        see("Incorrect password.")
+        rule.onNode(field("Your password")).performTextReplacement(password)
+        tap("Delete my account and everything in it")
+        tap("Yes, delete it all for good")
+        see("Your account has been deleted.")
+        see("Sign in")
+        see("Hide password", gone = true) // the deleted member's password field is not carried over
+        val login = JSONObject().put("email", email).put("password", password).toString().toByteArray()
+        assertEquals(401, status("POST", "/auth/login", "application/json", login))
+        assertEquals(404, status("GET", "/asks/public/$token"))
+        app.close()
+    }
+
+    /**
+     * What the web recorder now sends first: fragmented MP4 with AAC. It must play
+     * and be measured straight from memory, with no file name to hint at its kind.
+     * The asset is three seconds of a 440 Hz tone, made with:
+     * ffmpeg -f lavfi -i "sine=frequency=440:duration=3" -c:a aac -b:a 32k -movflags frag_keyframe+empty_moov+default_base_moof answer.mp4
+     */
+    @Test fun aSpokenAnswerInMp4PlaysAndIsMeasured() {
+        var app = ActivityScenario.launch(MainActivity::class.java)
+        val (_, password) = signUp()
+        val (token, key) = ask("What games did you play as a child?")
+        val mp4 = InstrumentationRegistry.getInstrumentation().context.assets.open("answer.mp4").use { it.readBytes() }
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4", "application/octet-stream", AskCrypto.sealBytes(key, mp4)))
+        app.close(); app = ActivityScenario.launch(MainActivity::class.java)
+        tap("Listen")
+        see("Play the recording") // accepted by MediaPlayer
+        var voice: Voice? = null
+        rule.waitUntil(10_000) {
+            app.onActivity { voice = ViewModelProvider(it)[AppViewModel::class.java].voice }
+            voice != null
+        }
+        assertEquals(1f, voice!!.peaks.max(), 0f)
+        assertTrue("measured ${voice!!.durationMs} ms", voice!!.durationMs in 2500..3500)
+        see("0:00 / 0:03")
+        tap("Play the recording")
+        see("Pause")
+        assertTrue(mp4.isNotEmpty() && !InstrumentationRegistry.getInstrumentation().targetContext.cacheDir.walk().any { it.isFile && it.length() == mp4.size.toLong() })
+
+        tap("Back")
+        deleteAccount(password)
         app.close()
     }
 
     // ── steps ──
 
+    /** Signs up a new member and returns their email and password. */
+    private fun signUp(): Pair<String, String> {
+        tap("I am new here. Create an account")
+        type("Your first name", "Thandi")
+        type("Your last name", "Tester")
+        val email = "ui-${UUID.randomUUID().toString().take(8)}@example.test"
+        val password = UUID.randomUUID().toString()
+        type("Email", email)
+        type("Password", password)
+        val drawn = { rule.onNode(field("Password")).fetchSemanticsNode().config[SemanticsProperties.EditableText].text }
+        assertTrue(password != drawn()) // dots
+        tap("Show password")
+        see("Hide password")
+        assertEquals(password, drawn())
+        tap("Hide password")
+        rule.onNode(isToggleable()).performScrollTo().performClick()
+        tap("Create my account")
+        see("Who are you asking?")
+        return email to password
+    }
+
+    private fun deleteAccount(password: String) {
+        tap("Delete my account")
+        see("This cannot be undone", part = true)
+        type("Your password", password)
+        tap("Delete my account and everything in it")
+        tap("Yes, delete it all for good")
+        see("Your account has been deleted.")
+        see("Sign in")
+    }
+
     private fun text(s: String) = hasText(s, ignoreCase = true)
 
-    private fun see(s: String) {
-        rule.waitUntil(10_000) { rule.onAllNodes(text(s)).fetchSemanticsNodes().isNotEmpty() }
+    private fun see(s: String, part: Boolean = false, gone: Boolean = false) {
+        val m = if (part) hasText(s, substring = true) else text(s)
+        rule.waitUntil(10_000) { rule.onAllNodes(m).fetchSemanticsNodes().isEmpty() == gone }
     }
 
     private fun tap(s: String) {
@@ -108,10 +183,12 @@ class AskLoopTest {
         rule.onAllNodes(text(s))[0].performScrollTo().performClick()
     }
 
+    private fun field(label: String) =
+        hasContentDescription(label) and SemanticsMatcher("editable") { it.config.getOrNull(SemanticsProperties.EditableText) != null }
+
     private fun type(label: String, value: String) {
-        val field = hasContentDescription(label) and SemanticsMatcher("editable") { it.config.getOrNull(SemanticsProperties.EditableText) != null }
-        rule.waitUntil(10_000) { rule.onAllNodes(field).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNode(field).performScrollTo().performTextInput(value)
+        rule.waitUntil(10_000) { rule.onAllNodes(field(label)).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(field(label)).performScrollTo().performTextInput(value)
     }
 
     /** Asks, and reads the token and key off the share card. */

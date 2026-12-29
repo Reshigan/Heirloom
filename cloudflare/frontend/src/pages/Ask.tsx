@@ -51,9 +51,13 @@ function ShareRow({ ask }: { ask: { url: string; toName: string; question: strin
 
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-      <a className="hl-btn" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${ask.url}`)}`} target="_blank" rel="noopener noreferrer">
-        Send on WhatsApp
-      </a>
+      {/* The app scheme, never wa.me: a web address would carry the link's key
+          to WhatsApp's server whenever the app is not installed. Phones only. */}
+      {/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && (
+        <a className="hl-btn" href={`whatsapp://send?text=${encodeURIComponent(`${text} ${ask.url}`)}`}>
+          Send on WhatsApp
+        </a>
+      )}
       {typeof navigator.share === 'function' && (
         <button type="button" className="hl-btn ghost" onClick={() => navigator.share({ text, url: ask.url }).catch(() => { /* cancelled */ })}>
           Share another way

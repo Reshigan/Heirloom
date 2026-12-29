@@ -36,10 +36,13 @@ final class AskLoopUITests: XCTestCase {
         type("Your first name", "Thandi")
         type("Your last name", "Tester")
         type("Email", "ui-\(UUID().uuidString.prefix(8).lowercased())@example.test")
-        type("Choose a password (8 characters or more)", UUID().uuidString, secure: true)
+        let password = UUID().uuidString
+        type("Choose a password (8 characters or more)", password, secure: true)
         app.switches.firstMatch.switches.firstMatch.tap()
         button("Create my account").tap()
-        XCTAssertTrue(app.staticTexts["Ask someone a question"].waitForExistence(timeout: 10))
+        let home = app.staticTexts["Ask someone a question"].waitForExistence(timeout: 10)
+        if !home { snap("x-signup-stuck") }
+        XCTAssertTrue(home)
 
         snap("2-home-empty")
         XCTAssertTrue(app.staticTexts["Or start with one of these:"].waitForExistence(timeout: 10), "no starter questions")
@@ -83,6 +86,27 @@ final class AskLoopUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["In Umlazi, in 1948."].waitForExistence(timeout: 10))
         XCTAssertTrue(button("Print, or save as PDF").exists)
         snap("6-book")
+
+        // Remove can be called off.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        button("Remove").tap()
+        button("Keep it").tap()
+        XCTAssertTrue(button("Remove").waitForExistence(timeout: 5))
+
+        // Delete the account from inside the app: wrong password first.
+        button("Delete my account").tap()
+        type("Your password", "not-the-password", secure: true)
+        button("Delete my account").tap()
+        button("Tap again to delete everything").tap()
+        XCTAssertTrue(app.staticTexts["That password is not right."].waitForExistence(timeout: 10))
+        snap("7-delete-account")
+        let field = app.secureTextFields["Your password"]
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20))
+        field.typeText(password)
+        button("Delete my account").tap()
+        button("Tap again to delete everything").tap()
+        XCTAssertTrue(button("Sign in").waitForExistence(timeout: 10), "not returned to sign-in after deletion")
     }
 
     // MARK: steps

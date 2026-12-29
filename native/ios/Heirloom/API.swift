@@ -73,11 +73,18 @@ actor API {
         return r
     }
 
+    private enum Refreshed { case ok, signedOut, failed }
+
     private func send(_ method: String, _ path: String, json: [String: Any]? = nil, auth: Bool = true, retried: Bool = false) async throws -> Data {
         let (data, response) = try await URLSession.shared.data(for: request(method, path, json: json, auth: auth))
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if status == 401, auth, !retried, try await refresh() {
-            return try await send(method, path, json: json, auth: auth, retried: true)
+        if status == 401, auth, !retried {
+            switch await refresh() {
+            case .ok: return try await send(method, path, json: json, auth: auth, retried: true)
+            // The server is unwell, not the session: keep the member signed in.
+            case .failed: throw APIError(status: 0, message: "We could not reach Heirloom. Please try again.")
+            case .signedOut: break
+            }
         }
         guard (200..<300).contains(status) else {
             let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
@@ -86,18 +93,31 @@ actor API {
         return data
     }
 
-    private func refresh() async throws -> Bool {
-        guard let old = session else { return false }
-        let (data, response) = try await URLSession.shared.data(
-            for: request("POST", "/auth/refresh", json: ["refreshToken": old.refreshToken], auth: false))
-        guard (response as? HTTPURLResponse)?.statusCode == 200,
-              let fresh = try? JSONDecoder().decode(AuthResponse.self, from: data),
-              let token = fresh.token, let refreshToken = fresh.refreshToken else {
-            store(nil)
-            return false
+    /// The refresh token works once. Several calls can get a 401 together, so
+    /// they all wait on the same refresh instead of each spending the token.
+    private var refreshing: Task<Refreshed, Never>?
+
+    private func refresh() async -> Refreshed {
+        if let refreshing { return await refreshing.value }
+        guard let old = session else { return .signedOut }
+        let r = request("POST", "/auth/refresh", json: ["refreshToken": old.refreshToken], auth: false)
+        let task = Task<Refreshed, Never> { [weak self] in
+            guard let (data, response) = try? await URLSession.shared.data(for: r) else { return .failed }
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 200, let fresh = try? JSONDecoder().decode(AuthResponse.self, from: data),
+               let token = fresh.token, let refreshToken = fresh.refreshToken {
+                await self?.store(Session(token: token, refreshToken: refreshToken, firstName: old.firstName))
+                return .ok
+            }
+            // Only a refusal ends the session; a 5xx or a rate limit does not.
+            guard (400...403).contains(status) else { return .failed }
+            await self?.store(nil)
+            return .signedOut
         }
-        store(Session(token: token, refreshToken: refreshToken, firstName: old.firstName))
-        return true
+        refreshing = task
+        let result = await task.value
+        refreshing = nil
+        return result
     }
 
     private func get<T: Decodable>(_ path: String, auth: Bool = true) async throws -> T {
@@ -132,19 +152,33 @@ actor API {
         return nil
     }
 
-    /// Remembered so sign-out can stop notices to this phone.
-    private var pushToken: String?
+    /// Kept so sign-out can stop notices to this phone even after a relaunch.
+    private var pushToken: String? = Vault.read("push-token").flatMap { String(data: $0, encoding: .utf8) }
 
     func registerPush(_ token: String) async {
         guard session != nil else { return }
         pushToken = token
+        Vault.write("push-token", Data(token.utf8))
         _ = try? await send("POST", "/push/register", json: ["token": token, "platform": "ios"])
     }
 
-    func signOut() async {
-        if let pushToken { _ = try? await send("DELETE", "/push/unregister", json: ["token": pushToken]) }
-        _ = try? await send("POST", "/auth/logout")
+    /// Signed out here at once; the server is told in the background, so
+    /// signing out never waits on the network.
+    func signOut() {
+        var bye = [request("POST", "/auth/logout", auth: true)]
+        if let pushToken { bye.insert(request("DELETE", "/push/unregister", json: ["token": pushToken], auth: true), at: 0) }
         store(nil)
+        Task.detached { for r in bye { _ = try? await URLSession.shared.data(for: r) } }
+    }
+
+    /// Erases the account on the server, then everything this phone holds for it.
+    func deleteAccount(password: String) async throws {
+        // retried: a wrong password is a 401 here, not an expired session.
+        _ = try await send("DELETE", "/settings/account", json: ["password": password, "confirmation": "DELETE"], retried: true)
+        store(nil)
+        AskKeys.forgetAll()
+        Vault.write("push-token", nil)
+        pushToken = nil
     }
 
     // MARK: asks

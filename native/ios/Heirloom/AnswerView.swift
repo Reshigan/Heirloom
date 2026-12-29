@@ -20,7 +20,7 @@ struct AnswerView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 // The answer arrives: their name first, alone; then the rest.
-                Text(ask.toName).font(Deep.display(44)).foregroundStyle(Deep.bone).padding(.top, 24).rise()
+                Text(ask.toName).font(Deep.display(44)).foregroundStyle(Deep.bone).padding(.top, 24).heading().rise()
                 Text("Answered \(Book.day(ask.answeredAt ?? ""))").font(Deep.label).tracking(2).textCase(.uppercase)
                     .foregroundStyle(Deep.warm).rise(1)
                 Text(ask.question).font(Deep.body(19)).foregroundStyle(Deep.boneDim).lineSpacing(4).rise(2)
@@ -44,7 +44,7 @@ struct AnswerView: View {
                 if !loading, error == nil {
                     Field(label: "Say something back to \(ask.toName)") {
                         TextField("", text: $replyBody, axis: .vertical).lineLimit(1...5)
-                            .onChange(of: replyBody) { _, v in if v.count > 500 { replyBody = String(v.prefix(500)) } }
+                            .onChange(of: replyBody) { _, v in if v.utf16.count > 500 { replyBody = v.capped(500) } }
                     }
                     if sending { ProgressHair() }
                     Button("Send reply") { Task { await sendReply() } }
@@ -60,6 +60,8 @@ struct AnswerView: View {
         .toolbarBackground(Deep.ground, for: .navigationBar)
         .task { await load() }
         .onDisappear { player.close() }
+        .onChange(of: error) { _, now in Deep.announce(now) }
+        .onChange(of: player.state) { _, now in if case .failed(let m) = now { Deep.announce(m) } }
     }
 
     @ViewBuilder private var recording: some View {
@@ -74,6 +76,10 @@ struct AnswerView: View {
             Button(player.playing ? "Pause" : "Play") { player.toggle() }.buttonStyle(PrimaryButton())
         case .failed(let message):
             Text(message).font(Deep.body(17)).foregroundStyle(Deep.warm)
+            // Never a dead end: the link plays in the browser.
+            if let link = ask.link {
+                Link("Open in Safari", destination: link).buttonStyle(PrimaryButton())
+            }
         }
     }
 
@@ -130,13 +136,17 @@ final class RecordingPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     var elapsed: TimeInterval { player?.currentTime ?? 0 }
 
     private var player: AVAudioPlayer?
+    private var closed = false
     private var ticker: Timer?
 
     func load(token: String, key: String?, type: String?) async {
         guard let key else { return }
         state = .loading
         do {
+            closed = false
             let audio = try AskCrypto.open(try await API.shared.sealedAudio(token), key: key)
+            // The member may have left while it downloaded: do not start playing to nobody.
+            guard !closed else { state = .idle; return }
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
             try AVAudioSession.sharedInstance().setActive(true)
             // ponytail: AVAudioPlayer reads what iPhones record (audio/mp4)
@@ -144,7 +154,7 @@ final class RecordingPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
             // decoder, or have the web answer page record AAC everywhere.
             guard let p = try? AVAudioPlayer(data: audio) else {
                 state = .failed(type?.contains("webm") == true
-                    ? "This recording was made on a phone whose format this app cannot play yet. Open the link in Safari to hear it."
+                    ? "This recording was made on a phone whose format this app cannot play yet."
                     : "This recording could not be played.")
                 return
             }
@@ -177,7 +187,14 @@ final class RecordingPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     private func tick() {
-        guard let p = player, p.duration > 0, p.isPlaying else { return }
+        guard let p = player else { return }
+        // A phone call or another app can stop the player without telling us.
+        guard p.isPlaying else {
+            playing = false
+            ticker?.invalidate()
+            return
+        }
+        guard p.duration > 0 else { return }
         progress = p.currentTime / p.duration
         // The voice line is the real sound: -50 dB and below is silence, 0 dB is full.
         p.updateMeters()
@@ -196,6 +213,7 @@ final class RecordingPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func close() {
+        closed = true
         ticker?.invalidate()
         player?.stop()
         player = nil
@@ -226,15 +244,20 @@ struct VoiceLine: View {
                 HStack(alignment: .center, spacing: 2) {
                     ForEach(0..<RecordingPlayer.bars, id: \.self) { i in
                         Capsule()
-                            .fill(Double(i) / Double(RecordingPlayer.bars) < player.progress ? Deep.warm : Deep.bone.opacity(0.3))
+                            .fill(Double(i) / Double(RecordingPlayer.bars) < player.progress ? Deep.warm : Deep.bone.opacity(0.4))
                             .frame(height: 3 + player.levels[i] * 45)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
                 .animation(.easeOut(duration: 0.12), value: player.levels)
                 .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0).onChanged { g in
-                    player.seek(to: g.location.x / max(1, space.size.width))
+                // A tap or a sideways drag moves through the recording; a
+                // vertical drag is left to the page so it still scrolls.
+                .onTapGesture { at in player.seek(to: at.x / max(1, space.size.width)) }
+                .gesture(DragGesture(minimumDistance: 12).onChanged { g in
+                    if abs(g.translation.width) > abs(g.translation.height) {
+                        player.seek(to: g.location.x / max(1, space.size.width))
+                    }
                 })
             }
             .frame(height: 48)

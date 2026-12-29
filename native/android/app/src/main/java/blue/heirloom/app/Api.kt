@@ -25,6 +25,16 @@ class Api(private val store: Store, private val onSignedOut: () -> Unit) {
         }
     }
 
+    /**
+     * Deletes the account. A wrong password comes back as 401, which [call] would
+     * take for a lapsed session and sign the member out, so the session is
+     * freshened first and the delete itself is sent once, as it is.
+     */
+    fun deleteAccount(password: String) {
+        call("GET", "/asks", auth = true)
+        send("DELETE", "/settings/account", JSONObject().put("password", password).put("confirmation", "DELETE"), store.token)
+    }
+
     fun bytes(path: String): ByteArray = send("GET", path, null, null)
 
     fun logout(token: String) {

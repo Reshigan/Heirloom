@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "createdAt": "2026-12-28T03:18:09.273Z",
+        "reason": "project CLAUDE.md design constitution names Fraunces as display face"
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-12-28T03:36:01.951Z",
+        "reason": "email HTML in worker: mail clients cannot load web fonts, Arial is the safe stack; lines date from 2025-12 and 2026-07 per git blame"
+      }
+    ]
+  }
+}

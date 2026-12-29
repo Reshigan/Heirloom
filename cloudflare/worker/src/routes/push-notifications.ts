@@ -31,11 +31,23 @@ pushNotificationRoutes.post('/register', async (c) => {
   if (!['ios', 'android', 'web'].includes(platform)) {
     return c.json({ error: 'Invalid platform. Must be ios, android, or web' }, 400);
   }
+
+  // The token later becomes part of a provider URL: accept only what a real
+  // one looks like. APNs tokens are hex; FCM tokens are URL-safe text.
+  const shape = platform === 'ios' ? /^[0-9a-f]{64,200}$/i : /^[A-Za-z0-9_:.\-]{20,4096}$/;
+  if (typeof token !== 'string' || !shape.test(token)) {
+    return c.json({ error: 'Invalid device token' }, 400);
+  }
   
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   
   try {
+    // One phone, one member: whoever signed in last gets its notices. Without
+    // this, the previous member's notices keep arriving on this device.
+    await c.env.DB.prepare(
+      `UPDATE device_tokens SET is_active = 0, updated_at = ? WHERE token = ? AND user_id <> ?`,
+    ).bind(now, token, userId).run();
     await c.env.DB.prepare(`
       INSERT INTO device_tokens (id, user_id, token, platform, device_name, app_version, os_version, is_active, last_used_at, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
@@ -329,8 +341,15 @@ export async function sendPushToUser(
       WHERE user_id = ? AND is_active = 1
     `).bind(userId).all();
     
-    if (devices.results.length === 0) {
-      return { success: false, sentCount: 0, error: 'No registered devices' };
+    // A device only counts if this deployment can reach its platform. Callers
+    // fall back to email on failure, so "queued for a platform with no
+    // credentials" must not report success.
+    const reachable = (devices.results as Array<{ platform: string }>).filter((d) =>
+      d.platform === 'ios' ? !!(env.APNS_TEAM_ID && env.APNS_KEY_ID && env.APNS_PRIVATE_KEY && env.APNS_BUNDLE_ID)
+        : d.platform === 'android' ? !!(env.FCM_PROJECT_ID && env.FCM_PRIVATE_KEY && env.FCM_CLIENT_EMAIL)
+        : !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT));
+    if (reachable.length === 0) {
+      return { success: false, sentCount: 0, error: 'No reachable devices' };
     }
     
     const id = crypto.randomUUID();
@@ -348,7 +367,7 @@ export async function sendPushToUser(
       now, now
     ).run();
     
-    return { success: true, sentCount: devices.results.length };
+    return { success: true, sentCount: reachable.length };
   } catch (error: any) {
     console.error('Failed to queue push notification:', error);
     return { success: false, sentCount: 0, error: error.message };

@@ -15,6 +15,13 @@ enum Deep {
     static func body(_ size: CGFloat = 18) -> Font { .custom("SourceSerif4-Regular", size: size) }
     static func italic(_ size: CGFloat = 18) -> Font { .custom("SourceSerif4-It", size: size) }
     static let label = Font.custom("JetBrainsMono-Regular", size: 12)
+    /// Button words: larger than a caption, because they are what gets read and tapped.
+    static let action = Font.custom("JetBrainsMono-Regular", size: 15)
+
+    /// Says a message aloud for VoiceOver (errors and warnings that appear on their own).
+    static func announce(_ message: String?) {
+        if let message { AccessibilityNotification.Announcement(message).post() }
+    }
 
     /// rise: how content enters. Ease-out, 420 ms.
     static let rise = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.42)
@@ -61,8 +68,8 @@ struct PrimaryButton: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Deep.label)
-            .tracking(2.4)
+            .font(Deep.action)
+            .tracking(1.6)
             .textCase(.uppercase)
             // Disabled stays readable: dim bone on a dim outline, never a faded label.
             .foregroundStyle(enabled ? Deep.warm : Deep.bone.opacity(0.62))
@@ -79,8 +86,8 @@ struct QuietButton: ButtonStyle {
     var color: Color = Deep.bone
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Deep.label)
-            .tracking(2)
+            .font(Deep.action)
+            .tracking(1.4)
             .textCase(.uppercase)
             .foregroundStyle(color.opacity(configuration.isPressed ? 0.5 : 1))
             .frame(minHeight: 48)
@@ -103,7 +110,7 @@ struct Field<Content: View>: View {
                 .foregroundStyle(Deep.bone)
                 .tint(Deep.warm)
                 .frame(minHeight: 44)
-            Rectangle().fill(Deep.bone.opacity(0.3)).frame(height: 1)
+            Rectangle().fill(Deep.bone.opacity(0.4)).frame(height: 1)
         }
     }
 }
@@ -116,7 +123,20 @@ struct ProgressHair: View {
     }
 }
 
+extension String {
+    /// The server allows four sealed bytes per character of its limit, which a
+    /// UTF-16 unit always fits; a grapheme (an emoji, a Tamil syllable) may not.
+    func capped(_ units: Int) -> String {
+        var s = self
+        while s.utf16.count > units { s.removeLast() }
+        return s
+    }
+}
+
 extension View {
+    /// A title VoiceOver can jump to.
+    func heading() -> some View { accessibilityAddTraits(.isHeader) }
+
     func rise(_ order: Int = 0) -> some View { modifier(Rise(order: order)) }
 
     /// The page: ground behind, a reading column capped for tablets and unfolded phones.

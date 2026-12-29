@@ -94,7 +94,7 @@ struct BookView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Our family's answers").font(Deep.display(32)).foregroundStyle(Deep.bone).padding(.top, 16)
+                Text("Our family's answers").font(Deep.display(32)).foregroundStyle(Deep.bone).padding(.top, 16).heading()
                 if loading { ProgressHair() }
                 if failed {
                     Text("The answers could not be loaded. Please check your connection and try again.")
@@ -121,6 +121,7 @@ struct BookView: View {
                         }
                     }
                     .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .overlay(alignment: .top) { Rectangle().fill(Deep.rule).frame(height: 1) }
                 }
             }
@@ -146,7 +147,9 @@ struct BookView: View {
                     listenLink: s.hasAudio ? ask.link : nil,
                     replies: try s.replies.map { (try AskCrypto.openText($0.name, key: key), try AskCrypto.openText($0.body, key: key)) }))
             } catch is APIError {
+                // No partial book: a short one would print as if it were whole.
                 failed = true
+                pages = []
                 return
             } catch { continue } // sealed with another key: leave it out
         }
