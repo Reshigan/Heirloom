@@ -34,7 +34,7 @@ targets:
       path: Heirloom/Info.plist
       properties:
         CFBundleDisplayName: Heirloom
-        NSSpeechRecognitionUsageDescription: Heirloom writes a spoken answer down on this phone, so the words can be printed in your family's book. The recording is not sent anywhere.
+        NSSpeechRecognitionUsageDescription: Heirloom writes a spoken answer down on this device, so the words can be printed in your family's book. The recording is not sent anywhere.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Only Apple's own AES-GCM and HTTPS: exempt from export paperwork.

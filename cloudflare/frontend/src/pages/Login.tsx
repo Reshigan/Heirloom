@@ -6,7 +6,7 @@ import { VaultModal } from '../components/VaultModal';
 import { encryptionService } from '../services/encryptionService';
 import { ClothShell } from '../loom/components/ClothShell';
 import { ProgressHair } from '../loom/components/ProgressHair';
-import { WaxSeal } from '../loom/cosmic/CosmicUI';
+import { HLogo } from '../loom/components/HLogo';
 import { safeRedirect } from '../lib/safeRedirect';
 import { useOpenWaterBloom } from '../loom/water/useOpenWater';
 
@@ -14,12 +14,15 @@ import { useOpenWaterBloom } from '../loom/water/useOpenWater';
 export function Login() {
   // open water: visible drift + the memories-bloom, randomized per arrival
   useOpenWaterBloom();
-  usePageMeta('Sign in', 'Sign in to your family Deep.');
+  usePageMeta('Sign in', 'Sign in to Heirloom.');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login } = useAuthStore();
   const redirectUrl = safeRedirect(searchParams.get('redirect'), '/loom/pwa');
   const sessionExpired = searchParams.get('session_expired') === 'true';
+  // The way to signup keeps where the visitor was headed (and their question).
+  const keep = new URLSearchParams();
+  for (const k of ['redirect', 'q', 'ref']) { const v = searchParams.get(k); if (v) keep.set(k, v); }
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -48,138 +51,53 @@ export function Login() {
 
   return (
     <ClothShell noTopbar>
-      {/* Deep-water legibility veil behind the form (see .auth-scrim, globals.css) */}
-      <div aria-hidden className="auth-scrim" />
-      {/* A single calm centered column — vast negative space, the global filament backdrop behind. */}
-      <div style={{
-        position: 'relative', zIndex: 1,
-        display: 'grid',
-        placeItems: 'center',
-        minHeight: '100%',
-        padding: 'clamp(40px,9vh,120px) clamp(24px,6vw,48px)',
-      }}>
-        <div style={{ width: '100%', maxWidth: 360, textAlign: 'center' }}>
-          {/* Mono eyebrow */}
-          <div className="hl-mono" style={{
-            marginBottom: 14,
-            fontSize: 10, letterSpacing: '0.34em', textTransform: 'uppercase',
-            color: 'var(--copper-label)',
-          }}>
-            welcome back
-          </div>
-
-          {/* Serif title — type is the hero, FORM archetype scale */}
-          <h1 className="hl-tight" style={{
-            fontFamily: 'var(--serif-display)',
-            fontSize: 'clamp(36px, 7vw, 48px)',
-            fontWeight: 300, lineHeight: 1.05,
-            letterSpacing: '-0.022em',
-            margin: sessionExpired ? '0 0 24px' : '0 0 56px',
-            color: 'var(--bone)',
-          }}>
-            Return to the water
-          </h1>
+      <main className="fa-page fa-veil fa-auth">
+        <nav className="fa-wrap fa-nav" aria-label="Site">
+          <HLogo size="md" wordmark href="/" />
+        </nav>
+        <div className="fa-auth-col">
+          <h1 className="fa-auth-h1">Sign in</h1>
 
           {sessionExpired ? (
-            <div style={{
-              marginBottom: 40, padding: '12px 0',
-              borderTop: '1px solid var(--rule-strong)',
-              borderBottom: '1px solid var(--rule-strong)',
-              fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--warm)',
-              letterSpacing: '0.04em',
-            }}>
-              your session ended. sign in again.
-            </div>
+            <p role="status" className="fa-note" style={{ color: 'var(--bone)' }}>
+              You were signed out. Sign in again to carry on.
+            </p>
           ) : null}
 
-          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 34, textAlign: 'left' }}>
+          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16 }}>
             <div>
-              <label htmlFor="l-email" className="hl-mono" style={{
-                display: 'block', marginBottom: 8,
-                fontSize: 10, letterSpacing: '0.32em', textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
-              }}>
-                email
-              </label>
+              <label className="fa-label" htmlFor="l-email">Email</label>
               <input
-                id="l-email" type="email" required autoComplete="email"
+                id="l-email" type="email" required autoComplete="email" inputMode="email" autoCapitalize="none"
                 value={email} onChange={(e) => setEmail(e.target.value)}
-                className="hl-input"
+                className="fa-input"
               />
             </div>
 
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-                <label htmlFor="l-pw" className="hl-mono" style={{
-                  fontSize: 10, letterSpacing: '0.32em', textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
-                }}>
-                  password
-                </label>
-                <Link to="/forgot-password" className="hl-mono" style={{
-                  fontSize: 9, letterSpacing: '0.18em', textTransform: 'uppercase',
-                  color: 'var(--bone-dim)', textDecoration: 'none',
-                  borderBottom: '1px solid var(--rule-strong)', paddingBottom: 2,
-                }}>
-                  forgot?
-                </Link>
-              </div>
+              <label className="fa-label" htmlFor="l-pw">Password</label>
               <input
                 id="l-pw" type="password" required autoComplete="current-password"
                 value={password} onChange={(e) => setPassword(e.target.value)}
-                className="hl-input"
+                className="fa-input"
+                aria-describedby={error ? 'l-err' : undefined}
               />
+              <Link to="/forgot-password" className="fa-link">Forgot your password?</Link>
             </div>
 
-            {error ? (
-              <p role="alert" className="hl-mono" style={{
-                color: 'var(--warm)', fontSize: 11,
-                letterSpacing: '0.08em', margin: 0,
-              }}>
-                {error}
-              </p>
-            ) : null}
+            {error ? <p id="l-err" role="alert" className="fa-error" style={{ margin: 0 }}>{error}</p> : null}
 
-            {/* The Verb — Open Water: the breathing drop and the word, no box */}
-            <button
-              type="submit"
-              disabled={isLoading || !email.trim() || !password.trim()}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 16,
-                marginTop: 14, padding: '8px 0', minHeight: 44,
-                background: 'transparent', border: 0,
-                cursor: isLoading || !email.trim() || !password.trim() ? 'default' : 'pointer',
-                opacity: isLoading || !email.trim() || !password.trim() ? 0.45 : 1,
-                transition: 'opacity 360ms var(--ease)',
-              }}
-            >
-              <span aria-hidden className="hl-drop-breathe" style={{ width: 11, height: 11, borderRadius: '50%', background: 'var(--warm)', flex: 'none' }} />
-              <span style={{ fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360, fontSize: 24, color: 'var(--warm)' }}>enter</span>
+            <button type="submit" className="fa-btn" disabled={isLoading}>
+              {isLoading ? 'Signing in…' : 'Sign in'}
             </button>
-
-            {isLoading ? (
-              <ProgressHair label="entering…" />
-            ) : null}
+            {isLoading ? <ProgressHair label="Signing in…" /> : null}
           </form>
 
-          {/* Quiet secondary link */}
-          <div className="hl-mono" style={{
-            marginTop: 56,
-            fontSize: 10, letterSpacing: '0.22em', textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
-          }}>
-            no water of your own yet?&nbsp;·&nbsp;
-            <Link to="/signup" style={{ color: 'var(--bone-dim)', textDecoration: 'none', borderBottom: '1px solid var(--rule-strong)', paddingBottom: 4 }}>
-              begin your family's Deep
-            </Link>
-          </div>
-
-          {/* WaxSeal — ceremony foot per FORM archetype */}
-          <div style={{ marginTop: 72 }}>
-            <WaxSeal size={28} />
-          </div>
+          <p className="fa-note">
+            <Link className="fa-link" to={`/signup${keep.size ? `?${keep}` : ''}`}>New here? Create an account</Link>
+          </p>
         </div>
-      </div>
+      </main>
 
       {showVaultUnlock ? (
         <VaultModal

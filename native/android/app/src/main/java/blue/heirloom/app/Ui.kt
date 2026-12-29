@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
@@ -103,8 +105,11 @@ val Prose = TextStyle(fontFamily = SourceSerif, fontSize = 19.sp, lineHeight = 3
 val Quiet = Prose.copy(fontSize = 17.sp, lineHeight = 27.sp, color = BoneDim)
 val Title = TextStyle(fontFamily = Fraunces, fontSize = 32.sp, lineHeight = 38.sp, color = Bone)
 val Subtitle = Title.copy(fontSize = 24.sp, lineHeight = 30.sp)
-/** The relative's name on their answer. */
-val Name = Title.copy(fontSize = 44.sp, lineHeight = 50.sp)
+/** The relative's name on their answer: the largest thing in the app. [NameWide] at 840 and wider. */
+val Name = Title.copy(fontSize = 64.sp, lineHeight = 68.sp)
+val NameWide = Title.copy(fontSize = 96.sp, lineHeight = 100.sp)
+/** The book's cover title. */
+val Cover = Title.copy(fontSize = 44.sp, lineHeight = 50.sp)
 val Label = TextStyle(fontFamily = JetBrainsMono, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 1.6.sp, color = BoneDim)
 /** Times and the link: mono, not letterspaced. */
 val Mono = Label.copy(fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = 0.sp)
@@ -175,7 +180,7 @@ fun Modifier.saidAs(written: String) = clearAndSetSemantics { text = AnnotatedSt
 fun Steps() {
     listOf("Ask one question.", "They tap the link and talk.", "Their voice is kept for your family, encrypted.").forEachIndexed { i, line ->
         Row(Modifier.padding(top = if (i == 0) 0.dp else 10.dp).semantics(mergeDescendants = true) {}) {
-            BasicText("${i + 1}", Modifier.width(30.dp).alignByBaseline(), Mono.copy(color = Warm))
+            BasicText("${i + 1}", Modifier.width(30.dp).alignByBaseline(), Mono)
             BasicText(line, Modifier.alignByBaseline(), Quiet)
         }
     }
@@ -189,9 +194,18 @@ fun Steps() {
 
 enum class Kind { Solid, Ghost, Plain }
 
-/** A disabled button keeps a readable label: dim bone, and Solid becomes an outline. */
+/** Carries the share link for the walk-through test. Custom keys are not read out by screen readers. */
+val ShareLink = SemanticsPropertyKey<String>("ShareLink")
+
+/**
+ * Solid is the one accent surface on a screen. Ghost is a bone outline. Plain is a quiet
+ * text action in dim bone. A disabled button keeps a readable label, and Solid becomes an outline.
+ */
 @Composable
-fun Btn(text: String, modifier: Modifier = Modifier, kind: Kind = Kind.Solid, enabled: Boolean = true, style: TextStyle? = null, onClick: () -> Unit) {
+fun Btn(
+    text: String, modifier: Modifier = Modifier, kind: Kind = Kind.Solid, enabled: Boolean = true,
+    style: TextStyle? = null, color: Color? = null, onClick: () -> Unit,
+) {
     val shape = when {
         kind == Kind.Plain -> Modifier.padding(vertical = 12.dp)
         kind == Kind.Solid && enabled -> Modifier.background(Warm).padding(horizontal = 20.dp, vertical = 14.dp)
@@ -212,10 +226,11 @@ fun Btn(text: String, modifier: Modifier = Modifier, kind: Kind = Kind.Solid, en
                 Modifier.saidAs(label),
                 style = (style ?: Label.copy(fontSize = 15.sp)).copy(
                     color = when {
-                        !enabled -> BoneDim
+                        !enabled -> if (kind == Kind.Plain) Bone.copy(alpha = 0.45f) else BoneDim
+                        color != null -> color
                         kind == Kind.Solid -> Ground
                         kind == Kind.Ghost -> Bone
-                        else -> Warm
+                        else -> BoneDim
                     },
                     textAlign = if (kind == Kind.Plain) TextAlign.Start else TextAlign.Center,
                 ),
@@ -239,7 +254,9 @@ fun Field(
 ) {
     // Not saved: with the password showing, a restored screen would show it again unasked.
     var shown by remember { mutableStateOf(false) }
-    BasicText(label, Modifier.padding(bottom = 8.dp), Quiet)
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    BasicText(label, style = Quiet)
     BasicTextField(
         value = value,
         onValueChange = { onChange(it.take(max)) },
@@ -251,6 +268,7 @@ fun Field(
         singleLine = lines == 1,
         minLines = lines,
         cursorBrush = SolidColor(Warm),
+        interactionSource = touch,
         visualTransformation = if (password && !shown) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = if (password) KeyboardType.Password else keyboard,
@@ -259,7 +277,11 @@ fun Field(
         ),
         decorationBox = { inner ->
             Box(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).border(1.dp, Bone.copy(alpha = 0.4f)).padding(horizontal = 14.dp, vertical = 11.dp),
+                // An underline, not a box. It turns full bone, and thicker, under the cursor.
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).drawBehind {
+                    val thick = (if (focused) 2 else 1).dp.toPx()
+                    drawRect(if (focused) Bone else Bone.copy(alpha = 0.4f), Offset(0f, size.height - thick), Size(size.width, thick))
+                }.padding(vertical = 9.dp),
                 contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
             ) {
                 if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = Prose.copy(color = Bone.copy(alpha = 0.5f)))

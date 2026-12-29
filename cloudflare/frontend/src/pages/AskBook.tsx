@@ -155,7 +155,7 @@ export function AskBook() {
               {pages.some((p) => p.listenUrl) && (
                 <p className="ask-book-note">
                   Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it.
-                  Each code is also the key to that recording, so keep this book in the family.
+                  Anyone with this book can listen, so keep it in the family.
                 </p>
               )}
               {data?.locked ? (

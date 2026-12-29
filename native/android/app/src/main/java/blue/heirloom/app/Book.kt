@@ -32,12 +32,12 @@ fun bookNames(pages: List<BookPage>): String {
 fun bookBy(p: BookPage): String = "${p.open.toName}, ${askedOn(p.ask.answeredAt.orEmpty())}"
 
 /** The title page's notes. Pages must not be empty. */
+fun bookCount(pages: List<BookPage>): String = "${pages.size} ${if (pages.size == 1) "answer" else "answers"}"
+
 fun bookNotes(pages: List<BookPage>, locked: Int): List<String> = listOfNotNull(
-    "${pages.size} ${if (pages.size == 1) "answer" else "answers"}, collected up to ${askedOn(pages.last().ask.answeredAt.orEmpty())}.",
-    if (pages.any { it.open.hasAudio }) {
-        "Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. " +
-            "Each code is also the key to that recording, so keep this book in the family."
-    } else null,
+    "${bookCount(pages)}, collected up to ${askedOn(pages.last().ask.answeredAt.orEmpty())}.",
+    // Each code is also the key to its recording: that is why the book stays in the family.
+    if (pages.any { it.open.hasAudio }) "Scan a code to hear the voice. Keep the book in the family." else null,
     if (locked > 0) "$locked more ${if (locked == 1) "answer is" else "answers are"} not included: this device does not hold the key." else null,
 )
 

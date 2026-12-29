@@ -1,15 +1,18 @@
 import SwiftUI
 
-/// Home: ask a question, share its link, and see the questions already asked.
+/// Home: an answer not yet heard leads; then ask a question, share its link,
+/// and see the questions already asked.
 struct AskView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openURL) private var openURL
     @State private var toName = ""
     @State private var question = ""
     @State private var prompts: [StarterPrompts.Prompt] = []
+    @State private var prompt = 0
     @State private var sending = false
     @State private var error: String?
     @State private var made: Ask?
+    @State private var copied = false
     @State private var arming: String?
 
     private var ready: Bool {
@@ -22,45 +25,66 @@ struct AskView: View {
                 // 840 and wider (tablets, unfolded phones): asking on the left,
                 // the questions on the right.
                 if space.size.width >= 840 {
-                    HStack(alignment: .top, spacing: 48) {
-                        asking.frame(maxWidth: 560, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 20) { list }.padding(.top, 16)
-                            .frame(maxWidth: 560, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: 48) {
+                            VStack(alignment: .leading, spacing: 20) { news; asking }
+                                .frame(maxWidth: 560, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 20) { list }.padding(.top, 16)
+                                .frame(maxWidth: 560, alignment: .leading)
+                        }
+                        foot
                     }
-                    .padding(.horizontal, 32).padding(.bottom, 48)
+                    .padding(.horizontal, 32).padding(.bottom, 32)
                     .frame(maxWidth: .infinity)
                 } else {
                     VStack(alignment: .leading, spacing: 20) {
+                        news
                         asking
                         Rectangle().fill(Deep.rule).frame(height: 1).padding(.top, 20)
                         list
+                        foot
                     }
                     .deepPage()
-                    .padding(.bottom, 48)
+                    .padding(.bottom, 32)
                 }
             }
         }
-        .background(Deep.ground.ignoresSafeArea())
-        .scrollDismissesKeyboard(.interactively)
+        .deepScreen()
         .refreshable { await model.loadAsks() }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Sign out") { model.signOut() }.buttonStyle(QuietButton(color: Deep.boneDim))
-            }
-        }
-        .toolbarBackground(Deep.ground, for: .navigationBar)
         .onChange(of: error) { _, now in Deep.announce(now) }
         .onChange(of: model.listError) { _, now in Deep.announce(now) }
+        // "Ask Gogo another question", from an answer or from the reminder.
+        .onChange(of: model.askName, initial: true) { _, name in
+            guard let name else { return }
+            toName = name
+            made = nil
+            model.askName = nil
+        }
         .task {
-            if prompts.isEmpty { prompts = Array(((try? await API.shared.starterPrompts()) ?? []).prefix(4)) }
+            if prompts.isEmpty { prompts = ((try? await API.shared.starterPrompts()) ?? []).shuffled() }
+        }
+    }
+
+    // MARK: an answer is waiting
+
+    /// The one place on home the accent is spent: a voice nobody has heard yet.
+    @ViewBuilder private var news: some View {
+        ForEach(model.unheard) { ask in
+            VStack(alignment: .leading, spacing: 12) {
+                Text("\(ask.toName) answered").font(Deep.display(34)).foregroundStyle(Deep.bone).heading()
+                Text(ask.question).font(Deep.body(18)).foregroundStyle(Deep.boneDim).lineSpacing(4)
+                NavigationLink(value: Route.answer(ask)) { Text(ask.hasAudio ? "Listen" : "Read") }
+                    .buttonStyle(PrimaryButton(filled: true)).padding(.top, 4)
+            }
+            .padding(.top, 20).padding(.bottom, 12)
+            .rise()
         }
     }
 
     private var asking: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Ask someone a question").font(Deep.display(32)).foregroundStyle(Deep.bone).padding(.top, 16).heading().rise()
-            Text("They get a link, tap it, and talk. No account, nothing to install. Only people with the link can open the answer, and we cannot.")
-                .font(Deep.body()).foregroundStyle(Deep.boneDim).lineSpacing(5).rise(1)
+            Text(made.map { "Ready for \($0.toName)" } ?? "Ask someone a question")
+                .font(Deep.display(28)).foregroundStyle(Deep.bone).padding(.top, 16).heading().rise()
             Group {
                 if let made, let link = made.link {
                     shareCard(made, link).transition(.opacity)
@@ -85,31 +109,42 @@ struct AskView: View {
                     ForEach(model.people, id: \.self) { name in
                         Button(name) { toName = name }
                             .font(Deep.body(17))
-                            .foregroundStyle(toName == name ? Deep.warm : Deep.bone)
+                            .foregroundStyle(Deep.bone)
                             .padding(.horizontal, 14).frame(minHeight: 48)
-                            .overlay(Rectangle().stroke(toName == name ? Deep.warm : Deep.bone.opacity(0.3), lineWidth: 1))
+                            .overlay(Rectangle().stroke(Deep.bone.opacity(toName == name ? 0.9 : 0.3), lineWidth: 1))
                     }
                 }
             }
         }
         Field(label: "Your question") {
-            TextField("", text: $question, axis: .vertical).lineLimit(2...6)
+            TextField("", text: $question, axis: .vertical).lineLimit(1...6)
                 .onChange(of: question) { _, v in if v.utf16.count > 300 { question = v.capped(300) } }
         }
+        // One suggestion at a time, quiet; "Another" turns to the next.
         if !prompts.isEmpty {
-            Text("Or start with one of these:").font(Deep.body(16)).foregroundStyle(Deep.boneDim)
-            ForEach(prompts) { p in
-                Button { question = p.prompt_text.capped(300) } label: {
-                    Text(p.prompt_text).font(Deep.body(17)).foregroundStyle(Deep.warm)
-                        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            let text = prompts[prompt % prompts.count].prompt_text
+            VStack(alignment: .leading, spacing: 0) {
+                Text(text).font(Deep.italic(17)).foregroundStyle(Deep.boneDim).lineSpacing(3)
+                    .id(text).transition(.opacity)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 24) { starterActions(text) }
+                    VStack(alignment: .leading, spacing: 0) { starterActions(text) }
                 }
             }
+            .animation(Deep.swap, value: prompt)
         }
         if let error { Text(error).font(Deep.body(17)).foregroundStyle(Deep.warm) }
         if sending { ProgressHair() }
         Button("Get the link") { Task { await send() } }
             .buttonStyle(PrimaryButton())
             .disabled(!ready || sending)
+        Text("They get a link, tap it, and talk. No account, nothing to install. Only people with the link can open the answer, and we cannot.")
+            .font(Deep.body(16)).foregroundStyle(Deep.boneDim).lineSpacing(4)
+    }
+
+    @ViewBuilder private func starterActions(_ text: String) -> some View {
+        Button("Use this question") { question = text.capped(300) }.buttonStyle(QuietButton(color: Deep.boneDim))
+        Button("Another") { prompt += 1 }.buttonStyle(QuietButton(color: Deep.boneDim))
     }
 
     private func send() async {
@@ -120,6 +155,7 @@ struct AskView: View {
             made = try await model.ask(toName: toName.trimmingCharacters(in: .whitespaces),
                                        question: question.trimmingCharacters(in: .whitespaces))
             question = ""
+            copied = false
         } catch let e as APIError {
             error = e.message
         } catch {
@@ -131,11 +167,9 @@ struct AskView: View {
 
     @ViewBuilder private func shareCard(_ ask: Ask, _ link: URL) -> some View {
         let message = "I have a question for you. Tap this and just talk: \(link.absoluteString)"
-        Text("Your question for \(ask.toName) is ready. Send them the link.")
-            .font(Deep.body(19)).foregroundStyle(Deep.bone)
         // What the relative will see when they open it.
         VStack(alignment: .leading, spacing: 10) {
-            Text("What \(ask.toName) will see").font(Deep.label).tracking(2).textCase(.uppercase).foregroundStyle(Deep.warm)
+            Text("What \(ask.toName) will see").font(Deep.label).tracking(2).textCase(.uppercase).foregroundStyle(Deep.boneDim)
             Text("\(model.firstName.isEmpty ? "Someone in your family" : model.firstName) has a question for you.")
                 .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
             Text(ask.question).font(Deep.display(24)).foregroundStyle(Deep.bone)
@@ -156,25 +190,43 @@ struct AskView: View {
                 if let url = c.url { openURL(url) }
             }
             .buttonStyle(PrimaryButton())
+            ShareLink(item: message) { Text("Send another way") }.buttonStyle(QuietButton())
+        } else {
+            ShareLink(item: message) { Text("Send the link").frame(maxWidth: .infinity) }
+                .buttonStyle(PrimaryButton())
         }
-        ShareLink(item: message) {
-            Text("Share another way").frame(maxWidth: .infinity)
+        Text("We will tell you here when \(ask.toName) answers.")
+            .font(Deep.body(17)).foregroundStyle(Deep.boneDim)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 24) { afterActions(link) }
+            VStack(alignment: .leading, spacing: 0) { afterActions(link) }
         }
-        .buttonStyle(PrimaryButton())
-        Text(link.absoluteString).font(Deep.label).foregroundStyle(Deep.boneDim).textSelection(.enabled)
-            .accessibilityIdentifier("ask-link")
-        Text("Keep this link. The answer opens on this device, or anywhere the whole link is opened.")
-            .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
-        Button("Ask another question") { made = nil }.buttonStyle(QuietButton(color: Deep.warm))
+        // The walk-through test reads the link here; nobody else sees or hears it.
+        .background(alignment: .topLeading) {
+            if Deep.underTest {
+                Text(link.absoluteString).font(.system(size: 1)).foregroundStyle(.clear)
+                    .frame(width: 1, height: 1).clipped().accessibilityIdentifier("ask-link")
+            }
+        }
+    }
+
+    @ViewBuilder private func afterActions(_ link: URL) -> some View {
+        Button(copied ? "Copied" : "Copy the link") {
+            UIPasteboard.general.string = link.absoluteString
+            copied = true
+            Deep.announce("Link copied")
+        }
+        .buttonStyle(QuietButton(color: Deep.boneDim))
+        Button("Ask another question") { made = nil }.buttonStyle(QuietButton(color: Deep.boneDim))
     }
 
     // MARK: the list
 
     @ViewBuilder private var list: some View {
-        Text("Your questions").font(Deep.display(22)).foregroundStyle(Deep.bone).heading()
+        Text("Your questions").font(Deep.display(24)).foregroundStyle(Deep.bone).heading()
         if model.asks.contains(where: { $0.answeredAt != nil && $0.key != nil }) {
-            NavigationLink("Make them into a book to print or keep") { BookView() }
-                .buttonStyle(QuietButton(color: Deep.warm))
+            NavigationLink("Make them into a book to print or keep", value: Route.book)
+                .buttonStyle(QuietButton())
         }
         if model.loadingAsks { ProgressHair() }
         if let e = model.listError { Text(e).font(Deep.body(17)).foregroundStyle(Deep.warm) }
@@ -211,16 +263,30 @@ struct AskView: View {
             try? await Task.sleep(for: .seconds(6))
             if !Task.isCancelled { arming = nil }
         }
-        NavigationLink("Delete my account") { DeleteAccountView() }
-            .buttonStyle(QuietButton(color: Deep.boneDim)).padding(.top, 24)
+    }
+
+    /// Leaving, at the very bottom and quiet: never under a question.
+    private var foot: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 24) { footActions }
+            VStack(alignment: .leading, spacing: 0) { footActions }
+        }
+        .padding(.top, 72)
+    }
+
+    @ViewBuilder private var footActions: some View {
+        Button("Sign out") { model.signOut() }.buttonStyle(QuietButton(color: Deep.boneDim))
+        NavigationLink("Delete my account", value: Route.deleteAccount).buttonStyle(QuietButton(color: Deep.boneDim))
     }
 
     @ViewBuilder private func actions(_ ask: Ask) -> some View {
         if ask.key != nil, ask.answeredAt != nil {
-            NavigationLink("Open the answer") { AnswerView(ask: ask) }.buttonStyle(QuietButton(color: Deep.warm))
-        } else if let link = ask.link {
+            // Warm until it has been heard; bone after.
+            NavigationLink(ask.hasAudio ? "Listen" : "Read", value: Route.answer(ask))
+                .buttonStyle(QuietButton(color: model.heard.contains(ask.id) ? Deep.bone : Deep.warm))
+        } else if ask.canSendAgain(), let link = ask.link {
             ShareLink(item: "I have a question for you. Tap this and just talk: \(link.absoluteString)") { Text("Send again") }
-                .buttonStyle(QuietButton(color: Deep.warm))
+                .buttonStyle(QuietButton())
         }
         Button(arming == ask.id ? "Tap again to remove" : "Remove") {
             if arming == ask.id {
@@ -233,12 +299,12 @@ struct AskView: View {
         }
         .buttonStyle(QuietButton(color: Deep.boneDim))
         if arming == ask.id {
-            Button("Keep it") { arming = nil }.buttonStyle(QuietButton(color: Deep.warm))
+            Button("Keep it") { arming = nil }.buttonStyle(QuietButton())
         }
     }
 
     private func status(_ ask: Ask) -> String {
-        guard ask.answeredAt != nil else { return "Waiting for \(ask.toName)" }
+        guard ask.answeredAt != nil else { return ask.waiting() }
         switch ask.replies {
         case 0: return "\(ask.toName) answered"
         case 1: return "\(ask.toName) answered · 1 reply"

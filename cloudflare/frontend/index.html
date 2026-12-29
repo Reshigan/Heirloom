@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20260702drop" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Heirloom — a perpetual family archive owned by a bloodline, not a login. Lower a voice in today; a descendant draws it back up. Some things only get deeper." />
+    <meta name="description" content="Ask your mother, father or grandparent one question on WhatsApp. They tap the link and answer out loud. No app and no account for them." />
     <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#070d14" media="(prefers-color-scheme: dark)" />
-    <title>Heirloom — some things only get deeper</title>
+    <title>Heirloom: ask your family one question, keep the answer in their voice</title>
 
     <!-- Theme cold-boot — resolve the saved theme onto <html> BEFORE first
          paint so a light-mode visitor never sees the dark splash flash ("the
@@ -41,8 +41,8 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://heirloom.blue/" />
-    <meta property="og:title" content="Heirloom — some things only get deeper" />
-    <meta property="og:description" content="A perpetual family archive owned by a bloodline, not a login. Lower a voice in today; a descendant draws it back up — written, spoken, held at depth for as long as your family lasts." />
+    <meta property="og:title" content="Heirloom: ask your family one question, keep the answer in their voice" />
+    <meta property="og:description" content="Ask your mother, father or grandparent one question on WhatsApp. They tap the link and answer out loud. No app and no account for them." />
     <meta property="og:image" content="https://heirloom.blue/og-image.png?v=20260702drop" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -52,24 +52,25 @@
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://heirloom.blue/" />
-    <meta name="twitter:title" content="Heirloom — some things only get deeper" />
-    <meta name="twitter:description" content="A perpetual family archive owned by a bloodline, not a login. Lower a voice in today; a descendant draws it back up — written, spoken, held at depth for as long as your family lasts." />
+    <meta name="twitter:title" content="Heirloom: ask your family one question, keep the answer in their voice" />
+    <meta name="twitter:description" content="Ask your mother, father or grandparent one question on WhatsApp. They tap the link and answer out loud. No app and no account for them." />
     <meta name="twitter:image" content="https://heirloom.blue/og-image.png?v=20260702drop" />
   </head>
   <body>
     <!-- Cold-boot splash — shown before React hydrates so a standalone
          (home-screen) launch never flashes a blank ground. The Sounding mark on
          the deep ground, a hairline copper progress bar, Fraunces. No glow.
-         Removed by main.tsx (or auto-fades) once the app mounts. -->
+         Hidden the instant the app mounts (main.tsx). -->
     <style>
       #hl-splash {
         position: fixed; inset: 0; z-index: 2147483647;
         background: #070d14; color: #f2e6d0;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         font-family: 'Fraunces Variable', 'Fraunces', Georgia, serif; -webkit-font-smoothing: antialiased;
-        transition: opacity 360ms cubic-bezier(0.16, 1, 0.3, 1);
       }
-      #hl-splash[data-leaving] { opacity: 0; pointer-events: none; }
+      /* No fade and no minimum time: the splash is gone the moment the app
+         mounts (main.tsx sets data-leaving), so the first text paints at once. */
+      #hl-splash[data-leaving] { display: none; }
       #hl-splash .hl-splash-word { margin-top: 20px; font-size: 30px; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: rgba(242, 230, 208, 0.58); }
       #hl-splash .hl-splash-track { position: absolute; bottom: 96px; left: 20%; right: 20%; height: 1px; background: rgba(224, 160, 98, 0.18); overflow: hidden; }
       #hl-splash .hl-splash-fill { height: 1px; width: 30%; background: #e0a062; animation: hl-splash-shuttle 1400ms cubic-bezier(0.16, 1, 0.3, 1) infinite; }
@@ -85,7 +86,6 @@
       @keyframes hl-splash-shuttle { 0% { transform: translateX(-110%); } 100% { transform: translateX(440%); } }
       @media (prefers-reduced-motion: reduce) {
         #hl-splash .hl-splash-fill { animation: none; width: 62%; }
-        #hl-splash { transition: none; }
       }
     </style>
     <div id="hl-splash" aria-hidden="true">
@@ -99,7 +99,6 @@
       </svg>
       <div class="hl-splash-word">Heirloom</div>
       <div class="hl-splash-track"><div class="hl-splash-fill"></div></div>
-      <div class="hl-splash-label">sounding the deep</div>
     </div>
     <!-- Splash teardown. MUST be an external file, not inline: the production
          CSP (script-src 'self') blocks inline scripts, which previously left
@@ -142,7 +141,7 @@
           </g>
         </svg>
         <h1>Heirloom needs JavaScript</h1>
-        <p>The Deep is a living water surface — it needs JavaScript to open. Enable it, then reload to sound your family's depth.</p>
+        <p>Heirloom needs JavaScript to open. Turn it on in your browser settings, then reload this page.</p>
       </div>
     </noscript>
     <div id="root"></div>

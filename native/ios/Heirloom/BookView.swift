@@ -14,13 +14,16 @@ struct BookPage: Identifiable {
 }
 
 enum Book {
-    static func day(_ sqlUtc: String) -> String {
+    static func date(_ sqlUtc: String) -> Date? {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone(identifier: "UTC")
         f.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        guard let d = f.date(from: sqlUtc) else { return "" }
-        return d.formatted(date: .long, time: .omitted)
+        return f.date(from: sqlUtc)
+    }
+
+    static func day(_ sqlUtc: String) -> String {
+        date(sqlUtc)?.formatted(date: .long, time: .omitted) ?? ""
     }
 
     /// A QR code made on the device; the link never leaves it.
@@ -52,13 +55,9 @@ enum Book {
                 .paragraphStyle: para,
             ]))
         }
-        var names: [String] = []
-        for p in pages where !names.contains(p.toName) { names.append(p.toName) }
         add("Our family's answers", 26, before: 120)
-        add(names.count <= 3 ? names.joined(separator: ", ") : names.prefix(3).joined(separator: ", ") + " and others",
-            13, italic: true, grey: true)
-        add("\(pages.count) \(pages.count == 1 ? "answer" : "answers"), collected up to \(day(pages.last?.answeredAt ?? "")).",
-            11, grey: true)
+        add(names(pages), 13, italic: true, grey: true)
+        add("\(count(pages)), collected up to \(day(pages.last?.answeredAt ?? "")).", 11, grey: true)
         if pages.contains(where: { $0.listenLink != nil }) {
             add("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Each code is also the key to that recording, so keep this book in the family.", 11, grey: true)
         }
@@ -80,6 +79,15 @@ enum Book {
         return out
     }
 
+    /// Who is in the book: "Gogo, Grandpa Joe, Aunt Lindiwe and others".
+    static func names(_ pages: [BookPage]) -> String {
+        var names: [String] = []
+        for p in pages where !names.contains(p.toName) { names.append(p.toName) }
+        return names.count <= 3 ? names.joined(separator: ", ") : names.prefix(3).joined(separator: ", ") + " and others"
+    }
+
+    static func count(_ pages: [BookPage]) -> String { "\(pages.count) \(pages.count == 1 ? "answer" : "answers")" }
+
     static func formatter(_ pages: [BookPage]) -> UIPrintFormatter {
         let f = UISimpleTextPrintFormatter(attributedText: text(pages))
         f.perPageContentInsets = UIEdgeInsets(top: 54, left: 54, bottom: 54, right: 54)
@@ -97,7 +105,10 @@ struct BookView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Our family's answers").font(Deep.display(32)).foregroundStyle(Deep.bone).padding(.top, 16).heading()
+                BackButton()
+                if pages.isEmpty {
+                    Text("Our family's answers").font(Deep.display(32)).foregroundStyle(Deep.bone).heading()
+                }
                 if loading { ProgressHair() }
                 if failed {
                     Text("The answers could not be loaded. Please check your connection and try again.")
@@ -107,9 +118,21 @@ struct BookView: View {
                         .font(Deep.body(17)).foregroundStyle(Deep.boneDim)
                 }
                 if !pages.isEmpty {
-                    Button("Print, or save as PDF") { printBook() }.buttonStyle(PrimaryButton())
-                    Text("The book is made on this phone. Where an answer was spoken, a code plays the recording; each code is also its key, so keep the book in the family.")
-                        .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
+                    // The cover, before the pages: what the family will hold.
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Our family's answers").font(Deep.display(40)).foregroundStyle(Deep.bone).heading()
+                        Spacer(minLength: 72)
+                        Text(Book.names(pages)).font(Deep.italic(19)).foregroundStyle(Deep.bone)
+                        Text(Book.count(pages)).font(Deep.label).tracking(2).textCase(.uppercase).foregroundStyle(Deep.boneDim)
+                    }
+                    .padding(24)
+                    .frame(maxWidth: 420, minHeight: 320, alignment: .topLeading)
+                    .overlay(Rectangle().stroke(Deep.bone.opacity(0.3), lineWidth: 1))
+                    .accessibilityElement(children: .combine)
+                    .rise()
+                    Button("Print the book") { printBook() }.buttonStyle(PrimaryButton())
+                    Text("Scan a code to hear the voice. Keep the book in the family.")
+                        .font(Deep.body(16)).foregroundStyle(Deep.boneDim).padding(.bottom, 24)
                 }
                 ForEach(pages) { p in
                     VStack(alignment: .leading, spacing: 6) {
@@ -120,7 +143,7 @@ struct BookView: View {
                             Text("\(p.toName) answered this out loud.").font(Deep.body(16)).foregroundStyle(Deep.boneDim)
                         }
                         ForEach(Array(p.replies.enumerated()), id: \.offset) { _, r in
-                            (Text(r.name + ": ").foregroundColor(Deep.warm) + Text(r.body)).font(Deep.body(16)).foregroundStyle(Deep.bone)
+                            (Text(r.name + ": ").foregroundColor(Deep.boneDim) + Text(r.body)).font(Deep.body(16)).foregroundStyle(Deep.bone)
                         }
                     }
                     .padding(.vertical, 10)
@@ -131,8 +154,7 @@ struct BookView: View {
             .deepPage()
             .padding(.bottom, 48)
         }
-        .background(Deep.ground.ignoresSafeArea())
-        .toolbarBackground(Deep.ground, for: .navigationBar)
+        .deepScreen()
         .task { await load() }
     }
 
