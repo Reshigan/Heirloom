@@ -7,6 +7,8 @@ struct BookPage: Identifiable {
     let id: String
     let question, toName, answeredAt: String
     let answerText: String?
+    /// A spoken answer written down on the member's phone.
+    var transcript: String? = nil
     let listenLink: URL?
     let replies: [(name: String, body: String)]
 }
@@ -64,13 +66,14 @@ enum Book {
             add(p.question, 17, before: 28)
             add("\(p.toName), \(day(p.answeredAt))", 13, italic: true, grey: true)
             if let t = p.answerText { add(t, 13) }
+            if let t = p.transcript { add(t, 13) }
             if let link = p.listenLink, let png = qrPNG(link.absoluteString), let image = UIImage(data: png) {
                 let code = NSTextAttachment()
                 code.image = image
                 code.bounds = CGRect(x: 0, y: 0, width: 110, height: 110)
                 out.append(NSAttributedString(attachment: code))
                 out.append(NSAttributedString(string: "\n"))
-                add("\(p.toName) answered this out loud. Scan to listen.", 11, grey: true)
+                add(p.transcript == nil ? "\(p.toName) answered this out loud. Scan to listen." : "These are \(p.toName)'s spoken words. Scan to listen.", 11, grey: true)
             }
             for r in p.replies { add("\(r.name): \(r.body)", 12, indent: 14) }
         }
@@ -112,7 +115,7 @@ struct BookView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(p.question).font(Deep.display(22)).foregroundStyle(Deep.bone)
                         Text("\(p.toName), \(Book.day(p.answeredAt))").font(Deep.italic(16)).foregroundStyle(Deep.boneDim)
-                        if let t = p.answerText { Text(t).font(Deep.body(18)).foregroundStyle(Deep.bone).lineSpacing(5) }
+                        if let t = p.answerText ?? p.transcript { Text(t).font(Deep.body(18)).foregroundStyle(Deep.bone).lineSpacing(5) }
                         if p.listenLink != nil {
                             Text("\(p.toName) answered this out loud.").font(Deep.body(16)).foregroundStyle(Deep.boneDim)
                         }
@@ -144,6 +147,7 @@ struct BookView: View {
                 pages.append(BookPage(
                     id: ask.id, question: ask.question, toName: ask.toName, answeredAt: s.answeredAt ?? "",
                     answerText: try s.answerText.map { try AskCrypto.openText($0, key: key) },
+                    transcript: try s.transcript.map { try AskCrypto.openText($0, key: key) },
                     listenLink: s.hasAudio ? ask.link : nil,
                     replies: try s.replies.map { (try AskCrypto.openText($0.name, key: key), try AskCrypto.openText($0.body, key: key)) }))
             } catch is APIError {

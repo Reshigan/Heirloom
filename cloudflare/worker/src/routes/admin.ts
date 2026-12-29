@@ -1754,6 +1754,50 @@ adminRoutes.get('/reports/export/users', adminAuth, async (c) => {
 // ANALYTICS ENDPOINTS (Enhanced)
 // ============================================
 
+// The Ask loop in numbers: is anyone asking, does anyone answer, do they come
+// back, and does anyone want the gift. Counts only; the content is sealed.
+adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
+  const one = <T>(sql: string) => c.env.DB.prepare(sql).first<T>();
+  const loop = await one<Record<string, number>>(`
+    SELECT COUNT(*) AS asks,
+           COUNT(DISTINCT user_id) AS askers,
+           SUM(answered_at IS NOT NULL) AS answered,
+           SUM(answered_at IS NOT NULL AND answered_at <= datetime(created_at, '+7 days')) AS answered_in_7d,
+           SUM(created_at <= datetime('now', '-7 days')) AS asks_older_than_7d,
+           SUM(audio_key IS NOT NULL) AS spoken,
+           SUM(transcript IS NOT NULL) AS written_down,
+           SUM(created_at > datetime('now', '-7 days')) AS asks_last_7d
+    FROM asks WHERE revoked_at IS NULL`);
+  const replies = await one<{ n: number }>(`SELECT COUNT(DISTINCT ask_id) AS n FROM ask_replies`);
+  // Came back: a second ask within 14 days of the first.
+  const second = await one<{ n: number }>(`
+    SELECT COUNT(*) AS n FROM (
+      SELECT user_id, MIN(created_at) AS first FROM asks GROUP BY user_id
+    ) f WHERE EXISTS (
+      SELECT 1 FROM asks a WHERE a.user_id = f.user_id
+        AND a.created_at > f.first AND a.created_at <= datetime(f.first, '+14 days'))`);
+  // Activation: signed up at least 7 days ago and had an answer within 7 days of signing up.
+  // ponytail: "had an answer" stands in for "heard it"; listening is not recorded.
+  const activation = await one<{ signups: number; activated: number }>(`
+    SELECT COUNT(*) AS signups,
+           SUM(EXISTS (SELECT 1 FROM asks a WHERE a.user_id = u.id
+               AND a.answered_at IS NOT NULL AND a.answered_at <= datetime(u.created_at, '+7 days'))) AS activated
+    FROM users u
+    WHERE u.created_at <= datetime('now', '-7 days') AND u.created_at > datetime('now', '-97 days')`);
+  // Relatives who answered or listened and then made their own account.
+  const fromLink = await one<{ n: number }>(`SELECT COUNT(*) AS n FROM users WHERE signup_source = 'ask'`);
+  const gift = await one<{ views: number }>(`SELECT COALESCE(SUM(hits), 0) AS views FROM site_visits WHERE path = '/gift/year/view'`);
+  const want = await one<{ n: number; emails: number }>(`SELECT COUNT(*) AS n, COUNT(email) AS emails FROM gift_interest`);
+  return c.json({
+    loop: loop ?? {},
+    asksWithReply: replies?.n ?? 0,
+    secondAskIn14d: second?.n ?? 0,
+    activation: activation ?? { signups: 0, activated: 0 },
+    signupsFromLink: fromLink?.n ?? 0,
+    gift: { views: gift?.views ?? 0, wanted: want?.n ?? 0, emails: want?.emails ?? 0 },
+  });
+});
+
 adminRoutes.get('/analytics/overview', adminAuth, async (c) => {
   const userStats = await c.env.DB.prepare(`
     SELECT 

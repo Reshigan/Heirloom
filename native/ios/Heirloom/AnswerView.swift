@@ -14,6 +14,11 @@ struct AnswerView: View {
     @State private var error: String?
     @State private var replyBody = ""
     @State private var sending = false
+    /// The spoken answer written down: what is kept, and what is being edited.
+    @State private var words: String?
+    @State private var draft: String?
+    @State private var writing = false
+    @State private var wordsNote: String?
     @StateObject private var player = RecordingPlayer()
 
     var body: some View {
@@ -33,6 +38,7 @@ struct AnswerView: View {
                         .padding(.top, 8).rise(3)
                 }
                 if hasAudio { recording.padding(.top, 8).rise(3).animation(Deep.swap, value: player.state) }
+                if hasAudio, !loading, error == nil { written }
 
                 ForEach(Array(replies.enumerated()), id: \.offset) { _, r in
                     (Text(r.name + ": ").foregroundColor(Deep.warm) + Text(r.body))
@@ -64,6 +70,62 @@ struct AnswerView: View {
         .onChange(of: player.state) { _, now in if case .failed(let m) = now { Deep.announce(m) } }
     }
 
+    /// The words under the recording: shown, being written, or being corrected.
+    @ViewBuilder private var written: some View {
+        if let text = draft {
+            Field(label: "\(ask.toName)'s words") {
+                TextField("", text: Binding(get: { text }, set: { draft = $0.capped(Scribe.limit) }), axis: .vertical).lineLimit(3...14)
+            }
+            Button("Keep these words") { Task { await keepWords() } }.buttonStyle(PrimaryButton()).disabled(writing)
+            Button("Not now") { draft = nil; wordsNote = nil }.buttonStyle(QuietButton(color: Deep.boneDim))
+        } else if let words {
+            Text("Written down on this phone").font(Deep.label).tracking(2).textCase(.uppercase).foregroundStyle(Deep.boneDim)
+            Text(words).font(Deep.body(19)).foregroundStyle(Deep.bone).lineSpacing(7).textSelection(.enabled)
+            Button("Correct the words") { draft = words }.buttonStyle(QuietButton(color: Deep.boneDim))
+        } else {
+            if writing { ProgressHair() }
+            Button("Write it down") { Task { await writeDown() } }.buttonStyle(QuietButton(color: Deep.warm)).disabled(writing)
+            Text("Done on this phone. The recording is not sent anywhere.").font(Deep.body(15)).foregroundStyle(Deep.boneDim)
+        }
+        if let wordsNote { Text(wordsNote).font(Deep.body(16)).foregroundStyle(Deep.warm) }
+    }
+
+    private func writeDown() async {
+        guard let key = ask.key else { return }
+        writing = true
+        wordsNote = nil
+        defer { writing = false }
+        do {
+            let audio = try AskCrypto.open(try await API.shared.sealedAudio(ask.token), key: key)
+            draft = try await Scribe.write(audio: audio, type: audioType)
+        } catch is APIError {
+            wordsNote = "The recording could not be loaded. Please check your connection and try again."
+        } catch Scribe.Failure.notAllowed {
+            wordsNote = "Heirloom is not allowed to use speech recognition. You can allow it in Settings, or type the words here."
+            draft = ""
+        } catch {
+            // No on-device recogniser, a format it cannot read, or nothing heard.
+            wordsNote = "This phone cannot write this recording down by itself. You can type the words here."
+            draft = ""
+        }
+        Deep.announce(wordsNote)
+    }
+
+    private func keepWords() async {
+        guard let key = ask.key, let text = draft?.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        writing = true
+        defer { writing = false }
+        do {
+            try await API.shared.saveTranscript(ask.id, sealed: text.isEmpty ? nil : try AskCrypto.sealText(text, key: key))
+            words = text.isEmpty ? nil : text
+            draft = nil
+            wordsNote = nil
+        } catch {
+            wordsNote = "The words were not kept. Please try again."
+            Deep.announce(wordsNote)
+        }
+    }
+
     @ViewBuilder private var recording: some View {
         switch player.state {
         case .idle, .loading:
@@ -91,6 +153,7 @@ struct AnswerView: View {
             answerText = try sealed.answerText.map { try AskCrypto.openText($0, key: key) }
             hasAudio = sealed.hasAudio
             audioType = sealed.audioType
+            words = try sealed.transcript.map { try AskCrypto.openText($0, key: key) }
             if answerText != nil { Deep.haptic(.soft) }
             replies = try sealed.replies.map {
                 (try AskCrypto.openText($0.name, key: key), try AskCrypto.openText($0.body, key: key))

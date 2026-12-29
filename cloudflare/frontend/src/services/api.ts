@@ -248,6 +248,8 @@ export interface SealedAskSummary {
   answeredAt: string | null;
   createdAt: string;
   replies: number;
+  hasAudio: boolean;
+  transcript: string | null; // sealed
 }
 export interface SealedPublicAsk {
   question: string;          // sealed
@@ -257,6 +259,7 @@ export interface SealedPublicAsk {
   answerText: string | null; // sealed
   hasAudio: boolean;
   audioType: string | null;
+  transcript: string | null; // sealed: a spoken answer written down on the asker's device
   replies: { name: string; body: string; createdAt: string }[]; // name, body sealed
 }
 export const askApi = {
@@ -264,6 +267,7 @@ export const askApi = {
     api.post<{ ask: { id: string; token: string } }>('/asks', sealed),
   list: () => api.get<{ asks: SealedAskSummary[] }>('/asks'),
   revoke: (id: string) => api.delete(`/asks/${id}`),
+  giftInterest: (body: { email?: string; ref?: string }) => api.post('/asks/gift-interest', body),
   publicGet: (token: string) => api.get<SealedPublicAsk>(`/asks/public/${token}`),
   publicAnswerText: (token: string, sealedText: string) =>
     api.post(`/asks/public/${token}/answer`, { text: sealedText }),
@@ -582,6 +586,7 @@ export const adminApi = {
   logout: () => adminAxios.post('/admin/logout'),
   getMe: () => adminAxios.get('/admin/me'),
   getAnalyticsOverview: () => adminAxios.get('/admin/analytics/overview'),
+  getAskLoop: () => adminAxios.get('/admin/analytics/ask-loop'),
   getAnalyticsRevenue: () => adminAxios.get('/admin/analytics/revenue'),
   getAnalyticsUsers: () => adminAxios.get('/admin/analytics/users'),
   

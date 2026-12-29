@@ -26,6 +26,8 @@ interface Page {
   toName: string;
   answeredAt: string;
   answerText: string | null;
+  /** A spoken answer written down on the asker's phone. */
+  transcript: string | null;
   /** Set when the answer is a recording: the link its code opens. */
   listenUrl: string | null;
   replies: { name: string; body: string }[];
@@ -69,6 +71,7 @@ async function loadPages(): Promise<{ pages: Page[]; locked: number }> {
         toName: await openText(key, full.toName),
         answeredAt: full.answeredAt!,
         answerText: full.answerText ? await openText(key, full.answerText) : null,
+        transcript: full.transcript ? await openText(key, full.transcript) : null,
         listenUrl: full.hasAudio ? askLink(a.token, key) : null,
         replies: await Promise.all(full.replies.map(async (r) => ({
           name: await openText(key, r.name),
@@ -167,10 +170,11 @@ export function AskBook() {
                 <h2>{p.question}</h2>
                 <p className="ask-book-by">{p.toName}, {day(p.answeredAt)}</p>
                 {p.answerText && <p className="ask-book-text">{p.answerText}</p>}
+                {p.transcript && <p className="ask-book-text" style={{ marginBottom: '1.25rem' }}>{p.transcript}</p>}
                 {p.listenUrl && (
                   <div className="ask-book-listen">
                     <Qr value={p.listenUrl} />
-                    <span>{p.toName} answered this out loud.<br />Scan to listen.</span>
+                    <span>{p.transcript ? `These are ${p.toName}'s spoken words.` : `${p.toName} answered this out loud.`}<br />Scan to listen.</span>
                   </div>
                 )}
                 {p.replies.map((r, i) => (

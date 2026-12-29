@@ -2,6 +2,7 @@ package blue.heirloom.app
 
 import android.app.Application
 import android.media.MediaPlayer
+import android.os.Build
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.security.GeneralSecurityException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
@@ -27,6 +29,9 @@ data class MyAsk(
     val answeredAt: String?,
     val createdAt: String,
     val replies: Int,
+    val hasAudio: Boolean = false,
+    /** Its spoken answer has been written down. The words themselves are opened with the answer. */
+    val written: Boolean = false,
 ) {
     val share: Share? get() = if (key != null && question != null && toName != null) Share(AskCrypto.link(token, key), toName, question) else null
 }
@@ -46,6 +51,8 @@ data class OpenAsk(
     val hasAudio: Boolean,
     val audioType: String?,
     val replies: List<Reply>,
+    /** The words of a spoken answer, written down on a member's phone. */
+    val transcript: String? = null,
 )
 
 /** One answered question in the book. */
@@ -232,7 +239,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val loaded = io {
                     api.call("GET", "/asks", auth = true).getJSONArray("asks").mapObjects { a ->
                         val id = a.getString("id")
-                        val locked = MyAsk(id, a.getString("token"), null, null, null, a.str("answeredAt"), a.getString("createdAt"), a.optInt("replies"))
+                        val locked = MyAsk(id, a.getString("token"), null, null, null, a.str("answeredAt"), a.getString("createdAt"), a.optInt("replies"), a.optBoolean("hasAudio"), !a.isNull("transcript"))
                         val key = store.askKey(id) ?: return@mapObjects locked
                         try {
                             locked.copy(key = key, question = AskCrypto.openText(key, a.getString("question")), toName = AskCrypto.openText(key, a.getString("toName")))
@@ -342,6 +349,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             replies = s.getJSONArray("replies").mapObjects {
                 Reply(AskCrypto.openText(key, it.getString("name")), AskCrypto.openText(key, it.getString("body")))
             },
+            transcript = s.str("transcript")?.let { AskCrypto.openText(key, it) },
         )
     }
 
@@ -370,6 +378,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             open = loaded
+            if (loaded.hasAudio && canWrite != true) launch {
+                val found = onDeviceLanguage(getApplication())
+                language = found
+                canWrite = found != null
+            }
             if (!loaded.hasAudio || audio == Audio.Loading || audio == Audio.Ready) return@launch
 
             audio = Audio.Loading
@@ -401,6 +414,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             audio = Audio.Ready
             val plain = made.first
+            recording = plain
             measuring = launch {
                 val measured = withContext(Dispatchers.Default) { measure(Recorded(plain)) { isActive } }
                 if (mine == visit) voice = measured
@@ -418,6 +432,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         player = null
         playing = false
         audio = Audio.None
+        writer?.cancel()
+        writer = null
+        recording = null
+        writing = false
+        words = null
+        wordsNote = null
         current = null
         open = null
         openFailed = false
@@ -472,6 +492,87 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (mine == visit) replyError = "Your reply did not send. Please try again."
             } finally {
                 replySending = false
+            }
+        }
+    }
+
+    // ── writing a spoken answer down ────────────────────────────────────────
+
+    /** Null until known. False when this phone cannot write a recording down by itself. */
+    var canWrite by mutableStateOf<Boolean?>(null); private set
+    private var language: String? = null
+    /** The open answer's decrypted recording, kept for writing it down. Memory only. */
+    private var recording: ByteArray? = null
+    /** The words being corrected or typed. Null while that editor is closed. */
+    var words by mutableStateOf<String?>(null)
+    var writing by mutableStateOf(false); private set
+    var wordsSaving by mutableStateOf(false); private set
+    var wordsNote by mutableStateOf<String?>(null); private set
+    private var writer: Job? = null
+
+    /** Opens the editor on the words there are, or empty to type them by hand. */
+    fun editWords() {
+        wordsNote = null
+        words = open?.transcript.orEmpty()
+    }
+
+    /** Listens to the recording on this phone and opens the editor on what it heard. */
+    fun writeDown() {
+        val plain = recording ?: return
+        val spoken = language ?: return
+        if (writing || Build.VERSION.SDK_INT < 33) return
+        // closeAnswer bumps visit, and the end of a session closes the answer.
+        val mine = visit
+        writing = true
+        wordsNote = null
+        writer = viewModelScope.launch {
+            val heard = try {
+                withContext(Dispatchers.Default) { pcm16k(Recorded(plain)) { isActive } }?.let { recognise(getApplication(), it, spoken) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (mine != visit) return@launch
+            writing = false
+            words = capWords(heard.orEmpty())
+            if (heard == null) wordsNote = "This phone could not make out the words. You can type them here."
+        }
+    }
+
+    fun notNow() {
+        writer?.cancel()
+        writing = false
+        words = null
+        wordsNote = null
+    }
+
+    /** Seals the words and keeps them with the answer. Empty words take a kept transcript away. */
+    fun keepWords() {
+        val ask = current ?: return
+        val key = ask.key ?: return
+        val text = capWords(words ?: return)
+        if (wordsSaving || (text.isEmpty() && open?.transcript == null)) return
+        val mine = visit
+        wordsSaving = true
+        wordsNote = null
+        viewModelScope.launch {
+            try {
+                io {
+                    api.call(
+                        "PUT", "/asks/${ask.id}/transcript",
+                        JSONObject().put("text", if (text.isEmpty()) JSONObject.NULL else AskCrypto.sealText(key, text)),
+                        auth = true,
+                    )
+                }
+                if (mine == visit) {
+                    open = open?.copy(transcript = text.ifEmpty { null })
+                    words = null
+                }
+            } catch (e: Exception) {
+                if (mine == visit) wordsNote = "The words were not kept. Please check your connection and try again."
+            } finally {
+                wordsSaving = false
             }
         }
     }

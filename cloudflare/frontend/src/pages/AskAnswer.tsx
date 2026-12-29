@@ -35,6 +35,7 @@ interface OpenAsk {
   answeredAt: string | null;
   answerText: string | null;
   hasAudio: boolean;
+  transcript: string | null;
   audioType: string | null;
   replies: { name: string; body: string }[];
 }
@@ -254,6 +255,7 @@ function Answered({ token, askKey, ask, justSent, onReplied }: { token: string; 
       </h1>
 
       {ask.hasAudio && <Recording token={token} askKey={askKey} type={ask.audioType} />}
+      {ask.transcript && <p style={{ ...prose, marginTop: 24, whiteSpace: 'pre-wrap' }}>{ask.transcript}</p>}
       {ask.answerText && <div style={{ ...prose, whiteSpace: 'pre-wrap' }}>{ask.answerText}</div>}
       <p style={{ ...quiet, fontStyle: 'italic', marginTop: 16 }}>{ask.toName}</p>
 
@@ -320,6 +322,7 @@ export function AskAnswer() {
         answeredAt: s.answeredAt,
         answerText: s.answerText ? await openText(askKey, s.answerText) : null,
         hasAudio: s.hasAudio,
+        transcript: s.transcript ? await openText(askKey, s.transcript) : null,
         audioType: s.audioType,
         replies: await Promise.all(s.replies.map(async (r) => ({
           name: await openText(askKey, r.name),
