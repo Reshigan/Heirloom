@@ -56,6 +56,7 @@ const GiftRedeem = lazy(() => import('./pages/GiftRedeem').then(m => ({ default:
 const GiftSuccess = lazy(() => import('./pages/GiftSuccess').then(m => ({ default: m.GiftSuccess })));
 const GoldLegacyRedeem = lazy(() => import('./pages/GoldLegacyRedeem').then(m => ({ default: m.GoldLegacyRedeem })));
 const Contact = lazy(() => import('./pages/Contact').then(m => ({ default: m.Contact })));
+const DeleteAccount = lazy(() => import('./pages/DeleteAccount').then(m => ({ default: m.DeleteAccount })));
 const Unsubscribe = lazy(() => import('./pages/Unsubscribe').then(m => ({ default: m.Unsubscribe })));
 const LegacyPlan = lazy(() => import('./pages/LegacyPlan').then(m => ({ default: m.LegacyPlan })));
 const StoryArtifact = lazy(() => import('./pages/StoryArtifact').then(m => ({ default: m.StoryArtifact })));
@@ -343,6 +344,7 @@ export default function App() {
                               <Route path="/terms" element={<Terms />} />
                               <Route path="/security" element={<Trust />} />
                               <Route path="/contact" element={<Contact />} />
+                              <Route path="/delete-account" element={<DeleteAccount />} />
                               <Route path="/unsubscribe" element={<Unsubscribe />} />
                                                             {/* Founder SKU withdrawn from sale — the page redirects to pricing.
                                                                 /founder/welcome stays live for in-flight Stripe callbacks. */}
