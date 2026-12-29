@@ -50,3 +50,17 @@ member sends their first question. Delivery needs the worker secrets
 `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_PRIVATE_KEY` and `APNS_BUNDLE_ID`; until
 they are set the server falls back to email. Android push is not built: it
 needs a Firebase project (`google-services.json`) first.
+
+## Android walk-through test
+
+`AskLoopTest` is the Android twin of the iOS walk-through: it drives the real
+app on an emulator against a local worker (the emulator reaches the host as
+`10.0.2.2`) and skips when none answers.
+
+```bash
+cd cloudflare/worker && npx wrangler dev -c ../wrangler.toml --local --port 8787   # one terminal
+$ANDROID_HOME/emulator/emulator -avd heirloom -no-window                            # another
+cd native/android && ./gradlew connectedDebugAndroidTest
+```
+
+Plain http is allowed in debug builds only (`app/src/debug/AndroidManifest.xml`).
