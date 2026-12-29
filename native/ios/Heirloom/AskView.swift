@@ -17,24 +17,30 @@ struct AskView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Ask someone a question").font(Deep.display(32)).foregroundStyle(Deep.bone).padding(.top, 16)
-                Text("They get a link, tap it, and talk. No account, nothing to install. Only people with the link can open the answer, and we cannot.")
-                    .font(Deep.body()).foregroundStyle(Deep.boneDim).lineSpacing(5)
-
-                if let made, let link = made.link {
-                    shareCard(made, link)
+        GeometryReader { space in
+            ScrollView {
+                // 840 and wider (tablets, unfolded phones): asking on the left,
+                // the questions on the right.
+                if space.size.width >= 840 {
+                    HStack(alignment: .top, spacing: 48) {
+                        asking.frame(maxWidth: 560, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 20) { list }.padding(.top, 16)
+                            .frame(maxWidth: 560, alignment: .leading)
+                    }
+                    .padding(.horizontal, 32).padding(.bottom, 48)
+                    .frame(maxWidth: .infinity)
                 } else {
-                    form
+                    VStack(alignment: .leading, spacing: 20) {
+                        asking
+                        Rectangle().fill(Deep.rule).frame(height: 1).padding(.top, 20)
+                        list
+                    }
+                    .deepPage()
+                    .padding(.bottom, 48)
                 }
-
-                Rectangle().fill(Deep.rule).frame(height: 1).padding(.top, 20)
-                list
             }
-            .deepPage()
-            .padding(.bottom, 48)
         }
+        .background(Deep.ground.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await model.loadAsks() }
         .toolbar {
@@ -45,6 +51,22 @@ struct AskView: View {
         .toolbarBackground(Deep.ground, for: .navigationBar)
         .task {
             if prompts.isEmpty { prompts = Array(((try? await API.shared.starterPrompts()) ?? []).prefix(4)) }
+        }
+    }
+
+    private var asking: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Text("Ask someone a question").font(Deep.display(32)).foregroundStyle(Deep.bone).padding(.top, 16).rise()
+            Text("They get a link, tap it, and talk. No account, nothing to install. Only people with the link can open the answer, and we cannot.")
+                .font(Deep.body()).foregroundStyle(Deep.boneDim).lineSpacing(5).rise(1)
+            Group {
+                if let made, let link = made.link {
+                    shareCard(made, link).transition(.opacity)
+                } else {
+                    form.transition(.opacity)
+                }
+            }
+            .animation(Deep.swap, value: made)
         }
     }
 
@@ -109,6 +131,20 @@ struct AskView: View {
         let message = "I have a question for you. Tap this and just talk: \(link.absoluteString)"
         Text("Your question for \(ask.toName) is ready. Send them the link.")
             .font(Deep.body(19)).foregroundStyle(Deep.bone)
+        // What the relative will see when they open it.
+        VStack(alignment: .leading, spacing: 10) {
+            Text("What \(ask.toName) will see").font(Deep.label).tracking(2).textCase(.uppercase).foregroundStyle(Deep.warm)
+            Text("\(model.firstName.isEmpty ? "Someone in your family" : model.firstName) has a question for you.")
+                .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
+            Text(ask.question).font(Deep.display(24)).foregroundStyle(Deep.bone)
+            Text("Tap the link and just talk. No account, nothing to install.")
+                .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(Rectangle().stroke(Deep.bone.opacity(0.3), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .rise()
         Button("Send on WhatsApp") {
             var c = URLComponents(string: "https://wa.me/")!
             c.queryItems = [URLQueryItem(name: "text", value: message)]
@@ -137,8 +173,7 @@ struct AskView: View {
         if model.loadingAsks { ProgressHair() }
         if let e = model.listError { Text(e).font(Deep.body(17)).foregroundStyle(Deep.warm) }
         if model.asks.isEmpty && !model.loadingAsks && model.listError == nil {
-            Text("Nothing asked yet. Your questions and their answers will appear here.")
-                .font(Deep.body(17)).foregroundStyle(Deep.boneDim)
+            HowItWorks()
         }
         ForEach(model.asks) { ask in
             VStack(alignment: .leading, spacing: 6) {
@@ -152,7 +187,7 @@ struct AskView: View {
                     if ask.key != nil, ask.answeredAt != nil {
                         NavigationLink("Open the answer") { AnswerView(ask: ask) }.buttonStyle(QuietButton(color: Deep.warm))
                     } else if let link = ask.link {
-                        ShareLink("Send again", item: "I have a question for you. Tap this and just talk: \(link.absoluteString)")
+                        ShareLink(item: "I have a question for you. Tap this and just talk: \(link.absoluteString)") { Text("Send again") }
                             .buttonStyle(QuietButton(color: Deep.warm))
                     }
                     Button(arming == ask.id ? "Tap again to remove" : "Remove") {
@@ -172,7 +207,9 @@ struct AskView: View {
             }
             .padding(.vertical, 10)
             .overlay(alignment: .bottom) { Rectangle().fill(Deep.rule).frame(height: 1) }
+            .transition(.opacity)
         }
+        .animation(Deep.swap, value: model.asks)
     }
 
     private func status(_ ask: Ask) -> String {

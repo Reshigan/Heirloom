@@ -19,22 +19,23 @@ struct AnswerView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("You asked \(ask.toName):").font(Deep.body(17)).foregroundStyle(Deep.boneDim).padding(.top, 16)
-                Text(ask.question).font(Deep.display(28)).foregroundStyle(Deep.bone)
+                // The answer arrives: their name first, alone; then the rest.
+                Text(ask.toName).font(Deep.display(44)).foregroundStyle(Deep.bone).padding(.top, 24).rise()
+                Text("Answered \(Book.day(ask.answeredAt ?? ""))").font(Deep.label).tracking(2).textCase(.uppercase)
+                    .foregroundStyle(Deep.warm).rise(1)
+                Text(ask.question).font(Deep.body(19)).foregroundStyle(Deep.boneDim).lineSpacing(4).rise(2)
 
                 if loading { ProgressHair() }
                 if let error { Text(error).font(Deep.body(17)).foregroundStyle(Deep.warm) }
 
                 if let answerText {
-                    Text(answerText).font(Deep.body(20)).foregroundStyle(Deep.bone).lineSpacing(7).textSelection(.enabled)
+                    Text(answerText).font(Deep.body(21)).foregroundStyle(Deep.bone).lineSpacing(8).textSelection(.enabled)
+                        .padding(.top, 8).rise(3)
                 }
-                if hasAudio { recording }
-                if !loading, error == nil {
-                    Text(ask.toName).font(Deep.body(17)).italic().foregroundStyle(Deep.boneDim)
-                }
+                if hasAudio { recording.padding(.top, 8).rise(3).animation(Deep.swap, value: player.state) }
 
                 ForEach(Array(replies.enumerated()), id: \.offset) { _, r in
-                    (Text(r.name + ": ").bold() + Text(r.body))
+                    (Text(r.name + ": ").foregroundColor(Deep.warm) + Text(r.body))
                         .font(Deep.body(18)).foregroundStyle(Deep.bone)
                         .padding(.leading, 14)
                         .overlay(alignment: .leading) { Rectangle().fill(Deep.bone.opacity(0.3)).frame(width: 1) }
@@ -69,9 +70,8 @@ struct AnswerView: View {
                 .buttonStyle(PrimaryButton())
                 .disabled(player.state == .loading)
         case .ready:
+            VoiceLine(player: player)
             Button(player.playing ? "Pause" : "Play") { player.toggle() }.buttonStyle(PrimaryButton())
-            ProgressView(value: player.progress).tint(Deep.warm)
-                .accessibilityLabel("Position in the recording")
         case .failed(let message):
             Text(message).font(Deep.body(17)).foregroundStyle(Deep.warm)
         }
@@ -85,6 +85,7 @@ struct AnswerView: View {
             answerText = try sealed.answerText.map { try AskCrypto.openText($0, key: key) }
             hasAudio = sealed.hasAudio
             audioType = sealed.audioType
+            if answerText != nil { Deep.haptic(.soft) }
             replies = try sealed.replies.map {
                 (try AskCrypto.openText($0.name, key: key), try AskCrypto.openText($0.body, key: key))
             }
@@ -121,6 +122,12 @@ final class RecordingPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var state: State = .idle
     @Published var playing = false
     @Published var progress: Double = 0
+    /// How loud each slice of the recording was, 0...1, filled in as it plays.
+    @Published var levels = [CGFloat](repeating: 0, count: RecordingPlayer.bars)
+    static let bars = 56
+    private var lastBar = 0
+    var duration: TimeInterval { player?.duration ?? 0 }
+    var elapsed: TimeInterval { player?.currentTime ?? 0 }
 
     private var player: AVAudioPlayer?
     private var ticker: Timer?
@@ -142,9 +149,11 @@ final class RecordingPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 return
             }
             p.delegate = self
+            p.isMeteringEnabled = true
             player = p
             state = .ready
-            toggle()
+            Deep.haptic(.soft)
+            toggle(quiet: true)
         } catch is APIError {
             state = .failed("The recording could not be fetched. Please check your connection.")
         } catch {
@@ -152,21 +161,38 @@ final class RecordingPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
 
-    func toggle() {
+    func toggle(quiet: Bool = false) {
         guard let player else { return }
+        if !quiet { Deep.haptic(.light) }
         if player.isPlaying {
             player.pause()
         } else {
             player.play()
             ticker?.invalidate()
-            ticker = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
-                Task { @MainActor in
-                    guard let self, let p = self.player, p.duration > 0 else { return }
-                    self.progress = p.currentTime / p.duration
-                }
+            ticker = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.tick() }
             }
         }
         playing = player.isPlaying
+    }
+
+    private func tick() {
+        guard let p = player, p.duration > 0, p.isPlaying else { return }
+        progress = p.currentTime / p.duration
+        // The voice line is the real sound: -50 dB and below is silence, 0 dB is full.
+        p.updateMeters()
+        let level = CGFloat(max(0, min(1, (p.averagePower(forChannel: 0) + 50) / 50)))
+        // Short recordings pass several bars between ticks: fill every bar crossed.
+        let i = min(Self.bars - 1, Int(progress * Double(Self.bars)))
+        for bar in min(lastBar, i)...i { levels[bar] = max(levels[bar], level) }
+        lastBar = i + 1 < Self.bars ? i + 1 : i
+    }
+
+    func seek(to fraction: Double) {
+        guard let p = player, p.duration > 0 else { return }
+        p.currentTime = max(0, min(1, fraction)) * p.duration
+        progress = p.currentTime / p.duration
+        lastBar = min(Self.bars - 1, Int(progress * Double(Self.bars)))
     }
 
     func close() {
@@ -181,7 +207,45 @@ final class RecordingPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         Task { @MainActor in
             self.playing = false
             self.progress = 0
+            self.lastBar = 0
             self.ticker?.invalidate()
+        }
+    }
+}
+
+/// The recording as a line of bars drawn from its own sound as it plays.
+/// Drag along it to move through the recording.
+struct VoiceLine: View {
+    @ObservedObject var player: RecordingPlayer
+
+    private func clock(_ t: TimeInterval) -> String { String(format: "%d:%02d", Int(t) / 60, Int(t) % 60) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            GeometryReader { space in
+                HStack(alignment: .center, spacing: 2) {
+                    ForEach(0..<RecordingPlayer.bars, id: \.self) { i in
+                        Capsule()
+                            .fill(Double(i) / Double(RecordingPlayer.bars) < player.progress ? Deep.warm : Deep.bone.opacity(0.3))
+                            .frame(height: 3 + player.levels[i] * 45)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.12), value: player.levels)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).onChanged { g in
+                    player.seek(to: g.location.x / max(1, space.size.width))
+                })
+            }
+            .frame(height: 48)
+            Text("\(clock(player.elapsed)) / \(clock(player.duration))")
+                .font(Deep.label).foregroundStyle(Deep.boneDim).monospacedDigit()
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Position in the recording")
+        .accessibilityValue("\(clock(player.elapsed)) of \(clock(player.duration))")
+        .accessibilityAdjustableAction { direction in
+            player.seek(to: player.progress + (direction == .increment ? 0.1 : -0.1))
         }
     }
 }

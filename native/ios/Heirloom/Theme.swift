@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The Deep (ART_DIRECTION.md): one ground, one text colour, one accent.
 enum Deep {
@@ -8,11 +9,51 @@ enum Deep {
     static let rule = bone.opacity(0.11)
     static let warm = Color(red: 0xE0 / 255, green: 0xA0 / 255, blue: 0x62 / 255)
 
-    // ponytail: system serif (New York). Bundle Fraunces and Source Serif 4
-    // when the brand faces matter more than the download size.
-    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .serif) }
-    static func body(_ size: CGFloat = 18) -> Font { .system(size: size, design: .serif) }
-    static let label = Font.system(size: 12, weight: .medium, design: .monospaced)
+    // The brand faces ship in the app (Heirloom/Fonts, SIL OFL). Sizes scale
+    // with the reader's text-size setting.
+    static func display(_ size: CGFloat) -> Font { .custom("Fraunces", size: size) }
+    static func body(_ size: CGFloat = 18) -> Font { .custom("SourceSerif4-Regular", size: size) }
+    static func italic(_ size: CGFloat = 18) -> Font { .custom("SourceSerif4-It", size: size) }
+    static let label = Font.custom("JetBrainsMono-Regular", size: 12)
+
+    /// rise: how content enters. Ease-out, 420 ms.
+    static let rise = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.42)
+    /// swap: one state replacing another in place.
+    static let swap = Animation.easeInOut(duration: 0.24)
+
+    static func haptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
+        UIImpactFeedbackGenerator(style: style).impactOccurred()
+    }
+}
+
+/// Content enters by fading in while moving up 12 points; items in a group
+/// follow each other 70 ms apart. With Reduce Motion on, it only fades.
+private struct Rise: ViewModifier {
+    let order: Int
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var shown = false
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown || still ? 0 : 12)
+            .onAppear { withAnimation(Deep.rise.delay(still ? 0 : 0.07 * Double(order))) { shown = true } }
+    }
+}
+
+/// The three steps, numbered in mono. Shown where there is nothing yet.
+struct HowItWorks: View {
+    private let lines = ["Ask one question.", "They tap the link and talk.", "Their voice is kept for your family, encrypted."]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
+                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    Text("\(i + 1)").font(Deep.label).foregroundStyle(Deep.warm).accessibilityHidden(true)
+                    Text(line).font(Deep.body(18)).foregroundStyle(Deep.boneDim)
+                }
+                .rise(i + 1)
+            }
+        }
+    }
 }
 
 /// The main action: a warm hairline box, full width, at least 52 high.
@@ -23,12 +64,14 @@ struct PrimaryButton: ButtonStyle {
             .font(Deep.label)
             .tracking(2.4)
             .textCase(.uppercase)
-            .foregroundStyle(Deep.warm)
+            // Disabled stays readable: dim bone on a dim outline, never a faded label.
+            .foregroundStyle(enabled ? Deep.warm : Deep.bone.opacity(0.62))
             .frame(maxWidth: .infinity, minHeight: 52)
-            .overlay(Rectangle().stroke(Deep.warm.opacity(0.7), lineWidth: 1))
+            .overlay(Rectangle().stroke(enabled ? Deep.warm.opacity(0.7) : Deep.bone.opacity(0.25), lineWidth: 1))
             .background(configuration.isPressed ? Deep.warm.opacity(0.12) : .clear)
-            .opacity(enabled ? 1 : 0.4)
             .contentShape(Rectangle())
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -42,6 +85,8 @@ struct QuietButton: ButtonStyle {
             .foregroundStyle(color.opacity(configuration.isPressed ? 0.5 : 1))
             .frame(minHeight: 48)
             .contentShape(Rectangle())
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -72,6 +117,8 @@ struct ProgressHair: View {
 }
 
 extension View {
+    func rise(_ order: Int = 0) -> some View { modifier(Rise(order: order)) }
+
     /// The page: ground behind, a reading column capped for tablets and unfolded phones.
     func deepPage() -> some View {
         frame(maxWidth: 600, alignment: .leading)

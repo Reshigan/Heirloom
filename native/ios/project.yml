@@ -6,8 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "2.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "2.1"
+    CURRENT_PROJECT_VERSION: "3"
     DEVELOPMENT_TEAM: 4FRG3735RZ
 targets:
   Heirloom:
@@ -27,6 +27,7 @@ targets:
       path: Heirloom/Info.plist
       properties:
         CFBundleDisplayName: Heirloom
+        UIAppFonts: [Fraunces.ttf, Fraunces-Italic.ttf, SourceSerif4.ttf, SourceSerif4-It.ttf, JetBrainsMono.ttf]
         UILaunchScreen:
           UIColorName: Ground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

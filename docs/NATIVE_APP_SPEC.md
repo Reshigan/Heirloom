@@ -90,3 +90,60 @@ Copy matches the web pages `Ask.tsx` and `AskAnswer.tsx`.
 
 Content column capped at about 600 wide and centred; nothing assumes a fixed
 width; state survives rotation, fold and unfold.
+
+## Polish (v2.1): one look, one way of moving
+
+Both apps follow this section. Nothing here adds an icon, an emoji, a spinner
+or a toast.
+
+### Type
+The brand faces ship inside the apps (`native/fonts`, all SIL OFL):
+- **Fraunces** (variable weight): headings and the relative's name.
+- **Source Serif 4** (regular and italic; no bold face ships, so emphasis uses colour or Fraunces): everything read.
+- **JetBrains Mono**: small upper-case labels, times, the link.
+
+### Motion: three movements, nothing else
+| Name | Used for | What it does |
+|---|---|---|
+| rise | content entering a screen | fades in while moving up 12 points, 420 ms, ease-out (0.16, 1, 0.3, 1); items in a group follow each other 70 ms apart |
+| press | any button under a finger | scales to 0.97 and back, 120 ms |
+| swap | one state replacing another in place | cross-fade, 240 ms |
+
+With the system's reduce-motion setting on: no movement and no stagger, fades only.
+
+### The answer arrives
+Opening an answer is the moment the product exists for. In order:
+1. The relative's name, large, in Fraunces, rises alone.
+2. Under it, small mono label: `ANSWERED` and the date.
+3. The question, quieter.
+4. The answer: typed text rises; a spoken answer shows the voice line (below).
+5. One soft haptic when the answer is ready to hear or read.
+
+### The voice line
+A spoken answer is drawn as a row of thin vertical bars from the real sound,
+never a fake pattern. Played part warm, the rest bone at 30%. Dragging along
+it moves the playback position. Elapsed and total time in mono beneath. One
+large Play / Pause button. A light haptic on play and on pause. iOS draws the
+bars as the recording plays (levels from the player); Android may measure the
+whole recording first.
+
+### After asking
+Above the share buttons, a bordered card headed `WHAT {NAME} WILL SEE` shows
+the relative's view: "{first name} has a question for you.", the question in
+Fraunces, and the line "Tap the link and just talk. No account, nothing to
+install."
+
+### Nothing asked yet
+Instead of one grey sentence, three numbered lines (mono numerals 1 2 3):
+"Ask one question.", "They tap the link and talk.", "Their voice is kept for
+your family, encrypted." The same three lines sit under the heading on the
+sign-in screen.
+
+### Buttons
+A disabled primary button is an outline with dim bone text, not a dimmed fill:
+its label must stay readable.
+
+### Wide screens
+At 840 points or wider (tablets, unfolded foldables) the home screen is two
+columns: asking on the left, "Your questions" on the right, each at most 560
+wide. Narrower, one column as before.

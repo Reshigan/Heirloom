@@ -30,6 +30,7 @@ final class AskLoopUITests: XCTestCase {
     func testAskAnswerReplyRemove() throws {
         if button("Sign out").waitForExistence(timeout: 3) { button("Sign out").tap() }
 
+        snap("1-signin")
         // Sign up.
         button("I am new here").tap()
         type("Your first name", "Thandi")
@@ -40,6 +41,7 @@ final class AskLoopUITests: XCTestCase {
         button("Create my account").tap()
         XCTAssertTrue(app.staticTexts["Ask someone a question"].waitForExistence(timeout: 10))
 
+        snap("2-home-empty")
         XCTAssertTrue(app.staticTexts["Or start with one of these:"].waitForExistence(timeout: 10), "no starter questions")
 
         // A spoken answer.
@@ -50,6 +52,8 @@ final class AskLoopUITests: XCTestCase {
         button("Listen to the answer").tap()
         XCTAssertTrue(button("Pause").waitForExistence(timeout: 10) || button("Play").exists,
                       "recording did not decrypt and load")
+        sleep(2)
+        snap("4-voice-answer")
 
         // Reply.
         type("Say something back to Gogo", "Thank you, Gogo.")
@@ -61,7 +65,7 @@ final class AskLoopUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         button("Remove").tap()
         button("Tap again to remove").tap()
-        XCTAssertTrue(app.staticTexts["Nothing asked yet. Your questions and their answers will appear here."]
+        XCTAssertTrue(app.staticTexts["Ask one question."]
             .waitForExistence(timeout: 10))
         XCTAssertEqual(try status("/asks/public/\(token)"), 404)
 
@@ -71,15 +75,23 @@ final class AskLoopUITests: XCTestCase {
         try post("/asks/public/\(token)/answer", "application/json", body)
         try openAnswer()
         XCTAssertTrue(app.staticTexts["In Umlazi, in 1948."].waitForExistence(timeout: 10))
+        snap("5-typed-answer")
 
         // The book holds it.
         app.navigationBars.buttons.element(boundBy: 0).tap()
         button("Make them into a book to print or keep").tap()
         XCTAssertTrue(app.staticTexts["In Umlazi, in 1948."].waitForExistence(timeout: 10))
         XCTAssertTrue(button("Print, or save as PDF").exists)
+        snap("6-book")
     }
 
     // MARK: steps
+
+    /// Saves a screenshot when SNAP_DIR is set, for a human to look at.
+    private func snap(_ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["SNAP_DIR"] else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
+    }
 
     /// Button styles upper-case their labels, so match without case.
     private func button(_ label: String) -> XCUIElement {
@@ -105,6 +117,7 @@ final class AskLoopUITests: XCTestCase {
         button("Get the link").tap()
         let link = app.staticTexts["ask-link"]
         XCTAssertTrue(link.waitForExistence(timeout: 10))
+        snap("3-share-card")
         let url = try XCTUnwrap(URL(string: link.label))
         let key = try XCTUnwrap(url.fragment)
         XCTAssertTrue(AskCrypto.isKey(key))

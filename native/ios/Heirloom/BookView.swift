@@ -43,7 +43,7 @@ enum Book {
             para.lineSpacing = 3
             para.firstLineHeadIndent = indent
             para.headIndent = indent
-            let name = bold ? "Georgia-Bold" : italic ? "Georgia-Italic" : "Georgia"
+            let name = size >= 17 ? "Fraunces" : italic ? "SourceSerif4-It" : "SourceSerif4-Regular"
             out.append(NSAttributedString(string: s + "\n", attributes: [
                 .font: UIFont(name: name, size: size) ?? .systemFont(ofSize: size),
                 .foregroundColor: grey ? UIColor(white: 0.33, alpha: 1) : UIColor(white: 0.07, alpha: 1),
@@ -111,13 +111,13 @@ struct BookView: View {
                 ForEach(pages) { p in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(p.question).font(Deep.display(22)).foregroundStyle(Deep.bone)
-                        Text("\(p.toName), \(Book.day(p.answeredAt))").font(Deep.body(16)).italic().foregroundStyle(Deep.boneDim)
+                        Text("\(p.toName), \(Book.day(p.answeredAt))").font(Deep.italic(16)).foregroundStyle(Deep.boneDim)
                         if let t = p.answerText { Text(t).font(Deep.body(18)).foregroundStyle(Deep.bone).lineSpacing(5) }
                         if p.listenLink != nil {
                             Text("\(p.toName) answered this out loud.").font(Deep.body(16)).foregroundStyle(Deep.boneDim)
                         }
                         ForEach(Array(p.replies.enumerated()), id: \.offset) { _, r in
-                            (Text(r.name + ": ").bold() + Text(r.body)).font(Deep.body(16)).foregroundStyle(Deep.bone)
+                            (Text(r.name + ": ").foregroundColor(Deep.warm) + Text(r.body)).font(Deep.body(16)).foregroundStyle(Deep.bone)
                         }
                     }
                     .padding(.vertical, 10)

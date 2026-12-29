@@ -25,9 +25,8 @@ struct AuthView: View {
                 Text("Heirloom").font(Deep.label).tracking(4).textCase(.uppercase).foregroundStyle(Deep.warm)
                     .padding(.top, 48)
                 Text("Ask someone you love a question.")
-                    .font(Deep.display(34)).foregroundStyle(Deep.bone)
-                Text("They get a link, tap it, and talk. The question and the answer are encrypted on your devices. Only people with the link can open them, and we cannot.")
-                    .font(Deep.body()).foregroundStyle(Deep.boneDim).lineSpacing(5)
+                    .font(Deep.display(34)).foregroundStyle(Deep.bone).rise()
+                HowItWorks()
 
                 if tempToken != nil {
                     Field(label: "The 6-digit code from your authenticator app") {
