@@ -448,6 +448,7 @@ describe('voice both ways', () => {
     const ask = await createAsk(user);
     await SELF.fetch(pub(ask.token, `/answer${q({ type: 'audio/mp4' })}`), { method: 'POST', headers: octet, body: await sealBytes(ask.key, new Uint8Array([2])) });
     await SELF.fetch(pub(ask.token, `/replies${q({ type: 'audio/mp4', name: await sealText(ask.key, 'Sam') })}`), { method: 'POST', headers: octet, body: await sealBytes(ask.key, new Uint8Array([3])) });
+    await env.STORAGE!.put(`asks/${ask.id}/answer/cut-short`, 'x'); // stored, but no row ever pointed to it
     const owner = (await env.DB!.prepare(`SELECT user_id FROM asks WHERE id = ?`).bind(ask.id).first<{ user_id: string }>())!.user_id;
     await deleteAskAudio(env as any, { userId: owner });
     expect((await env.STORAGE!.list({ prefix: `asks/${ask.id}` })).objects).toHaveLength(0);

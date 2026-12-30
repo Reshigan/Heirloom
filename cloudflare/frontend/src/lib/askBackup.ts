@@ -68,7 +68,8 @@ async function level(key: string, retry = true): Promise<void> {
 /** Brings in what other devices added. Quiet, and nothing at all until there is a code. */
 export async function pullBackup(): Promise<void> {
   const code = savedCode();
-  if (!code) return;
+  // The copy there is still the old one, which a new code is about to replace.
+  if (!code || replacing()) return;
   const { data } = await askApi.getBackup();
   if (!data.blob) return;
   try { await merge(await keyOf(code), data.blob); } catch (e) {
@@ -81,8 +82,15 @@ export async function pullBackup(): Promise<void> {
 export async function pushBackup(tokens: string[]): Promise<void> {
   own = new Set(tokens);
   const code = savedCode();
-  if (code) await level(await keyOf(code));
+  if (!code) return;
+  if (replacing()) {
+    await push(await keyOf(code), (await askApi.getBackup()).data.version);
+    localStorage.removeItem(`${slot()}:new`);
+  } else await level(await keyOf(code));
 }
+
+/** A new code was made for a lost one, and the old copy has not been written over yet. */
+const replacing = () => localStorage.getItem(`${slot()}:new`) !== null;
 
 export const hasBackup = async (): Promise<boolean> => Boolean((await askApi.getBackup()).data.blob);
 
@@ -95,15 +103,18 @@ export async function startBackup(replace = false): Promise<void> {
   const code = newCode();
   const version = replace ? (await askApi.getBackup()).data.version : 0;
   localStorage.setItem(slot(), code);
+  if (replace) localStorage.setItem(`${slot()}:new`, '1');
   try { await push(await keyOf(code), version); } catch (e) {
-    if (status(e) === 409) localStorage.removeItem(slot()); // another device was first
+    if (status(e) === 409) { localStorage.removeItem(slot()); localStorage.removeItem(`${slot()}:new`); } // another device was first
     throw e;
   }
+  localStorage.removeItem(`${slot()}:new`);
 }
 export async function openBackup(typed: string): Promise<boolean> {
   const code = tidyCode(typed);
   const key = await keyOf(code);
   try { await level(key); } catch (e) { if (e instanceof WrongCode) return false; throw e; }
   localStorage.setItem(slot(), code);
+  localStorage.removeItem(`${slot()}:new`);
   return true;
 }

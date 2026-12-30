@@ -30,9 +30,15 @@ export async function everything(asks: MyAsk[], onStep: (done: number) => void):
     if (s.hasAudio) html += await voice('', s.audioType);
     html += await words(s.answerText) + await words(s.transcript);
     for (const r of s.replies) {
-      // Anyone with the link can add a reply; one that was never properly locked is noted, not fatal.
-      if (!(await openText(a.key, r.name).catch(() => null))) { html += '<p>One reply could not be opened.</p>'; continue; }
-      html += `<h3 dir="auto">${esc(await openText(a.key, r.name))}</h3>${r.hasAudio ? await voice(`/reply/${r.id}`, r.audioType) : ''}${await words(r.body)}`;
+      try {
+        html += `<h3 dir="auto">${esc(await openText(a.key, r.name))}</h3>${r.hasAudio ? await voice(`/reply/${r.id}`, r.audioType) : ''}${await words(r.body)}`;
+      } catch (e) {
+        // Anyone with the link can add a reply, so a broken or missing one is
+        // noted, not fatal. A dropped connection still is.
+        const { isAxiosError, response } = e as { isAxiosError?: boolean; response?: { status: number } };
+        if (isAxiosError && response?.status !== 404) throw e;
+        html += '<p>One reply could not be opened.</p>';
+      }
     }
     parts.push(`${html}</section>`);
     onStep(parts.length);

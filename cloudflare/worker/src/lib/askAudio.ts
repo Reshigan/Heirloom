@@ -16,8 +16,18 @@ export async function deleteAskAudio(
      UNION SELECT r.audio_key FROM ask_replies r JOIN asks a ON a.id = r.ask_id
            WHERE ${col} = ?1 AND r.audio_key IS NOT NULL`,
   ).bind(id).all<{ k: string }>();
+  // A recording is stored a moment before its row points to it. If that moment
+  // was cut short, only its place under the ask still says whose it is.
+  const asks = 'askId' in of ? [of.askId]
+    : (await env.DB.prepare(`SELECT id FROM asks WHERE user_id = ?`).bind(of.userId).all<{ id: string }>()).results.map((r) => r.id);
+  const keys = new Set(rows.results.map((r) => r.k));
+  for (const id of asks) {
+    try {
+      for (const o of (await env.STORAGE.list({ prefix: `asks/${id}/` })).objects) keys.add(o.key);
+    } catch (err) { console.error('ask recordings could not be listed:', err); }
+  }
   const keep = 'keepQuestion' in of && of.keepQuestion;
-  for (const { k } of rows.results) {
+  for (const k of keys) {
     if (keep && k.endsWith('/question')) continue;
     try { await env.STORAGE.delete(k); } catch (err) { console.error('ask recording delete failed:', err); }
   }

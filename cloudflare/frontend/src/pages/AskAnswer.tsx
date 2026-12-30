@@ -59,6 +59,8 @@ const read = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catc
 const write = (k: string, v: string | null) => {
   try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ }
 };
+const triedStore = (token: string) => `ask-tried:${token}`;
+const bytesHash = async (b: Blob) => String(new Uint8Array(await crypto.subtle.digest('SHA-256', await b.arrayBuffer())));
 const undoStore = (token: string) => `ask-undo:${token}`;
 
 /** Seals a recording and its shape, ready to send. */
@@ -123,6 +125,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
   const [said, setSaid] = useState(''); // spoken once to screen readers; the clock is not
 
   const root = useRef<HTMLDivElement>(null);
+  const discards = useRef(0);
   const attempts = useRef(0);
   const done = useRef(false);
   // On the asker's own phone the two of them are together. That phone stays the asker's.
@@ -198,21 +201,39 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
 
   const send = async () => {
     const mine = ++attempts.current;
+    const thrown = discards.current;
     setSending(true); setSlow(false); setError(null);
     if (slowTimer.current) clearTimeout(slowTimer.current);
     slowTimer.current = setTimeout(() => setSlow(true), SLOW_SEND_MS);
     try {
       // One secret for every try, kept before sending: if the first try got
       // through and only its reply was lost, this phone can still take it back.
-      const undo = read(undoStore(token)) || newAskKey();
+      let undo = read(undoStore(token)) ?? '';
+      if (!undo) { undo = newAskKey(); write(triedStore(token), null); }
       write(undoStore(token), undo);
       // Encrypted on this device, before anything leaves it.
       const answer = mode === 'typing' ? { text: await sealText(askKey, text.trim()) } : await sealVoice(askKey, take!);
-      await askApi.publicAnswer(token, answer, { undoHash: await hashOf(undo), justUs, together: ask.asker });
+      // What the first try under this secret held, wish for privacy included.
+      const print = await hashOf(`${justUs}:${mode === 'typing' ? text.trim() : await bytesHash(take!.blob)}`);
+      const first = read(triedStore(token)) || print;
+      write(triedStore(token), first);
+      const put = async () => askApi.publicAnswer(token, answer, { undoHash: await hashOf(undo), justUs, together: ask.asker });
+      const { status } = await put();
+      // 200 is "an earlier try from this phone is already here". If that try
+      // held something else, they replaced it: take it back and send this one.
+      if (status === 200 && first !== print && thrown === discards.current) {
+        await askApi.publicTakeBack(token, undo);
+        undo = newAskKey();
+        write(undoStore(token), undo);
+        write(triedStore(token), print);
+        await put();
+      }
+      if (thrown !== discards.current) return; // thrown away while it was on its way
       if (slowTimer.current) clearTimeout(slowTimer.current);
       settle();
       onDone(true);
     } catch (e) {
+      if (thrown !== discards.current) return;
       const status = (e as { response?: { status?: number } }).response?.status;
       if (status === 409) {
         // Our own second try is told "success", so this really is somebody
@@ -262,7 +283,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
           try { await askApi.publicDecline(token); done.current = true; write(typedStore, null); void dropDraft(token); onDeclined(); } catch { setError(words.notSentError); setSending(false); }
         }}>{say('declineYes')}</button>
         <button type="button" className="qa-btn" onClick={onDeclined}>{words.declineNo}</button>
-        <button type="button" className="qa-btn plain" onClick={() => { setError(null); setMode(canRecord() ? 'idle' : 'typing'); }}>{words.declineBack}</button>
+        <button type="button" className="qa-btn plain" onClick={() => { setError(null); setMode(take ? 'review' : canRecord() ? 'idle' : 'typing'); }}>{words.declineBack}</button>
       </div>
     );
   }
@@ -309,6 +330,10 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
               <p style={{ marginTop: 16 }}>{words.againSure}</p>
               <button type="button" className="qa-btn" data-step-focus onClick={() => setRedo(false)}>{words.keepOne}</button>
               <button type="button" className="qa-btn" onClick={() => {
+                // A slow try may still be on its way. It no longer speaks for them.
+                discards.current++;
+                if (slowTimer.current) clearTimeout(slowTimer.current);
+                setSending(false); setSlow(false);
                 setRedo(false); setTake(null); setKept(false); setNotice(null); setError(null); setFailedOnce(false);
                 void dropDraft(token); setMode('idle');
               }}>{words.yesAgain}</button>
@@ -327,7 +352,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
           <div>
             <label htmlFor="ask-answer" className="qa-label">{words.yourAnswer}</label>
             <textarea id="ask-answer" dir="auto" className="qa-field" rows={5} maxLength={5000} value={text}
-              onChange={(e) => setText(e.target.value)} style={{ resize: 'vertical' }} data-step-focus={notice ? undefined : true} />
+              readOnly={sending} onChange={(e) => setText(e.target.value)} style={{ resize: 'vertical' }} data-step-focus={notice ? undefined : true} />
           </div>
           {noMic && !beaten && (
             <>
@@ -342,7 +367,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
           {!beaten && <button type="button" className="qa-btn primary" disabled={busy || !text.trim()} onClick={send}>{sendLabel}</button>}
           {!beaten && between}
           {canRecord() && !beaten && !(denied && !take) && (
-            <button type="button" className="qa-btn" style={{ marginTop: 16 }} disabled={busy}
+            <button type="button" className="qa-btn" style={{ marginTop: 16 }} disabled={sending}
               onClick={() => (take ? setMode('review') : notice ? start() : setMode('idle'))}>{take ? words.stillHereBack : notice ? words.micAgain : words.ratherRecord}</button>
           )}
           <button type="button" className="qa-btn plain" onClick={() => setMode('decline')}>{words.notThisOne}</button>
