@@ -1,7 +1,7 @@
 import WaterCanvas from '../water/WaterCanvas';
 import { useMemo } from 'react';
 import { useLoomTheme } from '../theme';
-import { useAsks } from '../../lib/asks';
+import { unheard, useAsks } from '../../lib/asks';
 import { memoryWater } from '../../lib/memoryWater';
 import { useAuthStore } from '../../stores/authStore';
 
@@ -28,7 +28,7 @@ export function ClothBackdrop(_props: ClothBackdropProps) {
   // The member's own answers make the water. Signed out, it is still water.
   const signedIn = useAuthStore((s) => s.isAuthenticated);
   const { data } = useAsks(signedIn);
-  const memories = useMemo(() => memoryWater((signedIn && data?.asks) || []), [signedIn, data]);
+  const memories = useMemo(() => memoryWater(((signedIn && data?.asks) || []).map((a) => ({ ...a, fresh: unheard(a) }))), [signedIn, data]);
   const resolvedDark =
     theme === 'dark' ||
     (theme === 'system' &&

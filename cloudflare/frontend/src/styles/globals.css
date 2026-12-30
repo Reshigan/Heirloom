@@ -2397,7 +2397,9 @@ input:-webkit-autofill:active {
    Sentence case, 18px body, 48px+ targets. Nothing here animates on entry. */
 .fa-page { color: var(--bone); font-family: var(--serif); font-size: 18px; line-height: 1.5; overflow-x: clip; }
 .fa-page ::selection { background: var(--warm); color: var(--ink); }
-.fa-veil { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.fa-veil { background: color-mix(in srgb, var(--ink) 45%, transparent); transition: background-color 1400ms cubic-bezier(0.16, 1, 0.3, 1); }
+/* A family's water is folded darker by the shader, so it needs less veil to stay readable. */
+.fa-veil.fa-lit { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .fa-wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding-inline: clamp(20px, 5vw, 56px); box-sizing: border-box; }
 .fa-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding-top: calc(4px + env(safe-area-inset-top, 0px)); min-height: 52px; }
@@ -2474,3 +2476,4 @@ input:-webkit-autofill:active {
 /* Words and boxes stay clear of the rings passing behind them. */
 .fa-water .qa-field { background: var(--ink); }
 .fa-water .fa-lede { margin-top: 14px; }
+.fa-water-note { margin: 14px 0 0; font-size: 16px; line-height: 1.5; color: var(--bone-dim); max-width: 44ch; min-height: 4.5em; }

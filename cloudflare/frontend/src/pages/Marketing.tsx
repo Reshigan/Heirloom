@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { demoWater, shown } from '../lib/memoryWater';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { HLogo } from '../loom/components/HLogo';
 import { useAuthStore } from '../stores/authStore';
@@ -38,6 +39,18 @@ export function Marketing() {
   const [question, setQuestion] = useState(() => (params.get('q') ?? '').slice(0, 300));
   const [take, setTake] = useState<Take | null>(null);
   const [error, setError] = useState('');
+  // The water shows what it is: an invented family's answers arrive one by one.
+  const FAMILY = 9;
+  const [answers, setAnswers] = useState(() => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? FAMILY : 0));
+  useEffect(() => {
+    if (isAuthenticated) return; // their own water is already here
+    shown.water = demoWater(answers);
+    window.dispatchEvent(new Event('deep:memories'));
+    if (answers >= FAMILY) return;
+    const next = setTimeout(() => setAnswers(answers + 1), answers ? 4000 : 1500);
+    return () => clearTimeout(next);
+  }, [answers, isAuthenticated]);
+  useEffect(() => () => { shown.water = null; window.dispatchEvent(new Event('deep:memories')); }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +65,7 @@ export function Marketing() {
 
   return (
     <main className="fa-page qa">
-      <div className="fa-veil fa-water">
+      <div className={`fa-veil fa-water${!isAuthenticated && answers >= 2 ? ' fa-lit' : ''}`}>
         <div className="fa-ripple" aria-hidden="true"><VoiceShape levels={WATER} drift /></div>
         <nav className="fa-wrap fa-nav" aria-label="Site">
           <HLogo size="md" wordmark href="/" />
@@ -67,6 +80,13 @@ export function Marketing() {
             <p className="fa-lede">
               Send them a link in any messaging app. They tap it and talk. They need no app and no account.
             </p>
+            {!isAuthenticated && (
+              <p className="fa-water-note">
+                {answers
+                  ? `The water behind this page is one family’s: ${answers} ${answers === 1 ? 'answer' : 'answers'} so far. Each voice adds a current in that person’s colour. Yours will be the only one like it.`
+                  : 'The water behind this page is waiting for a family’s first answer.'}
+              </p>
+            )}
           </div>
 
           <form className="fa-form qa-stack" style={{ gap: 20 }} onSubmit={submit} noValidate>

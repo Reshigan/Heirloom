@@ -5,7 +5,7 @@ import { waterRamp, memberWaterDye, DYE_WATER_RGB } from './waterDyes';
 import { familyApi, memoriesApi, lettersApi } from '../../services/api';
 import { dyeFromMetadata, dyeForId, type Dye } from '../dye';
 import { useAuthStore } from '../../stores/authStore';
-import { breath, CURRENTS, STILL_WATER, type MemoryWater } from '../../lib/memoryWater';
+import { breath, CURRENTS, STILL_WATER, shown, speaking, type MemoryWater } from '../../lib/memoryWater';
 
 const VERTEX = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 
@@ -89,13 +89,21 @@ export default function WaterCanvas({ memories = STILL_WATER }: { memories?: Mem
     const curCol = new Float32Array(CURRENTS * 3);
     // A new answer arrives as light first: its current turns up over a few seconds.
     let arrive = 0;
+    // Each current comes in by itself, so a new answer can be seen joining the rest.
+    const came = new Map<string, number>();
+    let said = 0;
     const remember = (tm: number) => {
-      const w = mine.current;
+      const w = shown.water ?? mine.current;
       arrive += ((w.currents.length ? 1 : 0) - arrive) * (reduce ? 1 : 0.012);
+      said += (speaking.level - said) * 0.15;
       cur.fill(0);
       w.currents.forEach((c, i) => {
-        cur.set([c.x, c.y, c.swirl * arrive, breath(c, tm) * arrive], i * 4);
-        curCol.set(c.colour.map((v) => v * arrive), i * 3);
+        const was = came.get(c.token) ?? 0;
+        const a = reduce ? 1 : was + (1 - was) * (c.fresh ? 0.004 : 0.012);
+        came.set(c.token, a);
+        // ponytail: a voice older than the newest eight has no current to light.
+        cur.set([c.x, c.y, c.swirl * a, (breath(c, tm) + (c.token === speaking.token ? said * 0.9 : 0)) * a], i * 4);
+        curCol.set(c.colour.map((v) => v * a), i * 3);
       });
       gl.uniform4fv(uCur, cur);
       gl.uniform3fv(uCurCol, curCol);

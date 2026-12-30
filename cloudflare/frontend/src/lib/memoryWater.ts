@@ -16,7 +16,11 @@ export const PERSON_COLOURS: [number, number, number][] = [
   [0.78, 0.30, 0.62], [0.90, 0.38, 0.36], [0.30, 0.52, 0.90],
 ];
 
-export interface Current { x: number; y: number; swirl: number; colour: [number, number, number]; levels: number[] | null; start: number }
+export interface Current {
+  x: number; y: number; swirl: number; colour: [number, number, number]; levels: number[] | null; start: number;
+  /** The answer's link, which names the current. */ token: string;
+  /** Not heard yet: it flows in slowly, so its arrival can be watched. */ fresh: boolean;
+}
 export interface MemoryWater { seed: [number, number]; full: number; currents: Current[] }
 export const STILL_WATER: MemoryWater = { seed: [0, 0], full: 0, currents: [] };
 
@@ -30,7 +34,14 @@ export function hash32(s: string): number {
 const part = (h: number, i: number) => ((h >>> (i * 8)) & 255) / 255;
 
 /** `asks` newest first, each with the name it was sent to. */
-export function memoryWater(asks: { token: string; toName: string; answeredAt: string | null; levels: number[] | null }[]): MemoryWater {
+/** The voice being played now: its current brightens and turns with it. Set by the player, read by the water. */
+export const speaking = { token: '', level: 0 };
+/** Water to show in place of the member's own: the front page shows an invented family's. */
+export const shown: { water: MemoryWater | null } = { water: null };
+/** A person's colour, from their oldest link. */
+export const colourOfLink = (token: string) => PERSON_COLOURS[hash32(token) % PERSON_COLOURS.length];
+
+export function memoryWater(asks: { token: string; toName: string; answeredAt: string | null; levels: number[] | null; fresh?: boolean }[]): MemoryWater {
   const answered = asks.filter((a) => a.answeredAt);
   if (!answered.length) return STILL_WATER;
   const first = new Map<string, string>(); // a person's oldest link, which gives them their colour
@@ -45,8 +56,8 @@ export function memoryWater(asks: { token: string; toName: string; answeredAt: s
       return {
         x: 0.1 + part(h, 0) * 0.8, y: 0.12 + part(h, 1) * 0.76,
         swirl: (part(h, 2) < 0.5 ? -1 : 1) * (0.9 + part(h, 2) * 1.3),
-        colour: PERSON_COLOURS[hash32(first.get(a.toName.trim().toLocaleLowerCase())!) % PERSON_COLOURS.length],
-        levels: a.levels, start: part(h, 3) * 64,
+        colour: colourOfLink(first.get(a.toName.trim().toLocaleLowerCase())!),
+        levels: a.levels, start: part(h, 3) * 64, token: a.token, fresh: Boolean(a.fresh),
       };
     }),
   };
@@ -62,4 +73,14 @@ export function breath(c: Current, seconds: number): number {
     sum += (3 - Math.abs(i)) * (c.levels[((n % 64) + 64) % 64] * (1 - f) + c.levels[(n + 1) % 64] * f);
   }
   return sum / 9;
+}
+
+/** An invented family's first `n` answers, for the front page. */
+export function demoWater(n: number): MemoryWater {
+  const names = ['Rose', 'Sam', 'Mei', 'Tom'];
+  return memoryWater(Array.from({ length: n }, (_, i) => {
+    const k = n - 1 - i; // newest first
+    return { token: `demo-${k}`, toName: names[k % names.length], answeredAt: 'x', fresh: true,
+      levels: Array.from({ length: 64 }, (_, j) => 0.25 + 0.75 * Math.abs(Math.sin(j * 0.37 + k))) };
+  }));
 }

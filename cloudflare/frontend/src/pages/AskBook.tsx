@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { captureWater } from '../loom/water/capture';
 import { Helmet } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
 import qrcode from 'qrcode-generator';
@@ -112,6 +114,8 @@ const CSS = `
 .ask-book-sheet { max-width: 38rem; margin: 0 auto; padding: 48px 24px 96px; }
 .ask-book h1 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: 2.6rem; line-height: 1.1; margin: 2.5rem 0 1rem; }
 .ask-book-title { padding-top: 6vh; }
+.ask-book-plate { margin: 0; }
+.ask-book-plate img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; margin-bottom: 0.75rem; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .ask-book-title svg { display: block; margin: 0 auto; max-width: 100%; }
 .ask-book-entry { padding-top: 3rem; break-inside: avoid; }
 .ask-book h2 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
@@ -141,6 +145,9 @@ export function AskBook() {
   const names = [...new Set(pages.map((p) => p.toName))];
   // The cover wears the first voice in the book.
   const cover = pages.find((p) => p.levels)?.levels ?? null;
+  // The family's water as it is today, kept still for the cover. No other book has it.
+  const [plate, setPlate] = useState('');
+  useEffect(() => { if (pages.length) setPlate(captureWater()); }, [pages.length]);
 
   return (
     <div className="ask-book">
@@ -169,7 +176,12 @@ export function AskBook() {
         ) : (
           <>
             <section className="ask-book-title">
-              <InkShape levels={cover} size={360} />
+              {plate ? (
+                <figure className="ask-book-plate">
+                  <img src={plate} alt="" />
+                  <figcaption className="ask-book-by">Your water on {new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}. It is made from these answers, and no other book has it.</figcaption>
+                </figure>
+              ) : <InkShape levels={cover} size={360} />}
               <h1>{names.length === 1 ? `${names[0]}, in their own words` : 'In their own words'}</h1>
               {names.length > 1 && <p className="ask-book-by">
                 {names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} and others`}

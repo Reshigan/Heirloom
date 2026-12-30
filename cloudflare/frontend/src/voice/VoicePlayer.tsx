@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProgressHair } from '../loom/components/ProgressHair';
 import { levelsOfRecording } from '../lib/voiceShape';
+import { speaking } from '../lib/memoryWater';
 import { VoiceShape } from './VoiceShape';
 
 /**
@@ -12,6 +13,8 @@ export interface VoiceItem {
   /** The opened recording. Called once, just before it is needed. */
   load: () => Promise<Blob>;
   levels: number[] | null;
+  /** The answer's link, when this voice is an answer: its current in the water moves with it. */
+  water?: string;
 }
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
@@ -86,6 +89,18 @@ export function VoicePlayer({ items, play, halt, total, primary, small, cannotOp
     const whole = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : length;
     return whole ? Math.min(1, a.currentTime / whole) : 0;
   }, [length]);
+
+  // The water listens too: this answer's current brightens with the voice.
+  useEffect(() => {
+    if (!playing || !item?.water) return;
+    const levels = item.levels ?? found[item.id];
+    const tick = setInterval(() => {
+      speaking.token = item.water!;
+      speaking.level = levels ? levels[Math.min(63, Math.floor((progress() ?? 0) * 64))] : 0.6;
+    }, 80);
+    return () => { clearInterval(tick); speaking.level = 0; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, id, found]);
 
   const ended = () => {
     setPlaying(false); setAt(0);
