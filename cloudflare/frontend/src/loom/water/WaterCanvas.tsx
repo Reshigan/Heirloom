@@ -5,6 +5,7 @@ import { waterRamp, memberWaterDye, DYE_WATER_RGB } from './waterDyes';
 import { familyApi, memoriesApi, lettersApi } from '../../services/api';
 import { dyeFromMetadata, dyeForId, type Dye } from '../dye';
 import { useAuthStore } from '../../stores/authStore';
+import { breath, CURRENTS, STILL_WATER, type MemoryWater } from '../../lib/memoryWater';
 
 const VERTEX = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 
@@ -18,8 +19,10 @@ const VERTEX = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
  * fallback if WebGL is unavailable. `preserveDrawingBuffer` is on so the book
  * cover can snapshot the water (captureWater).
  */
-export default function WaterCanvas() {
+export default function WaterCanvas({ memories = STILL_WATER }: { memories?: MemoryWater }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
+  const mine = useRef(memories);
+  useEffect(() => { mine.current = memories; window.dispatchEvent(new Event('deep:memories')); }, [memories]);
 
   useEffect(() => {
     const cv = ref.current;
@@ -77,6 +80,30 @@ export default function WaterCanvas() {
     const uTintAmt = gl.getUniformLocation(prog, 'u_tintAmt');
     const uPtr = gl.getUniformLocation(prog, 'u_ptr');
     const uPtrAmt = gl.getUniformLocation(prog, 'u_ptrAmt');
+
+    const uCur = gl.getUniformLocation(prog, 'u_cur');
+    const uCurCol = gl.getUniformLocation(prog, 'u_curCol');
+    const uSeed = gl.getUniformLocation(prog, 'u_seed');
+    const uFull = gl.getUniformLocation(prog, 'u_full');
+    const cur = new Float32Array(CURRENTS * 4);
+    const curCol = new Float32Array(CURRENTS * 3);
+    // A new answer arrives as light first: its current turns up over a few seconds.
+    let arrive = 0;
+    const remember = (tm: number) => {
+      const w = mine.current;
+      arrive += ((w.currents.length ? 1 : 0) - arrive) * (reduce ? 1 : 0.012);
+      cur.fill(0);
+      w.currents.forEach((c, i) => {
+        cur.set([c.x, c.y, c.swirl * arrive, breath(c, tm) * arrive], i * 4);
+        curCol.set(c.colour.map((v) => v * arrive), i * 3);
+      });
+      gl.uniform4fv(uCur, cur);
+      gl.uniform3fv(uCurCol, curCol);
+      gl.uniform2f(uSeed, w.seed[0], w.seed[1]);
+      gl.uniform1f(uFull, w.full * arrive);
+    };
+    const onMemories = () => { if (reduce) draw(8.0); };
+    window.addEventListener('deep:memories', onMemories);
 
     // The reading tint (deep:tint): the water suffuses toward the open entry's
     // dye; eased in the loop so rooms bleed into each other like water, not UI.
@@ -194,6 +221,7 @@ export default function WaterCanvas() {
       ptrCur[1] += (ptrTarget[1] - ptrCur[1]) * 0.025;
       gl.uniform2f(uPtr, ptrCur[0] * aspNow, ptrCur[1]);
       gl.uniform1f(uPtrAmt, ptrAmt);
+      remember(tm);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
@@ -264,6 +292,7 @@ export default function WaterCanvas() {
         unsubAuth();
         window.removeEventListener('deep:settled', onSettled);
         window.removeEventListener('deep:depth', onDepth);
+        window.removeEventListener('deep:memories', onMemories);
         window.removeEventListener('deep:tint', onTint);
         window.removeEventListener('deep:bloom', onBloom);
         window.removeEventListener('deep:energy', onEnergy);
@@ -304,6 +333,7 @@ export default function WaterCanvas() {
       unsubAuth();
       window.removeEventListener('deep:settled', onSettled);
       window.removeEventListener('deep:depth', onDepth);
+        window.removeEventListener('deep:memories', onMemories);
       window.removeEventListener('deep:tint', onTint);
       window.removeEventListener('deep:bloom', onBloom);
       window.removeEventListener('deep:energy', onEnergy);

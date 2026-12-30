@@ -143,6 +143,9 @@ private fun Everybody(vm: AppViewModel, people: List<PersonAsks>, news: MyAsk?) 
         Gap(16)
         Btn("Make a book of the answers", Modifier.fillMaxWidth(), Kind.Ghost) { vm.go(Place.Book) }
         Btn(if (vm.code != null) "Your recovery code" else "If you lose this phone, you lose these voices. Make a recovery code", kind = Kind.Plain) { vm.go(Place.Keep) }
+        val n = people.sumOf { it.answered.size }
+        Gap(12)
+        BasicText(if (n == 1) "The water here is made from your answer. Each new one changes it." else "The water here is made from your $n answers. It is the only one like it.", style = Quiet)
     }
     if (vm.asksFailed) Status("This list may be out of date. Please check your connection.")
 }

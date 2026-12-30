@@ -140,6 +140,9 @@ struct HomeView: View {
                 NavigationLink(model.code != nil ? "Your recovery code"
                     : "If you lose \(Deep.device), you lose these voices. Make a recovery code", value: Route.keep)
                     .buttonStyle(QuietButton())
+                Text(answered.count == 1 ? "The water here is made from your answer. Each new one changes it."
+                    : "The water here is made from your \(answered.count) answers. It is the only one like it.")
+                    .font(Deep.body()).foregroundStyle(Deep.boneDim).padding(.top, 12)
             }
         }
     }

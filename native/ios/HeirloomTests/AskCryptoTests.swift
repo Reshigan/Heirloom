@@ -215,6 +215,21 @@ final class AskCryptoTests: XCTestCase {
     // The water is compiled on the phone, so only this says whether it still compiles.
     @MainActor func testTheWaterCompiles() { XCTAssertTrue(WaterView.works) }
 
+    // The same numbers as the web: voiceShape.test.ts.
+    func testTheWaterIsOnesOwn() {
+        func ask(_ token: String, _ name: String, answered: Bool = true) -> Ask {
+            Ask(id: token, token: token, key: key, question: "q", toName: name, answeredAt: answered ? "x" : nil,
+                levels: (0..<64).map { Double($0 % 16) / 15 })
+        }
+        XCTAssertEqual(MemoryWater.hash("week-Rose"), 1800345815)
+        XCTAssertEqual(MemoryWater([ask("t", "Rose", answered: false)]), MemoryWater())
+        let one = MemoryWater([ask("b", "Rose")]), two = MemoryWater([ask("c", "rose "), ask("b", "Rose")]), c = one.currents[0]
+        XCTAssertEqual(two.seed, one.seed)
+        XCTAssertEqual(two.currents[1], c)
+        XCTAssertEqual(two.currents[0].colour, c.colour)
+        XCTAssertEqual([c.x, c.y, c.swirl, MemoryWater.breath(c, 10)].map { String(format: "%.4f", $0) }, ["0.8184", "0.2541", "-0.9612", "0.6651"])
+    }
+
     @MainActor func testOnePersonAWeekAndTheOthersInPeace() {
         let model = AppModel()
         func ask(_ name: String, _ days: Double, answered: Bool = true) -> Ask {

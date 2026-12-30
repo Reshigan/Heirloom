@@ -28,6 +28,11 @@ final class WaterView: MTKView, MTKViewDelegate {
     }()
     /// One clock for every screen, so the water does not jump from page to page.
     private static let born = CACurrentMediaTime()
+    /// The member's own answers. Empty when nobody is signed in.
+    static var memories = MemoryWater() { didSet { if memories != oldValue { NotificationCenter.default.post(name: changed, object: nil) } } }
+    private static let changed = Notification.Name("water-changed")
+    /// A first answer arrives as light, over a few seconds.
+    private static var arrived = 0.0
     static var works: Bool { gpu != nil }
 
     init() {
@@ -38,6 +43,7 @@ final class WaterView: MTKView, MTKViewDelegate {
         isAccessibilityElement = false
         preferredFramesPerSecond = 30
         NotificationCenter.default.addObserver(self, selector: #selector(power), name: .NSProcessInfoPowerStateDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(power), name: Self.changed, object: nil)
         settle()
     }
     required init(coder: NSCoder) { fatalError("not from a storyboard") }
@@ -59,6 +65,17 @@ final class WaterView: MTKView, MTKViewDelegate {
         var facts = SIMD4<Float>(Float(drawableSize.width), Float(drawableSize.height), quiet ? 8 : Float(CACurrentMediaTime() - Self.born) + 8, 0)
         pen.setRenderPipelineState(gpu.pipe)
         pen.setFragmentBytes(&facts, length: MemoryLayout.size(ofValue: facts), index: 0)
+        let w = Self.memories, seconds = Double(facts.z)
+        Self.arrived = quiet ? 1 : Self.arrived + ((w.currents.isEmpty ? 0 : 1) - Self.arrived) * 0.024
+        var more = SIMD4<Float>(Float(w.seed.x), Float(w.seed.y), Float(w.full * Self.arrived), 0)
+        var cur = [SIMD4<Float>](repeating: .zero, count: MemoryWater.limit), tone = cur
+        for (i, c) in w.currents.enumerated() {
+            cur[i] = [Float(c.x), Float(c.y), Float(c.swirl * Self.arrived), Float(MemoryWater.breath(c, seconds) * Self.arrived)]
+            tone[i] = SIMD4(SIMD3<Float>(c.colour * Self.arrived), 0)
+        }
+        pen.setFragmentBytes(&more, length: 16, index: 1)
+        pen.setFragmentBytes(&cur, length: 16 * cur.count, index: 2)
+        pen.setFragmentBytes(&tone, length: 16 * tone.count, index: 3)
         pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         pen.endEncoding()
         buffer.present(drawable)
@@ -79,24 +96,41 @@ final class WaterView: MTKView, MTKViewDelegate {
         for (int i = 0; i < 6; i++) { v += a*noise(p); p = m*p; a *= 0.5; }
         return v;
     }
-    fragment float4 water(float4 at [[position]], constant float4 &facts [[buffer(0)]]) {
-        float2 uv = float2(at.x/facts.x, 1.0 - at.y/facts.y);
+    fragment float4 water(float4 here [[position]], constant float4 &facts [[buffer(0)]], constant float4 &more [[buffer(1)]],
+                          constant float4 *cur [[buffer(2)]], constant float4 *tone [[buffer(3)]]) {
+        float2 uv = float2(here.x/facts.x, 1.0 - here.y/facts.y);
         float2 p = float2(uv.x*facts.x/facts.y, uv.y);
         float d = 1.0 - uv.y, t = facts.z*0.045;
-        float2 q = float2(fbm(p*1.6 + float2(0.0,-t)), fbm(p*1.6 + float2(5.2,1.3) - float2(0.0,t)));
-        float2 r = float2(fbm(p*1.6 + 3.2*q + float2(1.7,9.2)), fbm(p*1.6 + 3.2*q + float2(8.3,2.8)));
-        float dens = smoothstep(0.30, 0.92, fbm(p*1.9 + 3.6*r - float2(0.0,t*1.4)));
+        float2 s = p; float3 glow = float3(0.0); float lit = 0.0;
+        for (int i = 0; i < 8; i++) {
+            float4 m = cur[i];
+            if (m.z == 0.0) continue;
+            float2 at = float2(m.x*(facts.x/facts.y), m.y), v = s - at;
+            float g = exp(-dot(v,v)*14.0/max((facts.x/facts.y), 0.45));
+            float an = m.z*g*(0.85 + 0.3*m.w), cs = cos(an), sn = sin(an);
+            s = at + float2(cs*v.x - sn*v.y, sn*v.x + cs*v.y);
+            float w = g*(0.30 + 0.70*m.w);
+            glow += tone[i].xyz*w; lit += w;
+        }
+        s += more.xy;
+        float2 q = float2(fbm(s*1.6 + float2(0.0,-t)), fbm(s*1.6 + float2(5.2,1.3) - float2(0.0,t)));
+        float2 r = float2(fbm(s*1.6 + 3.2*q + float2(1.7,9.2)), fbm(s*1.6 + 3.2*q + float2(8.3,2.8)));
+        float dens = smoothstep(0.30, 0.92, fbm(s*1.9 + 3.6*r - float2(0.0,t*1.4)));
         float ramp = clamp(d + (r.x-0.5)*0.22 + (q.y-0.5)*0.10, 0.0, 1.0);
         float3 woad = float3(0.32,0.54,0.60), iron = float3(0.30,0.40,0.45), indigo = float3(0.15,0.27,0.43);
         float3 col = ramp < 0.42 ? mix(woad, iron, smoothstep(0.20,0.42,ramp)) : mix(iron, indigo, smoothstep(0.62,0.82,ramp));
+        col = mix(col, glow/max(lit,0.001)*0.62, min(lit*1.6,1.0)*0.85);
         float3 c = mix(float3(0.026,0.066,0.090), col*2.0, dens*mix(1.05, 1.42, sqrt(max(uv.y,0.0))));
+        c += glow * dens * 0.16;
+        if (more.z > 0.0) c /= 1.0 + 1.9*max(max(c.x, max(c.y, c.z)) - 0.24, 0.0);
         float caust = pow(max(fbm(float2(p.x*9.0 + t*2.2, p.y*3.0 - t)), 0.0), 2.0);
         c += float3(0.55,0.80,0.70) * caust * smoothstep(0.0,0.42,uv.y) * 0.17;
         c *= mix(0.92, 0.78, d) * smoothstep(1.45, 0.30, length(uv-0.5));
         c = (pow(max(c,0.0), float3(0.92))-0.5)*1.14 + 0.5;
         c = max(mix(float3(dot(c, float3(0.299,0.587,0.114))), c, 1.12), 0.0);
         // The veil that keeps words readable: heaviest behind the text and under the clock.
-        float veil = mix(0.74, 0.50, smoothstep(0.35, 0.95, length((uv - float2(0.5,0.62)) * float2(1.0,1.1))));
+        float own = min(more.z*7.0, 1.0); // folded water is dimmer, so it needs less veil
+    float veil = mix(mix(0.74, 0.58, own), mix(0.50, 0.24, own), smoothstep(0.35, 0.95, length((uv - float2(0.5,0.62)) * float2(1.0,1.1))));
         veil = mix(veil, 1.0, smoothstep(0.86, 1.0, uv.y));
         c = mix(c, float3(0.027,0.051,0.078), veil);
         return float4(c, 1.0);

@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
@@ -19,7 +20,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(bars, bars)
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) asked(intent)
-        setContent { App(vm) }
+        setContent {
+            LaunchedEffect(vm.asks, vm.signedIn) { water.memories = if (vm.signedIn) memoryWater(vm.asks.orEmpty()) else MemoryWater() }
+            App(vm)
+        }
         findViewById<ViewGroup>(android.R.id.content).addView(water, 0)
     }
 

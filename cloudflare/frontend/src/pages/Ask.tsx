@@ -139,6 +139,7 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
         {voices.length > 1 && <Link to="/ask/voices" className="qa-btn">Hear everyone together</Link>}
         {answers > 0 && <Link to="/ask/book" className="qa-btn">Make a book of the answers</Link>}
         {answers > 0 && <Link to="/ask/keep" className="qa-btn plain">{savedCode() ? 'Recovery code, and a copy of everything' : 'If you lose this phone, you lose these voices. Make a recovery code'}</Link>}
+        {answers > 0 && <p className="qa-quiet" style={{ marginTop: 20 }}>{answers === 1 ? 'The water here is made from your answer. Each new one changes it.' : `The water here is made from your ${answers} answers. It is the only one like it.`}</p>}
       </div>
     </>
   );

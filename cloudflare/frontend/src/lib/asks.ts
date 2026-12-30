@@ -41,7 +41,8 @@ async function load(): Promise<{ asks: MyAsk[]; locked: LockedAsk[]; tokens: str
   return { asks: asks.filter(Boolean), locked, tokens: data.asks.map((a) => a.token) };
 }
 
-export const useAsks = () => useQuery({
+export const useAsks = (enabled = true) => useQuery({
+  enabled,
   queryKey: ['asks'],
   queryFn: async () => {
     // The locked copy first, so another device's questions open here.

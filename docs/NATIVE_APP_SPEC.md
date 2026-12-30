@@ -195,6 +195,18 @@ veil keeps text readable. Blue-green is the setting; amber is only for a voice
 and the one main button. On Android the water is a plain view under the Compose
 one. Inside Compose it hid part of the page from screen readers.
 
+The water is the member's own (`memoryWater.ts`, `MemoryWater.swift`,
+`MemoryWater.kt`, pinned to the same numbers by a test in each):
+
+- The first question they asked sets the pattern underneath.
+- Each answer is one current. Its place and turn come from its link.
+- Its colour belongs to the person who spoke.
+- It brightens and dims with the loudness of that recording, over 40 seconds.
+- The newest eight are drawn one by one. Older ones only deepen the colour.
+
+With no answers it is plain sea. It is worked out on the device from what the
+device can already open, so the server learns nothing.
+
 ## Notices (v2.2)
 
 - **iOS:** APNs, as before. Free with the developer membership.

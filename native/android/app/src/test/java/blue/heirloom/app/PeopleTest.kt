@@ -37,6 +37,20 @@ class PeopleTest {
         assertEquals("b", q.fresh(listOf("a2", "a"), null))
     }
 
+    /** The same numbers as the web: voiceShape.test.ts. */
+    @Test fun theWaterIsOnesOwn() {
+        fun a(token: String, name: String, answered: Boolean = true) = ask(token, name, if (answered) "x" else null, levels = List(64) { (it % 16) / 15.0 })
+        assertEquals(1800345815u, hash32("week-Rose"))
+        assertEquals(MemoryWater(), memoryWater(listOf(a("t", "Rose", false))))
+        val one = memoryWater(listOf(a("b", "Rose")))
+        val two = memoryWater(listOf(a("c", "rose "), a("b", "Rose")))
+        val c = one.currents[0]
+        assertEquals(one.seedX, two.seedX, 0.0)
+        assertEquals(c, two.currents[1])
+        assertEquals(c.colour, two.currents[0].colour)
+        assertEquals(listOf("0.8184", "0.2541", "-0.9612", "0.6651"), listOf(c.x, c.y, c.swirl, breath(c, 10.0)).map { String.format(java.util.Locale.ROOT, "%.4f", it) })
+    }
+
     @Test fun oneLineSaysWhatIsTrue() {
         val answered = ask("a", "Rose", "2026-03-02 10:00:00")
         val heard = setOf(mark("heard", "a"))
