@@ -196,6 +196,12 @@ class Deck(private val scope: CoroutineScope, private val onOver: (id: String, h
         measured.clear()
     }
 
+    /** The answer playing now and how loud it is at this moment, for the water. Answers are the tracks named "a-" and their link. */
+    fun speaking(): Pair<String, Double> {
+        val track = tracks.getOrNull(index)?.takeIf { playing && it.id.startsWith("a-") } ?: return "" to 0.0
+        return track.id.removePrefix("a-") to (track.levels?.getOrNull(((progress() ?: 0.0) * 64).toInt().coerceAtMost(63)) ?: 0.6)
+    }
+
     /** Position and length in milliseconds. Length is 0 when nothing says. */
     fun position(): Pair<Int, Int> {
         val p = player ?: return 0 to 0

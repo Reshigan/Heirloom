@@ -41,7 +41,8 @@ async function load(): Promise<{ asks: MyAsk[]; locked: LockedAsk[]; tokens: str
   return { asks: asks.filter(Boolean), locked, tokens: data.asks.map((a) => a.token) };
 }
 
-export const useAsks = () => useQuery({
+export const useAsks = (enabled = true) => useQuery({
+  enabled,
   queryKey: ['asks'],
   queryFn: async () => {
     // The locked copy first, so another device's questions open here.
@@ -69,7 +70,7 @@ export function byPerson(asks: MyAsk[]): PersonAsks[] {
 }
 
 export const voiceOf = (a: MyAsk): VoiceItem => ({
-  id: a.id, levels: a.levels,
+  id: a.id, levels: a.levels, water: a.token,
   // The media type matters little to a decoder that reads the bytes; MP4 is what we record first.
   load: async () => new Blob([await openBytes(a.key, (await askApi.publicAudio(a.token)).data)], { type: 'audio/mp4' }),
 });

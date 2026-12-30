@@ -619,7 +619,7 @@ function Answered({ room, onChanged, onMine }: { room: Room; onChanged: () => vo
 
       <div className="qa-rise" style={{ marginTop: 20, animationDelay: '360ms' }}>
         {ask.hasAudio && (
-          <VoicePlayer items={[voiceAt(room, `a-${token}`, '', ask.audioType, ask.levels)]} primary={!heard} play={words.listen} halt={words.pause} save={{ name: `${ask.toName} ${ask.question}`, label: words.save }} {...playerWords(words)} onEnded={markHeard} onPaused={() => setHeard(true)} onStuck={() => setHeard(true)} />
+          <VoicePlayer items={[{ ...voiceAt(room, `a-${token}`, '', ask.audioType, ask.levels), water: token }]} primary={!heard} play={words.listen} halt={words.pause} save={{ name: `${ask.toName} ${ask.question}`, label: words.save }} {...playerWords(words)} onEnded={markHeard} onPaused={() => setHeard(true)} onStuck={() => setHeard(true)} />
         )}
         {!heard && <button type="button" className="qa-btn plain" onClick={() => setHeard(true)}>{words.goOn}</button>}
         {heard && asker && ask.hasAudio && !savedCode() && <p className="qa-quiet">{words.saveNow}</p>}

@@ -7,6 +7,7 @@ import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
 import { askApi } from '../services/api';
 import { askLink, newAskKey, rememberAskKey, sealBytes, sealText } from '../lib/askCrypto';
+import { colourOfLink } from '../lib/memoryWater';
 import { byPerson, day, daysSince, unheard, useAsks, type PersonAsks } from '../lib/asks';
 import { dropFirstAsk, leaveFirstAsk, readFirstAsk } from '../lib/firstAsk';
 import { marked, personOf, setMark } from '../lib/people';
@@ -98,6 +99,7 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
           <h1 className="qa-name" style={{ textAlign: 'center' }}><bdi>{news.toName}</bdi> answered</h1>
           <p dir="auto" style={{ textAlign: 'center' }}>{news.question}</p>
           <a className="qa-btn primary" href={news.url}>{news.hasAudio ? 'Listen' : 'Read it'}</a>
+          <p className="qa-quiet" style={{ textAlign: 'center' }}><bdi>{news.toName}</bdi>’s {news.hasAudio ? 'voice' : 'answer'} is now part of your water.</p>
         </section>
       )}
       {unsent && (
@@ -111,7 +113,8 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
       <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 28px' }}>
         {people.map((p) => (
           <li key={p.id}>
-            <Link to={`/ask/voices/${p.id}`} className="qa-person">
+            {/* Their colour in the water, as a thread beside the name. */}
+            <Link to={`/ask/voices/${p.id}`} className="qa-person" style={p.answered.length ? { borderLeft: `3px solid rgb(${colourOfLink(p.asks[p.asks.length - 1].token).map((v) => Math.round(v * 255)).join(' ')})`, paddingLeft: 14 } : undefined}>
               <VoiceShape levels={p.latest.levels} small />
               <span style={{ minWidth: 0 }}>
                 <span dir="auto" style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: 28, lineHeight: 1.15, overflowWrap: 'anywhere', textAlign: 'left' }}>{p.name}</span>
@@ -139,6 +142,7 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
         {voices.length > 1 && <Link to="/ask/voices" className="qa-btn">Hear everyone together</Link>}
         {answers > 0 && <Link to="/ask/book" className="qa-btn">Make a book of the answers</Link>}
         {answers > 0 && <Link to="/ask/keep" className="qa-btn plain">{savedCode() ? 'Recovery code, and a copy of everything' : 'If you lose this phone, you lose these voices. Make a recovery code'}</Link>}
+        {answers > 0 && <p className="qa-quiet" style={{ marginTop: 20 }}>{answers === 1 ? 'The water here is made from your answer. Each new one changes it.' : `The water here is made from your ${answers} answers. It is the only one like it.`}</p>}
       </div>
     </>
   );

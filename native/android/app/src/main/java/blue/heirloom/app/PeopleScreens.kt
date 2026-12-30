@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +88,8 @@ private fun News(vm: AppViewModel, ask: MyAsk) = Rise {
         BasicText(ask.question.orEmpty(), style = Prose.copy(textAlign = TextAlign.Center))
         Gap(20)
         Btn(if (ask.hasAudio) "Listen" else "Read it", Modifier.fillMaxWidth()) { vm.openAnswer(ask) }
+        Gap(12)
+        BasicText("${ask.toName.orEmpty()}’s ${if (ask.hasAudio) "voice" else "answer"} is now part of your water.", style = Quiet.copy(textAlign = TextAlign.Center))
     }
 }
 
@@ -106,6 +109,10 @@ private fun Everybody(vm: AppViewModel, people: List<PersonAsks>, news: MyAsk?) 
     people.forEach { p ->
         // One thing to touch, and one thing to a screen reader.
         Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { vm.go(Place.One(p.name)) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Their colour in the water, as a thread beside the name.
+            if (p.answered.isNotEmpty()) colourOfLink(p.asks.last().token).let { (r, g, b) ->
+                Box(Modifier.padding(end = 14.dp).height(56.dp).width(3.dp).background(androidx.compose.ui.graphics.Color(r.toFloat(), g.toFloat(), b.toFloat())))
+            }
             VoiceShape(p.latest.levels, small = true)
             Column(Modifier.weight(1f).padding(start = 18.dp)) {
                 BasicText(p.name, style = Subtitle.copy(fontSize = 28.sp, lineHeight = 33.sp))
@@ -143,6 +150,9 @@ private fun Everybody(vm: AppViewModel, people: List<PersonAsks>, news: MyAsk?) 
         Gap(16)
         Btn("Make a book of the answers", Modifier.fillMaxWidth(), Kind.Ghost) { vm.go(Place.Book) }
         Btn(if (vm.code != null) "Your recovery code" else "If you lose this phone, you lose these voices. Make a recovery code", kind = Kind.Plain) { vm.go(Place.Keep) }
+        val n = people.sumOf { it.answered.size }
+        Gap(12)
+        BasicText(if (n == 1) "The water here is made from your answer. Each new one changes it." else "The water here is made from your $n answers. It is the only one like it.", style = Quiet)
     }
     if (vm.asksFailed) Status("This list may be out of date. Please check your connection.")
 }

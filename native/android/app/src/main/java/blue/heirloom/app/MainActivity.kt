@@ -8,6 +8,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
@@ -19,8 +21,20 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(bars, bars)
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) asked(intent)
-        setContent { App(vm) }
+        setContent {
+            LaunchedEffect(vm.asks, vm.signedIn) {
+                val marks = vm.kept.marks
+                water.memories = if (vm.signedIn) memoryWater(vm.asks.orEmpty()) { unheard(it, marks) } else MemoryWater()
+            }
+            // The water listens too: an answer's current moves with the voice.
+            LaunchedEffect(vm.deck.playing) {
+                while (vm.deck.playing) { water.speaking = vm.deck.speaking(); delay(100) }
+                water.speaking = water.speaking.first to 0.0
+            }
+            App(vm)
+        }
         findViewById<ViewGroup>(android.R.id.content).addView(water, 0)
+        theWater = java.lang.ref.WeakReference(water)
     }
 
     override fun onNewIntent(intent: Intent) {

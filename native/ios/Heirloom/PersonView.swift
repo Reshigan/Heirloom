@@ -4,7 +4,7 @@ extension Ask {
     /// The answer, opened when it is about to be played.
     var voice: VoiceItem {
         let (token, key) = (token, key)
-        return VoiceItem(id: id, levels: levels) { try AskCrypto.open(try await API.shared.sealedAudio(token), key: key) }
+        return VoiceItem(id: id, levels: levels, water: token) { try AskCrypto.open(try await API.shared.sealedAudio(token), key: key) }
     }
 }
 

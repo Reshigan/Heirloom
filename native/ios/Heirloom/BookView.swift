@@ -43,7 +43,8 @@ enum Book {
 
     /// The printed book. Built as attributed text, not markup, so nobody's
     /// words can be read as anything but words.
-    static func text(_ pages: [BookPage]) -> NSAttributedString {
+    /// `water`: the member's water today, as the plate the book opens with.
+    static func text(_ pages: [BookPage], water: UIImage? = nil) -> NSAttributedString {
         let out = NSMutableAttributedString()
         func add(_ s: String, _ size: CGFloat, italic: Bool = false, bold: Bool = false, grey: Bool = false,
                  before: CGFloat = 0, indent: CGFloat = 0) {
@@ -75,8 +76,17 @@ enum Book {
             line.addAttribute(.paragraphStyle, value: para, range: NSRange(location: 0, length: line.length))
             out.append(line)
         }
-        // The cover wears the first voice in the book.
-        picture([VoiceShape.ink(pages.lazy.compactMap(\.levels).first, size: 300)], 300, centred: true)
+        if let water {
+            let a = NSTextAttachment()
+            a.image = water
+            a.bounds = CGRect(x: 0, y: 0, width: 420, height: 280)
+            out.append(NSAttributedString(attachment: a))
+            out.append(NSAttributedString(string: "\n"))
+            add("Your water on \(Date().formatted(date: .long, time: .omitted)). It is made from these answers, and no other book has it.", 11, italic: true, grey: true)
+        } else {
+            // Without it, the cover wears the first voice in the book.
+            picture([VoiceShape.ink(pages.lazy.compactMap(\.levels).first, size: 300)], 300, centred: true)
+        }
         add(title(pages), 26, before: 32)
         add(names(pages), 13, italic: true, grey: true)
         add("\(count(pages)), collected up to \(day(pages.last?.answeredAt ?? "")).", 11, grey: true)
@@ -114,8 +124,8 @@ enum Book {
 
     static func count(_ pages: [BookPage]) -> String { "\(pages.count) \(pages.count == 1 ? "answer" : "answers")" }
 
-    static func formatter(_ pages: [BookPage]) -> UIPrintFormatter {
-        let f = UISimpleTextPrintFormatter(attributedText: text(pages))
+    static func formatter(_ pages: [BookPage], water: UIImage? = nil) -> UIPrintFormatter {
+        let f = UISimpleTextPrintFormatter(attributedText: text(pages, water: water))
         f.perPageContentInsets = UIEdgeInsets(top: 54, left: 54, bottom: 54, right: 54)
         return f
     }
@@ -123,6 +133,7 @@ enum Book {
 
 /// The answers as a book: read here, print, or save as a PDF. Built on this device.
 struct BookView: View {
+    @State private var plate: UIImage?
     @EnvironmentObject private var model: AppModel
     @State private var pages: [BookPage] = []
     /// Left out because the person asked to keep them between the two of them. A book is handed round.
@@ -145,7 +156,12 @@ struct BookView: View {
                 if !pages.isEmpty {
                     // The cover, before the pages: what the family will hold.
                     VStack(alignment: .leading, spacing: 10) {
-                        VoiceShapeView(levels: pages.lazy.compactMap(\.levels).first)
+                        if let plate {
+                            Image(uiImage: plate).resizable().aspectRatio(1.5, contentMode: .fit).accessibilityHidden(true)
+                            Text("Your water today. No other book has it.").font(Deep.body()).foregroundStyle(Deep.boneDim)
+                        } else {
+                            VoiceShapeView(levels: pages.lazy.compactMap(\.levels).first)
+                        }
                         Text(Book.title(pages)).font(Deep.display(36)).foregroundStyle(Deep.bone).heading()
                         Text(Book.names(pages)).font(Deep.italic(19)).foregroundStyle(Deep.bone)
                         Text("\(Book.count(pages)), collected up to \(Book.day(pages.last?.answeredAt ?? "")).").font(Deep.body()).foregroundStyle(Deep.boneDim)
@@ -216,13 +232,14 @@ struct BookView: View {
         }
         pages = found
         between = kept
+        plate = WaterView.picture()
     }
 
     private func printBook() {
         let c = UIPrintInteractionController.shared
         c.printInfo = UIPrintInfo(dictionary: nil)
         c.printInfo?.jobName = Book.title(pages)
-        c.printFormatter = Book.formatter(pages)
+        c.printFormatter = Book.formatter(pages, water: plate)
         c.present(animated: true)
     }
 }

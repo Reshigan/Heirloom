@@ -98,7 +98,7 @@ enum Reminder {
 final class AppModel: ObservableObject {
     @Published var signedIn = false
     @Published var firstName = ""
-    @Published var asks: [Ask] = []
+    @Published var asks: [Ask] = [] { didSet { WaterView.memories = MemoryWater(asks, fresh: unheard) } }
     /// Asked from another phone or browser: this one does not hold their keys.
     @Published var locked = 0
     @Published var loaded = false

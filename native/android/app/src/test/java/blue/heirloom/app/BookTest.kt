@@ -63,4 +63,10 @@ class BookTest {
         assertFalse(cannotDecrypt(ApiException(500, "")))
         assertFalse(cannotDecrypt(ApiException(404, "Not found")))
     }
+
+    @Test fun theBookOpensWithTheWaterWhenThereIsOne() {
+        val with = bookHtml(listOf(page("Q", "Rose", "A", audio = false)), locked = 0, between = 0, water = "data:image/jpeg;base64,AA") { error("no code wanted") }
+        assertTrue(with.contains("class=\"plate\"") && with.contains("no other book has it"))
+        assertTrue(!bookHtml(listOf(page("Q", "Rose", "A", audio = false)), locked = 0, between = 0) { error("no code wanted") }.contains("plate\" alt"))
+    }
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { decodeShape, encodeShape, ringRadius, toLevels, STILL } from '../../../frontend/src/lib/voiceShape';
+import { breath, hash32, memoryWater, STILL_WATER } from '../../../frontend/src/lib/memoryWater';
 import { guessRelation, freshQuestion, nextQuestion, questionsFor, thisWeek } from '../../../frontend/src/lib/questions';
 
 // The iPhone and Android apps draw from the same numbers: change one, change all three.
@@ -39,5 +40,23 @@ describe('questions about the person', () => {
     expect(freshQuestion([a], null)).toBe(nextQuestion(a));
     expect(freshQuestion(['My own words'], null)).toBe(a);
     expect(freshQuestion([nextQuestion(a), a], null)).toBe(b);
+  });
+});
+
+// The apps make the same water from the same answers: change one, change all three.
+describe('the water made of answers', () => {
+  const a = (token: string, toName: string, answeredAt: string | null = 'x') => ({ token, toName, answeredAt, levels: Array.from({ length: 64 }, (_, i) => (i % 16) / 15) });
+  it('is one member\u2019s own, and keeps its pattern as answers arrive', () => {
+    expect(memoryWater([])).toBe(STILL_WATER);
+    expect(memoryWater([a('t', 'Rose', null)])).toBe(STILL_WATER);
+    expect(hash32('week-Rose')).toBe(1800345815);
+    const one = memoryWater([a('b', 'Rose')]);
+    const two = memoryWater([a('c', 'rose '), a('b', 'Rose')]);
+    expect(two.seed).toEqual(one.seed);
+    expect(two.currents[1]).toEqual(one.currents[0]);
+    expect(two.currents[0].colour).toEqual(one.currents[0].colour); // one person, one colour
+    expect(two.currents[0].x).not.toBeCloseTo(one.currents[0].x, 3);
+    expect(memoryWater([a('z', 'Rose')]).seed).not.toEqual(one.seed);
+    expect([one.currents[0].x, one.currents[0].y, one.currents[0].swirl, breath(one.currents[0], 10)].map((v) => v.toFixed(4))).toEqual(['0.8184', '0.2541', '-0.9612', '0.6651']);
   });
 });

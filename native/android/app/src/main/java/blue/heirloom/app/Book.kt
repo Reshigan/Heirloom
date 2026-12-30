@@ -80,6 +80,7 @@ html, body { background: #fff; color: #111; font-family: Georgia, serif; margin:
 h1, h2 { font-weight: 400; }
 h1 { font-size: 2.6rem; line-height: 1.1; margin: 2.5rem 0 1rem; }
 .title svg { display: block; margin: 4vh auto 0; }
+.plate { display: block; width: 100%; margin: 4vh 0 0.75rem; -webkit-print-color-adjust: exact; }
 h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 .title { break-after: page; page-break-after: always; }
 .entry { padding-top: 3rem; break-inside: avoid; page-break-inside: avoid; }
@@ -91,11 +92,18 @@ h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 """
 
 /** The print document. [qr] turns an ask link into a data: image, so the page loads nothing. */
-fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, qr: (String) -> String): String = buildString {
+/** [water]: the member's water today as a data: image, the plate the book opens with. */
+fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, water: String? = null, qr: (String) -> String): String = buildString {
     append("<!doctype html><html><head><meta charset=\"utf-8\">")
     append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\">")
     append("<title>").append(esc(bookTitle(pages))).append("</title><style>").append(CSS).append("</style></head><body>")
-    append("<section class=\"title\">").append(inkShape(bookVoice(pages), 360)).append("<h1 dir=\"auto\">").append(esc(bookTitle(pages))).append("</h1>")
+    append("<section class=\"title\">")
+    if (water != null) {
+        append("<img class=\"plate\" alt=\"\" src=\"").append(esc(water)).append("\"><p class=\"by\">Your water on ")
+        append(esc(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG))))
+        append(". It is made from these answers, and no other book has it.</p>")
+    } else append(inkShape(bookVoice(pages), 360))
+    append("<h1 dir=\"auto\">").append(esc(bookTitle(pages))).append("</h1>")
     append("<p class=\"by\">").append(esc(bookNames(pages))).append("</p>")
     bookNotes(pages, locked, between).forEach { append("<p class=\"note\">").append(esc(it)).append("</p>") }
     append("</section>")
@@ -128,6 +136,12 @@ fun qrBitmap(value: String): Bitmap {
     )
     val pixels = IntArray(side * side) { if (m[it % side, it / side]) Color.BLACK else Color.WHITE }
     return Bitmap.createBitmap(pixels, side, side, Bitmap.Config.ARGB_8888)
+}
+
+/** A picture as a data: image, so the page loads nothing. */
+fun jpegDataUri(picture: Bitmap): String {
+    val jpeg = ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+    return "data:image/jpeg;base64," + android.util.Base64.encodeToString(jpeg.toByteArray(), android.util.Base64.NO_WRAP)
 }
 
 fun qrDataUri(value: String): String {

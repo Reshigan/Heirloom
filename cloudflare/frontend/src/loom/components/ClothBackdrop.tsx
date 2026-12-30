@@ -1,5 +1,9 @@
 import WaterCanvas from '../water/WaterCanvas';
+import { useMemo } from 'react';
 import { useLoomTheme } from '../theme';
+import { unheard, useAsks } from '../../lib/asks';
+import { memoryWater } from '../../lib/memoryWater';
+import { useAuthStore } from '../../stores/authStore';
 
 // Empty back-compat export — ClothShell re-exports this name. Kept empty so the
 // re-export resolves without fabricated entries.
@@ -21,6 +25,10 @@ interface ClothBackdropProps {
 
 export function ClothBackdrop(_props: ClothBackdropProps) {
   const { theme } = useLoomTheme();
+  // The member's own answers make the water. Signed out, it is still water.
+  const signedIn = useAuthStore((s) => s.isAuthenticated);
+  const { data } = useAsks(signedIn);
+  const memories = useMemo(() => memoryWater(((signedIn && data?.asks) || []).map((a) => ({ ...a, fresh: unheard(a) }))), [signedIn, data]);
   const resolvedDark =
     theme === 'dark' ||
     (theme === 'system' &&
@@ -39,7 +47,7 @@ export function ClothBackdrop(_props: ClothBackdropProps) {
   // for type while the water still breathes bright at the margins.
   return (
     <>
-      <WaterCanvas />
+      <WaterCanvas memories={memories} />
       <div className="deep-scrim" aria-hidden />
     </>
   );

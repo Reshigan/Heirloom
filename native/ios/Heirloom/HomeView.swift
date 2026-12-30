@@ -64,6 +64,7 @@ struct HomeView: View {
                 Text("\(ask.toName.fenced) answered").font(Deep.display(40)).foregroundStyle(Deep.bone).heading()
                 Text(ask.question).font(Deep.body(19)).foregroundStyle(Deep.bone)
                 NavigationLink(ask.hasAudio ? "Listen" : "Read it", value: Route.answer(ask)).buttonStyle(BigButton(filled: true))
+                Text("\(ask.toName.fenced)’s \(ask.hasAudio ? "voice" : "answer") is now part of your water.").font(Deep.body()).foregroundStyle(Deep.boneDim)
             }
             .multilineTextAlignment(.center)
             .padding(.bottom, 20)
@@ -92,6 +93,11 @@ struct HomeView: View {
             ForEach(people) { p in
                 NavigationLink(value: Route.person(p.id)) {
                     HStack(spacing: 18) {
+                        // Their colour in the water, as a thread beside the name.
+                        if !p.answered.isEmpty, let link = p.asks.last?.token {
+                            let c = MemoryWater.colour(link: link)
+                            Rectangle().fill(Color(red: c.x, green: c.y, blue: c.z)).frame(width: 3).padding(.trailing, -4).accessibilityHidden(true)
+                        }
                         VoiceShapeView(levels: p.latest.levels, small: true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(p.name.fenced).font(Deep.display(28)).foregroundStyle(Deep.bone)
@@ -140,6 +146,9 @@ struct HomeView: View {
                 NavigationLink(model.code != nil ? "Your recovery code"
                     : "If you lose \(Deep.device), you lose these voices. Make a recovery code", value: Route.keep)
                     .buttonStyle(QuietButton())
+                Text(answered.count == 1 ? "The water here is made from your answer. Each new one changes it."
+                    : "The water here is made from your \(answered.count) answers. It is the only one like it.")
+                    .font(Deep.body()).foregroundStyle(Deep.boneDim).padding(.top, 12)
             }
         }
     }
