@@ -10,7 +10,7 @@ enum Scribe {
     /// The longest transcript the server keeps, in UTF-16 units.
     static let limit = 6000
 
-    static func write(audio: Data, type: String?) async throws -> String {
+    static func write(audio: Data) async throws -> String {
         guard let recogniser = SFSpeechRecognizer(locale: .current) ?? SFSpeechRecognizer(),
               recogniser.isAvailable, recogniser.supportsOnDeviceRecognition else { throw Failure.unavailable }
         let allowed = await withCheckedContinuation { done in
@@ -20,10 +20,8 @@ enum Scribe {
 
         // The recogniser reads from a file. It is written protected, inside the
         // app's own temporary folder, and removed as soon as the words are back.
-        let ext = (type ?? "").contains("wav") ? "wav" : "m4a"
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).\(ext)")
-        try audio.write(to: file, options: [.atomic, .completeFileProtection])
-        defer { try? FileManager.default.removeItem(at: file) }
+        let file = try Scratch.write(audio, name: UUID().uuidString)
+        defer { Scratch.remove(file) }
 
         let request = SFSpeechURLRecognitionRequest(url: file)
         request.requiresOnDeviceRecognition = true

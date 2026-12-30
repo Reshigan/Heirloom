@@ -23,7 +23,7 @@ struct AuthView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Heirloom").font(Deep.label).tracking(4).textCase(.uppercase).foregroundStyle(Deep.warm)
+                Text("Heirloom").font(Deep.display(24)).foregroundStyle(Deep.warm)
                     .padding(.top, 48)
                 Text("Ask someone you love a question.")
                     .font(Deep.display(34)).foregroundStyle(Deep.bone).heading().rise()
@@ -57,19 +57,19 @@ struct AuthView: View {
                     if creating {
                         Toggle(isOn: $accepted) {
                             Text("I accept the [terms](https://heirloom.blue/terms) and the [privacy notice](https://heirloom.blue/privacy).")
-                                .font(Deep.body(16)).foregroundStyle(Deep.boneDim)
+                                .font(Deep.body()).foregroundStyle(Deep.boneDim)
                         }
                         .tint(Deep.warm)
                     }
                 }
 
                 if let error {
-                    Text(error).font(Deep.body(17)).foregroundStyle(Deep.warm).accessibilityAddTraits(.isStaticText)
+                    Text(error).font(Deep.body()).foregroundStyle(Deep.warm).accessibilityAddTraits(.isStaticText)
                 }
                 if busy { ProgressHair() }
 
                 Button(tempToken != nil ? "Continue" : creating ? "Create my account" : "Sign in") { Task { await submit() } }
-                    .buttonStyle(PrimaryButton())
+                    .buttonStyle(BigButton(filled: true))
                     .disabled(!ready || busy)
 
                 if tempToken == nil {

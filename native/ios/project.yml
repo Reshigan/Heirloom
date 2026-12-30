@@ -6,14 +6,18 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "2.2"
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: "3.0"
+    CURRENT_PROJECT_VERSION: "5"
     DEVELOPMENT_TEAM: 4FRG3735RZ
 targets:
   Heirloom:
     type: application
     platform: iOS
-    sources: [Heirloom]
+    sources:
+      - Heirloom
+      # The one list of questions, shared with the web app and the worker.
+      - path: ../../cloudflare/shared/questions.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: blue.heirloom.app
@@ -35,6 +39,7 @@ targets:
       properties:
         CFBundleDisplayName: Heirloom
         NSSpeechRecognitionUsageDescription: Heirloom writes a spoken answer down on this device, so the words can be printed in your family's book. The recording is not sent anywhere.
+        NSMicrophoneUsageDescription: Heirloom records your voice when you choose to say a question or a reply aloud. The recording is encrypted on this device, and only people with the link can hear it.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Only Apple's own AES-GCM and HTTPS: exempt from export paperwork.
@@ -45,7 +50,6 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIUserInterfaceStyle: Dark
-        LSApplicationQueriesSchemes: [whatsapp]
         # Plain http to this machine only, for the UI tests' local worker.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

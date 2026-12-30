@@ -1,0 +1,221 @@
+import AudioToolbox
+import SwiftUI
+
+/// The voice shape: what a voice does to still water. The numbers here are
+/// `cloudflare/frontend/src/lib/voiceShape.ts`, so one answer draws the same
+/// ripples on the web, on both phones and on paper. AskCryptoTests pins them.
+///
+/// A recording becomes 64 loudness levels that bend a set of rings, clockwise
+/// from the top. It describes one recording. It does not identify a person.
+enum VoiceShape {
+    static let count = 64
+    static let rings = 9
+    /// Still water: someone who has not spoken yet.
+    static let still = [Double](repeating: 0, count: count)
+
+    /// Any number of loudness samples as 64 levels, 0 to 1. Nil when there was only silence.
+    static func levels(_ samples: [Double]) -> [Double]? {
+        guard let peak = samples.max(), peak >= 0.01 else { return nil }
+        let means = (0..<count).map { i -> Double in
+            let from = i * samples.count / count
+            let to = max(from + 1, (i + 1) * samples.count / count)
+            // The root lifts quiet speech: loudness is not heard in a straight line.
+            return (samples[from..<to].reduce(0, +) / Double(to - from) / peak).squareRoot()
+        }
+        // A long recording averages flat. Stretching its own range keeps it a shape.
+        let low = means.min()!, span = means.max()! - low
+        return means.map { span < 0.05 ? $0 * 0.5 : ($0 - low) / span }
+    }
+
+    static func encode(_ levels: [Double]) -> String {
+        levels.map { String(Int((min(1, max(0, $0)) * 15).rounded()), radix: 16) }.joined()
+    }
+
+    static func decode(_ s: String?) -> [Double]? {
+        guard let s, s.range(of: "^[0-9a-f]{64}$", options: .regularExpression) != nil else { return nil }
+        return s.map { Double($0.hexDigitValue!) / 15 }
+    }
+
+    /// The level at a turn of the circle, eased between neighbours, with no seam at the top.
+    private static func level(_ levels: [Double], _ turn: Double) -> Double {
+        let x = (turn - turn.rounded(.down)) * Double(count)
+        let i = Int(x), f = x - Double(i), t = f * f * (3 - 2 * f)
+        return levels[i % count] * (1 - t) + levels[(i + 1) % count] * t
+    }
+
+    /// The radius of one ring at one turn, where 1 is the edge of the drawing.
+    /// Outer rings bend more and arrive a little later, as a ripple does.
+    static func radius(_ levels: [Double], ring: Double, turn: Double) -> Double {
+        let out = ring / Double(rings - 1)
+        let late = turn - (1 - out) * 0.02
+        // Three close readings, so the outline flows and does not spike.
+        let l = (level(levels, late - 0.012) + 2 * level(levels, late) + level(levels, late + 0.012)) / 4
+        return 0.2 + out * 0.36 + l * (0.06 + out * 0.38)
+    }
+
+    /// One ring, or the first part of it, around the middle of a square.
+    static func path(_ levels: [Double], ring: Double, size: Double, steps: Int = 180, to: Double = 1, scale: Double = 1) -> Path {
+        Path { p in
+            for i in 0...Int((to * Double(steps)).rounded(.up)) {
+                let turn = min(to, Double(i) / Double(steps))
+                let a = turn * 2 * .pi - .pi / 2
+                let r = radius(levels, ring: ring, turn: turn) * size / 2 * scale
+                let at = CGPoint(x: size / 2 + cos(a) * r, y: size / 2 + sin(a) * r)
+                if i == 0 { p.move(to: at) } else { p.addLine(to: at) }
+            }
+        }
+    }
+
+    /// The same ripples in ink, for the printed book.
+    static func ink(_ levels: [Double]?, size: CGFloat) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 4
+        return UIGraphicsImageRenderer(size: CGSize(width: size, height: size), format: format).image { _ in
+            for k in 0..<rings {
+                UIColor(white: 0.07, alpha: 0.95 - Double(k) * 0.07).setStroke()
+                let line = UIBezierPath(cgPath: path(levels ?? still, ring: Double(k), size: size).cgPath)
+                line.lineWidth = (0.9 - Double(k) * 0.05) * size / 200
+                line.stroke()
+            }
+            UIColor(white: 0.07, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: size * 0.485, y: size * 0.485, width: size * 0.03, height: size * 0.03)).fill()
+        }
+    }
+
+    /// Loudness of a recording that came with no shape, a short stretch at a
+    /// time, measured in memory. Nil when it cannot be decoded here (WebM).
+    static func samples(_ audio: Data) -> [Double]? {
+        final class Source { let data: Data; init(_ d: Data) { data = d } }
+        let source = Source(audio)
+        var file: AudioFileID?
+        guard AudioFileOpenWithCallbacks(
+            Unmanaged.passUnretained(source).toOpaque(),
+            { ctx, position, count, buffer, read in
+                let data = Unmanaged<Source>.fromOpaque(ctx).takeUnretainedValue().data
+                let from = Int(position), n = max(0, min(Int(count), data.count - from))
+                if n > 0 { data.copyBytes(to: buffer.assumingMemoryBound(to: UInt8.self), from: from..<from + n) }
+                read.pointee = UInt32(n)
+                return noErr
+            },
+            nil,
+            { ctx in Int64(Unmanaged<Source>.fromOpaque(ctx).takeUnretainedValue().data.count) },
+            nil, 0, &file) == noErr, let file else { return nil }
+        defer { withExtendedLifetime(source) { _ = AudioFileClose(file) } }
+        var ext: ExtAudioFileRef?
+        guard ExtAudioFileWrapAudioFileID(file, false, &ext) == noErr, let ext else { return nil }
+        defer { ExtAudioFileDispose(ext) }
+
+        var from = AudioStreamBasicDescription()
+        var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
+        guard ExtAudioFileGetProperty(ext, kExtAudioFileProperty_FileDataFormat, &size, &from) == noErr,
+              from.mChannelsPerFrame > 0 else { return nil }
+        let channels = from.mChannelsPerFrame
+        var pcm = AudioStreamBasicDescription(
+            mSampleRate: from.mSampleRate, mFormatID: kAudioFormatLinearPCM,
+            mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked,
+            mBytesPerPacket: 4 * channels, mFramesPerPacket: 1, mBytesPerFrame: 4 * channels,
+            mChannelsPerFrame: channels, mBitsPerChannel: 32, mReserved: 0)
+        guard ExtAudioFileSetProperty(ext, kExtAudioFileProperty_ClientDataFormat, size, &pcm) == noErr else { return nil }
+
+        // The length is not always known up front (fragmented MP4), so read to the end.
+        let chunk: UInt32 = 512
+        var buffer = [Float](repeating: 0, count: Int(chunk * channels))
+        var found: [Double] = []
+        while true {
+            var frames = chunk
+            let status: OSStatus = buffer.withUnsafeMutableBytes { raw in
+                var list = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(
+                    mNumberChannels: channels, mDataByteSize: UInt32(raw.count), mData: raw.baseAddress))
+                return ExtAudioFileRead(ext, &frames, &list)
+            }
+            guard status == noErr, frames > 0 else { break }
+            let sum = buffer.prefix(Int(frames * channels)).reduce(0.0) { $0 + Double($1 * $1) }
+            found.append((sum / Double(frames * channels)).squareRoot())
+        }
+        return found.isEmpty ? nil : found
+    }
+}
+
+/// A voice as ripples. Still when nobody is speaking. While a voice is live or
+/// playing, rings leave the centre and open outwards, and the part already
+/// heard is lit. Hidden from VoiceOver: the words beside it say what is happening.
+struct VoiceShapeView: View {
+    var levels: [Double]? = nil
+    /// 0 to 1 while playing, nil otherwise. Read each frame.
+    var progress: (() -> Double?)? = nil
+    /// Samples growing from a live microphone. Read each frame.
+    var live: (() -> [Double])? = nil
+    var small = false
+    /// Whether anything is moving. Still water costs no frames.
+    var running = false
+
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var motion = Motion()
+
+    /// Carried from frame to frame, outside the view's own state.
+    private final class Motion { var flow = 0.0, swell = 0.0, before: Date? }
+
+    var body: some View {
+        Group {
+            if running && still {
+                // No movement, but what has been heard still lights up.
+                TimelineView(.periodic(from: .now, by: 0.5)) { t in canvas(t.date) }
+            } else if running {
+                TimelineView(.animation) { t in canvas(t.date) }
+            } else {
+                canvas(nil)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: small ? 84 : 340)
+        .frame(maxWidth: small ? 84 : .infinity)
+        .accessibilityHidden(true)
+    }
+
+    private func canvas(_ now: Date?) -> some View {
+        Canvas { ctx, box in
+            let at = progress?()
+            var shown = levels ?? VoiceShape.still
+            var loud = 0.0
+            if let live {
+                let s = live()
+                shown = s.count > 5 ? VoiceShape.levels(s) ?? VoiceShape.still : VoiceShape.still
+                loud = min(1, (s.last ?? 0) * 8)
+            } else if let at {
+                loud = shown[min(shown.count - 1, Int(at * Double(shown.count)))]
+            }
+            if let now, !still, live != nil || at != nil {
+                let dt = min(0.064, now.timeIntervalSince(motion.before ?? now))
+                motion.before = now
+                motion.swell += (loud - motion.swell) * min(1, dt / 0.12)
+                // Louder speech sends the ripples out faster, as a heavier drop would.
+                motion.flow = (motion.flow + dt * (0.35 + motion.swell * 0.5)).truncatingRemainder(dividingBy: 1)
+            } else {
+                motion.flow = 0; motion.swell = 0; motion.before = nil
+            }
+            draw(ctx, min(box.width, box.height), shown, at: at)
+        }
+    }
+
+    private func draw(_ ctx: GraphicsContext, _ size: Double, _ levels: [Double], at: Double?) {
+        let last = Double(VoiceShape.rings - 1), flow = motion.flow, swell = motion.swell
+        let rings = small ? 5 : VoiceShape.rings, steps = small ? 72 : 180
+        for k in 0..<rings {
+            // Each ring travels one place outwards per turn of `flow`, born and gone faint.
+            let ring = (Double(k) + flow) * last / Double(rings - (flow > 0 ? 0 : 1))
+            let out = ring / last
+            guard out <= 1 else { continue }
+            let edge = flow > 0 ? min(1, out * 5) * min(1, (1 - out) * 4) : 1
+            let base = (0.92 - out * 0.62) * edge
+            let scale = 0.98 * (0.94 + swell * 0.06)
+            let width = (small ? 1 : 1.7 - out * 0.7) * size / (small ? 84 : 340)
+            func ripple(_ to: Double) -> Path {
+                VoiceShape.path(levels, ring: ring, size: size, steps: steps, to: to, scale: scale)
+            }
+            ctx.stroke(ripple(1), with: .color((out < 0.34 ? Deep.warm : Deep.bone).opacity(at == nil ? base : base * 0.42)), lineWidth: width)
+            if let at, at > 0 { ctx.stroke(ripple(min(1, at)), with: .color(Deep.warm.opacity(min(1, base * 1.25))), lineWidth: width) }
+        }
+        let r = size * (small ? 0.035 : 0.018 + swell * 0.012)
+        ctx.fill(Path(ellipseIn: CGRect(x: size / 2 - r, y: size / 2 - r, width: r * 2, height: r * 2)), with: .color(Deep.warm))
+    }
+}

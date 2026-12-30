@@ -40,7 +40,7 @@ struct DeleteAccountView: View {
                     SecureField("", text: $password).textContentType(.password)
                         .onChange(of: password) { _, _ in armed = false }
                 }
-                if let error { Text(error).font(Deep.body(17)).foregroundStyle(Deep.bone) }
+                if let error { Text(error).font(Deep.body()).foregroundStyle(Deep.bone) }
                 if busy { ProgressHair() }
 
                 if armed {
@@ -49,7 +49,8 @@ struct DeleteAccountView: View {
                 Button(armed ? "Yes, delete it all for good" : "Delete my account and everything in it") {
                     if armed { Task { await erase() } } else { armed = true }
                 }
-                .buttonStyle(DangerButton())
+                // Deleting is offered plainly: the filled button is for what the family keeps.
+                .buttonStyle(BigButton())
                 .disabled(password.isEmpty || busy)
             }
             .deepPage()
@@ -73,22 +74,5 @@ struct DeleteAccountView: View {
             armed = false
             self.error = "We could not reach Heirloom. Please check your connection and try again."
         }
-    }
-}
-
-/// Deleting is offered plainly, in bone: the accent is for what the family keeps.
-private struct DangerButton: ButtonStyle {
-    @Environment(\.isEnabled) private var enabled
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Deep.action).tracking(1.4).textCase(.uppercase).multilineTextAlignment(.center)
-            .foregroundStyle(Deep.bone.opacity(enabled ? 1 : 0.62))
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .overlay(Rectangle().stroke(Deep.bone.opacity(enabled ? 0.5 : 0.25), lineWidth: 1))
-            .background(configuration.isPressed ? Deep.bone.opacity(0.1) : .clear)
-            .contentShape(Rectangle())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }

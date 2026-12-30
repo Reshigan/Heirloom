@@ -14,10 +14,10 @@ final class AskCryptoTests: XCTestCase {
     func testRoundTripAndWrongKey() throws {
         let k = AskCrypto.newKey()
         XCTAssertTrue(AskCrypto.isKey(k))
-        let s = try AskCrypto.sealText("Samp and beans — every Sunday.", key: k)
+        let s = try AskCrypto.sealText("Lemon cake — every Sunday.", key: k)
         XCTAssertTrue(s.hasPrefix("e2e:v1:"))
-        XCTAssertFalse(s.contains("Samp"))
-        XCTAssertEqual(try AskCrypto.openText(s, key: k), "Samp and beans — every Sunday.")
+        XCTAssertFalse(s.contains("Lemon"))
+        XCTAssertEqual(try AskCrypto.openText(s, key: k), "Lemon cake — every Sunday.")
         XCTAssertThrowsError(try AskCrypto.openText(s, key: AskCrypto.newKey()))
         XCTAssertThrowsError(try AskCrypto.openText("plain words", key: k))
     }
@@ -31,16 +31,19 @@ final class AskCryptoTests: XCTestCase {
     }
 
     func testBookKeepsWordsAsWordsAndRendersPages() throws {
-        let page = BookPage(id: "1", question: "Where <b>were</b> you born?", toName: "Gogo & Co",
+        let page = BookPage(id: "1", question: "Where <b>were</b> you born?", toName: "Rose & Co",
                             answeredAt: "2026-12-28 10:00:00", answerText: "<script>alert(1)</script>",
-                            listenLink: URL(string: "https://heirloom.blue/q/t#k"), replies: [("Thandi", "\"Thank you\"")])
+                            listenLink: URL(string: "https://heirloom.blue/q/t#k"), replies: [("Maya", "\"Thank you\""), ("Sam", nil)])
         let text = Book.text([page])
         // Their words stay words: markup-looking text is printed as written.
         XCTAssertTrue(text.string.contains("<script>alert(1)</script>"))
-        XCTAssertTrue(text.string.contains("Gogo & Co"))
+        XCTAssertTrue(text.string.contains("Rose & Co"))
         var codes = 0
         text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { v, _, _ in if v != nil { codes += 1 } }
-        XCTAssertEqual(codes, 1)
+        XCTAssertEqual(codes, 3) // the shape on the cover, the shape on the page, the code beside it
+        XCTAssertTrue(text.string.contains("Maya: \"Thank you\""))
+        XCTAssertTrue(text.string.contains("Sam answered back out loud."))
+        XCTAssertTrue(text.string.contains("Rose & Co, in their own words"))
         XCTAssertTrue(Book.day("2026-12-28 10:00:00").contains("2026"))
 
         // Render to PDF the way the print sheet does.
@@ -77,20 +80,39 @@ final class AskCryptoTests: XCTestCase {
         XCTAssertThrowsError(try AVAudioPlayer(data: try fixture("browser", "webm")))
     }
 
-    // The voice line is drawn from the sound itself, measured in memory.
+    // Numbers printed by cloudflare/frontend/src/lib/voiceShape.ts itself.
+    func testVoiceShapeMatchesTheWeb() throws {
+        let samples = (0..<300).map { 0.02 + 0.2 * abs(sin(Double($0) / 9) * sin(Double($0) / 31)) }
+        let code = "0379953aefd839cc9513224427bdc83aeec7278740037aa729efe928cc951214"
+        XCTAssertEqual(VoiceShape.encode(try XCTUnwrap(VoiceShape.levels(samples))), code)
+        let levels = try XCTUnwrap(VoiceShape.decode(code))
+        XCTAssertEqual(VoiceShape.encode(levels), code)
+        for (ring, turn, radius) in [(0.0, 0.0, 0.209930900992), (4, 0.25, 0.5593635050666668),
+                                     (8, 0.6, 0.7782681149439998), (8, 0.999, 0.6051763896319996)] {
+            XCTAssertEqual(VoiceShape.radius(levels, ring: ring, turn: turn), radius, accuracy: 1e-12)
+        }
+        XCTAssertEqual(VoiceShape.radius(VoiceShape.still, ring: 8, turn: 0.3), 0.56, accuracy: 1e-12)
+        XCTAssertNil(VoiceShape.decode(String(code.dropLast())))
+        XCTAssertNil(VoiceShape.decode(code.uppercased()))
+        XCTAssertNil(VoiceShape.levels([0, 0.001]))
+    }
+
+    // A recording that came without a shape gets one from its own sound.
     func testVoiceShapeIsMeasuredFromTheRecording() throws {
         func fixture(_ name: String, _ ext: String) throws -> Data {
             try Data(contentsOf: try XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: ext)))
         }
         for (name, ext) in [("browser", "mp4"), ("plain", "m4a")] {
-            let peaks = try XCTUnwrap(VoiceShape.peaks(try fixture(name, ext)), "\(name).\(ext) gave no shape")
-            XCTAssertEqual(peaks.count, RecordingPlayer.bars)
-            XCTAssertEqual(peaks.max() ?? 0, 1, accuracy: 0.001, "\(name).\(ext) is not scaled to its loudest moment")
-            XCTAssertTrue(peaks.allSatisfy { (0...1).contains($0) })
+            let audio = try fixture(name, ext)
+            let levels = try XCTUnwrap(VoiceShape.samples(audio).flatMap(VoiceShape.levels), "\(name).\(ext) gave no shape")
+            XCTAssertEqual(levels.count, 64)
+            XCTAssertTrue(levels.allSatisfy { (0...1).contains($0) })
+            XCTAssertEqual(Scratch.ending(audio), "m4a")
         }
-        // What cannot be decoded gives no shape; the player then draws as it plays.
-        XCTAssertNil(VoiceShape.peaks(try fixture("browser", "webm")))
-        XCTAssertNil(VoiceShape.peaks(Data("not audio".utf8)))
+        XCTAssertEqual(Scratch.ending(try fixture("browser", "webm")), "webm")
+        // What cannot be decoded gives no shape; the water then stays still.
+        XCTAssertNil(VoiceShape.samples(try fixture("browser", "webm")))
+        XCTAssertNil(VoiceShape.samples(Data("not audio".utf8)))
 
         // Silence, then a tone at half strength, then at full: the bars say so.
         let rate = 8000
@@ -103,22 +125,195 @@ final class AskCryptoTests: XCTestCase {
             let loud = i < rate ? 0.0 : i < rate * 2 ? 5000.0 : 10000.0
             le(Int16(loud * sin(Double(i) * 2 * .pi * 440 / Double(rate))))
         }
-        let shape = try XCTUnwrap(VoiceShape.peaks(wav))
+        let shape = try XCTUnwrap(VoiceShape.samples(wav).flatMap(VoiceShape.levels))
         XCTAssertEqual(shape[5], 0, accuracy: 0.01)
-        XCTAssertEqual(shape[28], 0.5, accuracy: 0.03)
-        XCTAssertEqual(shape[50], 1, accuracy: 0.01)
+        XCTAssertEqual(shape[32], 0.5.squareRoot(), accuracy: 0.03)
+        XCTAssertEqual(shape[56], 1, accuracy: 0.01)
+        XCTAssertEqual(Scratch.ending(wav), "wav")
     }
 
-    func testWaitingWordsAndWhenSendAgainIsOffered() {
-        let now = Date()
-        func ask(daysOld: Double, answered: Bool = false) -> Ask {
-            Ask(id: "1", token: "t", key: "k", question: "q", toName: "Gogo", answeredAt: answered ? "2026-12-28 10:00:00" : nil,
-                replies: 0, createdAt: now.addingTimeInterval(-daysOld * 86400))
+    // web-backup.json was written by cloudflare/frontend/src/lib/askBackup.ts.
+    func testOpensARecoveryCopyMadeOnTheWeb() throws {
+        struct Web: Decodable { let code, blob: String }
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "web-backup", withExtension: "json"))
+        let web = try JSONDecoder().decode(Web.self, from: Data(contentsOf: url))
+        // Typed by hand: no dashes, small letters, a look-alike O for the 0.
+        let typed = web.code.lowercased().replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "0", with: "o")
+        XCTAssertEqual(Backup.tidy(typed), web.code)
+        let copy = try Backup.open(web.blob, code: Backup.tidy(typed))
+        XCTAssertEqual(copy.keys, ["ask-1": key])
+        XCTAssertEqual(copy.people["rose"]?.relation, "grandparent")
+        XCTAssertEqual(copy.people["أمينة"]?.rest, "died")
+        XCTAssertEqual(Set(copy.marks), ["ask-heard:tok_1-A", "ask-hard:tok_2"]) // "unsent" stays on its own device
+        XCTAssertThrowsError(try Backup.open(web.blob, code: Backup.newCode()))
+
+        // And back: the web's own openBackup is run on this file by hand.
+        let code = Backup.newCode()
+        XCTAssertNotNil(code.range(of: "^([0-9A-HJKMNP-TV-Z]{4}-){5}[0-9A-HJKMNP-TV-Z]{4}$", options: .regularExpression))
+        let blob = try Backup.lock(copy, code: code)
+        XCTAssertEqual(try Backup.open(blob, code: code).people, copy.people)
+        if let out = ProcessInfo.processInfo.environment["BACKUP_OUT"] {
+            try JSONEncoder().encode(["code": code, "blob": blob]).write(to: URL(fileURLWithPath: out))
         }
-        XCTAssertEqual(ask(daysOld: 0).waiting(now: now), "Sent today. Waiting for Gogo.")
-        XCTAssertEqual(ask(daysOld: 1).waiting(now: now), "Sent yesterday. Waiting for Gogo.")
-        XCTAssertFalse(ask(daysOld: 2.9).canSendAgain(now: now))
-        XCTAssertTrue(ask(daysOld: 3).canSendAgain(now: now))
-        XCTAssertFalse(ask(daysOld: 9, answered: true).canSendAgain(now: now))
+    }
+
+    func testNewerDeviceWinsAndStrangeMarksAreRefused() {
+        var here = Remembered(people: ["rose": Person(relation: "mother", at: 2)], marks: ["ask-heard:a"])
+        here.merge(people: ["rose": Person(relation: "friend", at: 1), "sam": Person(at: 1, rest: "quiet")],
+                   marks: ["ask-hard:b", "ask-unsent:c", "anything"])
+        XCTAssertEqual(here.people["rose"]?.relation, "mother")
+        XCTAssertEqual(here.people["sam"]?.rest, "quiet")
+        XCTAssertEqual(here.marks, ["ask-heard:a", "ask-hard:b"])
+    }
+
+    func testQuestionsAreAboutThePerson() {
+        XCTAssertEqual(Questions.guess("Mom"), "mother")
+        XCTAssertEqual(Questions.guess("أمي"), "mother")
+        XCTAssertNil(Questions.guess("Rose"))
+        XCTAssertNil(Questions.guess("  "))
+        XCTAssertNotEqual(Questions.about("mother"), Questions.about(nil))
+        XCTAssertEqual(Questions.next(after: "What small thing always makes you smile?"), "When did you last laugh until it hurt?")
+        XCTAssertEqual(Questions.next(after: "Something I wrote myself"), "Is there anything you would like to add? Only if you want to.")
+    }
+
+    // A spoken reply has no words. It used to stop the whole answer from opening.
+    func testSpokenRepliesOpenAndOneBadReplyIsLeftOut() throws {
+        func s(_ t: String) throws -> String { try AskCrypto.sealText(t, key: key) }
+        let json: [String: Any] = [
+            "question": try s("q"), "toName": try s("Rose"), "fromName": "Maya", "answeredAt": "2026-12-28 10:00:00",
+            "answerText": NSNull(), "hasAudio": true, "audioType": "audio/mp4", "transcript": NSNull(), "justUs": true,
+            "shape": try s(String(repeating: "f", count: 64)),
+            "replies": [
+                ["id": "1", "name": try s("Maya"), "body": NSNull(), "hasAudio": true, "audioType": "audio/mp4", "shape": NSNull(), "createdAt": ""],
+                ["id": "2", "name": try s("Sam"), "body": try s("Hello"), "hasAudio": false, "audioType": NSNull(), "shape": NSNull(), "createdAt": ""],
+                ["id": "3", "name": "not sealed", "body": NSNull(), "hasAudio": true, "createdAt": ""],
+            ],
+        ]
+        let open = try OpenAsk(JSONDecoder().decode(SealedPublicAsk.self, from: JSONSerialization.data(withJSONObject: json)), key: key)
+        XCTAssertEqual(open.replies.map(\.name), ["Maya", "Sam"])
+        XCTAssertNil(open.replies[0].body)
+        XCTAssertTrue(open.replies[0].hasAudio)
+        XCTAssertTrue(open.justUs)
+        XCTAssertEqual(open.levels, [Double](repeating: 1, count: 64))
+    }
+
+    @MainActor func testStandingAndWhoComesFirst() {
+        let model = AppModel()
+        func ask(_ id: String, _ name: String, days: Double = 0, answered: Bool = false, outcome: String? = nil) -> Ask {
+            Ask(id: id, token: "test-\(id)", key: key, question: "q", toName: name, answeredAt: answered ? "2026-12-28 10:00:00" : nil,
+                createdAt: Date().addingTimeInterval(-days * 86400), outcome: outcome)
+        }
+        model.asks = [ask("1", "Daniel", days: 22), ask("2", "Mei", outcome: "declined"), ask("3", "Sam", outcome: "taken_back"),
+                      ask("4", "Rose", answered: true), ask("5", "daniel ", answered: false)]
+        let people = model.people
+        XCTAssertEqual(people.map(\.name), ["Rose", "Daniel", "Mei", "Sam"]) // news first, one Daniel
+        XCTAssertEqual(people.map(model.standing), ["A new answer to hear", "No answer here yet",
+                                                    "Would rather not answer the last one", "Took an answer back"])
+        XCTAssertEqual(model.standing(PersonAsks(name: "Rose", asks: [ask("4", "Rose", answered: true)], rest: "died")), "1 answer, kept")
+    }
+
+    func testNamesInOtherScriptsKeepTheirPlace() {
+        XCTAssertEqual("Rose".fenced, "Rose")
+        XCTAssertEqual("أمينة".fenced, "\u{2068}أمينة\u{2069}")
+    }
+
+    func testTheMemberIsReadFromTheSession() {
+        let body = Data(#"{"sub":"user-1"}"#.utf8).base64URL
+        XCTAssertEqual(Session(token: "a.\(body).c", refreshToken: "", firstName: "").userId, "user-1")
+        XCTAssertNil(Session(token: "nonsense", refreshToken: "", firstName: "").userId)
+    }
+
+    // MARK: the recovery code against a server that misbehaves
+
+    /// Signs a made-up member in to the stand-in server. Every request of this
+    /// process stops there from now on, so nothing here reaches a real one.
+    @MainActor private func member(_ id: String) async throws -> AppModel {
+        URLProtocol.registerClass(StandInServer.self)
+        AskKeys(user: id).forgetAll(); Remembered.forget(id); Backup.forgetCode(id)
+        StandInServer.token = "a.\(Data(#"{"sub":"\#(id)"}"#.utf8).base64URL).c"
+        _ = try await API.shared.signIn(email: "maya@example.com", password: "x")
+        let model = AppModel()
+        await model.didSignIn()
+        return model
+    }
+
+    /// The save of a new code failed: the old copy must not talk the phone out
+    /// of it, and the next opening writes over that copy.
+    @MainActor func testALostCodeIsReplacedEvenWhenTheFirstSaveFails() async throws {
+        let old = try Backup.lock(Backup.Copy(keys: [:], people: [:], marks: []), code: Backup.newCode())
+        StandInServer.blob = old; StandInServer.version = 3; StandInServer.saves = false
+        let model = try await member("test-one")
+        do { try await model.startBackup(replace: true); XCTFail("the save should have failed") } catch {}
+        let code = try XCTUnwrap(model.code)
+        XCTAssertTrue(Backup.replacing("test-one"))
+
+        await model.loadAsks() // still failing
+        XCTAssertEqual(model.code, code, "the new code was judged against the old copy")
+        XCTAssertEqual(StandInServer.blob, old)
+
+        StandInServer.saves = true
+        await model.loadAsks()
+        for _ in 0..<50 where Backup.replacing("test-one") { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertFalse(Backup.replacing("test-one"))
+        XCTAssertEqual(StandInServer.version, 4)
+        XCTAssertNoThrow(try Backup.open(try XCTUnwrap(StandInServer.blob), code: code))
+        model.signOut()
+    }
+
+    /// Two members of one phone: no keys, people or code in common. And a code
+    /// made second, when a copy is already there, is not kept.
+    @MainActor func testMembersOfOnePhoneAreKeptApart() async throws {
+        StandInServer.blob = nil; StandInServer.version = 0; StandInServer.saves = true
+        let one = try await member("test-one")
+        AskKeys(user: "test-one").add(["ask-1": key])
+        one.setRelation("Rose", "mother")
+        try await one.startBackup()
+        XCTAssertEqual(StandInServer.version, 1)
+        one.signOut()
+
+        let two = try await member("test-two")
+        XCTAssertNil(two.code)
+        XCTAssertNil(AskKeys(user: "test-two").key(for: "ask-1"))
+        XCTAssertNil(two.person("Rose").relation)
+        do { try await two.startBackup(); XCTFail("wrote over a copy") } catch let e as APIError { XCTAssertEqual(e.status, 409) }
+        XCTAssertNil(two.code)
+        XCTAssertNil(Backup.savedCode("test-two"))
+        XCTAssertEqual(StandInServer.version, 1)
+        two.signOut()
+    }
+}
+
+/// Answers for the server: a sign-in, an empty list, and a versioned copy.
+private final class StandInServer: URLProtocol {
+    nonisolated(unsafe) static var token = "", blob: String?, version = 0, saves = true
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        var status = 200, json: [String: Any] = [:]
+        switch (request.httpMethod ?? "", request.url?.lastPathComponent ?? "") {
+        case ("POST", "login"): json = ["token": Self.token, "refreshToken": "r", "user": ["firstName": "Maya"]]
+        case ("GET", "asks"): json = ["asks": []]
+        case ("GET", "backup"): json = ["blob": Self.blob ?? NSNull(), "version": Self.version]
+        case ("PUT", "backup"):
+            let sent = (try? JSONSerialization.jsonObject(with: body())) as? [String: Any]
+            if !Self.saves { status = 500 } else if sent?["version"] as? Int != Self.version { status = 409 } else {
+                Self.blob = sent?["blob"] as? String
+                Self.version += 1
+                json = ["success": true, "version": Self.version]
+            }
+        default: status = 404
+        }
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: try! JSONSerialization.data(withJSONObject: json))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    /// A body reaches a URLProtocol as a stream.
+    private func body() -> Data {
+        guard let stream = request.httpBodyStream else { return request.httpBody ?? Data() }
+        stream.open(); defer { stream.close() }
+        var all = Data(), part = [UInt8](repeating: 0, count: 4096)
+        while case let n = stream.read(&part, maxLength: part.count), n > 0 { all.append(part, count: n) }
+        return all
     }
 }

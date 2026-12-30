@@ -32,7 +32,8 @@ enum AskCrypto {
 
     /// Throws if the key is wrong or the bytes were altered.
     static func open(_ sealed: Data, key: String) throws -> Data {
-        try AES.GCM.open(AES.GCM.SealedBox(combined: sealed), using: symmetric(key))
+        let k = try symmetric(key)
+        do { return try AES.GCM.open(AES.GCM.SealedBox(combined: sealed), using: k) } catch { throw Failure.badKey }
     }
 
     static func sealText(_ text: String, key: String) throws -> String {

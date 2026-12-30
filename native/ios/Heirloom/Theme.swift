@@ -14,9 +14,8 @@ enum Deep {
     static func display(_ size: CGFloat) -> Font { .custom("Fraunces", size: size) }
     static func body(_ size: CGFloat = 18) -> Font { .custom("SourceSerif4-Regular", size: size) }
     static func italic(_ size: CGFloat = 18) -> Font { .custom("SourceSerif4-It", size: size) }
-    static let label = Font.custom("JetBrainsMono-Regular", size: 12)
-    /// Button words: larger than a caption, because they are what gets read and tapped.
-    static let action = Font.custom("JetBrainsMono-Regular", size: 15)
+    /// Only for the recovery code, where every character must be told apart.
+    static func code(_ size: CGFloat) -> Font { .custom("JetBrainsMono-Regular", size: size) }
 
     /// Says a message aloud for VoiceOver (errors and warnings that appear on their own).
     static func announce(_ message: String?) {
@@ -39,6 +38,10 @@ enum Deep {
     static let underTest = false
     #endif
 
+    static func dropKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
     static func haptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
         UIImpactFeedbackGenerator(style: style).impactOccurred()
     }
@@ -58,14 +61,14 @@ private struct Rise: ViewModifier {
     }
 }
 
-/// The three steps, numbered in mono. Shown where there is nothing yet.
+/// The three steps, numbered. Shown where there is nothing yet.
 struct HowItWorks: View {
     private let lines = ["Ask one question.", "They tap the link and talk.", "Their voice is kept for your family, encrypted."]
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
-                    Text("\(i + 1)").font(Deep.label).foregroundStyle(Deep.warm).accessibilityHidden(true)
+                    Text("\(i + 1)").font(Deep.body()).foregroundStyle(Deep.warm).accessibilityHidden(true)
                     Text(line).font(Deep.body(18)).foregroundStyle(Deep.boneDim)
                 }
                 .rise(i + 1)
@@ -74,41 +77,36 @@ struct HowItWorks: View {
     }
 }
 
-/// The main action: a warm hairline box, full width, at least 52 high.
-/// Filled is for the one moment that matters most: hearing a voice.
-struct PrimaryButton: ButtonStyle {
+/// A step to take: full width, at least 60 high. Filled is for the one thing a
+/// screen is about.
+struct BigButton: ButtonStyle {
     var filled = false
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         let solid = filled && enabled
         configuration.label
-            .font(Deep.action)
-            .tracking(1.6)
-            .textCase(.uppercase)
+            .font(Deep.body(20)).multilineTextAlignment(.center)
             // Disabled stays readable: dim bone on a dim outline, never a faded label.
-            .foregroundStyle(solid ? Deep.ground : enabled ? Deep.warm : Deep.bone.opacity(0.62))
-            .frame(maxWidth: .infinity, minHeight: filled ? 60 : 52)
-            .overlay(Rectangle().stroke(enabled ? Deep.warm.opacity(0.7) : Deep.bone.opacity(0.25), lineWidth: 1))
-            .background(solid ? Deep.warm.opacity(configuration.isPressed ? 0.8 : 1)
-                : configuration.isPressed ? Deep.warm.opacity(0.12) : .clear)
+            .foregroundStyle(solid ? Deep.ground : Deep.bone.opacity(enabled ? 1 : 0.62))
+            .padding(.horizontal, 20).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .background(solid ? Deep.warm.opacity(configuration.isPressed ? 0.8 : 1) : configuration.isPressed ? Deep.bone.opacity(0.1) : .clear)
+            .overlay(Rectangle().strokeBorder(solid ? .clear : Deep.bone.opacity(enabled ? 1 : 0.3), lineWidth: 2))
             .contentShape(Rectangle())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
+/// A smaller step, as underlined words with the same room for a thumb.
 struct QuietButton: ButtonStyle {
     var color: Color = Deep.bone
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Deep.action)
-            .tracking(1.4)
-            .textCase(.uppercase)
+            .font(Deep.body()).underline().multilineTextAlignment(.leading)
             .foregroundStyle(color.opacity(configuration.isPressed ? 0.5 : 1))
-            .frame(minHeight: 48)
+            .frame(minHeight: 60)
             .contentShape(Rectangle())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -132,22 +130,32 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     }
 }
 
-/// A field with its label above and a hairline beneath.
+/// A field with its label above and a plain box around it.
 struct Field<Content: View>: View {
     let label: String
     @ViewBuilder let content: Content
+    @FocusState private var focused: Bool
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(Deep.body(16)).foregroundStyle(Deep.boneDim)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label).font(Deep.body()).foregroundStyle(Deep.boneDim).accessibilityHidden(true)
             content
                 .accessibilityLabel(label)
                 .font(Deep.body(19))
                 .foregroundStyle(Deep.bone)
                 .tint(Deep.warm)
-                .frame(minHeight: 44)
-            Rectangle().fill(Deep.bone.opacity(0.4)).frame(height: 1)
+                .focused($focused)
+                .padding(.horizontal, 14).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                .overlay(Rectangle().strokeBorder(focused ? Deep.warm : Deep.boneDim, lineWidth: 2))
+                .contentShape(Rectangle())
+                .onTapGesture { focused = true }
         }
     }
+}
+
+/// A hairline between one matter and the next.
+struct Divide: View {
+    var body: some View { Rectangle().fill(Deep.rule).frame(height: 1).padding(.vertical, 12) }
 }
 
 /// Loading is a hairline, never a spinner.
@@ -159,6 +167,13 @@ struct ProgressHair: View {
 }
 
 extension String {
+    /// A name in a right-to-left script, fenced off so that the English around
+    /// it (a comma, "answered") keeps its place. Other names are left as they are.
+    var fenced: String {
+        let rtl = unicodeScalars.contains { (0x0590...0x08FF).contains($0.value) || (0xFB1D...0xFEFC).contains($0.value) }
+        return rtl ? "\u{2068}\(self)\u{2069}" : self
+    }
+
     /// The server allows four sealed bytes per character of its limit, which a
     /// UTF-16 unit always fits; a grapheme (an emoji, a Tamil syllable) may not.
     func capped(_ units: Int) -> String {
