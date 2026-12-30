@@ -33,6 +33,12 @@ class Questions(val relations: List<Relation>, private val neutralNext: String) 
     fun next(asked: String): String =
         relations.flatMap { it.questions }.firstOrNull { it.q == asked }?.next ?: neutralNext
 
+    /** For someone who has answered before: the follow-up to their last one, or one they have not been asked. */
+    fun fresh(asked: List<String>, relation: String?): String {
+        val follow = next(asked.firstOrNull().orEmpty())
+        return (listOf(follow).filter { it != neutralNext } + starters(relation)).firstOrNull { it !in asked } ?: follow
+    }
+
     companion object {
         fun of(context: Context): Questions =
             parse(context.assets.open("questions.json").use { it.readBytes().decodeToString() })
@@ -89,6 +95,16 @@ fun byPerson(asks: List<MyAsk>, people: Map<String, Person>, marks: Set<String>)
     asks.filter { it.toName != null }.groupBy { nameKey(it.toName!!) }
         .map { (key, theirs) -> PersonAsks(theirs[0].toName!!, theirs, people[key]?.rest) }
         .sortedByDescending { p -> p.rest != DIED && p.asks.any { unheard(it, marks) } }
+
+/**
+ * Who to ask this week, or nobody. Quiet for six days after any question. Then
+ * whoever answered and has waited longest: never someone at rest, still being
+ * waited for, or whose last answer was hard to hear.
+ */
+fun thisWeek(people: List<PersonAsks>, marks: Set<String>, days: (String) -> Long = ::daysSince): PersonAsks? =
+    if (people.any { days(it.asks[0].createdAt) < 6 }) null
+    else people.filter { it.rest == null && it.asks[0].answeredAt != null && mark("hard", it.asks[0].token) !in marks }
+        .maxByOrNull { days(it.asks[0].createdAt) }
 
 /** Three weeks. After that the page stops counting on an answer and says so gently. */
 const val LATE_DAYS = 21L

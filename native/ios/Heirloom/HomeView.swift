@@ -122,6 +122,14 @@ struct HomeView: View {
     @ViewBuilder private func next(_ people: [PersonAsks]) -> some View {
         if model.loaded {
             let answered = people.flatMap(\.answered)
+            if !people.contains(where: { $0.rest == nil && $0.asks.contains(where: model.unheard) }), let week = model.thisWeek {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("This week, you could ask \(week.name.fenced)").font(Deep.display(28)).foregroundStyle(Deep.bone).heading()
+                    Text(week.question).font(Deep.body(21)).foregroundStyle(Deep.bone)
+                    NavigationLink("Ask \(week.name.fenced) this", value: Route.compose(name: week.name, question: week.question)).buttonStyle(BigButton())
+                }
+                .padding(.vertical, 16)
+            }
             NavigationLink("Ask a question", value: Route.compose(name: "", question: ""))
                 .buttonStyle(BigButton(filled: !answered.contains(where: model.unheard))).padding(.top, 8)
             if EveryoneView.voices(people).count > 1 {

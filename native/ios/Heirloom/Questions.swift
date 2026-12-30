@@ -35,4 +35,11 @@ enum Questions {
     static func next(after asked: String) -> String {
         relations.lazy.flatMap(\.questions).first { $0.q == asked }?.next ?? file.neutralNext
     }
+    /// A question for someone who has answered before: the follow-up to their
+    /// last one, or one they have not been asked. The web has the same rule.
+    static func fresh(asked: [String], relation: String?) -> String {
+        let follow = next(after: asked.first ?? "")
+        let options = (follow == file.neutralNext ? [] : [follow]) + about(relation)
+        return options.first { !asked.contains($0) } ?? follow
+    }
 }

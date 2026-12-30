@@ -23,6 +23,20 @@ class PeopleTest {
         assertEquals(QUIET, people[1].rest)
     }
 
+    @Test fun onePersonAWeekAndTheOthersInPeace() {
+        val ages = mapOf("Rose" to 8L, "Sam" to 30L, "Hard" to 40L, "Waiting" to 50L, "Died" to 60L, "Mei" to 5L)
+        fun who(vararg names: String) = thisWeek(
+            names.map { n -> PersonAsks(n, listOf(ask(n, n, if (n == "Waiting") null else "x").copy(createdAt = n)), if (n == "Died") DIED else null) },
+            setOf(mark("hard", "Hard")), { ages.getValue(it) },
+        )?.name
+        assertEquals("Sam", who("Rose", "Sam", "Hard", "Waiting", "Died"))
+        assertEquals(null, who("Rose", "Sam", "Mei"))
+        val q = Questions(listOf(Relation("someone", "", emptyList(), listOf(Starter("a", "a2"), Starter("b", "b2")))), "neutral")
+        assertEquals("a2", q.fresh(listOf("a"), null))
+        assertEquals("a", q.fresh(listOf("my own words"), null))
+        assertEquals("b", q.fresh(listOf("a2", "a"), null))
+    }
+
     @Test fun oneLineSaysWhatIsTrue() {
         val answered = ask("a", "Rose", "2026-03-02 10:00:00")
         val heard = setOf(mark("heard", "a"))

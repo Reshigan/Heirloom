@@ -517,9 +517,9 @@ private struct Live: View {
         }
         .safeAreaInset(edge: .bottom) {
             Button("I am finished") { recorder.finish() }.buttonStyle(BigButton(filled: true))
-                .deepPage().padding(.vertical, 16).background(Deep.ground)
+                .deepPage().padding(.vertical, 16)
         }
-        .background(Deep.ground.ignoresSafeArea())
+        .background(Water().ignoresSafeArea())
         // Out of sight, the phone takes the microphone away: keep what was said.
         .onChange(of: phase) { _, now in if now == .background { recorder.finish(cut: true) } }
     }

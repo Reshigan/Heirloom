@@ -37,9 +37,9 @@
 
   /* WARM — copper, the one emotional accent (was "gold"). Reference copper
      family: primary #e0a062, bright #f0c074, deep #b07a3e, shadow #8a5a2a. */
-  --gold: #cf8248;
-  --gold-light: #eaa964;
-  --gold-bright: #eaa964;
+  --gold: #e0a062;
+  --gold-light: #f0c074;
+  --gold-bright: #f0c074;
   --gold-dim: #b07138;
   --gold-deep: #8a5a2a;
 
@@ -108,8 +108,8 @@
      warm/copper family below is DERIVED from this pair inside the dark scope
      (color-mix); the [data-accent="…"] blocks only swap these two values. Light
      theme ignores accent entirely — it re-hardcodes AA copper-browns. */
-  --accent: #cf8248;
-  --accent-bright: #eaa964;
+  --accent: #e0a062;
+  --accent-bright: #f0c074;
   /* Derived from the single accent — the whole emotion layer follows the
      family's one chosen hue, including portaled overlays outside .loom. */
   --warm: var(--accent);
@@ -337,7 +337,7 @@
 /* Per-user accent — set on <html> by theme-boot.js + useLoomAccent. Only the
    --accent pair changes; the dark derivation above expands it. Cascades into
    .loom as a descendant. Keep this set in sync with LoomAccent in theme.ts. */
-[data-accent="copper"]    { --accent: #cf8248; --accent-bright: #eaa964; }
+[data-accent="copper"]    { --accent: #e0a062; --accent-bright: #f0c074; }
 [data-accent="seafoam"]   { --accent: #7fd4c4; --accent-bright: #a0e8d8; }
 [data-accent="glacial"]   { --accent: #6cc9dd; --accent-bright: #92dcea; }
 [data-accent="jade"]      { --accent: #86d2ab; --accent-bright: #a8e4c6; }
@@ -2397,7 +2397,7 @@ input:-webkit-autofill:active {
    Sentence case, 18px body, 48px+ targets. Nothing here animates on entry. */
 .fa-page { color: var(--bone); font-family: var(--serif); font-size: 18px; line-height: 1.5; overflow-x: clip; }
 .fa-page ::selection { background: var(--warm); color: var(--ink); }
-.fa-veil { background: color-mix(in srgb, var(--ink) 86%, transparent); }
+.fa-veil { background: color-mix(in srgb, var(--ink) 45%, transparent); }
 .fa-wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding-inline: clamp(20px, 5vw, 56px); box-sizing: border-box; }
 .fa-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding-top: calc(4px + env(safe-area-inset-top, 0px)); min-height: 52px; }

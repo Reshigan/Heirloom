@@ -186,6 +186,15 @@ reference: `Ask.tsx`, `Voices.tsx`, `Keep.tsx`, `AskAnswer.tsx` and `src/voice/`
 - **Questions** come from `cloudflare/shared/questions.json`, built into both apps.
 - **Not in the apps:** answering a question (the relative always uses the web page), and the single file with everything.
 
+### The water
+
+Both apps draw the website's water behind every screen (`Water.swift`,
+`Water.kt`, from `loom/water/fragmentShader.ts`): one pixel per point, 30 frames
+a second, and one still frame when motion is reduced or the battery is low. A
+veil keeps text readable. Blue-green is the setting; amber is only for a voice
+and the one main button. On Android the water is a plain view under the Compose
+one. Inside Compose it hid part of the page from screen readers.
+
 ## Notices (v2.2)
 
 - **iOS:** APNs, as before. Free with the developer membership.

@@ -212,6 +212,24 @@ final class AskCryptoTests: XCTestCase {
         XCTAssertEqual(model.standing(PersonAsks(name: "Rose", asks: [ask("4", "Rose", answered: true)], rest: "died")), "1 answer, kept")
     }
 
+    // The water is compiled on the phone, so only this says whether it still compiles.
+    @MainActor func testTheWaterCompiles() { XCTAssertTrue(WaterView.works) }
+
+    @MainActor func testOnePersonAWeekAndTheOthersInPeace() {
+        let model = AppModel()
+        func ask(_ name: String, _ days: Double, answered: Bool = true) -> Ask {
+            Ask(id: name, token: "week-\(name)", key: key, question: "q", toName: name, answeredAt: answered ? "2026-12-28 10:00:00" : nil,
+                createdAt: Date().addingTimeInterval(-days * 86400))
+        }
+        model.asks = [ask("Rose", 8), ask("Sam", 30), ask("Waiting", 50, answered: false)]
+        XCTAssertEqual(model.thisWeek?.name, "Sam")
+        model.asks.insert(ask("Mei", 5), at: 0)
+        XCTAssertNil(model.thisWeek)
+        let first = Questions.about(nil)[0]
+        XCTAssertEqual(Questions.fresh(asked: [first], relation: nil), Questions.next(after: first))
+        XCTAssertEqual(Questions.fresh(asked: ["My own words"], relation: nil), first)
+    }
+
     func testNamesInOtherScriptsKeepTheirPlace() {
         XCTAssertEqual("Rose".fenced, "Rose")
         XCTAssertEqual("أمينة".fenced, "\u{2068}أمينة\u{2069}")

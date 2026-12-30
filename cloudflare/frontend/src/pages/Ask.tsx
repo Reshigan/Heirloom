@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQueryClient } from '@tanstack/react-query';
 import { ClothShell } from '../loom/components/ClothShell';
@@ -8,8 +8,9 @@ import { ProgressHair } from '../loom/components/ProgressHair';
 import { askApi } from '../services/api';
 import { askLink, newAskKey, rememberAskKey, sealBytes, sealText } from '../lib/askCrypto';
 import { byPerson, day, daysSince, unheard, useAsks, type PersonAsks } from '../lib/asks';
-import { dropFirstAsk, readFirstAsk } from '../lib/firstAsk';
-import { marked, setMark } from '../lib/people';
+import { dropFirstAsk, leaveFirstAsk, readFirstAsk } from '../lib/firstAsk';
+import { marked, personOf, setMark } from '../lib/people';
+import { freshQuestion, guessRelation, thisWeek } from '../lib/questions';
 import { savedCode } from '../lib/askBackup';
 import { encodeShape } from '../lib/voiceShape';
 import type { Take } from '../lib/useRecorder';
@@ -38,7 +39,7 @@ export function Ask() {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const { data, isLoading, isError, refetch } = useAsks();
-  // ?q= is how the weekly question and a social post open a ready question.
+  // ?q= is how a social post opens a ready question.
   const composing = pathname === '/ask/new' || params.has('q');
   const people = useMemo(() => byPerson(data?.asks ?? []), [data]);
   const nobody = Boolean(data) && !data!.asks.length && !data!.locked.length;
@@ -82,6 +83,9 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
   const me = useAuthStore((s) => s.user?.firstName) || 'me';
   const news = people.filter((p) => !p.rest).flatMap((p) => p.asks).find(unheard);
   const voices = people.filter((p) => !p.rest).flatMap((p) => p.answered).filter((a) => a.hasAudio && !a.justUs);
+  const week = news ? undefined : thisWeek(people, daysSince, (a) => marked('hard', a.token));
+  const weekly = week && freshQuestion(week.asks.map((a) => a.question), personOf(week.name).relation ?? guessRelation(week.name));
+  const navigate = useNavigate();
   const answers = people.reduce((n, p) => n + p.answered.length, 0);
   // A reply they saved but may not have sent on. Said once more here, then never again.
   const [unsent, setUnsent] = useState(() => people.filter((p) => !p.rest).flatMap((p) => p.asks).find((a) => marked('unsent', a.token)));
@@ -121,6 +125,13 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
         <section className="qa-stack" style={{ marginBottom: 28 }}>
           <p>{locked}{people.length ? ' more' : ''} {locked === 1 ? 'question was' : 'questions were'} asked from another phone or browser. Everything is safe. Open the chat where you sent the question and tap your own link, or use your recovery code.</p>
           <Link to="/ask/keep" className="qa-btn">Use my recovery code</Link>
+        </section>
+      )}
+      {week && weekly && (
+        <section className="qa-stack" style={{ marginBottom: 36 }}>
+          <h2 className="qa-h2">This week, you could ask <bdi>{week.name}</bdi></h2>
+          <p>{weekly}</p>
+          <button type="button" className="qa-btn" onClick={() => void leaveFirstAsk({ toName: week.name, question: weekly, take: null }).then(() => navigate('/ask/new'))}><span>Ask <bdi>{week.name}</bdi> this</span></button>
         </section>
       )}
       <div className="qa-stack">

@@ -152,12 +152,12 @@ fun Rise(order: Int = 0, content: @Composable ColumnScope.() -> Unit) = Column(M
 fun <T> Swap(state: T, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) =
     Crossfade(state, modifier, tween(SWAP_MS), label = "swap", content = content)
 
-/** The one page frame: dark ground, safe insets, a centred column that stops growing at [max]. */
+/** The one page frame, over the water: safe insets, a centred column that stops growing at [max]. */
 @Composable
 fun Page(scroll: ScrollState = rememberScrollState(), max: Int = 600, content: @Composable ColumnScope.() -> Unit) {
     Box(
         // Insets outside the scroll: content never slides under the status bar.
-        Modifier.fillMaxSize().background(Ground).windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(scroll),
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(scroll),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = max.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp), content = content)

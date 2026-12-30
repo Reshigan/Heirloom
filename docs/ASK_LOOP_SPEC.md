@@ -150,17 +150,20 @@ thing ("Mom", "Opa") and otherwise asks.
 
 ## The weekly question
 
-`cloudflare/worker/src/crons/ask-nudge.ts`, run in the Sunday cron block.
-Members who have asked before, have not asked in six days, have a verified
-address and have not turned off content prompts get one mail with one question
-from the public starter list. Its button opens `/ask?q=<question>`. On `/ask`,
-people asked before appear as one-tap choices. The job knows nothing about
-what was asked or of whom. At most one mail a week per member
-(`ask_nudges`).
+Home suggests one person and one question, on the member's own device
+(`thisWeek` and `freshQuestion` in `lib/questions.ts`, mirrored in both apps).
+It stays quiet for six days after any question. Then it picks whoever answered
+and has waited longest, and offers the follow-up to their last question or one
+they have not been asked. It never picks someone at rest, someone still being
+waited for, or someone whose last answer was marked hard to hear.
+
+No mail or server notice carries it. The server cannot know who has died. The
+apps also keep one local reminder, two days after an answer is first heard.
+The `ask_nudges` table is no longer used.
 
 ## Push first, mail as fallback
 
-Both notices to the asker (answered, weekly question) go as a push
+The notice to the asker that someone answered goes as a push
 notification when the member has a registered device, and as mail only when
 they have none. A push opens the app on the device that holds the key; a mail
 often opens somewhere that cannot read the answer. "Sent" means queued for a

@@ -125,6 +125,15 @@ private fun Everybody(vm: AppViewModel, people: List<PersonAsks>, news: MyAsk?) 
         Btn("Use my recovery code", Modifier.fillMaxWidth(), Kind.Ghost) { vm.go(Place.Keep) }
         Gap(28)
     }
+    if (news == null) thisWeek(people, vm.kept.marks)?.let { p ->
+        val question = vm.questions.fresh(p.asks.mapNotNull { it.question }, vm.personOf(p.name).relation ?: vm.questions.guess(p.name))
+        Heading("This week, you could ask ${lead(p.name)}", Subtitle)
+        Gap(8)
+        BasicText(question, style = Prose)
+        Gap(16)
+        Btn("Ask ${lead(p.name)} this", Modifier.fillMaxWidth(), Kind.Ghost) { vm.askAgain(p.name, question) }
+        Gap(28)
+    }
     Btn("Ask a question", Modifier.fillMaxWidth(), if (news == null) Kind.Solid else Kind.Ghost) { vm.go(Place.Asking) }
     if (together(people).size > 1) {
         Gap(16)
@@ -388,7 +397,6 @@ private fun ColumnScope.Person(vm: AppViewModel, person: PersonAsks, big: TextSt
         }
         else -> Btn("Stop asking $name", kind = Kind.Plain) { settling = true }
     }
-    if (died) Btn("You can also turn off the weekly question in your settings", kind = Kind.Plain) { view(context, "https://heirloom.blue/settings") }
     if (person.answered.isNotEmpty()) {
         Btn("Remove an answer", kind = Kind.Plain) { clearing = !clearing }
         if (clearing) person.answered.forEach { a ->

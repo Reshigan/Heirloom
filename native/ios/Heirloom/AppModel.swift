@@ -180,6 +180,16 @@ final class AppModel: ObservableObject {
         return n > 0 ? "\(n) \(n == 1 ? "answer" : "answers")" : "No answers yet"
     }
 
+    /// Who to ask this week, or nobody. Quiet for six days after any question.
+    /// Then whoever answered and has waited longest: never someone at rest,
+    /// still being waited for, or whose last answer was hard to hear.
+    var thisWeek: (name: String, question: String)? {
+        guard let newest = asks.map(\.createdAt).max(), Date().timeIntervalSince(newest) >= 6 * 86400 else { return nil }
+        guard let p = people.filter({ $0.rest == nil && $0.asks[0].answeredAt != nil && !marked("hard", $0.asks[0]) })
+            .min(by: { $0.asks[0].createdAt < $1.asks[0].createdAt }) else { return nil }
+        return (p.name, Questions.fresh(asked: p.asks.map(\.question), relation: person(p.name).relation ?? Questions.guess(p.name)))
+    }
+
     /// The ask form, with what is already known filled in.
     func compose(_ name: String, _ question: String = "") { path = [.compose(name: name, question: question)] }
 

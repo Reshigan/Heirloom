@@ -178,7 +178,6 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
               <button type="button" className="qa-btn plain" onClick={() => setSettling(false)}>Never mind</button>
             </div>
           ) : <button type="button" className="qa-btn plain" onClick={() => setSettling(true)}>Stop asking {name}</button>}
-        {died && <p className="qa-quiet">You can also turn off the weekly question in <Link to="/settings" style={{ color: 'var(--warm)' }}>settings</Link>.</p>}
       </section>
       {answered.length > 0 && (
         <details className="qa-section">

@@ -25,6 +25,7 @@ struct HeirloomApp: App {
                         }
                     }
                 } else {
+                    Water().ignoresSafeArea()
                     AuthView()
                 }
             }

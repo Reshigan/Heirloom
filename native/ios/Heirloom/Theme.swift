@@ -5,7 +5,7 @@ import UIKit
 enum Deep {
     static let ground = Color(red: 0x07 / 255, green: 0x0D / 255, blue: 0x14 / 255)
     static let bone = Color(red: 0xF2 / 255, green: 0xE6 / 255, blue: 0xD0 / 255)
-    static let boneDim = bone.opacity(0.72)
+    static let boneDim = bone.opacity(0.84)
     static let rule = bone.opacity(0.11)
     static let warm = Color(red: 0xE0 / 255, green: 0xA0 / 255, blue: 0x62 / 255)
 
@@ -191,7 +191,7 @@ extension View {
 
     /// A pushed screen: no system bar, ground behind.
     func deepScreen() -> some View {
-        background(Deep.ground.ignoresSafeArea())
+        background(Water().ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             // Solid ground behind the clock, so scrolled text is cut clean and never blurred.
             .overlay(alignment: .top) {
