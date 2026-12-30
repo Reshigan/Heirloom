@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQueryClient } from '@tanstack/react-query';
 import { ClothShell } from '../loom/components/ClothShell';
@@ -76,6 +76,7 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
   const [removing, setRemoving] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const { name, answered } = person;
+  const navigate = useNavigate();
   const spoken = answered.filter((a) => a.hasAudio);
   const waiting = person.asks.filter((a) => !a.answeredAt);
   const rest = (r: 'died' | 'quiet' | undefined) => { setPerson(name, { rest: r }); setSettling(false); onChange(); };
@@ -84,7 +85,7 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
     const last = spoken[0] ?? answered[0];
     return (
       <div className="qa-stack" style={{ paddingTop: '6vh' }}>
-        <h1 dir="auto" className="qa-question">{name}’s voice</h1>
+        <h1 className="qa-question"><bdi>{name}</bdi>’s voice</h1>
         {last && <p dir="auto">This is a recording of {name}, made on {day(last.answeredAt!)}, answering: “{last.question}”</p>}
         <p>Hearing it may bring up a lot. You can stop at any time, and it will be here whenever you want it.</p>
         <button type="button" className="qa-btn" onClick={() => setOpen(true)}>Go on</button>
@@ -95,7 +96,12 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
 
   const remove = async (a: MyAsk) => {
     setFailed(false);
-    try { await askApi.revoke(a.id); forgetAskKey(a.id); setRemoving(null); queryClient.invalidateQueries({ queryKey: ['asks'] }); } catch { setFailed(true); }
+    try {
+      await askApi.revoke(a.id); forgetAskKey(a.id); setRemoving(null);
+      // This page may be addressed by the question that just went.
+      const left = person.asks.find((x) => x.id !== a.id);
+      navigate(left ? `/ask/voices/${left.id}` : '/ask', { replace: true });
+      queryClient.invalidateQueries({ queryKey: ['asks'] }); } catch { setFailed(true); }
   };
   const removal = (a: MyAsk) => removing === a.id ? (
     <div className="qa-stack">
@@ -127,7 +133,7 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
 
       {died && !answered.length && (
         <section className="qa-section qa-stack">
-          <p dir="auto">{name} did not answer here. {waiting.length === 1 ? 'The question you asked is' : 'The questions you asked are'} still kept.</p>
+          <p><bdi>{name}</bdi> did not answer here. {waiting.length === 1 ? 'The question you asked is' : 'The questions you asked are'} still kept.</p>
           {waiting.map((a) => <p key={a.id} dir="auto" className="qa-quiet">{a.question}</p>)}
         </section>
       )}
@@ -139,8 +145,8 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
           <section key={a.id} className="qa-section qa-stack">
             <h2 dir="auto" className="qa-h2">{a.question}</h2>
             {a.outcome === 'declined' ? (
-              <p dir="auto">{name} would rather not answer this one. That can happen with any question. You could ask something lighter another day, or just say hello.</p>
-            ) : a.outcome === 'taken_back' ? <p dir="auto">{name} took this answer back.</p>
+              <p><bdi>{name}</bdi> would rather not answer this one. That can happen with any question. You could ask something lighter another day, or just say hello.</p>
+            ) : a.outcome === 'taken_back' ? <p><bdi>{name}</bdi> took this answer back.</p>
               : resting || person.rest ? <p dir="auto" className="qa-quiet">Resting. The link still works if {name} ever wants to answer.</p>
                 : (
                   <>
@@ -166,7 +172,7 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
         {person.rest ? <button type="button" className="qa-btn plain" onClick={() => rest(undefined)}>{died ? `Undo “${name} has died”` : `Start asking ${name} again`}</button>
           : settling ? (
             <div className="qa-stack">
-              <p>Heirloom will stop waiting for {name} and stop suggesting questions. They will not play when you hear everyone together. Nothing is deleted, only this device knows, and you can undo it.</p>
+              <p>Heirloom will stop waiting for {name} and stop suggesting questions. They will not play when you hear everyone together. Nothing is deleted, nobody is told, and you can undo it.</p>
               <button type="button" className="qa-btn" onClick={() => rest('died')}>{name} has died</button>
               <button type="button" className="qa-btn" onClick={() => rest('quiet')}>I would like a rest from asking</button>
               <button type="button" className="qa-btn plain" onClick={() => setSettling(false)}>Never mind</button>

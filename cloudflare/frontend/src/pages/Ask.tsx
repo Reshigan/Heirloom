@@ -91,14 +91,14 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
       {news && (
         <section className="qa-stack qa-rise" style={{ marginBottom: 44 }}>
           <VoiceShape levels={news.levels} />
-          <h1 dir="auto" className="qa-name" style={{ textAlign: 'center' }}>{news.toName} answered</h1>
+          <h1 className="qa-name" style={{ textAlign: 'center' }}><bdi>{news.toName}</bdi> answered</h1>
           <p dir="auto" style={{ textAlign: 'center' }}>{news.question}</p>
           <a className="qa-btn primary" href={news.url}>{news.hasAudio ? 'Listen' : 'Read it'}</a>
         </section>
       )}
       {unsent && (
         <section className="qa-stack" style={{ marginBottom: 36 }}>
-          <p dir="auto">{unsent.toName} does not know about your reply yet.</p>
+          <p><bdi>{unsent.toName}</bdi> does not know about your reply yet.</p>
           <ShareAsk compact url={unsent.url.replace('#', '?r=1#')} message={`${unsent.toName}, it’s ${me}. I listened to your answer and left you a reply. Tap the link to hear it.`} />
           <button type="button" className="qa-btn plain" onClick={() => setUnsent(undefined)}>I told them myself</button>
         </section>

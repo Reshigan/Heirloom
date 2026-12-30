@@ -133,6 +133,7 @@ export const en = {
 
   share: 'Share this answer',
   shareText: '{to} answered: “{question}” Tap to listen.',
+  shareWritten: '{to} answered: “{question}” Tap to read it.',
   copied: 'Copied. Paste it into a message.',
   copyFailed: 'Copying did not work on this phone. Press and hold the link below, then choose Copy.',
   whoElse: 'Is there someone whose voice you would like to keep?',

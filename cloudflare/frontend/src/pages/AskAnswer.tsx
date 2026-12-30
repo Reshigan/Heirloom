@@ -60,6 +60,19 @@ const write = (k: string, v: string | null) => {
   try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ }
 };
 const triedStore = (token: string) => `ask-tried:${token}`;
+const dropStore = (token: string) => `ask-dropped:${token}`;
+/**
+ * They threw away an answer that was already sent, or may have been. Takes it
+ * back, and remembers to until the server has heard: with no signal, that is
+ * the next try or the next time this page opens.
+ */
+async function withdraw(token: string): Promise<void> {
+  const undo = read(undoStore(token));
+  if (!undo || !read(triedStore(token))) return;
+  write(dropStore(token), '1');
+  await askApi.publicTakeBack(token, undo).catch((e) => { if (e.response?.status !== 403) throw e; }); // 403: it never arrived
+  write(dropStore(token), null);
+}
 const bytesHash = async (b: Blob) => String(new Uint8Array(await crypto.subtle.digest('SHA-256', await b.arrayBuffer())));
 const undoStore = (token: string) => `ask-undo:${token}`;
 
@@ -208,6 +221,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
     try {
       // One secret for every try, kept before sending: if the first try got
       // through and only its reply was lost, this phone can still take it back.
+      if (read(dropStore(token))) await withdraw(token);
       let undo = read(undoStore(token)) ?? '';
       if (!undo) { undo = newAskKey(); write(triedStore(token), null); }
       write(undoStore(token), undo);
@@ -222,13 +236,17 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
       // 200 is "an earlier try from this phone is already here". If that try
       // held something else, they replaced it: take it back and send this one.
       if (status === 200 && first !== print && thrown === discards.current) {
-        await askApi.publicTakeBack(token, undo);
+        await withdraw(token);
         undo = newAskKey();
         write(undoStore(token), undo);
         write(triedStore(token), print);
         await put();
       }
-      if (thrown !== discards.current) return; // thrown away while it was on its way
+      if (thrown !== discards.current) {
+        // Thrown away while it was on its way, and it arrived.
+        if (status === 201 || mine === attempts.current) await askApi.publicTakeBack(token, undo).catch(() => write(dropStore(token), '1'));
+        return;
+      }
       if (slowTimer.current) clearTimeout(slowTimer.current);
       settle();
       onDone(true);
@@ -280,7 +298,8 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
         {error && <p role="alert" className="qa-warn">{error}</p>}
         <button type="button" className="qa-btn primary" disabled={sending} onClick={async () => {
           setSending(true); setError(null);
-          try { await askApi.publicDecline(token); done.current = true; write(typedStore, null); void dropDraft(token); onDeclined(); } catch { setError(words.notSentError); setSending(false); }
+          discards.current++;
+          try { await withdraw(token); await askApi.publicDecline(token); done.current = true; write(typedStore, null); void dropDraft(token); onDeclined(); } catch { setError(words.notSentError); setSending(false); }
         }}>{say('declineYes')}</button>
         <button type="button" className="qa-btn" onClick={onDeclined}>{words.declineNo}</button>
         <button type="button" className="qa-btn plain" onClick={() => { setError(null); setMode(take ? 'review' : canRecord() ? 'idle' : 'typing'); }}>{words.declineBack}</button>
@@ -332,6 +351,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
               <button type="button" className="qa-btn" onClick={() => {
                 // A slow try may still be on its way. It no longer speaks for them.
                 discards.current++;
+                void withdraw(token).catch(() => { /* remembered, and tried again */ });
                 if (slowTimer.current) clearTimeout(slowTimer.current);
                 setSending(false); setSlow(false);
                 setRedo(false); setTake(null); setKept(false); setNotice(null); setError(null); setFailedOnce(false);
@@ -599,7 +619,7 @@ function Answered({ room, onChanged, onMine }: { room: Room; onChanged: () => vo
 
           <section className="qa-section qa-stack">
             {ask.justUs ? <p>{say('askedJustUs')}</p> : (
-              <button type="button" className="qa-btn" onClick={() => spread.share(say('shareText', { question: ask.question }))}>{words.share}</button>
+              <button type="button" className="qa-btn" onClick={() => spread.share(say(ask.hasAudio ? 'shareText' : 'shareWritten', { question: ask.question }))}>{words.share}</button>
             )}
             {spread.note}
             {!asker && (
@@ -682,6 +702,7 @@ export function AskAnswer() {
   const { data, isLoading, isError, error, refetch } = useQuery<OpenAsk>({
     queryKey: ['ask', token],
     queryFn: async () => {
+      if (read(dropStore(token!))) await withdraw(token!).catch(() => { /* still no signal */ });
       const { data: s } = await askApi.publicGet(token!);
       // Signed in, and it is their own question on a new phone: take the key back in.
       let asker = isMyAsk(askKey);

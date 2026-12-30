@@ -74,11 +74,16 @@ export function VoiceShape({ levels, progress, live, small = false, drift = fals
     let flow = 0;
     let swell = 0;
     let before = 0;
+    let lastAt: number | null = null;
+    let movedAt = 0;
 
     const paint = (now: number) => {
       const dt = Math.min(64, now - before);
       before = now;
       const at = progress?.() ?? null;
+      if (at !== lastAt) { lastAt = at; movedAt = now; }
+      // Paused part way: the ripples hold where they are.
+      const held = at !== null && now - movedAt > 300;
       let shown = levels ?? STILL;
       let loud = 0;
       if (live) {
@@ -88,10 +93,10 @@ export function VoiceShape({ levels, progress, live, small = false, drift = fals
       } else if (at !== null) {
         loud = shown[Math.min(shown.length - 1, Math.floor(at * shown.length))] ?? 0;
       }
-      const moving = !still && (Boolean(live) || at !== null || drift);
+      const moving = !still && (Boolean(live) || at !== null || drift) && !held;
       swell += (loud - swell) * Math.min(1, dt / 120);
       // Louder speech sends the ripples out faster, as a heavier drop would.
-      flow = moving ? (flow + (dt / 1000) * (drift ? 0.12 : 0.35 + swell * 0.5)) % 1 : 0;
+      flow = moving ? (flow + (dt / 1000) * (drift ? 0.12 : 0.35 + swell * 0.5)) % 1 : held ? flow : 0;
       draw(ctx, el.width, shown, { flow, at, swell: moving ? swell : 0, small });
     };
     const size = () => {

@@ -84,7 +84,11 @@ export async function pushBackup(tokens: string[]): Promise<void> {
   const code = savedCode();
   if (!code) return;
   if (replacing()) {
-    await push(await keyOf(code), (await askApi.getBackup()).data.version);
+    const key = await keyOf(code);
+    const { data } = await askApi.getBackup();
+    // The first save may have arrived after all, and been added to since.
+    if (data.blob) await merge(key, data.blob).catch((e) => { if (!(e instanceof WrongCode)) throw e; });
+    await push(key, data.version);
     localStorage.removeItem(`${slot()}:new`);
   } else await level(await keyOf(code));
 }
