@@ -1,9 +1,9 @@
 {
-  "name": "Heirloom — your family's Deep",
+  "name": "Heirloom",
   "short_name": "Heirloom",
-  "description": "A perpetual family archive owned by a bloodline, not a login. Lower a voice in today; a descendant draws it back up. Some things only get deeper.",
+  "description": "Ask someone you love one question. Hear the answer in their own voice.",
   "id": "/",
-  "start_url": "/loom/pwa?source=pwa",
+  "start_url": "/ask?source=pwa",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],

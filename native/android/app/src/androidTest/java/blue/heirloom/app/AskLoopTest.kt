@@ -1,10 +1,13 @@
 package blue.heirloom.app
 
+import android.Manifest
 import android.app.NotificationManager
 import android.app.job.JobScheduler
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -22,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
@@ -65,64 +69,87 @@ class AskLoopTest {
     @Test fun askAnswerReplyRemoveBookDelete() {
         var app = launch()
         val (email, password) = signUp()
-        see("Another") // one starter question, and the way to the next
+        see("Hear everyone together", gone = true) // nobody yet: the first question is the home screen
         shot("home-empty")
 
         // A spoken answer.
         var (token, key) = ask("What did your mother cook on Sundays?")
-        see("Sent today. Waiting for Gogo.")
-        see("Send again", gone = true) // only once it has waited three days
+        tap("Your people")
+        see("Asked ", part = true)
         assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav", "application/octet-stream", AskCrypto.sealBytes(key, wav(2))))
         app.close(); app = launch()
-        see("Gogo answered") // unheard: it leads the screen
+        see("Rose answered") // unheard: it leads the screen
+        see("A new answer to hear")
         shot("home-unheard")
         openAnswer()
-        see("Say something back", gone = true) // nothing but the name, the question and Listen
+        see("Say something back to Rose", gone = true) // the name, the question and Listen
+        see("Go on without listening")
         shot("answer-before-listen")
         tap("Listen") // one tap: decrypted, accepted by MediaPlayer, and playing
         see("Pause")
-        assertEquals(1, reminders()) // heard for the first time: the reminder is set
 
         // The voice stops, and what comes after rises.
-        see("Let the family hear this")
-        see("Ask Gogo another question")
+        see("Say something back to Rose")
+        assertEquals(1, reminders()) // heard for the first time: the reminder is set
+        see("Share this answer")
+        see("This was a hard one to hear")
+        see("When you are ready, you could ask", gone = true) // not straight after listening
         shot("answer-after-playback")
-        tap("Say something back")
-        type("Say something back to Gogo", "Thank you, Gogo.")
-        tap("Send reply")
-        see("Thandi: Thank you, Gogo.")
+        tap("Type my reply")
+        type("Your reply", "Thank you, Rose.")
+        tap("Send my reply")
+        see("Maya: Thank you, Rose.")
+        see("Your reply is saved. Rose does not know yet.")
+        see("When you are ready, you could ask")
+        tap("I told them myself")
+        see("Good. Nothing more to do.")
 
-        // Heard: it no longer leads. Remove: two taps, then the link is dead.
+        // Heard: it no longer leads.
         tap("Back")
-        see("Gogo answered · 1 reply")
-        see("Gogo answered", gone = true)
-        tap("Remove")
-        tap("Tap again to remove. The link stops working and any recording is deleted.")
-        see("Their voice is kept for your family, encrypted.") // the empty state
-        assertEquals(404, status("GET", "/asks/public/$token"))
+        see("1 answer")
+        see("Rose answered", gone = true)
+        see("Rose does not know about your reply yet.", gone = true)
 
-        // A typed answer, then the book.
+        // A typed answer.
         ask("Where were you born?").let { token = it.first; key = it.second }
         assertEquals(0, reminders()) // asked again first: the reminder is gone
-        val body = JSONObject().put("text", AskCrypto.sealText(key, "In Umlazi, in 1948.")).toString().toByteArray()
+        val body = JSONObject().put("text", AskCrypto.sealText(key, "In a blue house, in 1948.")).toString().toByteArray()
         assertEquals(201, status("POST", "/asks/public/$token/answer", "application/json", body))
         app.close(); app = launch()
-        openAnswer()
-        see("In Umlazi, in 1948.")
-        see("Listen", gone = true) // typed: the same staging, with nothing to play
-        tap("Ask Gogo another question")
-        assertEquals("Gogo", rule.onNode(field("Who are you asking?")).fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
-        see("Gogo answered") // read, so heard: a bone row,
-        assertTrue(rule.onAllNodes(text("Gogo answered") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).fetchSemanticsNodes().isEmpty()) // and it no longer leads
-        tap("Make them into a book to print or keep")
-        see("Our family's answers") // the cover
-        see("1 answer")
-        see("Print the book")
+        see("Rose answered")
+        tap("Read it")
+        see("In a blue house, in 1948.")
+        see("Listen", gone = true) // typed: nothing to play, and nothing to wait for
+        see("Say something back to Rose")
+        tap("Back")
+        see("2 answers")
+
+        // The book holds both.
+        tap("Make a book of the answers")
+        see("Rose, in their own words") // the cover
+        see("2 answers, collected up to", part = true)
+        see("Print, or save as PDF")
         shot("book-cover")
-        see("In Umlazi, in 1948.")
+        see("In a blue house, in 1948.")
+        see("Maya: Thank you, Rose.")
+        tap("Back")
+
+        // Remove, from the person: said twice, then the link is dead.
+        tap("Rose")
+        tap("Remove an answer")
+        tap("Remove")
+        see("Remove this question?", part = true)
+        tap("Yes, remove it")
+        see("Where were you born?", gone = true)
+        assertEquals(404, status("GET", "/asks/public/$token"))
+        see("What did your mother cook on Sundays?") // the other one stays, and so does the screen
+        shot("person")
+        tap("Ask Rose another question")
+        rule.waitUntil(10_000) { rule.onAllNodes(field("Who would you like to ask?")).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("Rose", typed("Who would you like to ask?"))
+        tap("Back")
 
         // Delete the account: a wrong password is said inline and changes nothing; the right one ends at sign-in.
-        tap("Back to questions")
         tap("Delete my account")
         see("This cannot be undone", part = true)
         type("Your password", "not-the-password")
@@ -131,8 +158,6 @@ class AskLoopTest {
         tap("Yes, delete it all for good")
         see("Incorrect password.")
         shot("delete-wrong-password")
-        rule.onNode(field("Your password")).performClick() // the keyboard comes up under the message
-        shot("delete-wrong-password-keyboard")
         rule.onNode(field("Your password")).performTextReplacement(password)
         tap("Delete my account and everything in it")
         tap("Yes, delete it all for good")
@@ -141,9 +166,240 @@ class AskLoopTest {
         see("Hide password", gone = true) // the deleted member's password field is not carried over
         val login = JSONObject().put("email", email).put("password", password).toString().toByteArray()
         assertEquals(401, status("POST", "/auth/login", "application/json", login))
-        assertEquals(404, status("GET", "/asks/public/$token"))
         app.close()
     }
+
+    /**
+     * Both people are heard: the question is said aloud, answered by a sealed
+     * recording with a shape, and the answer is answered aloud. The microphone
+     * is asked for only on tapping record, and refusing it leaves a way on.
+     */
+    @Test fun aVoiceGoesBothWays() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var app = launch()
+        val (_, password) = signUp()
+        type("Who would you like to ask?", "Rose")
+        see("Who are they to you?")
+        tap("My grandparent")
+        see("My grandparent.")
+        val starter = Questions.of(context).starters("grandparent")[0]
+        tap(starter)
+        assertEquals(starter, typed("Your question"))
+        type("Why you are asking them. You can leave this out.", "I heard you humming.")
+        tap("Say it aloud")
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            system("Don’t allow")
+            see("The microphone is switched off for Heirloom.", part = true)
+            assertTrue(enabled("Get the link")) // the written question is enough
+            shot("mic-refused")
+            see("Say it aloud", gone = true) // the way to allow it comes first
+            tap("Allow the microphone")
+            system("While using the app")
+            tap("Say it aloud")
+        }
+        see("I am finished")
+        Thread.sleep(3000)
+        shot("recording")
+        assertEquals("a voice is lying in a file", 0, context.cacheDir.walk().count { it.isFile && it.name.startsWith("voice") })
+        tap("I am finished")
+        see("Listen to it")
+        shot("say-it-aloud")
+        tap("Listen to it")
+        see("Pause")
+        see("Listen to it")
+        tap("Get the link")
+        val (token, key) = link()
+        assertTrue(typed("The message. Change it so it sounds like you.").contains("I recorded myself asking it."))
+        shot("ready")
+        val sent = JSONObject(get("/asks/public/$token?v=2"))
+        assertEquals("I heard you humming.", AskCrypto.openText(key, sent.getString("why")))
+        assertEquals("audio/mp4", sent.getString("questionAudioType"))
+        heardIn(key, "/asks/public/$token/audio/question", sent.str("questionShape"))
+
+        // Answered, as the web page does: sealed, with its shape, and asked to stay between them.
+        val shape = "013653772440266499478313539a59b645128a5ad96961585aea7da44348db8f"
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4&justUs=1&shape=" + enc(AskCrypto.sealText(key, shape)), "application/octet-stream", AskCrypto.sealBytes(key, asset("spoken.m4a"))))
+        app.close(); app = launch()
+        see("Rose answered")
+        shot("voice-home")
+        openAnswer()
+        tap("Listen")
+        see("Pause")
+        Thread.sleep(1500)
+        shot("voice-playing")
+        tap("Pause") // stopping always opens the next step
+        see("Say something back to Rose")
+        see("Rose asked to keep this between you.")
+        see("Share this answer", gone = true)
+        tap("Answer with my voice")
+        see("I am finished")
+        Thread.sleep(2500)
+        tap("I am finished")
+        see("Record it again")
+        shot("voice-reply")
+        tap("Send my reply")
+        see("Your reply is saved. Rose does not know yet.")
+        see("Hear Maya")
+        shot("voice-replied")
+        val reply = JSONObject(get("/asks/public/$token?v=2")).getJSONArray("replies").getJSONObject(0)
+        assertTrue(reply.isNull("body"))
+        assertEquals("Maya", AskCrypto.openText(key, reply.getString("name")))
+        heardIn(key, "/asks/public/$token/audio/reply/${reply.getString("id")}", reply.str("shape"))
+        tap("Hear Maya")
+        see("Pause")
+        tap("Back")
+
+        // Stopped part way, so it still leads. Said once more at home, and then never again.
+        see("Rose answered")
+        see("Rose does not know about your reply yet.")
+        shot("home-unsent")
+        tap("Rose")
+        see("Kept between you", part = true)
+        tap("Back")
+        see("Your people")
+        see("Rose does not know about your reply yet.", gone = true)
+        tap("Make a book of the answers")
+        see("1 answer was left out, because the person asked to keep it between you.")
+        tap("Back")
+        deleteAccount(password)
+    }
+
+    /** One reply that cannot be opened, or an unknown kind of it, never stops the answer. A voice that will not load is not called heard. */
+    @Test fun aBrokenReplyOrRecordingStopsNothing() {
+        var app = launch()
+        val (_, password) = signUp()
+        val (token, key) = ask("Where were you born?")
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4", "application/octet-stream", AskCrypto.sealBytes(AskCrypto.newKey(), asset("answer.mp4"))))
+        val other = AskCrypto.newKey()
+        val bad = JSONObject().put("name", AskCrypto.sealText(other, "Sam")).put("body", AskCrypto.sealText(other, "Hello")).toString().toByteArray()
+        assertEquals(201, status("POST", "/asks/public/$token/replies", "application/json", bad))
+        val good = JSONObject().put("name", AskCrypto.sealText(key, "Mei")).put("body", AskCrypto.sealText(key, "Lovely")).toString().toByteArray()
+        assertEquals(201, status("POST", "/asks/public/$token/replies", "application/json", good))
+        app.close(); app = launch()
+        openAnswer()
+        see("Mei: Lovely")
+        see("The recording could not be opened.", part = true)
+        see("Say something back to Rose") // nobody is left waiting
+        tap("Back")
+        see("Rose answered") // and it still leads, because nobody has heard it
+        deleteAccount(password)
+    }
+
+    /** Declined, at rest, and someone who has died. */
+    @Test fun aPersonIsNeverChased() {
+        var app = launch()
+        val (_, password) = signUp()
+        val (first, key) = ask("Where were you born?")
+        assertEquals(200, status("POST", "/asks/public/$first/decline", "application/json", "{}".toByteArray()))
+        app.close(); app = launch()
+        see("Would rather not answer the last one")
+        tap("Rose")
+        see("Rose would rather not answer this one.", part = true)
+        shot("person-declined")
+        assertEquals(201, status("POST", "/asks/public/$first/answer?type=audio/mp4", "application/octet-stream", AskCrypto.sealBytes(key, asset("answer.mp4"))))
+        app.close(); app = launch()
+        see("Rose answered")
+        tap("Rose")
+        tap("Stop asking Rose")
+        see("Heirloom will stop waiting for Rose", part = true)
+        tap("Rose has died")
+        see("Undo “Rose has died”")
+        see("Ask Rose another question", gone = true)
+        tap("Back")
+        see("1 answer, kept")
+        see("Rose answered", gone = true) // not announced, though nobody has heard it
+        tap("Rose")
+        see("Rose’s voice") // gently, before anything else
+        see("Listen", gone = true)
+        shot("person-died")
+        tap("Go on")
+        tap("New. Hear it")
+        tap("Go on without listening")
+        see("Share this answer")
+        see("Say something back to Rose", gone = true) // nothing that invites an answer
+        see("This was a hard one to hear", gone = true)
+        see("When you are ready, you could ask", gone = true)
+        shot("answer-died")
+        assertEquals(0, reminders())
+        tap("Back")
+        see("Undo “Rose has died”") // back where they were, not at the gentle screen again
+        tap("Undo “Rose has died”")
+        see("Ask Rose another question")
+        tap("Back")
+        deleteAccount(password)
+    }
+
+    /** A lost phone: the code brings the voices back. A code replaced elsewhere is forgotten, and a second writer loses nothing. */
+    @Test fun theRecoveryCodeBringsEveryVoiceBack() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var app = launch()
+        val (email, password) = signUp()
+        val (token, key) = ask("Where were you born?")
+        val body = JSONObject().put("text", AskCrypto.sealText(key, "In a blue house, in 1948.")).toString().toByteArray()
+        assertEquals(201, status("POST", "/asks/public/$token/answer", "application/json", body))
+        app.close(); app = launch()
+        tap("Read it")
+        tap("Back")
+        tap("If you lose this phone, you lose these voices. Make a recovery code")
+        tap("Make my code")
+        see("Your recovery code")
+        shot("recovery-code")
+        val code = Store.of(context).code!!
+        assertEquals(setOf(mark("heard", token)), Backup.open(code, copy().getString("blob")).marks)
+
+        // Another phone: nothing here but the password.
+        app.close()
+        Store.of(context).clear()
+        app = launch()
+        signIn(email, password)
+        see("1 question was asked from another phone or browser.", part = true)
+        shot("locked")
+        tap("Use my recovery code")
+        type("Recovery code", Backup.newCode())
+        tap("Open my voices")
+        see("That code did not open your voices.", part = true)
+        rule.onNode(field("Recovery code")).performTextReplacement(code.lowercase().replace("-", " ").replace("0", "o").replace("1", "l"))
+        tap("Open my voices")
+        see("Your voices are back on this device.")
+        tap("Back")
+        see("1 answer") // open again, and known to have been heard
+        assertEquals(key, Store.of(context).run { kept.keys.values.single() })
+
+        // Another device saves a mark of its own: both sets are kept.
+        val there = Backup.open(code, copy().getString("blob"))
+        val version = copy().getInt("version")
+        assertEquals(200, put(there.copy(marks = there.marks + mark("hard", token)).seal(code), version))
+        assertEquals(409, put(there.seal(code), version)) // the older reading is refused
+        app.close(); app = launch()
+        see("1 answer")
+        rule.waitUntil(10_000) { mark("hard", token) in Store.of(context).kept.marks }
+
+        // Another device made a new code: this one is forgotten, and the new one is asked for.
+        assertEquals(200, put(there.seal(Backup.newCode()), copy().getInt("version")))
+        app.close(); app = launch()
+        tap("If you lose this phone, you lose these voices. Make a recovery code")
+        see("Bring your voices back")
+        assertEquals(null, Store.of(context).code)
+        tap("I lost my code. Make a new one")
+        see("The old one stops working", part = true)
+        tap("Yes, make a new code")
+        see("Your recovery code")
+        val newest = Store.of(context).code!!
+        assertEquals(setOf(key), Backup.open(newest, copy().getString("blob")).keys.values.toSet())
+        // A replacement whose save was lost: the old copy is still there, and the new code must outlive it.
+        val pending = Backup.newCode()
+        Store.of(context).run { this.code = pending; replacing = true }
+        app.close(); app = launch()
+        see("1 answer")
+        rule.waitUntil(10_000) { !Store.of(context).replacing }
+        assertEquals(pending, Store.of(context).code)
+        assertEquals(setOf(key), Backup.open(pending, copy().getString("blob")).keys.values.toSet())
+        deleteAccount(password)
+    }
+
+    private fun copy() = JSONObject(get("/asks/backup", bearer = true))
+    private fun put(blob: String, version: Int) =
+        status("PUT", "/asks/backup", "application/json", JSONObject().put("blob", blob).put("version", version).toString().toByteArray(), bearer = true)
 
     /**
      * What the web recorder now sends first: fragmented MP4 with AAC. It must play
@@ -159,26 +415,24 @@ class AskLoopTest {
         assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4", "application/octet-stream", AskCrypto.sealBytes(key, mp4)))
         app.close(); app = launch()
         openAnswer()
-        var voice: Voice? = null
         rule.waitUntil(10_000) {
-            app.onActivity { voice = ViewModelProvider(it)[AppViewModel::class.java].voice }
-            voice != null
+            var ms = 0
+            app.onActivity { ms = ViewModelProvider(it)[AppViewModel::class.java].deck.measured.values.firstOrNull()?.durationMs ?: 0 }
+            ms in 2500..3500
         }
-        assertEquals(1f, voice!!.peaks.max(), 0f)
-        assertTrue("measured ${voice!!.durationMs} ms", voice!!.durationMs in 2500..3500)
         tap("Listen") // accepted by MediaPlayer
         see("Pause")
         assertTrue(mp4.isNotEmpty() && !InstrumentationRegistry.getInstrumentation().targetContext.cacheDir.walk().any { it.isFile && it.length() == mp4.size.toLong() })
 
         // The words, typed by hand: a tone holds none, and not every phone can write a recording down.
         // Typing by hand is offered whether or not this phone can write it down itself.
-        see("Say something back") // it has played to its end
+        see("Say something back to Rose") // it has played to its end
         see("/ 0:03", part = true)
         if (canWrite(app)) see("Done on this phone. The recording is not sent anywhere.")
         else see("This phone cannot write recordings down by itself yet.")
         tap("Type the words myself")
-        val words = "We played morabaraba under the tree."
-        type("What Gogo said", words)
+        val words = "We played marbles under the tree."
+        type("What Rose said", words)
         tap("Keep these words")
         see("Written down on this phone")
         see(words)
@@ -188,14 +442,14 @@ class AskLoopTest {
 
         // Corrected, and then in the book beside the code.
         tap("Correct the words")
-        rule.onNode(field("What Gogo said")).performTextReplacement("$words Every day.")
+        rule.onNode(field("What Rose said")).performTextReplacement("$words Every day.")
         tap("Keep these words")
         see("$words Every day.")
         tap("Back")
-        tap("Make them into a book to print or keep")
+        tap("Make a book of the answers")
         see("$words Every day.")
         see("Scan to listen.", part = true)
-        tap("Back to questions")
+        tap("Back")
 
         deleteAccount(password)
         app.close()
@@ -219,12 +473,12 @@ class AskLoopTest {
         tap("Listen")
         see("Pause")
         tap("Pause")
-        see("Say something back")
+        see("Say something back to Rose")
         val can = canWrite(app)
         if (can) {
             tap("Write it down")
-            rule.waitUntil(90_000) { rule.onAllNodes(field("What Gogo said")).fetchSemanticsNodes().isNotEmpty() }
-            val heard = rule.onNode(field("What Gogo said")).fetchSemanticsNode().config[SemanticsProperties.EditableText].text.lowercase()
+            rule.waitUntil(90_000) { rule.onAllNodes(field("What Rose said")).fetchSemanticsNodes().isNotEmpty() }
+            val heard = rule.onNode(field("What Rose said")).fetchSemanticsNode().config[SemanticsProperties.EditableText].text.lowercase()
             // One word from each of the four sentences: none is dropped at a pause.
             assertTrue("heard: $heard", listOf("chicken", "kitchen", "guitar", "happiest").all { it in heard })
             tap("Keep these words")
@@ -241,21 +495,22 @@ class AskLoopTest {
         var app = launch()
         val (_, password) = signUp()
         val (token, key) = ask("Where were you born?")
-        see("Sent today. Waiting for Gogo.")
+        tap("Your people")
+        see("Asked ", part = true)
         app.close()
         runCheck()
         assertEquals(null, notice()) // nothing has been answered yet
 
-        val body = JSONObject().put("text", AskCrypto.sealText(key, "In Umlazi, in 1948.")).toString().toByteArray()
+        val body = JSONObject().put("text", AskCrypto.sealText(key, "In a blue house, in 1948.")).toString().toByteArray()
         assertEquals(201, status("POST", "/asks/public/$token/answer", "application/json", body))
         runCheck()
-        rule.waitUntil(30_000) { notice() == "Gogo answered" }
+        rule.waitUntil(30_000) { notice() == "Rose answered" }
         notes.cancelAll()
         runCheck()
         assertEquals(null, notice()) // told once is enough
 
         app = launch()
-        see("Gogo answered")
+        see("Rose answered")
         rule.waitUntil(10_000) { jobs.getPendingJob(AnswerCheck.JOB) == null } // nothing is waiting, so nothing is checked
         deleteAccount(password)
     }
@@ -276,9 +531,9 @@ class AskLoopTest {
         val (_, password) = signUp()
         app.close()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        app = launch(Intent(context, MainActivity::class.java).putExtra(Reminder.NAME, "Ouma Sannie"))
-        rule.waitUntil(10_000) { rule.onAllNodes(field("Who are you asking?")).fetchSemanticsNodes().isNotEmpty() }
-        assertEquals("Ouma Sannie", rule.onNode(field("Who are you asking?")).fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+        app = launch(Intent(context, MainActivity::class.java).putExtra(Reminder.NAME, "Amina Sophia"))
+        rule.waitUntil(10_000) { rule.onAllNodes(field("Who would you like to ask?")).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("Amina Sophia", typed("Who would you like to ask?"))
         deleteAccount(password)
         app.close()
     }
@@ -288,8 +543,42 @@ class AskLoopTest {
     /** Taps the answer leading the home screen, and waits until home has gone. */
     private fun openAnswer() {
         tap("Listen")
-        see("Gogo answered", gone = true)
-        see("Gogo") // their name, alone
+        see("Rose answered", gone = true)
+        see("Rose") // their name, alone
+    }
+
+    private fun typed(label: String) = rule.onNode(field(label)).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+    private fun enabled(s: String) = !rule.onAllNodes(text(s))[0].fetchSemanticsNode().config.contains(SemanticsProperties.Disabled)
+
+    /** Taps a button of the system's own, such as the one that allows the microphone. */
+    private fun system(label: String) {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        for (i in 0 until 50) {
+            val b = ui.rootInActiveWindow?.findAccessibilityNodeInfosByText(label)?.firstOrNull { it.isClickable }
+            if (b != null) { b.performAction(AccessibilityNodeInfo.ACTION_CLICK); return }
+            Thread.sleep(200)
+        }
+        throw AssertionError("not on the system's screen: $label")
+    }
+
+    private fun asset(name: String) = InstrumentationRegistry.getInstrumentation().context.assets.open(name).use { it.readBytes() }
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+    /** What the server holds opens with the ask's key to a real recording, and its shape, if it has one, to a shape. */
+    private fun heardIn(key: String, path: String, shape: String?) {
+        val sealed = URL(api + path).readBytes()
+        assertTrue(runCatching { AskCrypto.openBytes(AskCrypto.newKey(), sealed) }.isFailure)
+        val measured = measure(Recorded(AskCrypto.openBytes(key, sealed))) { true }!!
+        assertTrue("${measured.durationMs} ms", measured.durationMs > 1500)
+        // An emulator without a microphone records silence, which rightly has no shape.
+        if (shape != null) assertTrue(decodeShape(AskCrypto.openText(key, shape)) != null)
+        println("shape from the microphone: ${shape != null}")
+    }
+
+    private fun signIn(email: String, password: String) {
+        type("Email", email)
+        type("Password", password)
+        tap("Sign in")
     }
 
     private fun shell(command: String): String =
@@ -309,13 +598,13 @@ class AskLoopTest {
     /** Signs up a new member and returns their email and password. */
     private fun signUp(): Pair<String, String> {
         tap("I am new here. Create an account")
-        type("Your first name", "Thandi")
+        type("Your first name", "Maya")
         type("Your last name", "Tester")
         val email = "ui-${UUID.randomUUID().toString().take(8)}@example.test"
         val password = UUID.randomUUID().toString()
         type("Email", email)
         type("Password", password)
-        val drawn = { rule.onNode(field("Password")).fetchSemanticsNode().config[SemanticsProperties.EditableText].text }
+        val drawn = { typed("Password") }
         assertTrue(password != drawn()) // dots
         tap("Show password")
         see("Hide password")
@@ -323,7 +612,7 @@ class AskLoopTest {
         tap("Hide password")
         rule.onNode(isToggleable()).performScrollTo().performClick()
         tap("Create my account")
-        see("Who are you asking?")
+        see("Ask someone a question")
         return email to password
     }
 
@@ -375,18 +664,24 @@ class AskLoopTest {
 
     /** Asks, and reads the token and key off the share card. */
     private fun ask(question: String): Pair<String, String> {
-        if (rule.onAllNodes(text("Ask another question")).fetchSemanticsNodes().isNotEmpty()) tap("Ask another question")
-        type("Who are you asking?", "Gogo")
+        // The first question is asked from home. Later ones are a tap away.
+        rule.waitUntil(30_000) { rule.onAllNodes(field("Who would you like to ask?") or text("Ask a question")).fetchSemanticsNodes().isNotEmpty() }
+        if (rule.onAllNodes(text("Ask a question")).fetchSemanticsNodes().isNotEmpty()) tap("Ask a question")
+        type("Who would you like to ask?", "Rose")
         type("Your question", question)
         tap("Get the link")
-        // The link is not drawn. The "Copy the link" action carries it.
+        val made = link()
+        if (question.startsWith("What did your mother")) shot("share-card")
+        return made
+    }
+
+    private fun link(): Pair<String, String> {
+        // The link is not drawn. The copy action carries it.
         val shown = SemanticsMatcher.keyIsDefined(ShareLink)
-        rule.waitUntil(10_000) { rule.onAllNodes(shown).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(30_000) { rule.onAllNodes(shown).fetchSemanticsNodes().isNotEmpty() }
         val link = rule.onNode(shown).fetchSemanticsNode().config[ShareLink]
         see("https://heirloom.blue/q/", part = true, gone = true)
-        see("Ready for Gogo")
-        see("We will tell you here when Gogo answers.")
-        if (question.startsWith("What did your mother")) shot("share-card")
+        see("Ready for Rose")
         val key = link.substringAfter('#')
         assertTrue(AskCrypto.isKey(key))
         return link.substringBefore('#').substringAfterLast('/') to key
@@ -394,10 +689,11 @@ class AskLoopTest {
 
     // ── the relative's side ──
 
-    private fun status(method: String, path: String, type: String? = null, body: ByteArray? = null): Int {
+    private fun status(method: String, path: String, type: String? = null, body: ByteArray? = null, bearer: Boolean = false): Int {
         val c = URL(api + path).openConnection() as HttpURLConnection
         c.requestMethod = method
         c.connectTimeout = 5000
+        if (bearer) c.setRequestProperty("Authorization", "Bearer " + Store.of(InstrumentationRegistry.getInstrumentation().targetContext).token)
         if (body != null) {
             c.doOutput = true
             c.setRequestProperty("Content-Type", type)
@@ -406,7 +702,10 @@ class AskLoopTest {
         return c.responseCode.also { c.disconnect() }
     }
 
-    private fun get(path: String): String = URL(api + path).readText()
+    private fun get(path: String, bearer: Boolean = false): String = (URL(api + path).openConnection() as HttpURLConnection).run {
+        if (bearer) setRequestProperty("Authorization", "Bearer " + Store.of(InstrumentationRegistry.getInstrumentation().targetContext).token)
+        inputStream.use { it.readBytes().decodeToString() }
+    }
 
     /** A quiet 440 Hz tone: 8 kHz, 16-bit mono PCM. */
     private fun wav(seconds: Int): ByteArray {

@@ -18,7 +18,7 @@ export function Login() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login } = useAuthStore();
-  const redirectUrl = safeRedirect(searchParams.get('redirect'), '/loom/pwa');
+  const redirectUrl = safeRedirect(searchParams.get('redirect'), '/ask');
   const sessionExpired = searchParams.get('session_expired') === 'true';
   // The way to signup keeps where the visitor was headed (and their question).
   const keep = new URLSearchParams();

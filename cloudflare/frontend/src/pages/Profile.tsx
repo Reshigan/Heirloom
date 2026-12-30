@@ -5,7 +5,7 @@ import { Breadcrumbs } from '../loom/components/Breadcrumbs';
 import { usePageMeta } from '../lib/usePageMeta';
 import { CosmicHeader, SectionLabel, EntryRow, WaxSeal } from '../loom/cosmic/CosmicUI';
 import { useLoomTheme } from '../loom/theme';
-import { dyeForId, dyeTextVar, dyeVar, moodForDye } from '../loom/dye';
+import { dyeForId, dyeTextVar, dyeVar } from '../loom/dye';
 
 /**
  * Profile — the member's own page of the ledger.
@@ -35,7 +35,6 @@ export function Profile() {
   const nameColor = dyeTextVar(dye); // AA-tuned for NAME text in both themes
   const threadColor = dyeVar(dye);   // vivid thread token — the filament signal
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() || 'Member';
-  const mood = moodForDye(dye);
 
   return (
     <ClothShell
@@ -43,7 +42,7 @@ export function Profile() {
     >
       <div style={{ maxWidth: 'var(--page-max-prose)', margin: '0 auto', padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)' }}>
 
-        <CosmicHeader eyebrow="THE HAND" title="Profile" align="left" />
+        <CosmicHeader title="You" align="left" />
 
         {/* ════════ IDENTITY ════════
             The member's own name in their own dye, sitting on a thin dye
@@ -83,29 +82,10 @@ export function Profile() {
           </p>
         </div>
 
-        {/* The thread / dye — the member's identity signal, named. */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            gap: 12,
-            margin: '18px 0 0',
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
-          }}
-        >
-          <span aria-hidden style={{ width: 24, height: 1, background: threadColor, alignSelf: 'center', flex: '0 0 auto' }} />
-          <span style={{ color: nameColor }}>{dye}</span>
-          <span style={{ color: 'var(--muted-3)' }}>·</span>
-          <span style={{ color: 'var(--muted-3)' }}>{mood}</span>
-        </div>
-
         {/* ════════ KEEPING ════════
             The quiet hairline menu — real destinations only. Each is verified
             to exist in App.tsx: /settings, /billing, /threads, /family. */}
-        <SectionLabel>Keeping</SectionLabel>
+        <SectionLabel>Account</SectionLabel>
 
         <EntryRow
           title="Settings"
@@ -118,6 +98,14 @@ export function Profile() {
           sub="Plan, payment, and invoices"
           meta="MANAGE →"
           onClick={() => navigate('/billing')}
+        />
+        <SectionLabel>What you kept before</SectionLabel>
+
+        <EntryRow
+          title="The Deep"
+          sub="Every entry you and your family have written"
+          meta="OPEN →"
+          onClick={() => navigate('/loom/pwa')}
         />
         <EntryRow
           title="Search the Deep"
@@ -156,8 +144,8 @@ export function Profile() {
           onClick={() => navigate('/gift-subscriptions')}
         />
 
-        {/* ════════ THE BLOODLINE ════════ */}
-        <SectionLabel>The Bloodline</SectionLabel>
+        {/* ════════ THE FAMILY ════════ */}
+        <SectionLabel>Family</SectionLabel>
 
         <EntryRow
           title="Your family"

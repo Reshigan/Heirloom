@@ -75,30 +75,52 @@ export async function openText(key: string, sealed: string): Promise<string> {
   return new TextDecoder().decode(await openBytes(key, fromB64(sealed.slice(PREFIX.length))));
 }
 
+/** SHA-256 in hex. What the server keeps of a take-back secret. */
+export async function hashOf(text: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...d].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** The link a relative opens. The key rides after the #. */
 export const askLink = (token: string, key: string): string =>
   `${window.location.origin}/q/${token}#${key}`;
 
 // ── the asker's keys, on this device only ───────────────────────────────────
-// ponytail: localStorage, so an ask can only be opened on the device that
-// made it. Syncing keys across a member's devices needs a per-account key the
-// server cannot read; add that when members ask for it.
+// They reach another device by the recovery code (askBackup.ts), or one at a
+// time when a signed-in asker opens their own link (pages/AskAnswer.tsx).
 
-const readKeys = (): Record<string, string> => {
-  try { return JSON.parse(localStorage.getItem(KEYS_STORE) || '{}'); } catch { return {}; }
+/** Who is signed in here. Read from storage: this file knows nothing of the app around it. */
+export const owner = (): string => {
+  try { return JSON.parse(localStorage.getItem('heirloom-auth') || '{}').state?.user?.id ?? ''; } catch { return ''; }
 };
+// One store per member: two people sharing a computer must not hold each other's keys.
+const storeOf = (id: string) => `${KEYS_STORE}:${id}`;
+const readStore = (name: string): Record<string, string> => {
+  try { return JSON.parse(localStorage.getItem(name) || '{}'); } catch { return {}; }
+};
+const readKeys = () => readStore(storeOf(owner()));
+
+export const allKeys = readKeys;
 
 export function rememberAskKey(askId: string, key: string): void {
-  localStorage.setItem(KEYS_STORE, JSON.stringify({ ...readKeys(), [askId]: key }));
+  localStorage.setItem(storeOf(owner()), JSON.stringify({ ...readKeys(), [askId]: key }));
 }
 
+/** Keys from before there was a store each are found by the ask's id, which the server gives only to its owner. */
 export function askKeyFor(askId: string): string | null {
-  const k = readKeys()[askId];
+  const k = readKeys()[askId] ?? readStore(KEYS_STORE)[askId];
   return isAskKey(k) ? k : null;
 }
 
+/** True when this device asked the question that this key opens. Signed out, any member of this device counts. */
+export function isMyAsk(key: string): boolean {
+  const names = owner() ? [storeOf(owner())] : Object.keys(localStorage).filter((k) => k.startsWith(KEYS_STORE));
+  return names.some((n) => Object.values(readStore(n)).includes(key));
+}
+
 export function forgetAskKey(askId: string): void {
-  const keys = readKeys();
-  delete keys[askId];
-  localStorage.setItem(KEYS_STORE, JSON.stringify(keys));
+  for (const name of [storeOf(owner()), KEYS_STORE]) {
+    const keys = readStore(name);
+    if (askId in keys) { delete keys[askId]; localStorage.setItem(name, JSON.stringify(keys)); }
+  }
 }

@@ -1,0 +1,477 @@
+{
+ "about": "Questions for a first ask, by who the person is. Written to be about the person, safe to open with, and at home in any country: no question assumes parents, marriage, children, school, paid work, a religion or a happy childhood. `next` is offered later, and only when the question was sent unedited. Read by the web app, the worker and both native apps.",
+ "relations": [
+  {
+   "id": "mother",
+   "label": "My mother",
+   "words": [
+    "mom",
+    "mum",
+    "mommy",
+    "mummy",
+    "mother",
+    "mamá",
+    "madre",
+    "mãe",
+    "maman",
+    "mutti",
+    "mutter",
+    "moeder",
+    "mor",
+    "äiti",
+    "mamusia",
+    "maminka",
+    "édesanya",
+    "μαμά",
+    "мама",
+    "annem",
+    "أمي",
+    "ماما",
+    "אמא",
+    "مامان",
+    "माँ",
+    "मम्मी",
+    "امی",
+    "মা",
+    "আম্মু",
+    "அம்மா",
+    "అమ్మ",
+    "妈妈",
+    "媽媽",
+    "お母さん",
+    "엄마",
+    "mẹ",
+    "แม่",
+    "nanay",
+    "umama"
+   ],
+   "questions": [
+    {
+     "q": "What small thing always makes you smile?",
+     "next": "When did you last laugh until it hurt?"
+    },
+    {
+     "q": "What do you love doing that I might not know about?",
+     "next": "How did you first start doing it?"
+    },
+    {
+     "q": "What song do you never get tired of?",
+     "next": "Where are you, in your mind, when you hear that song?"
+    },
+    {
+     "q": "What does a perfect day look like for you?",
+     "next": "Who would you want beside you on that day?"
+    },
+    {
+     "q": "What are you good at that people don't notice?",
+     "next": "Who taught you, or did you teach yourself?"
+    }
+   ]
+  },
+  {
+   "id": "father",
+   "label": "My father",
+   "words": [
+    "dad",
+    "daddy",
+    "father",
+    "papá",
+    "pai",
+    "papà",
+    "babbo",
+    "vati",
+    "vater",
+    "vader",
+    "far",
+    "isä",
+    "tatuś",
+    "tatínek",
+    "édesapa",
+    "μπαμπάς",
+    "папа",
+    "тато",
+    "babam",
+    "أبي",
+    "بابا",
+    "אבא",
+    "पिताजी",
+    "पापा",
+    "ابو",
+    "বাবা",
+    "আব্বু",
+    "அப்பா",
+    "నాన్న",
+    "爸爸",
+    "お父さん",
+    "아빠",
+    "bố",
+    "พ่อ",
+    "ayah",
+    "tatay",
+    "ubaba"
+   ],
+   "questions": [
+    {
+     "q": "What do you enjoy that you rarely talk about?",
+     "next": "What do you like most about it?"
+    },
+    {
+     "q": "What always makes you laugh?",
+     "next": "Who makes you laugh the most?"
+    },
+    {
+     "q": "What did you teach yourself to do?",
+     "next": "What went wrong the first time you tried?"
+    },
+    {
+     "q": "Where do you feel most at ease?",
+     "next": "What do you do when you are there?"
+    },
+    {
+     "q": "What is something you made or mended that you still remember?",
+     "next": "Who would you most like to know about it?"
+    }
+   ]
+  },
+  {
+   "id": "grandparent",
+   "label": "My grandparent",
+   "words": [
+    "grandma",
+    "grandmother",
+    "granny",
+    "gran",
+    "grandpa",
+    "grandad",
+    "granddad",
+    "grandfather",
+    "abuela",
+    "abuelo",
+    "abuelita",
+    "abuelito",
+    "avó",
+    "avô",
+    "vovó",
+    "vovô",
+    "grand-mère",
+    "grand-père",
+    "mémé",
+    "pépé",
+    "nonna",
+    "nonno",
+    "oma",
+    "opa",
+    "ouma",
+    "oupa",
+    "mormor",
+    "farmor",
+    "morfar",
+    "farfar",
+    "mummo",
+    "ukki",
+    "nain",
+    "taid",
+    "mamgu",
+    "tadcu",
+    "babcia",
+    "dziadek",
+    "babička",
+    "dědeček",
+    "nagymama",
+    "nagypapa",
+    "bunica",
+    "bunicul",
+    "yiayia",
+    "γιαγιά",
+    "pappous",
+    "παππούς",
+    "babushka",
+    "бабушка",
+    "dedushka",
+    "дедушка",
+    "бабуся",
+    "дідусь",
+    "anneanne",
+    "babaanne",
+    "dede",
+    "جدتي",
+    "جدي",
+    "סבתא",
+    "סבא",
+    "savta",
+    "مادربزرگ",
+    "پدربزرگ",
+    "dadi",
+    "दादी",
+    "nani",
+    "नानी",
+    "dadaji",
+    "दादाजी",
+    "nanaji",
+    "नानाजी",
+    "دادی",
+    "نانی",
+    "ঠাকুরমা",
+    "দাদু",
+    "paati",
+    "பாட்டி",
+    "தாத்தா",
+    "ammamma",
+    "అమ్మమ్మ",
+    "తాత",
+    "奶奶",
+    "爷爷",
+    "爺爺",
+    "外婆",
+    "外公",
+    "おばあちゃん",
+    "おじいちゃん",
+    "할머니",
+    "할아버지",
+    "bà nội",
+    "bà ngoại",
+    "ông nội",
+    "ông ngoại",
+    "ยาย",
+    "ปู่",
+    "nenek",
+    "kakek",
+    "gogo",
+    "mkhulu",
+    "አያት"
+   ],
+   "questions": [
+    {
+     "q": "What sound or smell do you love?",
+     "next": "Where does it take you back to?"
+    },
+    {
+     "q": "What food would you happily eat every day?",
+     "next": "Who makes it best?"
+    },
+    {
+     "q": "What did you enjoy doing when you were young?",
+     "next": "Who did you do it with?"
+    },
+    {
+     "q": "What has changed in the world that pleases you?",
+     "next": "What would you like to stay the same?"
+    },
+    {
+     "q": "What is the best part of your day now?",
+     "next": "What do you think about in that quiet moment?"
+    }
+   ]
+  },
+  {
+   "id": "aunt-uncle",
+   "label": "My aunt or uncle",
+   "words": [
+    "aunt",
+    "auntie",
+    "aunty",
+    "uncle",
+    "tía",
+    "tío",
+    "tia",
+    "tio",
+    "tante",
+    "onkel"
+   ],
+   "questions": [
+    {
+     "q": "What would you do with a completely free day?",
+     "next": "When did you last have a day like that?"
+    },
+    {
+     "q": "What is a funny story you like to tell?",
+     "next": "Who was there when it happened?"
+    },
+    {
+     "q": "What are you curious about at the moment?",
+     "next": "How did you become curious about it?"
+    },
+    {
+     "q": "Which place would you love to show me?",
+     "next": "What would we do first when we got there?"
+    },
+    {
+     "q": "What do people get wrong about you?",
+     "next": "What do you wish they knew instead?"
+    }
+   ]
+  },
+  {
+   "id": "sibling",
+   "label": "My brother or sister",
+   "words": [
+    "brother",
+    "sister",
+    "hermano",
+    "hermana",
+    "irmão",
+    "irmã",
+    "frère",
+    "soeur",
+    "sœur",
+    "bruder",
+    "schwester"
+   ],
+   "questions": [
+    {
+     "q": "What are you enjoying most these days?",
+     "next": "How did you find it?"
+    },
+    {
+     "q": "What do you think you and I have in common?",
+     "next": "And where are we nothing alike?"
+    },
+    {
+     "q": "What would you like to be asked about more?",
+     "next": "What would you say if I asked you about it now?"
+    },
+    {
+     "q": "What is something you changed your mind about?",
+     "next": "What changed it?"
+    },
+    {
+     "q": "What can you do now that would surprise your younger self?",
+     "next": "What would you tell your younger self about it?"
+    }
+   ]
+  },
+  {
+   "id": "child",
+   "label": "My son or daughter",
+   "words": [
+    "son",
+    "daughter",
+    "hijo",
+    "hija",
+    "filho",
+    "filha",
+    "fils",
+    "fille",
+    "sohn",
+    "tochter"
+   ],
+   "questions": [
+    {
+     "q": "What are you enjoying most at the moment?",
+     "next": "What do you like best about it?"
+    },
+    {
+     "q": "What do you do that I should know more about?",
+     "next": "Would you show me one day?"
+    },
+    {
+     "q": "What always makes you laugh?",
+     "next": "Who makes you laugh the most?"
+    },
+    {
+     "q": "What are you looking forward to?",
+     "next": "What will you do first when it comes?"
+    },
+    {
+     "q": "What are you proud of lately?",
+     "next": "What was the hardest part of it?"
+    }
+   ]
+  },
+  {
+   "id": "partner",
+   "label": "My partner",
+   "words": [
+    "husband",
+    "wife",
+    "partner",
+    "marido",
+    "esposa",
+    "esposo",
+    "mari",
+    "femme"
+   ],
+   "questions": [
+    {
+     "q": "What ordinary moment with me do you like best?",
+     "next": "What makes that moment good?"
+    },
+    {
+     "q": "What did you first notice about me?",
+     "next": "What did you notice next?"
+    },
+    {
+     "q": "What helps you feel at home?",
+     "next": "What could we do more of?"
+    },
+    {
+     "q": "What would you like us to do again?",
+     "next": "What do you remember best about the first time?"
+    },
+    {
+     "q": "What do you like about yourself?",
+     "next": "When do you feel most like yourself?"
+    }
+   ]
+  },
+  {
+   "id": "friend",
+   "label": "A friend",
+   "words": [
+    "friend",
+    "amigo",
+    "amiga"
+   ],
+   "questions": [
+    {
+     "q": "What do you remember about how we met?",
+     "next": "What did you think of me then?"
+    },
+    {
+     "q": "What always cheers you up?",
+     "next": "When did you last need it?"
+    },
+    {
+     "q": "What could you talk about for hours?",
+     "next": "How did it catch hold of you?"
+    },
+    {
+     "q": "What is the best thing you have learned lately?",
+     "next": "Who did you learn it from?"
+    },
+    {
+     "q": "What would you try if you knew it would go well?",
+     "next": "What would the first step be?"
+    }
+   ]
+  },
+  {
+   "id": "someone",
+   "label": "Someone else",
+   "words": [],
+   "questions": [
+    {
+     "q": "What small thing do you like to do your own way?",
+     "next": "Who would you like to know it most?"
+    },
+    {
+     "q": "What do you look forward to?",
+     "next": "What makes it special to you?"
+    },
+    {
+     "q": "What do you do that makes time fly?",
+     "next": "How did you begin?"
+    },
+    {
+     "q": "What song have you always loved?",
+     "next": "Where are you, in your mind, when you hear it?"
+    },
+    {
+     "q": "What is a favourite place of yours?",
+     "next": "What do you do when you are there?"
+    }
+   ]
+  }
+ ],
+ "neutralNext": "Is there anything you would like to add? Only if you want to."
+}

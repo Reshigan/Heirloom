@@ -36,9 +36,9 @@ export default {
         // "gold" to copper #e0a062 so the whole app speaks the one accent color.
         // Used sparingly per the constitution.
         gold: {
-          DEFAULT: '#cf8248',
-          light: '#eaa964',
-          bright: '#eaa964',
+          DEFAULT: '#e0a062',
+          light: '#f0c074',
+          bright: '#f0c074',
           dim: '#b07138',
           deep: '#8a5320',
           40: 'rgba(207, 130, 72, 0.4)',
@@ -64,9 +64,9 @@ export default {
         char: 'rgba(242, 230, 208, 0.55)',
         edge: 'rgba(242, 230, 208, 0.14)',
         mark: {
-          DEFAULT: '#cf8248',
+          DEFAULT: '#e0a062',
           deep: '#b07138',
-          tint: '#eaa964',
+          tint: '#f0c074',
         },
         'blood-v3': '#9f3a2a',
 

@@ -2,6 +2,7 @@ package blue.heirloom.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -10,6 +11,7 @@ import androidx.activity.viewModels
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
+    private val water by lazy { WaterView(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Dark only: light system-bar icons whatever the device theme.
@@ -18,6 +20,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) asked(intent)
         setContent { App(vm) }
+        findViewById<ViewGroup>(android.R.id.content).addView(water, 0)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -33,11 +36,17 @@ class MainActivity : ComponentActivity() {
     // Answers arrive while the app is away, so the list is read again on return.
     override fun onResume() {
         super.onResume()
+        water.flow()
         vm.loadAsks()
+    }
+
+    override fun onPause() {
+        water.rest()
+        super.onPause()
     }
 
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) vm.pausePlayback()
+        if (!isChangingConfigurations) vm.leave()
     }
 }

@@ -1,162 +1,176 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { ClothShell } from '../loom/components/ClothShell';
 import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
-import { enableWebPush, notificationPermission, webPushEnabled } from '../lib/webPush';
-import { askApi, threadsApi } from '../services/api';
-import { askKeyFor, askLink, forgetAskKey, newAskKey, openText, rememberAskKey, sealText } from '../lib/askCrypto';
+import { askApi } from '../services/api';
+import { askLink, newAskKey, rememberAskKey, sealBytes, sealText } from '../lib/askCrypto';
+import { byPerson, day, daysSince, unheard, useAsks, type PersonAsks } from '../lib/asks';
+import { dropFirstAsk, leaveFirstAsk, readFirstAsk } from '../lib/firstAsk';
+import { marked, personOf, setMark } from '../lib/people';
+import { freshQuestion, guessRelation, thisWeek } from '../lib/questions';
+import { savedCode } from '../lib/askBackup';
+import { encodeShape } from '../lib/voiceShape';
+import type { Take } from '../lib/useRecorder';
+import { useAuthStore } from '../stores/authStore';
+import { SayIt } from '../voice/Recorder';
+import { VoiceShape } from '../voice/VoiceShape';
+import { WhoAndWhat } from '../voice/WhoAndWhat';
+import { ShareAsk, TellMe, askMessage } from '../voice/ShareAsk';
+import '../voice/voice.css';
 
 /**
- * Ask — /ask, the member side of the Ask loop (docs/ASK_LOOP_SPEC.md).
+ * Ask — the member's home (docs/ASK_LOOP_SPEC.md).
  *
- * Write one question, name the relative, get a link to send them. The link is
- * the whole mechanism, so the share step is the page's main event: the system
- * share sheet where there is one, WhatsApp and copy everywhere.
+ *   /ask      the people you have asked, each with the shape of their voice.
+ *             An answer nobody has heard yet comes before everything.
+ *   /ask/new  one question for one person, written and, if you like, spoken.
  *
  * End-to-end encrypted. Each ask gets a key made here. It goes into the link
- * and into this device's storage, and nowhere else, so the list below can only
- * open the asks this device made.
+ * and into this device's storage, and nowhere else, so this page can only open
+ * the asks this device made.
  */
 
-interface MyAsk {
-  id: string;
-  /** null when this device does not hold the key for the ask. */
-  url: string | null;
-  question: string | null;
-  toName: string | null;
-  answeredAt: string | null;
-  createdAt: string;
-  replies: number;
+const MAX_QUESTION_SECONDS = 60;
+
+export function Ask() {
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const { data, isLoading, isError, refetch } = useAsks();
+  // ?q= is how a social post opens a ready question.
+  const composing = pathname === '/ask/new' || params.has('q');
+  const people = useMemo(() => byPerson(data?.asks ?? []), [data]);
+  const nobody = Boolean(data) && !data!.asks.length && !data!.locked.length;
+
+  // Its own address: a form shown only while the list is empty would vanish,
+  // link and all, the moment the first question is saved.
+  if (nobody && !composing) return <Navigate to="/ask/new" replace />;
+  return (
+    <ClothShell topbarCenter={<HLogo size={22} />}
+      topbarLeft={composing && !nobody ? <Link to="/ask" className="qa-back">Back</Link> : undefined}>
+      <Helmet><title>{composing || nobody ? 'Ask a question' : 'Your people'} — Heirloom</title></Helmet>
+      <div className="qa qa-page">
+        {composing || nobody ? <Compose people={people} />
+          : isLoading ? <div style={{ paddingTop: '16vh' }}><ProgressHair /></div>
+            : isError ? (
+              <div className="qa-stack" style={{ paddingTop: '12vh' }}>
+                <p role="alert">Your people could not be loaded. Please check your connection.</p>
+                <button type="button" className="qa-btn primary" onClick={() => refetch()}>Try again</button>
+              </div>
+            ) : <Home people={people} locked={data!.locked.length} />}
+      </div>
+    </ClothShell>
+  );
 }
 
-const prose: React.CSSProperties = { fontFamily: 'var(--serif)', fontSize: 18, lineHeight: 1.6, color: 'var(--bone)' };
-const quiet: React.CSSProperties = { ...prose, fontSize: 16, color: 'var(--bone-dim)' };
-const field: React.CSSProperties = { fontSize: 18, minHeight: 48 };
+/** What is true about one person right now, in one line. */
+export function standing(p: PersonAsks): string {
+  const n = p.answered.length;
+  if (p.rest === 'died') return n ? `${n} ${n === 1 ? 'answer' : 'answers'}, kept` : 'Kept here';
+  if (p.asks.some(unheard)) return 'A new answer to hear';
+  const open = p.asks.find((a) => !a.answeredAt);
+  if (open && open === p.asks[0] && !p.rest) {
+    if (open.outcome === 'declined') return 'Would rather not answer the last one';
+    if (open.outcome === 'taken_back') return 'Took an answer back';
+    if (!marked('resting', open.token)) return daysSince(open.createdAt) >= 21 ? 'No answer here yet' : `Asked ${day(open.createdAt)}`;
+  }
+  return n ? `${n} ${n === 1 ? 'answer' : 'answers'}` : 'No answers yet';
+}
 
-// The worker's timestamps are UTC without a zone mark.
-const day = (stamp: string) =>
-  new Date(stamp.replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(stamp) ? '' : 'Z'))
-    .toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-
-const shareText = (a: { toName: string; question: string }) =>
-  `${a.toName}, I have a question for you: "${a.question}" Tap the link and just talk. I would love to hear your answer.`;
-
-function ShareRow({ ask }: { ask: { url: string; toName: string; question: string } }) {
-  const [copied, setCopied] = useState(false);
-  const [byHand, setByHand] = useState(false);
-  const text = shareText(ask);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(`${text} ${ask.url}`);
-      setCopied(true);
-    } catch {
-      setByHand(true); // clipboard refused: show the link to copy by hand
-    }
-  };
-
+function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
+  const me = useAuthStore((s) => s.user?.firstName) || 'me';
+  const news = people.filter((p) => !p.rest).flatMap((p) => p.asks).find(unheard);
+  const voices = people.filter((p) => !p.rest).flatMap((p) => p.answered).filter((a) => a.hasAudio && !a.justUs);
+  const week = news ? undefined : thisWeek(people, daysSince, (a) => marked('hard', a.token));
+  const weekly = week && freshQuestion(week.asks.map((a) => a.question), personOf(week.name).relation ?? guessRelation(week.name));
+  const navigate = useNavigate();
+  const answers = people.reduce((n, p) => n + p.answered.length, 0);
+  // A reply they saved but may not have sent on. Said once more here, then never again.
+  const [unsent, setUnsent] = useState(() => people.filter((p) => !p.rest).flatMap((p) => p.asks).find((a) => marked('unsent', a.token)));
+  useEffect(() => { if (unsent) setMark('unsent', unsent.token, false); }, [unsent]);
   return (
     <>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-      {/* The app scheme, never wa.me: a web address would carry the link's key
-          to WhatsApp's server whenever the app is not installed. Phones only. */}
-      {/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && (
-        <a className="hl-btn" href={`whatsapp://send?text=${encodeURIComponent(`${text} ${ask.url}`)}`}>
-          Send on WhatsApp
-        </a>
+      {news && (
+        <section className="qa-stack qa-rise" style={{ marginBottom: 44 }}>
+          <VoiceShape levels={news.levels} />
+          <h1 className="qa-name" style={{ textAlign: 'center' }}><bdi>{news.toName}</bdi> answered</h1>
+          <p dir="auto" style={{ textAlign: 'center' }}>{news.question}</p>
+          <a className="qa-btn primary" href={news.url}>{news.hasAudio ? 'Listen' : 'Read it'}</a>
+        </section>
       )}
-      {typeof navigator.share === 'function' && (
-        <button type="button" className="hl-btn ghost" onClick={() => navigator.share({ text, url: ask.url }).catch(() => { /* cancelled */ })}>
-          Share another way
-        </button>
+      {unsent && (
+        <section className="qa-stack" style={{ marginBottom: 36 }}>
+          <p><bdi>{unsent.toName}</bdi> does not know about your reply yet.</p>
+          <ShareAsk compact url={unsent.url.replace('#', '?r=1#')} message={`${unsent.toName}, it’s ${me}. I listened to your answer and left you a reply. Tap the link to hear it.`} />
+          <button type="button" className="qa-btn plain" onClick={() => setUnsent(undefined)}>I told them myself</button>
+        </section>
       )}
-      <button type="button" className="hl-btn ghost" onClick={copy}>
-        {copied ? 'Copied' : 'Copy the link'}
-      </button>
-    </div>
-    {byHand && (
-      <div role="status" style={{ marginTop: 12 }}>
-        <label htmlFor={`link-${ask.url.slice(-8)}`} style={quiet}>Copying did not work here. Select the link below and copy it yourself.</label>
-        <input id={`link-${ask.url.slice(-8)}`} className="hl-input" style={field} readOnly value={ask.url} onFocus={(e) => e.currentTarget.select()} />
+      {news ? <h2 className="qa-h2">Your people</h2> : <h1 className="qa-question">Your people</h1>}
+      <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 28px' }}>
+        {people.map((p) => (
+          <li key={p.id}>
+            <Link to={`/ask/voices/${p.id}`} className="qa-person">
+              <VoiceShape levels={p.latest.levels} small />
+              <span style={{ minWidth: 0 }}>
+                <span dir="auto" style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: 28, lineHeight: 1.15, overflowWrap: 'anywhere', textAlign: 'left' }}>{p.name}</span>
+                <span className="qa-quiet">{standing(p)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {locked > 0 && (
+        <section className="qa-stack" style={{ marginBottom: 28 }}>
+          <p>{locked}{people.length ? ' more' : ''} {locked === 1 ? 'question was' : 'questions were'} asked from another phone or browser. Everything is safe. Open the chat where you sent the question and tap your own link, or use your recovery code.</p>
+          <Link to="/ask/keep" className="qa-btn">Use my recovery code</Link>
+        </section>
+      )}
+      {week && weekly && (
+        <section className="qa-stack" style={{ marginBottom: 36 }}>
+          <h2 className="qa-h2">This week, you could ask <bdi>{week.name}</bdi></h2>
+          <p>{weekly}</p>
+          <button type="button" className="qa-btn" onClick={() => void leaveFirstAsk({ toName: week.name, question: weekly, take: null }).then(() => navigate('/ask/new'))}><span>Ask <bdi>{week.name}</bdi> this</span></button>
+        </section>
+      )}
+      <div className="qa-stack">
+        <Link to="/ask/new" className={`qa-btn${news ? '' : ' primary'}`}>Ask a question</Link>
+        {voices.length > 1 && <Link to="/ask/voices" className="qa-btn">Hear everyone together</Link>}
+        {answers > 0 && <Link to="/ask/book" className="qa-btn">Make a book of the answers</Link>}
+        {answers > 0 && <Link to="/ask/keep" className="qa-btn plain">{savedCode() ? 'Recovery code, and a copy of everything' : 'If you lose this phone, you lose these voices. Make a recovery code'}</Link>}
       </div>
-    )}
     </>
   );
 }
 
-/** Offers a browser notice, where the browser can give one. Mail is sent either way. */
-function TellMe({ name }: { name: string }) {
-  const [state, setState] = useState<'offer' | 'busy' | 'on' | 'no'>(
-    () => (notificationPermission() === 'denied' ? 'no' : 'offer'));
-  if (!webPushEnabled() || state === 'no') return null;
-  if (state === 'on') return <p role="status" style={quiet}>This device will tell you when {name} answers.</p>;
-  return (
-    <button
-      type="button" className="hl-btn ghost" style={{ minHeight: 48, marginTop: 8 }} disabled={state === 'busy'}
-      onClick={async () => {
-        setState('busy');
-        setState((await enableWebPush().catch(() => false)) ? 'on' : 'no');
-      }}
-    >
-      Notify me when {name} answers
-    </button>
-  );
-}
+interface Fresh { url: string; toName: string; question: string; spoken: boolean }
 
-export function Ask() {
+function Compose({ people }: { people: PersonAsks[] }) {
   const queryClient = useQueryClient();
-  // ?q= lets a social post or the weekly question deep-link straight into a
-  // ready-to-send ask (marketing/SOCIAL_STRATEGY.md).
   const [params] = useSearchParams();
-  const [toName, setToName] = useState('');
-  const [question, setQuestion] = useState(() => (params.get('q') ?? '').slice(0, 300));
+  const me = useAuthStore((s) => s.user?.firstName) || 'me';
+  // A question that came with the link is a new one: nothing left over may attach to it.
+  const [first] = useState(() => {
+    const waiting = readFirstAsk();
+    const q = params.get('q');
+    return q && waiting?.question !== q ? null : waiting;
+  });
+  const [toName, setToName] = useState(first?.toName ?? '');
+  const [why, setWhy] = useState('');
+  const [question, setQuestion] = useState((params.get('q') || first?.question || '').slice(0, 300));
+  const [take, setTake] = useState<Take | null>(first?.take ?? null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fresh, setFresh] = useState<{ url: string; toName: string; question: string } | null>(null);
+  const [fresh, setFresh] = useState<Fresh | null>(null);
 
-  // The home page's first-ask prompt hands over a name and a question, once.
+  // The form was scrolled down. What follows starts at its own top.
+  const ready = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem('hl-first-ask');
-      if (!raw) return;
-      sessionStorage.removeItem('hl-first-ask');
-      const first = JSON.parse(raw) as { toName?: unknown; question?: unknown };
-      if (typeof first.toName === 'string') setToName(first.toName.slice(0, 60));
-      if (typeof first.question === 'string') setQuestion(first.question.slice(0, 300));
-    } catch { /* unreadable: start empty */ }
-  }, []);
-
-  const { data: asks, isLoading } = useQuery<MyAsk[]>({
-    queryKey: ['asks'],
-    queryFn: async () => {
-      const { data } = await askApi.list();
-      return Promise.all(data.asks.map(async (a): Promise<MyAsk> => {
-        const base = { id: a.id, answeredAt: a.answeredAt, createdAt: a.createdAt, replies: a.replies };
-        const key = askKeyFor(a.id);
-        if (!key) return { ...base, url: null, question: null, toName: null };
-        try {
-          return {
-            ...base,
-            url: askLink(a.token, key),
-            question: await openText(key, a.question),
-            toName: await openText(key, a.toName),
-          };
-        } catch {
-          return { ...base, url: null, question: null, toName: null };
-        }
-      }));
-    },
-  });
-  const people = [...new Set((asks ?? []).map((a) => a.toName).filter((n): n is string => !!n))].slice(0, 6);
-  const answered = (asks ?? []).filter((a) => a.answeredAt).length;
-  const { data: prompts } = useQuery({
-    queryKey: ['ask-prompts'],
-    queryFn: () => threadsApi.starterPrompts({ audience: 'parent' }).then((r) => r.data.prompts.slice(0, 4)),
-    staleTime: Infinity,
-  });
+    if (!fresh) return;
+    document.getElementById('main-content')?.scrollTo(0, 0);
+    ready.current?.focus({ preventScroll: true });
+  }, [fresh]);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,10 +182,22 @@ export function Ask() {
       const { data } = await askApi.create({
         question: await sealText(key, plain.question),
         toName: await sealText(key, plain.toName),
+        ...(why.trim() ? { why: await sealText(key, why.trim()) } : {}),
       });
       rememberAskKey(data.ask.id, key);
-      setFresh({ url: askLink(data.ask.token, key), ...plain });
-      setQuestion('');
+      let spoken = false;
+      if (take) {
+        // The written question is already safe. A voice that will not upload must not lose it.
+        try {
+          await askApi.sayQuestion(data.ask.id, {
+            bytes: await sealBytes(key, await take.blob.arrayBuffer()), type: take.blob.type,
+            shape: take.levels ? await sealText(key, encodeShape(take.levels)) : null,
+          });
+          spoken = true;
+        } catch { setError('Your voice did not upload, so the link carries the written question only.'); }
+      }
+      setFresh({ url: askLink(data.ask.token, key), ...plain, spoken });
+      setQuestion(''); setWhy(''); setTake(null); dropFirstAsk();
       queryClient.invalidateQueries({ queryKey: ['asks'] });
     } catch (err) {
       setError((err as { response?: { data?: { error?: string } } }).response?.data?.error
@@ -181,146 +207,45 @@ export function Ask() {
     }
   };
 
-  // Two taps, inline: the first arms the button, the second removes.
-  const [arming, setArming] = useState<string | null>(null);
-  const revoke = async (id: string) => {
-    if (arming !== id) { setArming(id); return; }
-    setArming(null);
-    try {
-      await askApi.revoke(id);
-      forgetAskKey(id);
-    } catch { /* the refetch below shows the truth */ }
-    queryClient.invalidateQueries({ queryKey: ['asks'] });
-  };
-
+  if (fresh) {
+    return (
+      <section className="qa-stack qa-rise" aria-live="polite">
+        <h1 ref={ready} tabIndex={-1} dir="auto" className="qa-question qa-focus">Ready for {fresh.toName}</h1>
+        {error && <p role="alert" className="qa-warn">{error}</p>}
+        <ShareAsk url={fresh.url} message={askMessage({ ...fresh, from: me })} />
+        <p className="qa-quiet">{fresh.toName} needs no app and no account.</p>
+        <p>Ask the way you would normally ask them. You can call first, or be with them when they open it. We will never message them.</p>
+        <a className="qa-btn" href={fresh.url}>With them now? Record it together on this phone</a>
+        <TellMe name={fresh.toName} />
+        <Link to="/ask" className="qa-btn plain" onClick={() => setFresh(null)}>Your people</Link>
+      </section>
+    );
+  }
+  const name = toName.trim();
   return (
-    <ClothShell
-      topbarLeft={<Link to="/loom" className="hl-btn text" style={{ minHeight: 44 }}>← back</Link>}
-      topbarCenter={<HLogo size={22} />}
-    >
-      <Helmet><title>Ask a question — Heirloom</title></Helmet>
-      <div
-        style={{
-          position: 'absolute',
-          top: 'calc(56px + env(safe-area-inset-top, 0px))',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          overflowY: 'auto',
-          padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)',
-          maxWidth: '40rem',
-          margin: '0 auto',
-        }}
-      >
-        <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'clamp(1.9rem, 6vw, 2.8rem)', lineHeight: 1.15, color: 'var(--bone)', margin: '0 0 0.75rem' }}>
-          Ask someone a question
-        </h1>
-        <p style={{ ...quiet, marginBottom: 32 }}>
-          They get a link, tap it, and talk. No account, nothing to install. The question and the
-          answer are encrypted on your devices. Only people with the link can open them, and we cannot.
-        </p>
-
-        {fresh ? (
-          <section aria-live="polite">
-            <p style={{ ...prose, marginBottom: 20 }}>Your question for {fresh.toName} is ready. Send them the link:</p>
-            <ShareRow ask={fresh} />
-            <p style={{ ...quiet, marginTop: 20 }}>
-              We will tell you here when {fresh.toName} answers.
-            </p>
-            <TellMe name={fresh.toName} />
-            <button type="button" className="hl-btn text" style={{ minHeight: 48, marginTop: 8 }} onClick={() => setFresh(null)}>
-              Ask another question
-            </button>
-          </section>
-        ) : (
-          <form onSubmit={create}>
-            <label htmlFor="ask-to" style={quiet}>Who are you asking?</label>
-            <input id="ask-to" className="hl-input" style={{ ...field, marginBottom: people.length ? 8 : 24 }} placeholder="Mom, Grandpa Joe, Aunt Lindiwe" value={toName} maxLength={60} onChange={(e) => setToName(e.target.value)} />
-            {people.length > 0 && (
-              // People asked before, from this device's own decrypted list: one
-              // tap to ask them again is what makes a weekly habit possible.
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
-                {people.map((name) => (
-                  <button key={name} type="button" className="hl-btn ghost" style={{ textTransform: 'none', letterSpacing: 0, fontFamily: 'var(--serif)', fontSize: 16 }} aria-pressed={toName === name} onClick={() => setToName(name)}>
-                    {name}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <label htmlFor="ask-q" style={quiet}>Your question</label>
-            <textarea id="ask-q" className="hl-input" style={{ ...field, lineHeight: 1.5, marginBottom: 16, resize: 'vertical' }} rows={3} value={question} maxLength={300} onChange={(e) => setQuestion(e.target.value)} />
-
-            {!question && prompts?.length ? (
-              <div style={{ marginBottom: 24 }}>
-                <p style={{ ...quiet, marginBottom: 4 }}>Or start with one of these:</p>
-                {prompts.map((p) => (
-                  <button key={p.id} type="button" className="hl-btn text" style={{ display: 'block', textAlign: 'left', minHeight: 44, padding: '8px 0', textTransform: 'none', letterSpacing: 0, fontFamily: 'var(--serif)', fontSize: 16, fontWeight: 400 }} onClick={() => setQuestion(p.prompt_text)}>
-                    {p.prompt_text}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
-            <button type="submit" className="hl-btn" style={{ minHeight: 52, width: '100%' }} disabled={sending || !toName.trim() || !question.trim()}>
-              {sending ? 'Saving…' : 'Get the link'}
-            </button>
-            {error && <p role="alert" style={{ ...quiet, color: 'var(--warm)', marginTop: 16 }}>{error}</p>}
-          </form>
-        )}
-
-        <hr style={{ border: 0, borderTop: '1px solid var(--rule)', margin: '3rem 0 2rem' }} />
-
-        {isLoading ? <ProgressHair /> : asks?.length ? (
-          <section>
-            <h2 style={{ ...prose, fontSize: 20, margin: '0 0 16px' }}>Your questions</h2>
-            {answered > 0 && (
-              <p style={{ ...quiet, marginBottom: 24 }}>
-                {answered} {answered === 1 ? 'answer' : 'answers'} so far.{' '}
-                <Link to="/ask/book" style={{ color: 'var(--warm)' }}>Make them into a book to print or keep</Link>. It is free.
-              </p>
-            )}
-            {asks.map((a) => (
-              <div key={a.id} style={{ borderLeft: `3px solid ${a.answeredAt ? 'var(--warm)' : 'var(--rule)'}`, paddingLeft: 16, marginBottom: 28 }}>
-                {a.url && a.question && a.toName ? (
-                  <>
-                    <p style={{ ...prose, margin: 0 }}>{a.question}</p>
-                    <p style={{ ...quiet, margin: '4px 0 10px' }}>
-                      {a.answeredAt
-                        ? `${a.toName} answered${a.replies ? ` · ${a.replies} ${a.replies === 1 ? 'reply' : 'replies'}` : ''}`
-                        : `Sent ${day(a.createdAt)}. Waiting for ${a.toName}.`}
-                    </p>
-                    {a.answeredAt
-                      ? <a className="hl-btn" href={a.url}>Listen</a>
-                      : <ShareRow ask={{ url: a.url, question: a.question, toName: a.toName }} />}
-                  </>
-                ) : (
-                  <>
-                    <p style={{ ...prose, margin: 0 }}>
-                      A question you asked on {day(a.createdAt)}
-                      {a.answeredAt ? ' has been answered.' : ' is waiting for an answer.'}
-                    </p>
-                    <p style={{ ...quiet, margin: '4px 0 10px' }}>
-                      You asked this on another phone. Open it there.
-                    </p>
-                  </>
-                )}
-                {arming === a.id ? (
-                  <div style={{ marginTop: 12 }}>
-                    <p style={{ ...quiet, margin: '0 0 4px' }}>Remove this question? The link stops working and any recording is deleted.</p>
-                    <button type="button" className="hl-btn text" style={{ minHeight: 44, marginRight: 28 }} onClick={() => revoke(a.id)}>Yes, remove</button>
-                    <button type="button" className="hl-btn text" style={{ minHeight: 44 }} autoFocus onClick={() => setArming(null)}>Keep it</button>
-                  </div>
-                ) : (
-                  <button type="button" className="hl-btn text" style={{ minHeight: 44, marginLeft: a.url ? 16 : 0 }} onClick={() => revoke(a.id)}>Remove</button>
-                )}
-              </div>
-            ))}
-          </section>
-        ) : (
-          <p style={quiet}>Questions you ask will appear here, with the answers.</p>
-        )}
+    <form onSubmit={create} className="qa-stack" style={{ gap: 26 }}>
+      <h1 className="qa-question">Ask someone a question</h1>
+      <WhoAndWhat toName={toName} question={question} onName={setToName} onQuestion={setQuestion}
+        known={people.filter((p) => !p.rest).map((p) => p.name).slice(0, 6)} />
+      {name && question.trim() && (
+        <div>
+          <label htmlFor="ask-why" className="qa-label">Why you are asking them. You can leave this out.</label>
+          <input id="ask-why" dir="auto" className="qa-field" value={why} maxLength={200} onChange={(e) => setWhy(e.target.value)} />
+        </div>
+      )}
+      {name && question.trim() && (
+        <section className="qa-stack">
+          <h2 dir="auto" className="qa-h2">Let {name} hear you ask it</h2>
+          <p className="qa-quiet">Your own voice says more than the words. You can leave this out.</p>
+          <SayIt take={take} onTake={setTake} label="Say it aloud" maxSeconds={MAX_QUESTION_SECONDS} />
+        </section>
+      )}
+      <div className="qa-stack">
+        <button type="submit" className="qa-btn primary" disabled={sending || !name || !question.trim()}>{sending ? 'Saving…' : 'Get the link'}</button>
+        {sending && <ProgressHair />}
+        {error && <p role="alert" className="qa-warn">{error}</p>}
+        <p className="qa-quiet">The question and the answer are encrypted on your devices. Only people with the link can open them, and we cannot.</p>
       </div>
-    </ClothShell>
+    </form>
   );
 }

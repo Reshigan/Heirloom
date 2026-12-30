@@ -49,8 +49,8 @@ export function ClothShell({
             position: 'absolute', top: 0, left: 0, right: 0,
             height: 'var(--topbar-h)',
             zIndex: 20,
-            display: 'flex', alignItems: 'flex-end',
-            padding: '0 24px',
+            display: 'flex', alignItems: 'center',
+            padding: 'env(safe-area-inset-top, 0px) 24px 0',
             // Floats over the deep water: a translucent ink scrim (no blur —
             // §2.6) with a hairline rule. The water already settles the top
             // band into ink, so topbar text stays legible.

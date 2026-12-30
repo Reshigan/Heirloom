@@ -766,6 +766,7 @@ export function OfflineGate({ children }: { children: ReactNode }) {
 
   // The answer page (/q/:token) is never swapped out: a relative mid-recording
   // would lose the take to a moment of bad signal. It reports its own send errors.
-  if (online || window.location.pathname.startsWith('/q/')) return <>{children}</>;
+  // Nor is anywhere a question is being asked, for the same reason.
+  if (online || /^\/($|q\/|ask(\/|$))/.test(window.location.pathname)) return <>{children}</>;
   return <Offline />;
 }

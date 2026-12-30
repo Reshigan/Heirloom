@@ -1,0 +1,80 @@
+/* The voice screens: asking, answering, listening, answering back.
+   Whoever opens these may be 80 and holding a phone at arm's length, so they
+   use plain sentence-case serif, large targets and one filled button a step.
+   The asker's screens share them on purpose: both sides see one product. */
+.qa { font-family: var(--serif); color: var(--bone); font-size: 1.1875rem; line-height: 1.55; }
+.qa ::selection { background: var(--warm); color: var(--ink); }
+.qa p { margin: 0; }
+.qa-quiet { font-size: 1.125rem; color: var(--bone-dim); }
+.qa-warn { font-size: 1.1875rem; color: var(--warm); }
+.qa-time { font-size: 1.125rem; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
+.qa-btn {
+  display: flex; align-items: center; justify-content: center; width: 100%;
+  min-height: 60px; padding: 12px 20px; box-sizing: border-box;
+  font-family: var(--serif); font-size: 1.25rem; font-weight: 600; line-height: 1.25;
+  letter-spacing: 0; text-transform: none; text-align: center; text-decoration: none;
+  color: var(--bone); background: transparent; border: 2px solid var(--bone); border-radius: 0;
+  cursor: pointer; touch-action: manipulation;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.loom .qa a.qa-btn { color: var(--bone) !important; }
+.loom .qa a.qa-btn.primary { color: var(--ink) !important; }
+.qa-btn.primary { background: var(--warm); border-color: var(--warm); color: var(--ink); }
+.qa-btn:active { transform: scale(0.98); }
+.qa-btn:focus-visible, .qa-focus:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+.qa-focus:focus { outline: none; }
+.qa-btn:disabled { background: transparent; border-color: var(--bone-faint); color: var(--bone-faint); cursor: not-allowed; }
+.qa-btn.plain { width: auto; min-height: 56px; padding: 0; border: 0; justify-content: flex-start;
+  font-size: 1.125rem; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .qa-btn:not(:disabled):not(.primary):hover { border-color: var(--warm); color: var(--warm); }
+  .qa-btn.primary:not(:disabled):hover { background: var(--warm-bright); border-color: var(--warm-bright); }
+}
+.loom .qa .qa-field {
+  display: block; width: 100%; box-sizing: border-box; min-height: 56px; padding: 12px 14px !important;
+  font-size: 1.1875rem !important; line-height: 1.55; color: var(--bone) !important;
+  background: transparent !important; border: 2px solid var(--bone-dim) !important; caret-color: var(--warm);
+}
+.loom .qa .qa-field:focus, .loom .qa .qa-field:focus-visible { border-color: var(--warm) !important; box-shadow: 0 0 0 2px var(--warm) !important; }
+.qa-label { display: block; font-size: 1.125rem; color: var(--bone-dim); margin-bottom: 8px; }
+.qa-rise { animation: hl-rise 720ms var(--ease) both; }
+.qa-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .qa-rise { animation: none; }
+  .qa-btn { transition: none; }
+}
+.qa-page { max-width: 40rem; margin: 0 auto; box-sizing: border-box;
+  padding: clamp(16px, 4vw, 40px) max(var(--page-pad-x), env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(var(--page-pad-x), env(safe-area-inset-left, 0px)); }
+.qa h1, .qa h2 { font-family: var(--font-display); font-weight: 400; color: var(--bone); text-wrap: balance; overflow-wrap: anywhere; margin: 0; }
+.qa-name { font-size: clamp(2.6rem, 12vw, 4.4rem); line-height: 1.04; letter-spacing: -0.02em; }
+.qa-question { font-size: clamp(1.7rem, 7vw, 2.5rem); line-height: 1.16; }
+.qa-h2 { font-size: clamp(1.5rem, 5.5vw, 1.9rem); line-height: 1.2; }
+.qa-stack { display: grid; gap: 16px; justify-items: stretch; }
+.qa-section { border-top: 1px solid var(--rule); margin-top: 40px; padding-top: 28px; }
+.qa-shape { display: block; width: 100%; max-width: 340px; aspect-ratio: 1; margin: 0 auto; }
+.qa-shape.small { width: 84px; flex: none; margin: 0; }
+.qa-choices { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.qa-choice { min-height: 48px; padding: 8px 16px; font-family: var(--serif); font-size: 1.0625rem; line-height: 1.3; text-align: left;
+  color: var(--bone); background: transparent; border: 1px solid color-mix(in srgb, var(--bone) 40%, transparent); border-radius: 0; cursor: pointer;
+  touch-action: manipulation; transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.qa-choice[aria-pressed="true"] { background: var(--bone); border-color: var(--bone); color: var(--ink); }
+.qa-choice:focus-visible, .qa-person:focus-visible, .qa-tick input:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+.qa-line { display: block; width: 100%; min-height: 52px; padding: 10px 0; text-align: left; font-family: var(--serif); font-size: 1.1875rem; line-height: 1.35;
+  color: var(--bone); background: transparent; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; cursor: pointer; touch-action: manipulation; }
+.qa-line:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+.loom a.qa-person { display: flex; align-items: center; gap: 18px; padding: 12px 0; border-bottom: 1px solid var(--rule); color: var(--bone) !important; text-decoration: none !important; }
+.qa-tick { display: flex; gap: 14px; align-items: flex-start; min-height: 48px; font-size: 1.125rem; line-height: 1.45; cursor: pointer; }
+.loom .qa .qa-tick input[type="checkbox"] { width: 28px; height: 28px; border: 2px solid var(--bone); }
+.loom .qa .qa-tick input[type="checkbox"]:checked { background: var(--warm); box-shadow: inset 0 0 0 4px var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .qa-choice[aria-pressed="false"]:hover { border-color: var(--bone); }
+  .qa-line:hover, .loom a.qa-person:hover { color: var(--warm-bright) !important; }
+}
+
+/* The recovery code: large, spaced, and safe to copy by hand. */
+.qa-code { font-family: var(--mono); font-size: clamp(1.375rem, 6.4vw, 1.875rem); line-height: 1.6; letter-spacing: 0.06em; user-select: all; overflow-wrap: break-word; }
+/* While recording, the way to stop never leaves the screen, however large the text. */
+.qa-stop { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 1; }
+.qa-mark { width: 14px; height: 14px; border-radius: 50%; background: var(--warm); flex: none; }
+.loom a.qa-back { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--serif); font-size: 1.125rem; letter-spacing: 0; text-transform: none; color: var(--bone) !important; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }

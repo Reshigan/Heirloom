@@ -6,8 +6,9 @@
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
-	<!-- Questions, answers, recordings, transcripts and replies are sealed on the
-	     device with a key the server never receives, so they are not collected. -->
+	<!-- Questions, answers, recordings (theirs and yours), voice shapes, transcripts,
+	     replies and the recovery copy are sealed on the device with keys the server
+	     never receives, so they are not collected. -->
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<dict>

@@ -68,8 +68,6 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -82,13 +80,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 val Ground = Color(0xFF070D14)
 val Bone = Color(0xFFF2E6D0)
-val BoneDim = Bone.copy(alpha = 0.72f)
-val Hairline = Bone.copy(alpha = 0.11f)
+val BoneDim = Bone.copy(alpha = 0.84f)
+val BoneFaint = Bone.copy(alpha = 0.7f)
+val Hairline = Bone.copy(alpha = 0.22f)
 val Warm = Color(0xFFE0A062)
 
 // The brand faces ship in the app (res/font, SIL OFL). Fraunces is one variable
@@ -101,18 +102,17 @@ private val Fraunces = FontFamily(fraunces(R.font.fraunces, FontStyle.Normal), f
 private val SourceSerif = FontFamily(Font(R.font.source_serif_4), Font(R.font.source_serif_4_it, style = FontStyle.Italic))
 private val JetBrainsMono = FontFamily(Font(R.font.jetbrains_mono))
 
-val Prose = TextStyle(fontFamily = SourceSerif, fontSize = 19.sp, lineHeight = 30.sp, color = Bone)
-val Quiet = Prose.copy(fontSize = 17.sp, lineHeight = 27.sp, color = BoneDim)
-val Title = TextStyle(fontFamily = Fraunces, fontSize = 32.sp, lineHeight = 38.sp, color = Bone)
-val Subtitle = Title.copy(fontSize = 24.sp, lineHeight = 30.sp)
-/** The relative's name on their answer: the largest thing in the app. [NameWide] at 840 and wider. */
-val Name = Title.copy(fontSize = 64.sp, lineHeight = 68.sp)
-val NameWide = Title.copy(fontSize = 96.sp, lineHeight = 100.sp)
-/** The book's cover title. */
-val Cover = Title.copy(fontSize = 44.sp, lineHeight = 50.sp)
-val Label = TextStyle(fontFamily = JetBrainsMono, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 1.6.sp, color = BoneDim)
-/** Times and the link: mono, not letterspaced. */
-val Mono = Label.copy(fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = 0.sp)
+// Each line takes its direction from its own words, so a name written from right to
+// left sits as its reader expects whatever language the phone is in.
+val Prose = TextStyle(fontFamily = SourceSerif, fontSize = 19.sp, lineHeight = 29.sp, color = Bone, textDirection = TextDirection.Content)
+val Quiet = Prose.copy(fontSize = 18.sp, lineHeight = 27.sp, color = BoneDim)
+val Title = TextStyle(fontFamily = Fraunces, fontSize = 34.sp, lineHeight = 40.sp, color = Bone, textDirection = TextDirection.Content)
+val Subtitle = Title.copy(fontSize = 26.sp, lineHeight = 32.sp)
+/** A person's name on their own screen: the largest thing in the app. [NameWide] at 840 and wider. */
+val Name = Title.copy(fontSize = 52.sp, lineHeight = 56.sp)
+val NameWide = Title.copy(fontSize = 72.sp, lineHeight = 76.sp)
+/** The recovery code, set to be copied by hand. */
+val Code = TextStyle(fontFamily = JetBrainsMono, fontSize = 26.sp, lineHeight = 42.sp, letterSpacing = 1.4.sp, color = Bone, textDirection = TextDirection.Ltr)
 
 // ── motion: rise, press, swap. Nothing else moves. ──────────────────────────
 
@@ -152,12 +152,12 @@ fun Rise(order: Int = 0, content: @Composable ColumnScope.() -> Unit) = Column(M
 fun <T> Swap(state: T, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) =
     Crossfade(state, modifier, tween(SWAP_MS), label = "swap", content = content)
 
-/** The one page frame: dark ground, safe insets, a centred column that stops growing at [max]. */
+/** The one page frame, over the water: safe insets, a centred column that stops growing at [max]. */
 @Composable
 fun Page(scroll: ScrollState = rememberScrollState(), max: Int = 600, content: @Composable ColumnScope.() -> Unit) {
     Box(
         // Insets outside the scroll: content never slides under the status bar.
-        Modifier.fillMaxSize().background(Ground).windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(scroll),
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(scroll),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = max.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp), content = content)
@@ -169,18 +169,12 @@ fun Page(scroll: ScrollState = rememberScrollState(), max: Int = 600, content: @
 @Composable fun Heading(text: String, style: TextStyle = Title) =
     BasicText(text, Modifier.semantics { heading() }, style)
 
-/** Drawn in capitals, but read out as it was written: a screen reader may spell capitals letter by letter. */
-fun Modifier.saidAs(written: String) = clearAndSetSemantics { text = AnnotatedString(written) }
-
-@Composable fun Small(text: String, color: Color = BoneDim) =
-    BasicText(text.uppercase(), Modifier.saidAs(text), Label.copy(color = color))
-
-/** The three steps, numbered in mono. Shown where there is nothing yet. */
+/** The three steps, numbered. Shown where there is nothing yet. */
 @Composable
 fun Steps() {
-    listOf("Ask one question.", "They tap the link and talk.", "Their voice is kept for your family, encrypted.").forEachIndexed { i, line ->
+    listOf("Ask one question.", "They tap the link and talk.", "Their voice is kept, and only you and they can open it.").forEachIndexed { i, line ->
         Row(Modifier.padding(top = if (i == 0) 0.dp else 10.dp).semantics(mergeDescendants = true) {}) {
-            BasicText("${i + 1}", Modifier.width(30.dp).alignByBaseline(), Mono)
+            BasicText("${i + 1}", Modifier.width(30.dp).alignByBaseline(), Prose.copy(color = Warm))
             BasicText(line, Modifier.alignByBaseline(), Quiet)
         }
     }
@@ -188,9 +182,9 @@ fun Steps() {
 
 /** Inline status in place of a toast. Announced by screen readers when it appears. */
 @Composable fun Status(text: String) =
-    BasicText(text, Modifier.padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }, Quiet.copy(color = Warm))
+    BasicText(text, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, Prose.copy(color = Warm))
 
-@Composable fun Rule() = Box(Modifier.padding(top = 44.dp, bottom = 32.dp).fillMaxWidth().height(1.dp).background(Hairline))
+@Composable fun Rule() = Box(Modifier.padding(top = 40.dp, bottom = 28.dp).fillMaxWidth().height(1.dp).background(Hairline))
 
 enum class Kind { Solid, Ghost, Plain }
 
@@ -198,40 +192,33 @@ enum class Kind { Solid, Ghost, Plain }
 val ShareLink = SemanticsPropertyKey<String>("ShareLink")
 
 /**
- * Solid is the one accent surface on a screen. Ghost is a bone outline. Plain is a quiet
- * text action in dim bone. A disabled button keeps a readable label, and Solid becomes an outline.
+ * Solid is the one accent surface on a screen. Ghost is a bone outline. Plain is an
+ * underlined line of text. Every one is at least 60 tall, for a hand that is not steady.
  */
 @Composable
 fun Btn(
     text: String, modifier: Modifier = Modifier, kind: Kind = Kind.Solid, enabled: Boolean = true,
-    style: TextStyle? = null, color: Color? = null, onClick: () -> Unit,
+    style: TextStyle? = null, onClick: () -> Unit,
 ) {
     val shape = when {
         kind == Kind.Plain -> Modifier.padding(vertical = 12.dp)
         kind == Kind.Solid && enabled -> Modifier.background(Warm).padding(horizontal = 20.dp, vertical = 14.dp)
-        else -> Modifier.border(1.dp, Bone.copy(alpha = 0.4f)).padding(horizontal = 20.dp, vertical = 14.dp)
+        else -> Modifier.border(2.dp, if (enabled) Bone else BoneFaint).padding(horizontal = 20.dp, vertical = 14.dp)
     }
-    // press: 0.97 under a finger, and back.
+    // press: 0.98 under a finger, and back.
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && !reducedMotion()) 0.97f else 1f, tween(120), label = "press")
+    val scale by animateFloatAsState(if (pressed && !reducedMotion()) 0.98f else 1f, tween(120), label = "press")
     Box(
-        modifier.graphicsLayer { scaleX = scale; scaleY = scale }.heightIn(min = if (kind == Kind.Plain) 48.dp else 54.dp)
+        modifier.graphicsLayer { scaleX = scale; scaleY = scale }.heightIn(min = 60.dp)
             .clickable(touch, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick).then(shape),
         contentAlignment = if (kind == Kind.Plain) Alignment.CenterStart else Alignment.Center,
     ) {
         Swap(text) { label ->
             BasicText(
-                if (style == null) label.uppercase() else label,
-                Modifier.saidAs(label),
-                style = (style ?: Label.copy(fontSize = 15.sp)).copy(
-                    color = when {
-                        !enabled -> if (kind == Kind.Plain) Bone.copy(alpha = 0.45f) else BoneDim
-                        color != null -> color
-                        kind == Kind.Solid -> Ground
-                        kind == Kind.Ghost -> Bone
-                        else -> BoneDim
-                    },
+                label,
+                style = (style ?: if (kind == Kind.Plain) Quiet.copy(textDecoration = TextDecoration.Underline) else Prose.copy(fontSize = 20.sp, lineHeight = 26.sp)).copy(
+                    color = if (!enabled) BoneFaint else if (kind == Kind.Solid) Ground else Bone,
                     textAlign = if (kind == Kind.Plain) TextAlign.Start else TextAlign.Center,
                 ),
             )
@@ -256,7 +243,7 @@ fun Field(
     var shown by remember { mutableStateOf(false) }
     val touch = remember { MutableInteractionSource() }
     val focused by touch.collectIsFocusedAsState()
-    BasicText(label, style = Quiet)
+    BasicText(label, Modifier.padding(bottom = 8.dp).clearAndSetSemantics {}, Quiet) // the field itself says it
     BasicTextField(
         value = value,
         onValueChange = { onChange(it.take(max)) },
@@ -272,20 +259,18 @@ fun Field(
         visualTransformation = if (password && !shown) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = if (password) KeyboardType.Password else keyboard,
-            capitalization = if (password || keyboard != KeyboardType.Text) KeyboardCapitalization.None else capitalize,
+            capitalization = if (password || keyboard !in listOf(KeyboardType.Text, KeyboardType.Ascii)) KeyboardCapitalization.None else capitalize,
             autoCorrectEnabled = !password && keyboard == KeyboardType.Text,
         ),
         decorationBox = { inner ->
             Box(
-                // An underline, not a box. It turns full bone, and thicker, under the cursor.
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).drawBehind {
-                    val thick = (if (focused) 2 else 1).dp.toPx()
-                    drawRect(if (focused) Bone else Bone.copy(alpha = 0.4f), Offset(0f, size.height - thick), Size(size.width, thick))
-                }.padding(vertical = 9.dp),
+                // The border turns warm, and thicker, under the cursor.
+                Modifier.fillMaxWidth().heightIn(min = 60.dp).border(if (focused) 3.dp else 2.dp, if (focused) Warm else BoneDim)
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
                 contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
             ) {
-                if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = Prose.copy(color = Bone.copy(alpha = 0.5f)))
-                inner()
+                if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = Prose.copy(color = Bone.copy(alpha = 0.6f)))
+                Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { inner() } // the whole width, so a name written from the right starts at the right
             }
         },
     )
@@ -295,7 +280,7 @@ fun Field(
 @Composable
 fun Check(checked: Boolean, text: String, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(26.dp).border(1.dp, if (checked) Warm else BoneDim).padding(5.dp).background(if (checked) Warm else Color.Transparent))
@@ -318,5 +303,12 @@ fun ProgressLine() {
         },
     )
 }
+
+@Composable fun Wordmark() {
+    BasicText("Heirloom", style = Subtitle.copy(fontSize = 24.sp, color = BoneDim))
+    Gap(24)
+}
+
+@Composable fun Back(enabled: Boolean = true, onClick: () -> Unit) = Btn("Back", kind = Kind.Plain, enabled = enabled, onClick = onClick)
 
 val Italic = FontStyle.Italic

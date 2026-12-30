@@ -9,7 +9,7 @@ class BookTest {
     private val key = "A".repeat(43)
     private fun page(question: String, toName: String, answer: String?, audio: Boolean, replies: List<Reply> = emptyList(), transcript: String? = null) = BookPage(
         MyAsk("id", "tok", key, question, toName, "2026-03-01 10:00:00", "2026-02-01 10:00:00", replies.size),
-        OpenAsk(question, toName, "Resh", true, answer, audio, null, replies, transcript),
+        OpenAsk(question, toName, "Maya", true, answer, audio, null, replies, transcript),
     )
 
     @Test fun escapesEverythingMarkupCares() {
@@ -19,8 +19,8 @@ class BookTest {
     @Test fun untrustedTextNeverBecomesMarkup() {
         val evil = "<script>alert(1)</script><img src=x onerror=y>"
         val html = bookHtml(
-            listOf(page("Q $evil", "Ouma $evil", "A $evil & more", audio = true, replies = listOf(Reply("N $evil", "B $evil")))),
-            locked = 1,
+            listOf(page("Q $evil", "Rose $evil", "A $evil & more", audio = true, replies = listOf(Reply("N $evil", "B $evil")))),
+            locked = 1, between = 2,
         ) { link -> "data:image/png;base64,QR\" onload=\"$link" }
         assertFalse(html.contains("<script"))
         assertFalse(html.contains("<img src=x"))
@@ -29,19 +29,28 @@ class BookTest {
         assertTrue(html.contains("https://heirloom.blue/q/tok#$key"))
         assertTrue(html.contains("1 answer, collected up to"))
         assertTrue(html.contains("1 more answer is not included"))
+        assertTrue(html.contains("2 answers were left out, because the person asked to keep them between you."))
         assertEquals(1, Regex("<img ").findAll(html).count())
     }
 
     @Test fun typedAnswerGetsNoCode() {
-        val html = bookHtml(listOf(page("Q", "Oupa", "Typed", audio = false)), locked = 0) { error("no code wanted") }
+        val html = bookHtml(listOf(page("Q", "Daniel", "Typed", audio = false)), locked = 0, between = 0) { error("no code wanted") }
         assertFalse(html.contains("<img"))
-        assertTrue(html.contains("<p class=\"text\">Typed</p>"))
+        assertTrue(html.contains("<p class=\"text\" dir=\"auto\">Typed</p>"))
     }
 
     @Test fun aSpokenAnswerWrittenDownPrintsItsWordsBesideItsCode() {
-        val html = bookHtml(listOf(page("Q", "Gogo", null, audio = true, transcript = "Pap & <wors>")), locked = 0) { "data:x" }
-        assertTrue(html.contains("<p class=\"text\">Pap &amp; &lt;wors&gt;</p><div class=\"listen\"><img "))
+        val html = bookHtml(listOf(page("Q", "Rose", null, audio = true, transcript = "Rice & <beans>")), locked = 0, between = 0) { "data:x" }
+        assertTrue(html.contains("<p class=\"text\" dir=\"auto\">Rice &amp; &lt;beans&gt;</p><div class=\"listen\"><svg "))
         assertTrue(html.contains("Scan to listen."))
+    }
+
+    @Test fun aSpokenReplyHasNoWordsToPrintAndNeverSaysNull() {
+        val html = bookHtml(listOf(page("Q", "Rose", "A", audio = false, replies = listOf(Reply("Sam", null, hasAudio = true), Reply("Mei", "Lovely")))), locked = 0, between = 0) { "" }
+        assertFalse(html.contains("null"))
+        assertFalse(html.contains("Sam"))
+        assertTrue(html.contains("<strong>Mei:</strong> Lovely"))
+        assertTrue(html.contains("Rose, in their own words"))
     }
 
     // Only these leave an answer out of the book as locked. Anything else fails the whole book.

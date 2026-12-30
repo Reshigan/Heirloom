@@ -139,6 +139,8 @@ api.interceptors.response.use(
         // Read hadSession BEFORE clearTokens() removes 'heirloom-auth'.
         const hadSession = !!localStorage.getItem('heirloom-auth');
         clearTokens();
+        // An answer link works without an account: never send its reader to sign in.
+        if (window.location.pathname.startsWith('/q/')) return Promise.reject(refreshError);
         window.location.href = hadSession ? '/login?session_expired=true' : '/login';
         return Promise.reject(refreshError);
       }
@@ -240,6 +242,8 @@ export const lettersApi = {
 // marked "sealed" is ciphertext from lib/askCrypto, and so is the recording.
 // `public*` calls need no account: the link token is the access control, and
 // the key in the link's #fragment (never sent here) is what opens the content.
+// Every field marked sealed is ciphertext made on a device (lib/askCrypto.ts).
+export type AskOutcome = 'declined' | 'taken_back' | null;
 export interface SealedAskSummary {
   id: string;
   token: string;
@@ -249,9 +253,15 @@ export interface SealedAskSummary {
   createdAt: string;
   replies: number;
   hasAudio: boolean;
+  hasQuestionAudio: boolean;
   transcript: string | null; // sealed
+  shape: string | null;      // sealed
+  outcome: AskOutcome;
+  /** The person who answered asked for it to stay between the two of them. */
+  justUs: boolean;
 }
 export interface SealedPublicAsk {
+  why: string | null;        // sealed
   question: string;          // sealed
   toName: string;            // sealed
   fromName: string;
@@ -260,26 +270,51 @@ export interface SealedPublicAsk {
   hasAudio: boolean;
   audioType: string | null;
   transcript: string | null; // sealed: a spoken answer written down on the asker's device
-  replies: { name: string; body: string; createdAt: string }[]; // name, body sealed
+  shape: string | null;      // sealed
+  hasQuestionAudio: boolean;
+  questionAudioType: string | null;
+  questionShape: string | null; // sealed
+  outcome: AskOutcome;
+  justUs: boolean;
+  replies: {
+    id: string; name: string; body: string | null; // name, body sealed
+    hasAudio: boolean; audioType: string | null; shape: string | null; // shape sealed
+    createdAt: string;
+  }[];
 }
+/** A recording, already sealed, with the sealed shape that draws it. */
+export interface SealedVoice { bytes: Uint8Array; type: string; shape: string | null }
+const voiceBody = (v: SealedVoice, extra: Record<string, string | undefined> = {}) => ({
+  params: { type: v.type.split(';')[0] || 'audio/webm', shape: v.shape ?? undefined, ...extra },
+  headers: { 'Content-Type': 'application/octet-stream' },
+});
 export const askApi = {
-  create: (sealed: { question: string; toName: string }) =>
+  create: (sealed: { question: string; toName: string; why?: string }) =>
     api.post<{ ask: { id: string; token: string } }>('/asks', sealed),
+  sayQuestion: (id: string, v: SealedVoice) => api.put(`/asks/${id}/question`, v.bytes, voiceBody(v)),
   list: () => api.get<{ asks: SealedAskSummary[] }>('/asks'),
   revoke: (id: string) => api.delete(`/asks/${id}`),
+  getBackup: () => api.get<{ blob: string | null; version: number }>('/asks/backup'),
+  putBackup: (blob: string, version: number) => api.put('/asks/backup', { blob, version }),
   giftInterest: (body: { email?: string; ref?: string }) => api.post('/asks/gift-interest', body),
-  publicGet: (token: string) => api.get<SealedPublicAsk>(`/asks/public/${token}`),
-  publicAnswerText: (token: string, sealedText: string) =>
-    api.post(`/asks/public/${token}/answer`, { text: sealedText }),
-  publicAnswerAudio: (token: string, sealedAudio: Uint8Array, type: string) =>
-    api.post(`/asks/public/${token}/answer`, sealedAudio, {
-      params: { type: type.split(';')[0] || 'audio/webm' },
-      headers: { 'Content-Type': 'application/octet-stream' },
-    }),
-  publicAudio: (token: string) =>
-    api.get<ArrayBuffer>(`/asks/public/${token}/audio`, { responseType: 'arraybuffer' }),
-  publicReply: (token: string, sealed: { name: string; body: string }) =>
-    api.post(`/asks/public/${token}/replies`, sealed),
+  publicGet: (token: string) => api.get<SealedPublicAsk>(`/asks/public/${token}`, { params: { v: 2 } }),
+  /** `undoHash`: hash of the secret that lets this phone, and only it, take the answer back. */
+  publicAnswer: (token: string, answer: { text: string } | SealedVoice, opt: { undoHash: string; justUs: boolean; together: boolean }) => {
+    const flags = { undo: opt.undoHash, justUs: opt.justUs ? '1' : undefined, together: opt.together ? '1' : undefined };
+    return 'text' in answer
+      ? api.post(`/asks/public/${token}/answer`, answer, { params: flags })
+      : api.post(`/asks/public/${token}/answer`, answer.bytes, voiceBody(answer, flags));
+  },
+  publicDecline: (token: string) => api.post(`/asks/public/${token}/decline`, {}),
+  publicTakeBack: (token: string, undo: string) => api.post(`/asks/public/${token}/take-back`, { undo }),
+  publicAudio: (token: string, which: '' | '/question' | `/reply/${string}` = '') =>
+    api.get<ArrayBuffer>(`/asks/public/${token}/audio${which}`, { responseType: 'arraybuffer' }),
+  publicReply: (token: string, name: string, reply: { body: string } | SealedVoice, fromAsker: boolean) => {
+    const from = fromAsker ? 'asker' : undefined;
+    return 'body' in reply
+      ? api.post(`/asks/public/${token}/replies`, { name, body: reply.body }, { params: { from } })
+      : api.post(`/asks/public/${token}/replies`, reply.bytes, voiceBody(reply, { name, from }));
+  },
 };
 
 export const shareApi = {

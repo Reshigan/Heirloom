@@ -456,7 +456,7 @@ export function Onboarding() {
   }, [woven]);
 
   function finish() {
-    navigate('/loom/pwa', { replace: true });
+    navigate('/ask', { replace: true });
   }
 
   function handleNext() {

@@ -1,125 +1,91 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { HLogo } from '../loom/components/HLogo';
 import { useAuthStore } from '../stores/authStore';
+import { leaveFirstAsk } from '../lib/firstAsk';
+import { decodeShape } from '../lib/voiceShape';
+import type { Take } from '../lib/useRecorder';
+import { SayIt } from '../voice/Recorder';
+import { VoiceShape } from '../voice/VoiceShape';
+import { WhoAndWhat } from '../voice/WhoAndWhat';
+import '../voice/voice.css';
 
 /**
- * Home — `/`. The page is the product's one loop: ask a relative one question
- * by link. The ask form is the hero, readable on first paint (no entrance, no
- * wait). Signed out, the two values are kept and the visitor goes to the short
- * signup, then lands on /ask with the question filled in.
+ * Home — `/`. The page is the product's one loop: ask someone one question by
+ * link. The ask form is the hero, readable on first paint. A visitor can say
+ * the question aloud right here and watch their own voice move the water; it
+ * stays in this tab until they have an account to send it from.
  */
 
-/** Read by whoever picks the ask up after signup: JSON { toName, question }. */
-export const FIRST_ASK_KEY = 'hl-first-ask';
-
-const STARTERS = [
-  'What did your mother cook on Sundays?',
-  'What was your first job?',
-  'How did you and Dad meet?',
-  'What were you like at my age?',
-];
+// A drawing, not a recording: the water the visitor's own voice will bend.
+const WATER = decodeShape('58bdeca86543469ceffdb853234579bdca8642248bdfeb9753345798642358ac');
 
 const SECTIONS: [string, React.ReactNode][] = [
-  ['Their voice, kept.',
-    'Every answer is kept as a recording. Your family can listen, reply, and turn the answers into a printed book.'],
-  ['Letters for later.',
-    'Write a letter now and seal it for a birthday, a wedding or a date years away. It arrives on the day you chose.'],
-  ['Yours to keep.',
-    <>Nothing is deleted, and you can export everything at any time. Free to start. <Link className="fa-link" style={{ minHeight: 0, display: 'inline' }} to="/pricing">See pricing</Link></>],
+  ['Their own voice.',
+    'Hear every answer as they said it. Save the recording, answer back in your own voice, and turn the answers into a printed book that speaks.'],
+  ['Closed to everyone else.',
+    'Questions and answers are encrypted on your devices. Only people with the link can open them. We cannot. And we never imitate anyone’s voice.'],
+  ['Kept until you remove it.',
+    <>The person who answers can take an answer back too. Free to start. <Link className="fa-link" style={{ minHeight: 0, display: 'inline' }} to="/pricing">See pricing</Link></>],
 ];
 
 export function Marketing() {
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [toName, setToName] = useState('');
-  const [question, setQuestion] = useState('');
+  // ?q= is a question someone shared: it is here, ready, before any account.
+  const [params] = useSearchParams();
+  const [question, setQuestion] = useState(() => (params.get('q') ?? '').slice(0, 300));
+  const [take, setTake] = useState<Take | null>(null);
   const [error, setError] = useState('');
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const q = question.trim().slice(0, 300);
-    if (!q) {
+    if (!question.trim()) {
       setError('Write your question, or tap one of the questions below.');
-      document.getElementById('fa-question')?.focus();
+      document.getElementById('ask-q')?.focus();
       return;
     }
-    try {
-      sessionStorage.setItem(FIRST_ASK_KEY, JSON.stringify({ toName: toName.trim(), question: q }));
-    } catch { /* storage refused: the question still travels in the address */ }
-    const ask = `/ask?q=${encodeURIComponent(q)}`;
-    navigate(isAuthenticated ? ask : `/signup?redirect=${encodeURIComponent(ask)}&ref=home`);
+    await leaveFirstAsk({ toName: toName.trim(), question: question.trim().slice(0, 300), take });
+    navigate(isAuthenticated ? '/ask/new' : `/signup?redirect=${encodeURIComponent('/ask/new')}`);
   };
 
   return (
-    <main className="fa-page">
-      <div className="fa-veil">
+    <main className="fa-page qa">
+      <div className="fa-veil fa-water">
+        <div className="fa-ripple" aria-hidden="true"><VoiceShape levels={WATER} drift /></div>
         <nav className="fa-wrap fa-nav" aria-label="Site">
           <HLogo size="md" wordmark href="/" />
           <Link className="fa-link" to={isAuthenticated ? '/ask' : '/login'}>
-            {isAuthenticated ? 'Your questions' : 'Sign in'}
+            {isAuthenticated ? 'Your people' : 'Sign in'}
           </Link>
         </nav>
 
         <section className="fa-wrap fa-hero">
           <div>
-            <h1 className="fa-h1">Ask your mother one question. She answers in her own voice.</h1>
+            <h1 className="fa-h1">Ask someone you love one question. Hear the answer in their own voice.</h1>
             <p className="fa-lede">
-              You send a link on WhatsApp. She taps it and talks. No app and no account for her.
+              Send them a link in any messaging app. They tap it and talk. They need no app and no account.
             </p>
           </div>
 
-          <form className="fa-form" onSubmit={submit} noValidate>
-            <div>
-              <label className="fa-label" htmlFor="fa-to">Who are you asking?</label>
-              <input
-                id="fa-to" className="fa-input" type="text" maxLength={60} autoComplete="off"
-                placeholder="Mom, Grandpa Joe, Aunt Lindiwe"
-                value={toName} onChange={(e) => setToName(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="fa-label" htmlFor="fa-question">Your question</label>
-              <input
-                id="fa-question" className="fa-input" type="text" maxLength={300} autoComplete="off"
-                placeholder="Type it, or tap one below"
-                value={question}
-                onChange={(e) => { setQuestion(e.target.value); if (error) setError(''); }}
-                aria-invalid={error ? 'true' : undefined}
-                aria-describedby={error ? 'fa-question-err' : undefined}
-              />
-              {error ? <p id="fa-question-err" role="alert" className="fa-error">{error}</p> : null}
-            </div>
-            <ul className="fa-starters" aria-label="Questions to start with">
-              {STARTERS.map((s, i) => (
-                <li key={s} className={i === 3 ? 'fa-starter-extra' : undefined}>
-                  <button
-                    type="button" className="fa-starter" aria-pressed={question === s}
-                    onClick={() => { setQuestion(s); setError(''); }}
-                  >
-                    {s}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button type="submit" className="fa-btn">Ask this question</button>
+          <form className="fa-form qa-stack" style={{ gap: 20 }} onSubmit={submit} noValidate>
+            <WhoAndWhat toName={toName} question={question} onName={setToName} error={error}
+              onQuestion={(v) => { setQuestion(v); if (error) setError(''); }} />
+            {question.trim() && (
+              <div className="qa-stack">
+                <p className="qa-quiet">You can say it aloud too, so they hear you ask. It stays on this device until you send it.</p>
+                <SayIt take={take} onTake={setTake} label="Say it aloud" maxSeconds={60} />
+              </div>
+            )}
+            <button type="submit" className="qa-btn primary">{take ? 'Keep it and go on' : 'Ask this question'}</button>
+            {!isAuthenticated && <p className="qa-quiet">Next you make a free account, so the answer has somewhere to come back to.</p>}
           </form>
         </section>
       </div>
 
       <div className="fa-below">
-        <div className="fa-wrap" style={{ paddingBlock: 'clamp(32px, 6vh, 64px)', display: 'grid', gap: 20 }}>
-          <ol className="fa-steps">
-            <li>1. Ask one question.</li>
-            <li>2. They tap the link and talk.</li>
-            <li>3. Their voice is kept for your family.</li>
-          </ol>
-          <p className="fa-note">
-            <Link className="fa-link" to="/gift/year">Or give a year of questions and a bound book</Link>
-          </p>
-        </div>
-
-        <div className="fa-wrap fa-sections" style={{ borderTop: '1px solid var(--rule)' }}>
+        <div className="fa-wrap fa-sections">
           {SECTIONS.map(([title, body]) => (
             <section key={title}>
               <h2>{title}</h2>
@@ -127,7 +93,6 @@ export function Marketing() {
             </section>
           ))}
         </div>
-
         <footer className="fa-wrap" style={{
           borderTop: '1px solid var(--rule)', paddingBlock: 20,
           display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 24px',

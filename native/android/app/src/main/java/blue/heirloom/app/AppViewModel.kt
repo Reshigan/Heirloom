@@ -2,14 +2,13 @@ package blue.heirloom.app
 
 import android.app.Application
 import android.content.Context
-import android.media.MediaPlayer
 import android.os.Build
-import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import java.net.URLEncoder
 import java.security.GeneralSecurityException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +16,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 
 /** One of the member's asks. key, question and toName are null when this device cannot open it. */
@@ -31,19 +29,31 @@ data class MyAsk(
     val createdAt: String,
     val replies: Int,
     val hasAudio: Boolean = false,
-    /** Its spoken answer has been written down. The words themselves are opened with the answer. */
-    val written: Boolean = false,
+    val levels: List<Double>? = null,
+    /** "declined", "taken_back", or nothing. */
+    val outcome: String? = null,
+    /** The person who answered asked for it to stay between the two of them. */
+    val justUs: Boolean = false,
 ) {
     val share: Share? get() = if (key != null && question != null && toName != null) Share(AskCrypto.link(token, key), toName, question) else null
 }
 
-data class Share(val url: String, val toName: String, val question: String) {
-    val text: String get() = "$toName, I have a question for you: \"$question\" Tap the link and just talk. I would love to hear your answer. $url"
-    /** For passing an answer on to the family. The link carries the key, which is the point. */
-    val family: String get() = "Listen to $toName: $question $url"
+/** Everything that leaves this phone by the member's own hand: the words, and the link that carries the key. */
+data class Share(val url: String, val toName: String, val question: String, val spoken: Boolean = false) {
+    /** What goes with a question. They can change it first: a message that sounds like them is the best proof it is not a trick. */
+    fun message(from: String): String = "${lead(toName)}, it’s $from. May I ask you something? “$question” " + (if (spoken) "I recorded myself asking it. " else "") +
+        "You can answer by voice from this link, whenever it suits you. If you are not sure this is from me, phone me first."
+    /** Tells them a reply is waiting. The marker only chooses which page greets them. */
+    fun told(from: String, how: String) = "${lead(toName)}, it’s $from. I listened to your answer and left you a reply. Tap the link to $how it. ${url.replace("#", "?r=1#")}"
+    /** For passing an answer on. */
+    fun answer(spoken: Boolean) = "${lead(toName)} answered: “$question” Tap to ${if (spoken) "listen" else "read"}. $url"
 }
 
-data class Reply(val name: String, val body: String)
+/** Someone answered back, in words or aloud. [body] is null when there is only a voice. */
+data class Reply(
+    val name: String, val body: String?, val id: String = "",
+    val hasAudio: Boolean = false, val audioType: String? = null, val levels: List<Double>? = null,
+)
 
 data class OpenAsk(
     val question: String,
@@ -56,16 +66,23 @@ data class OpenAsk(
     val replies: List<Reply>,
     /** The words of a spoken answer, written down on a member's phone. */
     val transcript: String? = null,
+    val levels: List<Double>? = null,
+    val justUs: Boolean = false,
 )
 
 /** One answered question in the book. */
 data class BookPage(val ask: MyAsk, val open: OpenAsk)
 
-enum class Audio { None, Loading, Ready, Failed }
-
-// org.json's optString turns a JSON null into the text "null".
-private fun JSONObject.str(name: String): String? = if (isNull(name)) null else getString(name)
-private fun <T> JSONArray.mapObjects(f: (JSONObject) -> T): List<T> = (0 until length()).map { f(getJSONObject(it)) }
+/** Where the member is. An open answer lies over any of these, and going back returns to it. */
+sealed interface Place {
+    data object Home : Place
+    data object Asking : Place
+    data class One(val name: String) : Place
+    data object Everyone : Place
+    data object Keep : Place
+    data object Book : Place
+    data object Deleting : Place
+}
 
 /** True when [e] is what opening sealed text or bytes with the wrong key, or none, throws. Anything else is a failure to load. */
 internal fun cannotDecrypt(e: Exception) = e is GeneralSecurityException || e is IllegalArgumentException
@@ -73,9 +90,6 @@ internal fun cannotDecrypt(e: Exception) = e is GeneralSecurityException || e is
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val store = Store.of(app)
     private val api = Api(store) { viewModelScope.launch(Dispatchers.Main) { clearSession() } }
-    // Which answers have been heard on this phone. Plain preferences, not the sealed Store:
-    // ask ids are not secret, and a Store that cannot be opened must not take this with it.
-    // ponytail: ids of removed asks stay in the set. A few bytes each; prune if it ever matters.
     private val local = app.getSharedPreferences("heirloom-local", Context.MODE_PRIVATE)
 
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
@@ -149,6 +163,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The member's own first name, as their relative will see it. */
     val firstName: String get() = store.firstName.orEmpty()
+    /** How the member is named in a message. */
+    val me: String get() = firstName.ifBlank { "me" }
 
     fun signOut() {
         forgetReminders()
@@ -158,7 +174,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (token != null) viewModelScope.launch { io { api.logout(token) } }
     }
 
-    var deleting by mutableStateOf(false)
     var deleteBusy by mutableStateOf(false); private set
     var deleteError by mutableStateOf<String?>(null)
 
@@ -176,7 +191,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 forgetReminders()
                 local.edit().clear().apply()
-                heard = emptySet()
                 clearSession()
                 notice = "Your account has been deleted."
             } catch (e: Exception) {
@@ -194,33 +208,121 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun clearSession() {
         session++
+        recorder.drop()
         closeAnswer()
         closeBook()
-        deleting = false
+        place = Place.Home
+        kept = Backup(emptyMap(), emptyMap(), emptySet())
+        code = null
+        elsewhere = null
+        codeNote = null
         deleteError = null
         removeFailed = null
         signedIn = false
         asks = null
+        unsent = null
         fresh = null
+        askAloud.clear()
         toName = ""
         question = ""
-        replyName = ""
+        why = ""
     }
+
+    // ── where they are ──────────────────────────────────────────────────────
+
+    var place by mutableStateOf<Place>(Place.Home); private set
+    /** The gentle screen before someone who has died has been read, on this visit to them. */
+    var pastGentle by mutableStateOf(false)
+
+    fun go(to: Place) {
+        recorder.stop(byPhone = true)
+        deck.clear()
+        if (place == Place.Asking) { fresh = null; askError = null }
+        if (place == Place.Book) closeBook()
+        if (place == Place.Home) unsent = null
+        // Shown on arriving. Not after marking them so just now, nor on coming back from an answer.
+        pastGentle = to !is Place.One || personOf(to.name).rest != DIED
+        place = to
+        if (to == Place.Book) loadBook()
+        if (to == Place.Keep) lookForCode()
+        if (to == Place.Home) loadAsks()
+    }
+
+    // ── voices ──────────────────────────────────────────────────────────────
+
+    val deck = Deck(viewModelScope) { id, heard ->
+        val ask = current
+        if (ask != null && id == answerTrack(ask.token)) {
+            released = true
+            // Stopped part way, or never opened, is not heard. It leads the list until it is.
+            if (heard) markHeard()
+        }
+    }
+    val recorder = Recorder(app, viewModelScope)
+
+    fun record(slot: Slot, maxSeconds: Int) {
+        deck.pause() // or it would be recorded too
+        recorder.start(slot, maxSeconds)
+    }
+
+    /** The app has left the screen: nothing plays on, and a recording keeps what was said so far. */
+    fun leave() {
+        deck.pause()
+        recorder.stop(byPhone = true)
+    }
+
+    private fun answerTrack(token: String) = "a-$token"
+    private fun track(id: String, token: String, key: String, which: String, levels: List<Double>?) =
+        Track(id, levels) { AskCrypto.openBytes(key, api.bytes("/asks/public/$token/audio$which")) }
+
+    /** The spoken answer to [ask], which this device can open. */
+    fun voiceOf(ask: MyAsk) = track(answerTrack(ask.token), ask.token, ask.key!!, "", ask.levels)
+    fun voiceOf(ask: MyAsk, reply: Reply) = track("r-${reply.id}", ask.token, ask.key!!, "/reply/${reply.id}", reply.levels)
+
+    /** What the address of a sealed recording says: its real type, its shape, and [more]. */
+    private fun aloud(take: Take, key: String, vararg more: Pair<String, String>): String =
+        (listOf("type" to take.type) + listOfNotNull(take.levels?.let { "shape" to AskCrypto.sealText(key, encodeShape(it)) }) + more)
+            .joinToString("&", "?") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
+
+    // ── what this phone remembers ───────────────────────────────────────────
+
+    /** The member's keys, people and marks. The Store holds them; this is the copy the screens read. */
+    var kept by mutableStateOf(store.kept); private set
+
+    fun marked(kind: String, token: String) = mark(kind, token) in kept.marks
+    fun mark(kind: String, ask: MyAsk, on: Boolean = true) {
+        store.mark(mark(kind, ask.token), on)
+        kept = store.kept
+    }
+
+    fun personOf(name: String): Person = kept.people[nameKey(name)] ?: Person()
+    fun setPerson(name: String, person: Person) {
+        store.setPerson(name, person)
+        kept = store.kept
+        if (person.rest != null) Reminder.cancel(getApplication(), name)
+    }
+
+    val people: List<PersonAsks> get() = byPerson(asks.orEmpty(), kept.people, kept.marks)
+    /** Asked from another device, whose keys are not here. */
+    val locked: Int get() = asks.orEmpty().count { it.key == null }
+    val questions by lazy { Questions.of(app) }
 
     // ── heard, and the reminder ─────────────────────────────────────────────
 
-    var heard by mutableStateOf(local.getStringSet("heard", null).orEmpty().toSet()); private set
-    /** Whether the open answer had been heard before this visit. */
-    var heardBefore by mutableStateOf(false); private set
-
-    /** The open answer is being heard, or read. The first time, the reminder to ask again is set. */
+    /** The open answer has been heard, or read. The first time, the reminder to ask again is set. */
     private fun markHeard() {
         val ask = current ?: return
-        if (ask.id in heard) return
-        heard = heard + ask.id
-        local.edit().putStringSet("heard", heard).apply()
+        if (marked("heard", ask.token)) return
+        mark("heard", ask)
         AnswerCheck.heard(getApplication(), ask.id)
-        ask.toName?.let { Reminder.set(getApplication(), it) }
+        ask.toName?.let { if (personOf(it).rest == null) Reminder.set(getApplication(), it) }
+    }
+
+    /** Hard to hear: nothing more is suggested, here or by a reminder. */
+    fun markHard() {
+        val ask = current ?: return
+        mark("hard", ask)
+        ask.toName?.let { Reminder.cancel(getApplication(), it) }
     }
 
     private fun forgetReminders() {
@@ -228,41 +330,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         asks.orEmpty().mapNotNull { it.toName }.distinct().forEach { Reminder.cancel(getApplication(), it) }
     }
 
-    /** Back to the ask form with [name] filled in: from an answer, or from the reminder. */
-    fun askAgain(name: String) {
+    /** The ask form with [name] filled in: from a person, from an answer, or from the reminder. */
+    fun askAgain(name: String, next: String = "") {
         closeAnswer()
-        closeBook()
-        deleting = false
+        go(Place.Asking)
         fresh = null
+        askAloud.clear()
         toName = name.trim().take(MAX_NAME)
-        viewModelScope.launch { homeScroll.scrollTo(0) }
-        loadAsks()
+        question = next.take(MAX_QUESTION)
+        why = ""
     }
 
     // ── asking ──────────────────────────────────────────────────────────────
 
-    val homeScroll = ScrollState(0)
     var toName by mutableStateOf("")
     var question by mutableStateOf("")
+    var why by mutableStateOf("")
+    val askAloud = Slot()
     var sending by mutableStateOf(false); private set
     var askError by mutableStateOf<String?>(null); private set
+    /** The question just asked, on its way to being sent. */
     var fresh by mutableStateOf<Share?>(null)
-    var prompts by mutableStateOf<List<String>>(emptyList()); private set
 
     var asks by mutableStateOf<List<MyAsk>?>(null); private set
     var asksLoading by mutableStateOf(false); private set
     var asksFailed by mutableStateOf(false); private set
 
-    fun loadPrompts() {
-        if (prompts.isNotEmpty()) return
-        viewModelScope.launch {
-            try {
-                prompts = io {
-                    api.call("GET", "/threads/starter-prompts?audience=parent", auth = true).getJSONArray("prompts")
-                        .mapObjects { it.getString("prompt_text") }.take(4)
-                }
-            } catch (e: Exception) { /* the form works without them */ }
-        }
+    /** A reply they saved but may not have sent on. Said once more on the home screen, then never again. */
+    var unsent by mutableStateOf<MyAsk?>(null)
+    fun lookForUnsent() {
+        if (unsent != null) return
+        unsent = people.filter { it.rest == null }.flatMap { it.asks }.firstOrNull { marked("unsent", it.token) }
+        unsent?.let { mark("unsent", it, on = false) }
     }
 
     // A reload asked for while one is in flight runs once that one lands: the
@@ -280,19 +379,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val loaded = io {
-                    api.call("GET", "/asks", auth = true).getJSONArray("asks").mapObjects { a ->
+                    // The locked copy first, so another device's questions open here.
+                    try { pullCopy() } catch (e: Exception) { /* offline: this phone still has its own */ }
+                    val list = api.call("GET", "/asks", auth = true).getJSONArray("asks")
+                    store.adopt(list.mapObjects { it.getString("id") })
+                    // Up to 2.2 the answers heard here were kept as ids, beside the Store.
+                    val heardOnce = local.getStringSet("heard", null).orEmpty()
+                    list.mapObjects { a ->
                         val id = a.getString("id")
-                        val locked = MyAsk(id, a.getString("token"), null, null, null, a.str("answeredAt"), a.getString("createdAt"), a.optInt("replies"), a.optBoolean("hasAudio"), !a.isNull("transcript"))
+                        val token = a.getString("token")
+                        if (id in heardOnce) store.mark(mark("heard", token))
+                        val locked = MyAsk(
+                            id, token, null, null, null, a.str("answeredAt"), a.getString("createdAt"), a.optInt("replies"),
+                            a.optBoolean("hasAudio"), outcome = a.str("outcome"), justUs = a.optBoolean("justUs"),
+                        )
                         val key = store.askKey(id) ?: return@mapObjects locked
                         try {
-                            locked.copy(key = key, question = AskCrypto.openText(key, a.getString("question")), toName = AskCrypto.openText(key, a.getString("toName")))
+                            locked.copy(
+                                key = key, question = AskCrypto.openText(key, a.getString("question")),
+                                toName = AskCrypto.openText(key, a.getString("toName")), levels = shape(key, a.str("shape")),
+                            )
                         } catch (e: Exception) {
                             locked
                         }
                     }
                 }
                 if (mine == session) {
+                    kept = store.kept
+                    code = store.code
                     asks = loaded
+                    if (code == null && place == Place.Keep) lookForCode() // the one shown has just been replaced elsewhere
+                    launch { try { io { saveCopy(loaded.map { it.token }.toSet()) } } catch (e: Exception) { /* saved the next time this opens */ } }
                     AnswerCheck.seen(getApplication(), loaded)
                     asksFailed = false
                 }
@@ -311,28 +428,40 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun create() {
         val plainQuestion = question.trim().take(MAX_QUESTION)
         val plainName = toName.trim().take(MAX_NAME)
-        if (sending || plainQuestion.isEmpty() || plainName.isEmpty()) return
+        val plainWhy = why.trim().take(MAX_WHY)
+        val take = askAloud.take
+        if (sending || recorder.into != null || plainQuestion.isEmpty() || plainName.isEmpty()) return
         sending = true
         askError = null
+        deck.pause()
         val mine = session
         viewModelScope.launch {
             try {
+                var unsaid = false
                 val made = io {
                     val key = AskCrypto.newKey()
-                    val ask = api.call(
-                        "POST", "/asks",
-                        JSONObject().put("question", AskCrypto.sealText(key, plainQuestion)).put("toName", AskCrypto.sealText(key, plainName)),
-                        auth = true,
-                    ).getJSONObject("ask")
+                    val sealed = JSONObject().put("question", AskCrypto.sealText(key, plainQuestion)).put("toName", AskCrypto.sealText(key, plainName))
+                    if (plainWhy.isNotEmpty()) sealed.put("why", AskCrypto.sealText(key, plainWhy))
+                    val ask = api.call("POST", "/asks", sealed, auth = true).getJSONObject("ask")
                     store.rememberAskKey(ask.getString("id"), key)
-                    Share(AskCrypto.link(ask.getString("token"), key), plainName, plainQuestion)
+                    // The written question is already safe. A voice that will not upload must not lose it.
+                    if (take != null) try {
+                        api.call("PUT", "/asks/${ask.getString("id")}/question" + aloud(take, key), auth = true, bytes = AskCrypto.sealBytes(key, take.bytes))
+                    } catch (e: Exception) {
+                        unsaid = true
+                    }
+                    Share(AskCrypto.link(ask.getString("token"), key), plainName, plainQuestion, spoken = take != null && !unsaid)
                 }
                 // Asked again before the reminder: it is no longer wanted.
                 Reminder.cancel(getApplication(), plainName)
                 if (mine == session) {
+                    place = Place.Asking // the first question of all is asked from the home screen
                     fresh = made
                     question = ""
-                    homeScroll.scrollTo(0) // "Ready for …", the card and the send button, from the top
+                    why = ""
+                    askAloud.clear()
+                    deck.clear()
+                    if (unsaid) askError = "Your voice did not upload, so the link carries the written question only."
                     loadAsks()
                 }
             } catch (e: Exception) {
@@ -341,6 +470,147 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 sending = false
             }
         }
+    }
+
+    // ── the recovery code ───────────────────────────────────────────────────
+
+    var code by mutableStateOf(store.code); private set
+    /** A code was already made on another device. Null until known. */
+    var elsewhere by mutableStateOf<Boolean?>(null); private set
+    var codeBusy by mutableStateOf(false); private set
+    var codeNote by mutableStateOf<String?>(null)
+
+    // One at a time: a save that starts while a code is being made would take its place on the
+    // server, and the code would then look like one another device had beaten.
+    private val copying = Any()
+    private class WrongCode : Exception()
+    /** The server's locked copy, and the number that says which one it is: 0 when there is none. */
+    private class Copy(val blob: String?, val version: Int) {
+        fun open(code: String): Backup? = blob?.let { try { Backup.open(code, it) } catch (e: Exception) { throw WrongCode() } }
+    }
+    private fun lockedCopy() = api.call("GET", "/asks/backup", auth = true).let { Copy(it.str("blob"), it.optInt("version")) }
+    /** [seen] is the copy last read. The server answers 409 when another device has saved since. */
+    private fun putCopy(code: String, b: Backup, seen: Int) {
+        api.call("PUT", "/asks/backup", JSONObject().put("blob", b.seal(code)).put("version", seen), auth = true)
+    }
+    /** What this member may carry to another device: marks are named by link, and only their own questions' go. */
+    private fun outgoing(tokens: Set<String>) = store.kept.let { k ->
+        k.copy(marks = k.marks.filter { Backup.MARKS.matches(it) && it.substringAfter(':') in tokens }.toSet())
+    }
+
+    /** Blocking. Brings in what other devices added. Nothing at all until there is a code. */
+    private fun pullCopy(): Unit = synchronized(copying) {
+        // The copy there is still the old one, which a new code is about to replace.
+        if (store.replacing) return
+        val code = store.code ?: return
+        try {
+            lockedCopy().open(code)?.let(store::merge)
+        } catch (e: WrongCode) {
+            // Another device made a new code, so this one is dead paper. Forget it: the
+            // app then asks for the new one, and nobody trusts a code that fails.
+            store.code = null
+        }
+    }
+
+    /** Blocking. Reads, merges and saves; once more if another device saved in between. */
+    private fun saveCopy(tokens: Set<String>, again: Boolean = true): Unit = synchronized(copying) {
+        val code = store.code ?: return
+        val copy = lockedCopy()
+        if (store.replacing) {
+            putCopy(code, outgoing(tokens), copy.version)
+            store.replacing = false
+            return
+        }
+        val there = copy.open(code)?.also(store::merge)
+        val here = outgoing(tokens)
+        if (here == there) return
+        try {
+            putCopy(code, here, copy.version)
+        } catch (e: ApiException) {
+            if (e.status != 409 || !again) throw e
+            saveCopy(tokens, again = false)
+        }
+    }
+
+    private fun withCode(work: suspend (Int) -> Unit) {
+        if (codeBusy) return
+        codeBusy = true
+        codeNote = null
+        val mine = session
+        viewModelScope.launch {
+            try {
+                work(mine)
+            } catch (e: Exception) {
+                if (mine == session) codeNote = "That did not work. Please check your connection and try again."
+            } finally {
+                codeBusy = false
+            }
+        }
+    }
+
+    fun lookForCode() {
+        codeNote = null
+        if (code != null) return
+        viewModelScope.launch {
+            val mine = session
+            val found = try { io { lockedCopy().blob != null } } catch (e: Exception) { null }
+            if (mine != session) return@launch
+            elsewhere = found
+            if (found == null) codeNote = "This could not be checked. Please look at your connection and try again."
+        }
+    }
+
+    /**
+     * Makes a code. It is kept here before the copy is saved, so an answer lost on
+     * the way back can never leave a copy that nobody holds the code to.
+     * [replace]: the old code is lost, and stops working.
+     */
+    fun makeCode(replace: Boolean = false) = withCode { mine ->
+        val made = Backup.newCode()
+        val tokens = asks.orEmpty().map { it.token }.toSet()
+        try {
+            io {
+                synchronized(copying) {
+                    val version = if (replace) lockedCopy().version else 0
+                    if (mine != session) return@io
+                    store.replacing = replace // before the code, which must never be tried on the old copy
+                    store.code = made
+                    try {
+                        putCopy(made, outgoing(tokens), version)
+                    } catch (e: ApiException) {
+                        if (e.status == 409) { store.code = null; store.replacing = false } // another device was first
+                        throw e
+                    }
+                    store.replacing = false
+                }
+            }
+        } catch (e: Exception) {
+            if (mine != session) return@withCode
+            code = store.code
+            if (code == null) {
+                lookForCode()
+                throw e
+            }
+            codeNote = "The connection dropped. Write the code down; it will start working the next time you open the app with a signal."
+        }
+        if (mine == session) code = store.code
+    }
+
+    fun openWith(typed: String) = withCode { mine ->
+        val tidy = Backup.tidy(typed)
+        val fits = io {
+            val there = try { lockedCopy().open(tidy) } catch (e: WrongCode) { null }
+            if (there == null || mine != session) return@io false
+            store.merge(there)
+            store.code = tidy
+            store.replacing = false
+            true
+        }
+        if (mine != session) return@withCode
+        if (!fits) { codeNote = "That code did not open your voices. Check each letter and try again."; return@withCode }
+        code = tidy
+        codeNote = "Your voices are back on this device."
+        loadAsks() // and that saves this phone's own beside them
     }
 
     /** The id of an ask whose removal did not go through. */
@@ -367,29 +637,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var current by mutableStateOf<MyAsk?>(null); private set
     var open by mutableStateOf<OpenAsk?>(null); private set
     var openFailed by mutableStateOf(false); private set
-    var audio by mutableStateOf(Audio.None); private set
-    var playing by mutableStateOf(false); private set
-    /** Listen was tapped before the recording was ready: it plays as soon as it is. */
-    var wantPlay by mutableStateOf(false); private set
-    /** Playback has begun at least once on this visit, and has run to its end. */
-    var started by mutableStateOf(false); private set
-    var ended by mutableStateOf(false); private set
-    /** The recording's measured sound. Null while it is measured, and when it cannot be. Memory only. */
-    var voice by mutableStateOf<Voice?>(null); private set
-    private var measuring: Job? = null
-    var replyName by mutableStateOf("")
+    /** What comes next waits until the answer has been heard once, stopped, or passed over. */
+    var released by mutableStateOf(false)
+    /** Whether the open answer had been heard before this visit. */
+    var heardBefore by mutableStateOf(false); private set
+    val replyAloud = Slot()
     var replyBody by mutableStateOf("")
     var replySending by mutableStateOf(false); private set
     var replyError by mutableStateOf<String?>(null); private set
+    /** The words that tell them a reply is waiting, once one is saved. */
+    var telling by mutableStateOf<String?>(null); private set
+    var toldThem by mutableStateOf(false); private set
 
-    private var player: MediaPlayer? = null
     // Bumped on every open and close, so work started for an answer that has
     // since been closed can tell, and throw its result away.
     private var visit = 0
 
     /** Blocking. Fetches one ask and opens it with its key. */
     private fun fetch(token: String, key: String): OpenAsk {
-        val s = api.call("GET", "/asks/public/$token")
+        val s = api.call("GET", "/asks/public/$token?v=2") // 2: this app can open spoken replies
         return OpenAsk(
             question = AskCrypto.openText(key, s.getString("question")),
             toName = AskCrypto.openText(key, s.getString("toName")),
@@ -399,18 +665,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             hasAudio = s.optBoolean("hasAudio"),
             audioType = s.str("audioType"),
             replies = s.getJSONArray("replies").mapObjects {
-                Reply(AskCrypto.openText(key, it.getString("name")), AskCrypto.openText(key, it.getString("body")))
-            },
+                // One reply that will not open is left out. It must never keep the answer from opening.
+                try {
+                    Reply(
+                        AskCrypto.openText(key, it.getString("name")), it.str("body")?.let { b -> AskCrypto.openText(key, b) }, it.optString("id"),
+                        it.optBoolean("hasAudio"), it.str("audioType"), shape(key, it.str("shape")),
+                    )
+                } catch (e: Exception) {
+                    null
+                }
+            }.filterNotNull(),
             transcript = s.str("transcript")?.let { AskCrypto.openText(key, it) },
+            levels = shape(key, s.str("shape")),
+            justUs = s.optBoolean("justUs"),
         )
     }
+
+    /** A shape is decoration: one that will not open is left out, and the voice still plays. */
+    private fun shape(key: String, sealed: String?): List<Double>? =
+        try { sealed?.let { decodeShape(AskCrypto.openText(key, it)) } } catch (e: Exception) { null }
 
     fun openAnswer(ask: MyAsk) {
         if (ask.key == null) return
         closeAnswer()
         current = ask
-        heardBefore = ask.id in heard
-        if (replyName.isEmpty()) replyName = store.firstName.orEmpty()
+        heardBefore = marked("heard", ask.token) || !ask.hasAudio
+        released = heardBefore
         loadAnswer()
     }
 
@@ -437,67 +717,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 language = found
                 canWrite = found != null
             }
-            if (!loaded.hasAudio || audio == Audio.Loading || audio == Audio.Ready) return@launch
-
-            audio = Audio.Loading
-            val made = try {
-                io {
-                    // Held in memory only. The player and the measuring each read it through their own source.
-                    val plain = AskCrypto.openBytes(key, api.bytes("/asks/public/${ask.token}/audio"))
-                    val mp = MediaPlayer()
-                    try {
-                        plain to mp.apply { setDataSource(Recorded(plain)); prepare() }
-                    } catch (e: Exception) {
-                        mp.release()
-                        throw e
-                    }
-                }
-            } catch (e: Exception) {
-                null
-            }
-            if (mine != visit) {
-                made?.second?.release()
-                return@launch
-            }
-            if (made == null) {
-                audio = Audio.Failed
-                wantPlay = false
-                return@launch
-            }
-            player = made.second.apply {
-                // The line stays full at the end; playing again starts from the beginning by itself.
-                // No seek back: a recording that cannot seek (fragmented MP4) answered it with an
-                // error, and an unhandled error calls this listener again, without end.
-                setOnCompletionListener { playing = false; ended = true }
-                setOnErrorListener { _, _, _ -> playing = false; ended = true; true }
-            }
-            audio = Audio.Ready
-            if (wantPlay) togglePlay()
-            val plain = made.first
-            recording = plain
-            measuring = launch {
-                val measured = withContext(Dispatchers.Default) { measure(Recorded(plain)) { isActive } }
-                if (mine == visit) voice = measured
-            }
+            // Fetched ahead of the tap. Nothing plays until then.
+            if (loaded.hasAudio && deck.sound == Sound.None) deck.put(listOf(voiceOf(ask)))
         }
     }
 
     /** Releases the player, and with it the decrypted recording. */
     fun closeAnswer() {
         visit++
-        measuring?.cancel()
-        measuring = null
-        voice = null
-        player?.release()
-        player = null
-        playing = false
-        wantPlay = false
-        started = false
-        ended = false
-        audio = Audio.None
+        recorder.drop()
+        deck.clear()
+        released = false
+        telling = null
+        toldThem = false
+        replyAloud.clear()
         writer?.cancel()
         writer = null
-        recording = null
         writing = false
         words = null
         wordsNote = null
@@ -508,69 +743,52 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         replyError = null
     }
 
-    /** The one control: plays, pauses, and before the recording is ready asks for it and plays it when it comes. */
-    fun listen() {
-        when (audio) {
-            Audio.Ready -> togglePlay()
-            Audio.Failed -> { wantPlay = true; loadAnswer() }
-            else -> wantPlay = true
-        }
-    }
-
-    private fun togglePlay() {
-        val p = player ?: return
-        wantPlay = false
-        if (playing) p.pause() else p.start()
-        playing = !playing
-        if (playing) {
-            started = true
-            markHeard()
-        }
-    }
-
-    fun pausePlayback() {
-        if (playing) togglePlay()
-    }
-
-    /** Position and length in milliseconds. Length is 0 when neither the recording nor measuring it says. */
-    fun playback(): Pair<Int, Int> {
-        val p = player ?: return 0 to 0
-        return p.currentPosition to (p.duration.takeIf { it > 0 } ?: voice?.durationMs ?: 0)
-    }
-
-    /** Moves to [fraction] (0..1) of the way through. Does nothing while the length is unknown. */
-    fun seek(fraction: Float) {
-        val length = playback().second
-        if (length > 0) player?.seekTo((fraction.coerceIn(0f, 1f) * length).toInt())
-    }
-
-    fun sendReply() {
+    /** Sends the voice in [replyAloud], or with [typed] the words. The name is the member's own, as the server gives it to the family. */
+    fun sendReply(typed: Boolean) {
         val ask = current ?: return
         val key = ask.key ?: return
-        val name = replyName.trim().take(MAX_NAME)
+        val share = ask.share ?: return
+        val name = open?.fromName?.take(MAX_NAME)?.ifBlank { null } ?: firstName.ifBlank { "Me" }
         val body = replyBody.trim().take(MAX_REPLY)
-        if (replySending || name.isEmpty() || body.isEmpty()) return
+        val take = replyAloud.take
+        if (replySending || (if (typed) body.isEmpty() else take == null)) return
         val mine = visit
         replySending = true
         replyError = null
+        deck.pause()
         viewModelScope.launch {
             try {
+                // from=asker: the member is the one speaking, so nobody needs to tell them.
                 io {
-                    api.call(
-                        "POST", "/asks/public/${ask.token}/replies",
-                        JSONObject().put("name", AskCrypto.sealText(key, name)).put("body", AskCrypto.sealText(key, body)),
+                    val sealedName = AskCrypto.sealText(key, name)
+                    if (typed) api.call(
+                        "POST", "/asks/public/${ask.token}/replies?from=asker",
+                        JSONObject().put("name", sealedName).put("body", AskCrypto.sealText(key, body)),
+                    ) else api.call(
+                        "POST", "/asks/public/${ask.token}/replies" + aloud(take!!, key, "name" to sealedName, "from" to "asker"),
+                        bytes = AskCrypto.sealBytes(key, take.bytes),
                     )
                 }
+                store.mark(mark("unsent", ask.token))
                 if (mine == visit) {
+                    kept = store.kept
                     replyBody = ""
+                    replyAloud.clear()
+                    telling = share.told(name, if (typed) "read" else "hear")
                     loadAnswer()
                 }
             } catch (e: Exception) {
-                if (mine == visit) replyError = "Your reply did not send. Please try again."
+                if (mine == visit) replyError = "Your reply did not send. Please check your connection and try again."
             } finally {
                 replySending = false
             }
         }
+    }
+
+    /** They have been told: by the share sheet, or by the member in person. */
+    fun tellDone(inPerson: Boolean) {
+        current?.let { mark("unsent", it, on = false) }
+        if (inPerson) toldThem = true
     }
 
     // ── writing a spoken answer down ────────────────────────────────────────
@@ -578,8 +796,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Null until known. False when this phone cannot write a recording down by itself. */
     var canWrite by mutableStateOf<Boolean?>(null); private set
     private var language: String? = null
-    /** The open answer's decrypted recording, kept for writing it down. Memory only. */
-    private var recording: ByteArray? = null
     /** The words being corrected or typed. Null while that editor is closed. */
     var words by mutableStateOf<String?>(null)
     var writing by mutableStateOf(false); private set
@@ -595,7 +811,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Listens to the recording on this phone and opens the editor on what it heard. */
     fun writeDown() {
-        val plain = recording ?: return
+        val ask = current ?: return
+        val plain = deck.bytes(answerTrack(ask.token)) ?: return
+        deck.pause()
         val spoken = language ?: return
         if (writing || Build.VERSION.SDK_INT < 33) return
         // closeAnswer bumps visit, and the end of a session closes the answer.
@@ -656,24 +874,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ── the book ────────────────────────────────────────────────────────────
 
-    var bookOpen by mutableStateOf(false); private set
     /** Null until loaded. Held in memory only, and dropped when the book closes. */
     var book by mutableStateOf<List<BookPage>?>(null); private set
     /** Answered asks left out because this device cannot open them. */
     var bookLocked by mutableStateOf(0); private set
+    /** Answers left out because the person asked to keep them between the two of them. A book is handed round. */
+    var bookBetween by mutableStateOf(0); private set
     var bookFailed by mutableStateOf(false); private set
     private var bookVisit = 0
-
-    fun openBook() {
-        bookOpen = true
-        loadBook()
-    }
 
     fun loadBook() {
         val mine = ++bookVisit
         bookFailed = false
         // The list comes newest first. A book reads forward.
-        val answered = asks.orEmpty().filter { it.answeredAt != null }.reversed()
+        val (between, answered) = asks.orEmpty().filter { it.answeredAt != null }.reversed().partition { it.justUs && it.key != null }
         viewModelScope.launch {
             var locked = 0
             val pages = try {
@@ -701,13 +915,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 book = pages
                 bookLocked = locked
+                bookBetween = between.size
             }
         }
     }
 
     fun closeBook() {
         bookVisit++
-        bookOpen = false
         book = null
         bookLocked = 0
         bookFailed = false
@@ -719,6 +933,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         const val MAX_QUESTION = 300
         const val MAX_NAME = 60
         const val MAX_REPLY = 500
+        const val MAX_WHY = 200
+        const val MAX_QUESTION_SECONDS = 60
+        const val MAX_REPLY_SECONDS = 3 * 60
         private const val OFFLINE = "We could not reach Heirloom. Please check your connection and try again."
     }
 }

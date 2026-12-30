@@ -18,7 +18,7 @@ class AskCryptoTest {
     @Test fun sealThenOpenRoundTrips() {
         val key = AskCrypto.newKey()
         assertTrue(AskCrypto.isKey(key))
-        val text = "Ouma, wat was jou gunsteling liedjie? — 你好"
+        val text = "Mei, 你最喜欢的歌是什么? — أمينة"
         val sealed = AskCrypto.sealText(key, text)
         assertTrue(sealed.startsWith("e2e:v1:"))
         assertEquals(text, AskCrypto.openText(key, sealed))

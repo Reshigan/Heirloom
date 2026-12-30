@@ -1,0 +1,173 @@
+package blue.heirloom.app
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlinx.coroutines.delay
+
+/**
+ * The voice shape: what a voice does to still water. The numbers here are those
+ * of cloudflare/frontend/src/lib/voiceShape.ts, so an answer looks the same on
+ * the web, on both phones and on paper. ShapeTest holds them to the web's own.
+ */
+
+const val LEVELS = 64
+const val RINGS = 9
+
+/** Still water: the shape of someone who has not spoken yet. */
+val STILL: List<Double> = List(LEVELS) { 0.0 }
+
+/** Any number of loudness samples, as 64 levels between 0 and 1. Null when there was only silence. */
+fun toLevels(samples: List<Double>): List<Double>? {
+    val peak = samples.maxOrNull() ?: return null
+    if (peak < 0.01) return null
+    val means = List(LEVELS) { i ->
+        val from = i * samples.size / LEVELS
+        val to = max(from + 1, (i + 1) * samples.size / LEVELS)
+        var sum = 0.0
+        for (j in from until to) sum += samples[j]
+        // The root lifts quiet speech: loudness is not heard in a straight line.
+        sqrt(sum / (to - from) / peak)
+    }
+    // A long recording averages flat. Stretching its own range keeps it a shape.
+    val low = means.min()
+    val span = means.max() - low
+    return means.map { if (span < 0.05) it * 0.5 else (it - low) / span }
+}
+
+fun encodeShape(levels: List<Double>): String =
+    levels.joinToString("") { (it.coerceIn(0.0, 1.0) * 15).roundToInt().toString(16) }
+
+private val SHAPE = Regex("^[0-9a-f]{64}$")
+fun decodeShape(s: String?): List<Double>? =
+    if (s != null && SHAPE.matches(s)) s.map { it.digitToInt(16) / 15.0 } else null
+
+/** The level at a turn of the circle (0 to 1), eased between neighbours, with no seam at the top. */
+private fun levelAt(levels: List<Double>, turn: Double): Double {
+    val x = ((turn % 1) + 1) % 1 * LEVELS
+    val i = floor(x).toInt()
+    val f = x - i
+    val t = f * f * (3 - 2 * f)
+    return levels[i % LEVELS] * (1 - t) + levels[(i + 1) % LEVELS] * t
+}
+
+/** The radius of one ring at one turn, where 1 is the edge of the drawing. */
+fun ringRadius(levels: List<Double>, ring: Double, turn: Double): Double {
+    val out = ring / (RINGS - 1) // 0 innermost, 1 outermost
+    val late = turn - (1 - out) * 0.02
+    // Three close readings, so the outline flows and does not spike.
+    val l = (levelAt(levels, late - 0.012) + 2 * levelAt(levels, late) + levelAt(levels, late + 0.012)) / 4
+    return 0.2 + out * 0.36 + l * (0.06 + out * 0.38)
+}
+
+/** One ring as an SVG path in a box from -100 to 100, for the printed book. */
+fun ringPath(levels: List<Double>, ring: Int): String = buildString {
+    val steps = 192
+    for (i in 0 until steps) {
+        val a = i.toDouble() / steps * PI * 2 - PI / 2
+        val r = ringRadius(levels, ring.toDouble(), i.toDouble() / steps) * 100
+        append(if (i == 0) 'M' else 'L').append(String.format(Locale.ROOT, "%.1f %.1f", cos(a) * r, sin(a) * r))
+    }
+    append('Z')
+}
+
+private class Water { var flow = 0.0; var swell = 0.0; var before = 0L }
+
+/**
+ * A voice as ripples. Still when nobody is speaking. While a voice is live or
+ * [moving], rings leave the centre and open outwards, and the part already
+ * heard is lit. A screen reader passes over it: the words beside it always say
+ * what is happening.
+ *
+ * [progress] and [live] are read as each frame is drawn, so nothing recomposes.
+ */
+@Composable
+fun VoiceShape(
+    levels: List<Double>?, modifier: Modifier = Modifier, small: Boolean = false,
+    moving: Boolean = false, progress: () -> Double? = { null }, live: List<Double>? = null,
+) {
+    val still = reducedMotion()
+    val water = remember { Water() }
+    var now by remember { mutableLongStateOf(0L) }
+    val awake = moving || live != null
+    LaunchedEffect(awake, still) {
+        if (!awake) return@LaunchedEffect
+        // With animations removed nothing flows, but the lit part still keeps up.
+        while (true) if (still) { delay(500); now++ } else withInfiniteAnimationFrameMillis { now = it }
+    }
+    Canvas(
+        modifier.then(if (small) Modifier.size(84.dp) else Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f))
+            .clearAndSetSemantics {},
+    ) {
+        val dt = (now - water.before).coerceIn(0, 64)
+        water.before = now
+        val at = progress()
+        val shown = (if (live != null) live.takeIf { it.size > 5 }?.let(::toLevels) else levels) ?: STILL
+        val loud = when {
+            live != null -> min(1.0, (live.lastOrNull() ?: 0.0) * 8)
+            at != null && moving -> shown[min(LEVELS - 1, (at * LEVELS).toInt())]
+            else -> 0.0
+        }
+        val flows = awake && !still
+        water.swell += (loud - water.swell) * min(1.0, dt / 120.0)
+        // Louder speech sends the ripples out faster, as a heavier drop would.
+        water.flow = if (flows) (water.flow + dt / 1000.0 * (0.35 + water.swell * 0.5)) % 1 else 0.0
+        ripples(shown, water.flow, at, if (flows) water.swell else 0.0, small)
+    }
+}
+
+private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, swell: Double, small: Boolean) {
+    val mid = size.minDimension / 2.0
+    val reach = mid * 0.98 * (0.94 + swell * 0.06)
+    val steps = if (small) 72 else 180
+    val rings = if (small) 5 else RINGS
+    for (k in 0 until rings) {
+        // Each ring travels one place outwards per turn of the flow, born and gone faint.
+        val ring = (k + flow) * (RINGS - 1) / (rings - if (flow > 0) 0 else 1)
+        val out = ring / (RINGS - 1)
+        if (out > 1) continue
+        val edge = if (flow > 0) min(1.0, out * 5) * min(1.0, (1 - out) * 4) else 1.0
+        val base = (0.92 - out * 0.62) * edge
+        val stroke = Stroke(((if (small) 1.0 else 1.7 - out * 0.7) * size.minDimension / (if (small) 84 else 340)).toFloat(), join = StrokeJoin.Round)
+        fun outline(to: Double) = Path().apply {
+            for (i in 0..ceil(to * steps).toInt()) {
+                val turn = min(to, i.toDouble() / steps)
+                val a = turn * PI * 2 - PI / 2
+                val r = ringRadius(levels, ring, turn) * reach
+                val x = (mid + cos(a) * r).toFloat()
+                val y = (mid + sin(a) * r).toFloat()
+                if (i == 0) moveTo(x, y) else lineTo(x, y)
+            }
+        }
+        drawPath(outline(1.0), (if (out < 0.34) Warm else Bone).copy(alpha = (if (at == null) base else base * 0.42).toFloat()), style = stroke)
+        if (at != null && at > 0) drawPath(outline(min(1.0, at)), Warm.copy(alpha = min(1.0, base * 1.25).toFloat()), style = stroke)
+    }
+    drawCircle(Warm, (size.minDimension * (if (small) 0.035 else 0.018 + swell * 0.012)).toFloat(), Offset(mid.toFloat(), mid.toFloat()))
+}

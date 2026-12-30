@@ -1,8 +1,9 @@
+import CryptoKit
 import XCTest
 
 /// Walks the asker's side of the loop against a local worker
 /// (wrangler dev on :8787). The relative's answer is posted by this test,
-/// sealed with the key read off the share card, exactly as the web page would.
+/// sealed with the key read off the link, exactly as the web page would.
 /// Skips when no local worker is listening.
 final class AskLoopUITests: XCTestCase {
     let api = "http://localhost:8787/api"
@@ -19,6 +20,13 @@ final class AskLoopUITests: XCTestCase {
         wait(for: [up], timeout: 5)
         try XCTSkipUnless(alive, "no local worker on :8787")
         app.launchEnvironment["HEIRLOOM_API"] = api
+        // A sound file speaks for the microphone, unless this Mac lets the
+        // simulator use its own (TEST_RUNNER_REAL_MIC=1).
+        if ProcessInfo.processInfo.environment["REAL_MIC"] == nil {
+            let sound = FileManager.default.temporaryDirectory.appendingPathComponent("mic.wav")
+            try wav(seconds: 30).write(to: sound)
+            app.launchEnvironment["HEIRLOOM_MIC"] = sound.path
+        }
         // The notification question arrives after the first ask.
         addUIInterruptionMonitor(withDescription: "notifications") { alert in
             // Allow: the reminder is only ever sent where notices are already allowed.
@@ -29,125 +37,274 @@ final class AskLoopUITests: XCTestCase {
         app.launch()
     }
 
-    func testAskAnswerReplyRemove() throws {
+    /// Asked aloud, answered with a sealed recording, heard, answered back aloud.
+    func testAskAloudHearReplyAloud() throws {
         let password = try signUp()
-        snap("2-home-empty")
-        // One starter question, and a way to see the next.
-        XCTAssertTrue(button("Another").waitForExistence(timeout: 10), "no starter question")
-        XCTAssertTrue(button("Get the link").isHittable, "the main button is below the fold")
-        button("Another").tap()
+        snap("01-home-empty")
+        type("Who would you like to ask?", "Rose")
+        XCTAssertTrue(app.staticTexts["Who are they to you?"].waitForExistence(timeout: 5), "a name that says nothing must be asked about")
+        snap("02-who")
+        button("My grandparent").tap()
+        XCTAssertTrue(app.staticTexts["My grandparent."].waitForExistence(timeout: 5))
+        button("What sound or smell do you love?").tap()
+        type("Why you are asking them. You can leave this out.", "I was thinking of your kitchen.")
+        record("Say it aloud", snapAs: "03-saying-it")
+        XCTAssertTrue(button("Listen to it").waitForExistence(timeout: 10), "nothing to listen back to")
+        button("Listen to it").tap()
+        XCTAssertTrue(button("Pause").waitForExistence(timeout: 5), "the take does not play")
+        snap("04-listen-back")
+        button("Record it again").tap()
+        record("Say it aloud")
+        XCTAssertTrue(button("Record it again").waitForExistence(timeout: 10))
 
-        // A spoken answer.
-        var (token, key) = try ask("What did your mother cook on Sundays?")
-        try post("/asks/public/\(token)/answer?type=audio/wav", "application/octet-stream",
-                 try AskCrypto.seal(wav(seconds: 3), key: key))
-        // Not heard yet: it leads the home screen.
+        let (token, key) = try getLink("Rose")
+        snap("05-ready")
+        let device = UIDevice.current.userInterfaceIdiom == .pad ? "device" : "phone"
+        XCTAssertTrue(button("With them now? Record it together on this \(device)").exists)
+        button("Send the link").tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "no share sheet")
+        snap("06-share-sheet")
+        closeSheet()
+
+        // What reached the server opens only with the link's key.
+        var ask = try json("/asks/public/\(token)?v=2")
+        XCTAssertEqual(ask["hasQuestionAudio"] as? Bool, true, "the spoken question was not kept")
+        XCTAssertEqual(ask["questionAudioType"] as? String, "audio/mp4")
+        XCTAssertEqual(try AskCrypto.openText(try XCTUnwrap(ask["why"] as? String), key: key), "I was thinking of your kitchen.")
+        try checkRecording("/asks/public/\(token)/audio/question", key)
+
+        try answerAloud(token, key)
         relaunch()
-        XCTAssertTrue(app.staticTexts["Gogo answered"].waitForExistence(timeout: 10), "the unheard answer does not lead home")
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'Gogo answered'")).count, 2)
-        snap("3b-home-unheard")
-        button("Listen").tap()
-
-        // The stage: name, question, the voice's shape, one control. Nothing else yet.
-        XCTAssertTrue(app.staticTexts["Gogo"].waitForExistence(timeout: 10))
-        XCTAssertTrue(button("Listen").waitForExistence(timeout: 10))
-        sleep(2)
-        snap("4a-answer-before-listen")
-        XCTAssertFalse(button("Say something back").exists, "the actions are out before the voice")
-        // One tap to hear the voice.
-        button("Listen").tap()
-        XCTAssertTrue(button("Pause").waitForExistence(timeout: 3), "one tap did not start the recording")
-        snap("4b-answer-playing")
-        // It ends; a breath; then what to do next.
-        XCTAssertTrue(button("Say something back").waitForExistence(timeout: 12), "no actions after the voice")
-        XCTAssertTrue(button("Let the family hear this").exists)
-        XCTAssertTrue(button("Ask Gogo another question").exists)
+        XCTAssertTrue(app.staticTexts["Rose answered"].waitForExistence(timeout: 10), "the unheard answer does not lead home")
+        XCTAssertTrue(app.staticTexts["Your people"].exists)
         sleep(1)
-        snap("4c-answer-after")
+        snap("07-home-unheard")
+        button("Listen").tap()
 
-        // Write the spoken answer down. The test recording is a tone, so the
-        // phone hears no words and offers the field to type them by hand.
-        button("Write it down").tap()
-        let words = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == %d OR elementType == %d)",
-            "Gogo's words", XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)).firstMatch
-        if !words.waitForExistence(timeout: 30) { app.tap(); snap("x-words-stuck") }
-        XCTAssertTrue(words.waitForExistence(timeout: 10), "no field for the words")
-        words.tap()
-        words.typeText("Samp and beans, every Sunday.")
-        button("Keep these words").tap()
-        XCTAssertTrue(app.staticTexts["Samp and beans, every Sunday."].waitForExistence(timeout: 10), "words not kept")
-        snap("4d-written-down")
+        // Nothing plays by itself, and what comes next waits.
+        XCTAssertTrue(button("Go on without listening").waitForExistence(timeout: 10))
+        XCTAssertFalse(button("Pause").exists, "it played without a tap")
+        XCTAssertFalse(button("Answer with my voice").exists, "the next step is out before the voice")
+        sleep(1)
+        snap("08-answer")
+        button("Listen").tap()
+        XCTAssertTrue(button("Pause").waitForExistence(timeout: 5), "one tap did not start the recording")
+        sleep(1)
+        snap("09-playing")
+        // Stopping is enough.
+        button("Pause").tap()
+        XCTAssertTrue(button("Answer with my voice").waitForExistence(timeout: 5), "stopping did not release the next step")
+        XCTAssertTrue(button("Type my reply").exists)
+        XCTAssertTrue(button("This was a hard one to hear").exists)
+        XCTAssertFalse(app.staticTexts["When you are ready, you could ask"].exists, "another question is offered before a reply")
+        button("Save this recording").tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "no way to save the recording")
+        snap("10-save")
+        closeSheet()
 
-        // Reply: one line that opens into the field.
-        button("Say something back").tap()
-        type("Say something back to Gogo", "Thank you, Gogo.")
-        button("Send reply").tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Thank you, Gogo.'"))
-            .firstMatch.waitForExistence(timeout: 10))
+        record("Answer with my voice", snapAs: "11-reply-recording")
+        XCTAssertTrue(button("Send my reply").waitForExistence(timeout: 10))
+        button("Send my reply").tap()
+        XCTAssertTrue(app.staticTexts["Your reply is saved. Rose does not know yet."].waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Send it to Rose").exists)
+        XCTAssertTrue(app.staticTexts["When you are ready, you could ask"].exists)
+        XCTAssertTrue(app.staticTexts["Where does it take you back to?"].exists, "not the follow-up that belongs to the question")
+        XCTAssertTrue(button("Hear Maya").waitForExistence(timeout: 10), "the spoken reply is not on the page")
+        app.swipeUp()
+        sleep(1)
+        snap("12-replied")
+        ask = try json("/asks/public/\(token)?v=2")
+        let reply = try XCTUnwrap((ask["replies"] as? [[String: Any]])?.first)
+        XCTAssertTrue(reply["body"] is NSNull)
+        XCTAssertEqual(reply["hasAudio"] as? Bool, true)
+        XCTAssertEqual(try AskCrypto.openText(try XCTUnwrap(reply["name"] as? String), key: key), "Maya")
+        try checkRecording("/asks/public/\(token)/audio/reply/\(try XCTUnwrap(reply["id"] as? String))", key)
 
-        // No system bar, and the swipe from the left edge still goes back.
+        // Swipe back, and home says once that Rose has not been told.
         XCTAssertEqual(app.navigationBars.count, 0, "the system bar is showing")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
-        XCTAssertTrue(app.staticTexts["Your questions"].waitForExistence(timeout: 5), "swipe-back did not go home")
-        // Heard now: it no longer leads.
-        // (The words remain once, as its row's status in the list.)
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'Gogo answered'")).count, 1)
+        XCTAssertTrue(app.staticTexts["Rose does not know about your reply yet."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Rose answered"].exists, "a heard answer still leads")
+        snap("13-home-heard")
+        button("I told them myself").tap()
 
-        // Remove: two taps, then the link is dead.
-        button("Remove").tap()
-        button("Tap again to remove").tap()
-        XCTAssertTrue(app.staticTexts["Ask one question."]
-            .waitForExistence(timeout: 10))
-        XCTAssertEqual(try status("/asks/public/\(token)"), 404)
-
-        // A typed answer.
-        (token, key) = try ask("Where were you born?")
-        let body = try JSONSerialization.data(withJSONObject: ["text": try AskCrypto.sealText("In Umlazi, in 1948.", key: key)])
-        try post("/asks/public/\(token)/answer", "application/json", body)
-        relaunch()
-        XCTAssertTrue(button("Read").waitForExistence(timeout: 10), "answered question not listed")
-        button("Read").tap()
-        XCTAssertTrue(app.staticTexts["In Umlazi, in 1948."].waitForExistence(timeout: 10))
-        XCTAssertFalse(button("Listen").exists)
-        XCTAssertTrue(button("Let the family read this").waitForExistence(timeout: 10))
+        // The book has the shape, and says that a voice answered back.
+        button("Make a book of the answers").tap()
+        XCTAssertTrue(app.staticTexts["Rose, in their own words"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Maya answered back out loud."].exists)
         sleep(1)
-        snap("5-typed-answer")
-
-        // Ask them again: home, with the name already in the form.
-        button("Ask Gogo another question").tap()
-        let who = app.textFields["Who are you asking?"]
-        XCTAssertTrue(who.waitForExistence(timeout: 5))
-        XCTAssertEqual(who.value as? String, "Gogo")
-
-        // The book holds it, behind a cover.
-        button("Make them into a book to print or keep").tap()
-        XCTAssertTrue(button("Print the book").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["In Umlazi, in 1948."].exists)
-        snap("6-book-cover")
-
-        // Remove can be called off.
+        snap("14-book")
         button("Back").tap()
-        button("Remove").tap()
-        button("Keep it").tap()
-        XCTAssertTrue(button("Remove").waitForExistence(timeout: 5))
+        try deleteAccount(password)
+    }
 
-        // Delete the account from inside the app: wrong password first.
-        button("Delete my account").tap()
-        type("Your password", "not-the-password", secure: true)
-        button("Delete my account and everything in it").tap()
-        XCTAssertTrue(button("Keep my account").exists)
+    /// Every way a question can stand, and leaving someone in peace.
+    func testPeople() throws {
+        let password = try signUp()
+        let (first, firstKey) = try ask("Daniel", "What do you look forward to?")
+        try post("/asks/public/\(first)/decline", "application/json", Data("{}".utf8))
+        openPerson("Daniel")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Daniel would rather not answer this one. That can happen wit")).firstMatch.waitForExistence(timeout: 5))
+        snap("20-declined")
+
+        // They changed their mind, then took it back, then answered for the two of them only.
+        let undo = "a-secret-made-on-their-phone"
+        let hash = "\(SHA256.hash(data: Data(undo.utf8)).map { String(format: "%02x", $0) }.joined())"
+        try answerAloud(first, firstKey, "&undo=\(hash)")
+        try post("/asks/public/\(first)/take-back", "application/json", JSONSerialization.data(withJSONObject: ["undo": undo]))
+        openPerson("Daniel")
+        XCTAssertTrue(app.staticTexts["Daniel took this answer back."].waitForExistence(timeout: 5))
+        try answerAloud(first, firstKey, "&justUs=1")
+        openPerson("Daniel")
+        button("New. Hear it").tap()
+        button("Go on without listening").tap()
+        XCTAssertTrue(app.staticTexts["Daniel asked to keep this between you."].waitForExistence(timeout: 5))
+        XCTAssertFalse(button("Share this answer").exists, "sharing is offered on something kept between two people")
+        button("This was a hard one to hear").tap()
+        XCTAssertTrue(app.staticTexts["There is no need to ask anything more. “Thank you for telling me” is enough, or a call when you are ready."].waitForExistence(timeout: 5))
+        snap("21-just-us")
+        button("Back").tap()
+
+        // Two spoken answers play together. A typed reply works as well.
+        let (second, secondKey) = try ask("Daniel", "Where did you grow up?", fromHome: true)
+        try answerAloud(second, secondKey)
+        openPerson("Daniel")
+        XCTAssertTrue(button("Hear all 2").waitForExistence(timeout: 5))
         sleep(1)
-        snap("7-delete-account")
-        button("Yes, delete it all for good").tap()
-        XCTAssertTrue(app.staticTexts["That password is not right."].waitForExistence(timeout: 10))
-        let field = app.secureTextFields["Your password"]
-        field.tap()
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20))
-        field.typeText(password)
-        button("Delete my account and everything in it").tap()
-        button("Yes, delete it all for good").tap()
-        XCTAssertTrue(button("Sign in").waitForExistence(timeout: 10), "not returned to sign-in after deletion")
+        snap("22-person")
+        button("New. Hear it").firstMatch.tap()
+        if !button("Go on without listening").waitForExistence(timeout: 5) { snap("x-second") }
+        button("Go on without listening").tap()
+        button("Type my reply").tap()
+        type("Your reply", "Thank you, Daniel.")
+        button("Send my reply").tap()
+        XCTAssertTrue(app.staticTexts["Your reply is saved. Daniel does not know yet."].waitForExistence(timeout: 10))
+        button("I told them myself").tap()
+        XCTAssertTrue(app.staticTexts["Good. Nothing more to do."].waitForExistence(timeout: 5))
+        button("Back").tap()
+
+        // Has died: a gentle first screen, and nothing suggested.
+        button("Stop asking Daniel").tap()
+        button("Daniel has died").tap()
+        XCTAssertTrue(button("Undo “Daniel has died”").waitForExistence(timeout: 5))
+        XCTAssertFalse(button("Ask Daniel another question").exists)
+        openPerson("Daniel")
+        XCTAssertTrue(app.staticTexts["Daniel’s voice"].waitForExistence(timeout: 5))
+        XCTAssertFalse(button("Hear all 2").exists, "a voice is offered before they chose to go on")
+        snap("23-gentle")
+        button("Go on").tap()
+        XCTAssertTrue(button("Hear all 2").waitForExistence(timeout: 5))
+        XCTAssertFalse(button("Ask Daniel another question").exists)
+        app.buttons.matching(NSPredicate(format: "label == 'Listen'")).firstMatch.tap()
+        XCTAssertTrue(button("Share this answer").waitForExistence(timeout: 10))
+        XCTAssertFalse(button("Answer with my voice").exists, "a reply is offered to someone who has died")
+        XCTAssertFalse(app.staticTexts["When you are ready, you could ask"].exists)
+        button("Back").tap()
+        button("Undo “Daniel has died”").tap()
+
+        // Remove can be called off; then the link is dead.
+        button("Remove an answer").tap()
+        app.buttons.matching(NSPredicate(format: "label == 'Remove'")).firstMatch.tap()
+        button("Keep it").tap()
+        app.buttons.matching(NSPredicate(format: "label == 'Remove'")).firstMatch.tap()
+        button("Yes, remove it").tap()
+        XCTAssertTrue(button("Yes, remove it").waitForNonExistence(timeout: 10))
+        XCTAssertEqual(try status("/asks/public/\(second)"), 404)
+        XCTAssertEqual(try status("/asks/public/\(first)"), 200)
+        relaunch()
+
+        // A name in another script, and a typed answer.
+        let (third, thirdKey) = try ask("أمينة", "What song have you always loved?", fromHome: true)
+        let body = try JSONSerialization.data(withJSONObject: ["text": try AskCrypto.sealText("An old one my friends sang.", key: thirdKey)])
+        try post("/asks/public/\(third)/answer", "application/json", body)
+        relaunch()
+        XCTAssertTrue(button("Read it").waitForExistence(timeout: 10))
+        snap("24-other-script")
+        button("Read it").tap()
+        XCTAssertTrue(app.staticTexts["An old one my friends sang."].waitForExistence(timeout: 10))
+        XCTAssertFalse(button("Listen").exists)
+        XCTAssertFalse(app.staticTexts["When you are ready, you could ask"].exists, "another question is offered on the first visit")
+        sleep(1)
+        snap("25-typed-answer")
+        button("Back").tap()
+        try deleteAccount(password)
+    }
+
+    /// The code brings everything back on a phone that never had the keys.
+    func testRecoveryCode() throws {
+        let password = try signUp()
+        let (token, key) = try ask("Mei", "What do you look forward to?")
+        try answerAloud(token, key)
+        relaunch()
+        XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+        button("If you lose this phone, you lose these voices. Make a recovery code").tap()
+        button("Make my code").tap()
+        XCTAssertTrue(app.staticTexts["Your recovery code"].waitForExistence(timeout: 10))
+        let shown = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "([0-9A-Z-] ){28}[0-9A-Z]")).firstMatch
+        XCTAssertTrue(shown.exists, "the code is not on the screen")
+        let code = shown.label.replacingOccurrences(of: " ", with: "")
+        snap("30-code")
+
+        app.terminate()
+        app.launchEnvironment["HEIRLOOM_NEW_PHONE"] = "1"
+        app.launch()
+        app.launchEnvironment["HEIRLOOM_NEW_PHONE"] = nil
+        XCTAssertTrue(button("Use my recovery code").waitForExistence(timeout: 10), "the locked question is not explained")
+        XCTAssertFalse(app.staticTexts["Mei answered"].exists)
+        snap("31-new-phone")
+        button("Use my recovery code").tap()
+        type("Recovery code", "0000 0000 0000 0000 0000 0000")
+        button("Open my voices").tap()
+        XCTAssertTrue(app.staticTexts["That code did not open your voices. Check each letter and try again."].waitForExistence(timeout: 10))
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Recovery code' AND (elementType == 49 OR elementType == 52)")).firstMatch
+        // At its end: in large text a tap in the middle lands inside the old password.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + code.lowercased().replacingOccurrences(of: "-", with: " "))
+        button("Open my voices").tap()
+        XCTAssertTrue(app.staticTexts["Your voices are back on this phone."].waitForExistence(timeout: 10))
+        button("Back").tap()
+        XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+        // Reading the code again shows the same one; then it is lost, on a third phone.
+        button("Your recovery code").tap()
+        XCTAssertTrue(shown.waitForExistence(timeout: 5))
+        XCTAssertEqual(shown.label.replacingOccurrences(of: " ", with: ""), code)
+        app.terminate()
+        app.launchEnvironment["HEIRLOOM_NEW_PHONE"] = "1"
+        app.launch()
+        app.launchEnvironment["HEIRLOOM_NEW_PHONE"] = nil
+        button("Use my recovery code").tap()
+        button("I lost my code. Make a new one").tap()
+        button("Not yet").tap()
+        button("I lost my code. Make a new one").tap()
+        snap("32-lost-code")
+        button("Yes, make a new code").tap()
+        XCTAssertTrue(shown.waitForExistence(timeout: 10))
+        XCTAssertNotEqual(shown.label.replacingOccurrences(of: " ", with: ""), code, "the lost code was kept")
+        try deleteAccount(password)
+    }
+
+    /// Bringing voices back plays them, and stopping part way does not call an answer heard.
+    func testStoppingIsNotHearing() throws {
+        let password = try signUp()
+        let (token, key) = try ask("Mei", "What do you look forward to?")
+        try answerAloud(token, key)
+        relaunch()
+        XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+        button("Listen").tap()
+        XCTAssertTrue(button("Listen").waitForExistence(timeout: 10))
+        button("Listen").tap()
+        XCTAssertTrue(button("Pause").waitForExistence(timeout: 5))
+        button("Back").tap()
+        XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 5), "a voice left half way was called heard")
+        button("Listen").tap()
+        XCTAssertTrue(button("Go on without listening").waitForExistence(timeout: 10))
+        button("Listen").tap()
+        XCTAssertTrue(button("Answer with my voice").waitForExistence(timeout: 15), "the end of the voice did not release the next step")
+        button("Back").tap()
+        XCTAssertTrue(app.staticTexts["Your people"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Mei answered"].exists, "a heard answer still leads")
+        try deleteAccount(password)
     }
 
     /// Two days after an answer is first heard (seconds, here) the phone asks,
@@ -157,25 +314,24 @@ final class AskLoopUITests: XCTestCase {
         app.launchEnvironment["HEIRLOOM_REMINDER_SECONDS"] = "8"
         app.launch()
         _ = try signUp()
-        let (token, key) = try ask("Where were you born?")
-        let body = try JSONSerialization.data(withJSONObject: ["text": try AskCrypto.sealText("In Umlazi, in 1948.", key: key)])
+        let (token, key) = try ask("Rose", "Where were you born?")
+        let body = try JSONSerialization.data(withJSONObject: ["text": try AskCrypto.sealText("By the sea, in 1948.", key: key)])
         try post("/asks/public/\(token)/answer", "application/json", body)
         relaunch()
-        XCTAssertTrue(button("Read").waitForExistence(timeout: 10))
-        button("Read").tap()
-        XCTAssertTrue(app.staticTexts["In Umlazi, in 1948."].waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Read it").waitForExistence(timeout: 10))
+        button("Read it").tap()
+        XCTAssertTrue(app.staticTexts["By the sea, in 1948."].waitForExistence(timeout: 10))
 
         XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let notice = springboard.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS 'Ask Gogo another question?'")).firstMatch
+            .matching(NSPredicate(format: "label CONTAINS 'Ask Rose another question?'")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "no reminder arrived")
-        snap("8-reminder")
         notice.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        let who = app.textFields["Who are you asking?"]
+        let who = app.textFields["Who would you like to ask?"]
         XCTAssertTrue(who.waitForExistence(timeout: 10), "the reminder did not land on the ask form")
-        XCTAssertEqual(who.value as? String, "Gogo")
+        XCTAssertEqual(who.value as? String, "Rose")
     }
 
     // MARK: steps
@@ -192,7 +348,9 @@ final class AskLoopUITests: XCTestCase {
     }
 
     private func type(_ label: String, _ text: String, secure: Bool = false) {
-        let field = secure ? app.secureTextFields[label] : app.textFields[label]
+        // A field that grows is a text view to the test runner, a short one a text field.
+        let field = secure ? app.secureTextFields[label] : app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND (elementType == 49 OR elementType == 52)", label)).firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "no field: \(label)")
         field.tap()
         // iOS offers its own strong password over a new-password field.
@@ -208,39 +366,87 @@ final class AskLoopUITests: XCTestCase {
         if button("Sign out").waitForExistence(timeout: 3) { button("Sign out").tap() }
         snap("1-signin")
         button("I am new here").tap()
-        type("Your first name", "Thandi")
+        type("Your first name", "Maya")
         type("Your last name", "Tester")
         type("Email", "ui-\(UUID().uuidString.prefix(8).lowercased())@example.test")
         let password = UUID().uuidString
         type("Choose a password (8 characters or more)", password, secure: true)
         app.switches.firstMatch.switches.firstMatch.tap()
         button("Create my account").tap()
-        let home = app.staticTexts["Ask someone a question"].waitForExistence(timeout: 10)
+        let home = app.staticTexts["Who would you like to ask?"].exists || app.textFields["Who would you like to ask?"].waitForExistence(timeout: 10)
         if !home { snap("x-signup-stuck") }
         XCTAssertTrue(home)
         return password
     }
 
-    /// Asks, and reads the token and key off the share card.
-    private func ask(_ question: String) throws -> (String, String) {
-        type("Who are you asking?", "Gogo")
+    /// Asks in writing, and reads the token and key off the link.
+    private func ask(_ name: String, _ question: String, fromHome: Bool = false) throws -> (String, String) {
+        if fromHome {
+            if !button("Ask a question").waitForExistence(timeout: 3) { button("Back").tap() }
+            button("Ask a question").tap()
+        }
+        type("Who would you like to ask?", name)
         type("Your question", question)
+        return try getLink(name)
+    }
+
+    private func getLink(_ name: String) throws -> (String, String) {
         button("Get the link").tap()
         let link = app.staticTexts["ask-link"]
-        XCTAssertTrue(link.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Ready for Gogo"].exists)
-        XCTAssertTrue(button("Send the link").isHittable, "the send button is not in the first view")
-        // This tap also answers the notification question, which arrives now.
-        button("Copy the link").tap()
-        if !button("Copied").waitForExistence(timeout: 3) { button("Copy the link").tap() }
-        XCTAssertTrue(button("Copied").waitForExistence(timeout: 3))
-        snap("3-share-card")
-        XCTAssertTrue(app.staticTexts["Sent today. Waiting for Gogo."].exists)
-        XCTAssertFalse(button("Send again").exists, "Send again is offered on a question sent today")
+        if !link.waitForExistence(timeout: 10) { snap("x-no-link") }
+        XCTAssertTrue(link.exists, "no link was made")
+        // The notification question arrives now; any tap on the app answers it.
+        sleep(1)
+        app.swipeDown()
         let url = try XCTUnwrap(URL(string: link.label))
         let key = try XCTUnwrap(url.fragment)
         XCTAssertTrue(AskCrypto.isKey(key))
         return (url.lastPathComponent, key)
+    }
+
+    /// Speaks for a few seconds.
+    private func record(_ label: String, snapAs name: String? = nil) {
+        button(label).tap()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if !button("I am finished").waitForExistence(timeout: 3), allow.exists { allow.tap() }
+        XCTAssertTrue(button("I am finished").waitForExistence(timeout: 10), "recording did not start")
+        sleep(3)
+        if let name { snap(name) }
+        button("I am finished").tap()
+    }
+
+    private var sheet: XCUIElement { app.otherElements["ActivityListView"].firstMatch }
+    private func closeSheet() {
+        let close = app.buttons.matching(NSPredicate(format: "label IN {'Close', 'header.closeButton'}")).firstMatch
+        if close.waitForExistence(timeout: 3) { close.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap() }
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "the sheet did not close")
+    }
+
+    private func openPerson(_ name: String) {
+        relaunch()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ", ")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "\(name) is not on home")
+        row.tap()
+    }
+
+    /// Wrong password first, then for good.
+    private func deleteAccount(_ password: String) throws {
+        relaunch()
+        XCTAssertTrue(button("Delete my account").waitForExistence(timeout: 10))
+        button("Delete my account").tap()
+        type("Your password", "not-the-password", secure: true)
+        button("Delete my account and everything in it").tap()
+        XCTAssertTrue(button("Keep my account").exists)
+        button("Yes, delete it all for good").tap()
+        XCTAssertTrue(app.staticTexts["That password is not right."].waitForExistence(timeout: 10))
+        let field = app.secureTextFields["Your password"]
+        // At its end: in large text a tap in the middle lands inside the old password.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20))
+        field.typeText(password)
+        button("Delete my account and everything in it").tap()
+        button("Yes, delete it all for good").tap()
+        XCTAssertTrue(button("Sign in").waitForExistence(timeout: 10), "not returned to sign-in after deletion")
     }
 
     /// Relaunch so the list reloads.
@@ -257,6 +463,34 @@ final class AskLoopUITests: XCTestCase {
         r.httpBody = body
         r.setValue(type, forHTTPHeaderField: "Content-Type")
         XCTAssertTrue((200..<300).contains(try status(r)))
+    }
+
+    private func answerAloud(_ token: String, _ key: String, _ flags: String = "") throws {
+        let levels = (0..<64).map { String(Int(7.5 + 7.4 * sin(Double($0) / 3) * cos(Double($0) / 11)), radix: 16) }.joined()
+        let shape = try AskCrypto.sealText(levels, key: key).addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
+        try post("/asks/public/\(token)/answer?type=audio/wav&shape=\(shape)\(flags)", "application/octet-stream",
+                 try AskCrypto.seal(wav(seconds: 6), key: key))
+    }
+
+    private func body(_ path: String) throws -> Data {
+        let done = expectation(description: "get")
+        var out: Data?
+        URLSession.shared.dataTask(with: URL(string: api + path)!) { d, r, _ in
+            if (r as? HTTPURLResponse)?.statusCode == 200 { out = d }
+            done.fulfill()
+        }.resume()
+        wait(for: [done], timeout: 10)
+        return try XCTUnwrap(out, "nothing at \(path.split(separator: "/").last ?? "")")
+    }
+    private func json(_ path: String) throws -> [String: Any] {
+        try XCTUnwrap(JSONSerialization.jsonObject(with: try body(path)) as? [String: Any])
+    }
+    /// Sealed on the server, an MP4 once opened with the link's key.
+    private func checkRecording(_ path: String, _ key: String) throws {
+        let sealed = try body(path)
+        XCTAssertNil(sealed.range(of: Data("ftyp".utf8)), "the server holds a recording it could play")
+        let plain = try AskCrypto.open(sealed, key: key)
+        XCTAssertEqual(plain.dropFirst(4).prefix(4), Data("ftyp".utf8))
     }
 
     private func status(_ path: String) throws -> Int { try status(URLRequest(url: URL(string: api + path)!)) }

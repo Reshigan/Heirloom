@@ -143,10 +143,10 @@ export function Letters() {
               className="hl-serif"
               style={{ fontStyle: 'italic', color: 'var(--bone-dim)', fontSize: 18, lineHeight: 1.7, marginBottom: 24 }}
             >
-              No letters sealed yet. The future waits for your words.
+              No letters yet. Write one for someone to open later.
             </p>
             <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <Verb to="/capture" drop>seal a letter</Verb>
+              <Verb to="/capture" drop>write a letter</Verb>
             </div>
           </div>
         ) : visible.length === 0 ? (

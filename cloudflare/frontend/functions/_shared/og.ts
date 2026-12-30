@@ -39,10 +39,10 @@ export const OG_CARDS: Record<
   // before they tap, so it says what will happen. No private data: the
   // question itself stays behind the link.
   ask: {
-    title: 'Someone in your family has a question for you.',
+    title: 'A question for you',
     description:
-      'Tap to hear it, then just talk. No account and nothing to install. Your family will hear your answer.',
-    image: '/og/inherit.png',
+      'Open it, then answer by talking. Free, with no account and nothing to install.',
+    image: '/og/ask.png',
   },
   inherit: {
     title: 'Someone has been writing to you.',

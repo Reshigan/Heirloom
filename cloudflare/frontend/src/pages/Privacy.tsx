@@ -45,7 +45,7 @@ const SECTIONS = [
   {
     n: 'seven',
     h: 'Questions you ask by link are sealed before they reach us.',
-    b: "When you ask a relative a question, the question, their name, the recording, any written-down words and the replies are encrypted on the phone or computer they come from. The key travels in the link itself and is never sent to us, so we cannot open them: not to read, not to hear, not if asked. Anyone holding the link can, so share it only with family. If you lose every copy of the link, we cannot recover the answer. If your app writes a spoken answer down, that happens on your own device. For your account we keep your name, your email address and, if you allow notifications, a token that lets us reach your phone. This applies to questions asked by link; the first point above describes everything else you store here.",
+    b: "When you ask someone a question, the question, their name, the recording, any written-down words and the replies are encrypted on the phone or computer they come from. The key travels in the link itself and is never sent to us, so we cannot open them: not to read, not to hear, not if asked. Anyone holding the link can, so choose who you share it with. If you make a recovery code, we store a copy of your keys locked with it. We never receive the code. If you lose the code, the link and the device, we cannot recover the answer. If your app writes a spoken answer down, that happens on your own device. For your account we keep your name, your email address and, if you allow notifications, a token that lets us reach your phone. This applies to questions asked by link; the first point above describes everything else you store here.",
   },
 ];
 

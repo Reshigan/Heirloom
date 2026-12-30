@@ -33,7 +33,7 @@ export const PLAN_STORAGE = {
 
 export const PLAN_FEATURES: Record<string, string[]> = {
   STARTER: [
-    'One bloodline in the Deep',
+    'One family archive',
     `${PLAN_STORAGE.STARTER} storage`,
     'Try every feature — voice, photo & written entries',
     'Invite your whole family',
@@ -43,7 +43,7 @@ export const PLAN_FEATURES: Record<string, string[]> = {
   // billing.ts TIER_LIMITS.maxFamilyMembers === -1). Paid tiers differ on
   // bloodlines (threads) and storage — never on who is allowed to join.
   FAMILY: [
-    'Unlimited bloodlines in the Deep',
+    'As many family archives as you like',
     `${PLAN_STORAGE.FAMILY} storage`,
     'Voice entries',
     'Sealed & time-locked notes',
@@ -69,25 +69,25 @@ export const PLAN_LIMITS: Record<string, Array<[string, string]>> = {
   STARTER: [
     ['entries', 'unlimited'],
     ['members', 'unlimited'],
-    ['bloodlines', '1'],
+    ['family archives', '1'],
     ['storage', PLAN_STORAGE.STARTER],
   ],
   FAMILY: [
     ['entries', 'unlimited'],
     ['members', 'unlimited'],
-    ['bloodlines', 'unlimited'],
+    ['family archives', 'unlimited'],
     ['storage', PLAN_STORAGE.FAMILY],
   ],
   DEEP: [
     ['entries', 'unlimited'],
     ['members', 'unlimited'],
-    ['bloodlines', 'unlimited'],
+    ['family archives', 'unlimited'],
     ['storage', PLAN_STORAGE.DEEP],
   ],
   LEGACY: [
     ['entries', 'unlimited'],
     ['members', 'unlimited'],
-    ['bloodlines', 'unlimited'],
+    ['family archives', 'unlimited'],
     ['storage', PLAN_STORAGE.FOUNDER],
   ],
 };

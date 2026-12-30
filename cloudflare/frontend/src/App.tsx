@@ -26,7 +26,7 @@ import { useLoomTheme, useLoomAccent } from './loom/theme';
 import { useDisplayPreferences } from './loom/useDisplayPreferences';
 
 import { Login } from './pages/Login';
-import { Signup, isAskIntent } from './pages/Signup';
+import { Signup } from './pages/Signup';
 import { NotFound } from './pages/NotFound';
 // The home page is eager: its first screen must be readable at once, with no
 // chunk fetch (and no loading fallback) between the visitor and the ask form.
@@ -78,6 +78,8 @@ const NoteRead = lazy(() => import('./pages/NoteRead').then(m => ({ default: m.N
 const Ask = lazy(() => import('./pages/Ask').then(m => ({ default: m.Ask })));
 const AskAnswer = lazy(() => import('./pages/AskAnswer').then(m => ({ default: m.AskAnswer })));
 const GiftYear = lazy(() => import('./pages/GiftYear').then(m => ({ default: m.GiftYear })));
+const Voices = lazy(() => import('./pages/Voices').then(m => ({ default: m.Voices })));
+const Keep = lazy(() => import('./pages/Keep').then(m => ({ default: m.Keep })));
 const AskBook = lazy(() => import('./pages/AskBook').then(m => ({ default: m.AskBook })));
 
 // Heirloom v2 pages
@@ -97,7 +99,6 @@ const FoundersWall = lazy(() => import('./pages/FoundersWall').then(m => ({ defa
 const Inbox = lazy(() => import('./pages/Inbox').then(m => ({ default: m.Inbox })));
 const SearchPage = lazy(() => import('./pages/SearchPage').then(m => ({ default: m.SearchPage })));
 const ExportPage = lazy(() => import('./pages/ExportPage').then(m => ({ default: m.ExportPage })));
-const QandA = lazy(() => import('./pages/QandA').then(m => ({ default: m.QandA })));
 const Join = lazy(() => import('./pages/Join').then(m => ({ default: m.Join })));
 
 // Wave 1-3 routes
@@ -153,10 +154,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (!_hasHydrated) return <div style={{ minHeight: '100vh', backgroundColor: 'var(--ink)' }} />;
   if (isAuthenticated) return <>{children}</>;
   const redirect = encodeURIComponent(location.pathname + location.search);
-  // A shared question link (/ask?q=...) is opened by people who have no
-  // account yet: send them to the short signup, which links on to sign-in.
-  const newcomer = location.pathname === '/ask' && new URLSearchParams(location.search).has('q');
-  return <Navigate to={newcomer ? `/signup?redirect=${redirect}&ref=ask` : `/login?redirect=${redirect}`} replace />;
+  // A shared question link (/ask?q=...) is opened by people who have no account
+  // yet: show them the question on the home page before asking for anything.
+  const shared = location.pathname === '/ask' ? new URLSearchParams(location.search).get('q') : null;
+  if (shared) return <Navigate to={`/?q=${encodeURIComponent(shared)}`} replace />;
+  return <Navigate to={location.pathname === '/ask/new' ? `/signup?redirect=${redirect}` : `/login?redirect=${redirect}`} replace />;
 }
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -171,9 +173,8 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
     // Honor a ?redirect= param so gift/redeem flows land on the right page after login.
     // Sanitized via safeRedirect to prevent open redirect (same-origin paths only).
     const params = new URLSearchParams(window.location.search);
-    // Ask-intent signups (ref=home|ask|gift) land on /ask, same as Signup's own
-    // navigate — the two must agree or this guard wins the race and bounces them.
-    const to = safeRedirect(params.get('redirect'), isAskIntent(params) ? '/ask' : '/loom/pwa');
+    // Must agree with Signup's own navigate, or this guard wins the race and bounces them.
+    const to = safeRedirect(params.get('redirect'), '/ask');
     return <Navigate to={to} replace />;
   }
   return <>{children}</>;
@@ -365,6 +366,10 @@ export default function App() {
           <Route path="/q/:token" element={<AskAnswer />} />
           <Route path="/gift/year" element={<GiftYear />} />
           <Route path="/ask" element={<ProtectedRoute><Ask /></ProtectedRoute>} />
+          <Route path="/ask/new" element={<ProtectedRoute><Ask /></ProtectedRoute>} />
+          <Route path="/ask/voices" element={<ProtectedRoute><Voices /></ProtectedRoute>} />
+          <Route path="/ask/voices/:id" element={<ProtectedRoute><Voices /></ProtectedRoute>} />
+          <Route path="/ask/keep" element={<ProtectedRoute><Keep /></ProtectedRoute>} />
           <Route path="/ask/book" element={<ProtectedRoute><AskBook /></ProtectedRoute>} />
           <Route path="/gift-memory/:token" element={<GiftReceive />} />
           <Route path="/pricing" element={<Pricing />} />
@@ -414,7 +419,7 @@ export default function App() {
                     {/* Protected routes */}
           <Route
             path="/dashboard"
-            element={<Navigate to="/loom/pwa" replace />}
+            element={<Navigate to="/ask" replace />}
           />
           <Route path="/memories" element={<ProtectedRoute><Memories /></ProtectedRoute>} />
           <Route
@@ -605,7 +610,6 @@ export default function App() {
           <Route path="/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
           <Route path="/search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
           <Route path="/export" element={<ProtectedRoute><ExportPage /></ProtectedRoute>} />
-          <Route path="/ask" element={<ProtectedRoute><QandA /></ProtectedRoute>} />
           <Route path="/qa" element={<Navigate to="/ask" replace />} />
           <Route path="/invite" element={<ProtectedRoute><InviteCard /></ProtectedRoute>} />
           <Route path="/interview" element={<ProtectedRoute><InterviewMode /></ProtectedRoute>} />

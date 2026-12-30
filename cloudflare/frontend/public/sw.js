@@ -131,6 +131,9 @@ self.addEventListener('fetch', (event) => {
   // reload). Only GET is cached; mutations were already filtered above and go
   // live or fail. API_CACHE is per-user, wiped on auth change (CLEAR_API_CACHE).
   if (isApiRequest) {
+    // The locked copy of a member's keys is read before it is written over. An
+    // old one from this cache could undo newer keys, so it is never cached.
+    if (url.pathname.endsWith('/asks/backup')) return;
     event.respondWith(
       fetch(request)
         .then((res) => {
@@ -210,16 +213,16 @@ self.addEventListener('push', (event) => {
     badge: '/icons/icon-192.png',
     tag: data.tag || 'heirloom',
     renotify: false,
-    data: { route: data.route || '/loom/pwa' },
+    data: { route: data.route || '/ask' },
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const rawRoute = (event.notification.data && event.notification.data.route) || '/loom/pwa';
+  const rawRoute = (event.notification.data && event.notification.data.route) || '/ask';
   // Only accept same-origin relative paths — reject javascript:, //, or absolute URLs.
-  const route = (typeof rawRoute === 'string' && rawRoute.startsWith('/') && !rawRoute.startsWith('//')) ? rawRoute : '/loom/pwa';
+  const route = (typeof rawRoute === 'string' && rawRoute.startsWith('/') && !rawRoute.startsWith('//')) ? rawRoute : '/ask';
   const target = new URL(route, self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
