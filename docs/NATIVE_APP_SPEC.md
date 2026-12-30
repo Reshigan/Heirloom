@@ -171,6 +171,21 @@ This replaces the earlier wording where it differs.
 - **Book.** A cover (title, names, count) before the pages; the action is "Print the book"; the note reads "Scan a code to hear the voice. Keep the book in the family."
 - **Sign in.** Headline "Ask someone you love a question." on both platforms; fields are underlines; quiet links are dim bone.
 
+## Voice first (v3.0)
+
+This replaces the earlier wording where it differs. The web pages are the
+reference: `Ask.tsx`, `Voices.tsx`, `Keep.tsx`, `AskAnswer.tsx` and `src/voice/`.
+
+- **Asking.** A question can be said aloud as well as written. `PUT /asks/:id/question?type=&shape=` (Bearer) carries the sealed recording. It cannot change once there is an answer.
+- **The shape.** 64 levels as sealed hex, drawn as nine rings. The same drawing shows while recording, on the home screen, while playing and in the book. It replaces the voice line. Dragging through a recording is gone.
+- **Replying.** `POST /asks/public/:token/replies?type=&name=&shape=` with sealed bytes. The reply then has a null `body`. Read an ask with `?v=2`, or voice replies are left out. One reply that cannot be opened is skipped, never fatal.
+- **Heard.** Only the real end of a recording marks an answer as heard. A pause or a failed download does not.
+- **People.** Questions are grouped by person. Someone marked as having died is kept, never announced, and never offered a reply or another question.
+- **Recovery code.** `GET /asks/backup` returns `{blob, version}`. `PUT` sends `{blob, version}` with the version last read, and gets 409 if another device saved since: read, merge, try once more. The code is kept on the device before the save. A code that no longer opens the copy is forgotten, unless it is a new one still waiting to replace the old.
+- **Per member.** Keys, people and marks belong to the signed-in member. Only marks for that member's own questions travel in the backup.
+- **Questions** come from `cloudflare/shared/questions.json`, built into both apps.
+- **Not in the apps:** answering a question (the relative always uses the web page), and the single file with everything.
+
 ## Notices (v2.2)
 
 - **iOS:** APNs, as before. Free with the developer membership.
