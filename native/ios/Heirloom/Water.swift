@@ -94,7 +94,7 @@ final class WaterView: MTKView, MTKViewDelegate {
             }
             // ponytail: a voice older than the newest eight has no current to light.
             let voice = !bare && c.token == speaking.token ? said * 0.9 : 0
-            cur[i] = [Float(c.x), Float(c.y), Float(c.swirl * a), Float((MemoryWater.breath(c, seconds) + voice) * a)]
+            cur[i] = [Float(c.x), Float(c.y), Float(c.swirl * a), Float(bare ? 1 : (MemoryWater.breath(c, seconds) + voice) * a)] // a picture shows every voice at its fullest
             tone[i] = SIMD4(SIMD3<Float>(c.colour * a), 0)
         }
         pen.setFragmentBytes(&more, length: 16, index: 1)

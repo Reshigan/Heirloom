@@ -139,7 +139,8 @@ class WaterView(context: Context) : GLSurfaceView(context), GLSurfaceView.Render
             }
             // ponytail: a voice older than the newest eight has no current to light.
             val voice = if (!bare && c.token == speaking.first) said * 0.9 else 0.0
-            listOf(c.x, c.y, c.swirl * a, (breath(c, seconds.toDouble()) + voice) * a).forEachIndexed { k, v -> cur[i * 4 + k] = v.toFloat() }
+            listOf(c.x, c.y, c.swirl * a, if (bare) 1.0 else (breath(c, seconds.toDouble()) + voice) * a) // a picture shows every voice at its fullest
+                .forEachIndexed { k, v -> cur[i * 4 + k] = v.toFloat() }
             c.colour.forEachIndexed { k, v -> tone[i * 4 + k] = (v * a).toFloat() }
         }
         GLES20.glUniform4f(GLES20.glGetUniformLocation(program, "more"), w.seedX.toFloat(), w.seedY.toFloat(), (w.full * (if (bare) 1.0 else arrived)).toFloat(), if (bare) 1f else 0f)
