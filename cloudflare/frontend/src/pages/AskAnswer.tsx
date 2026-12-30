@@ -60,18 +60,31 @@ const write = (k: string, v: string | null) => {
   try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ }
 };
 const triedStore = (token: string) => `ask-tried:${token}`;
+const sentStore = (token: string) => `ask-sent:${token}`;
 const dropStore = (token: string) => `ask-dropped:${token}`;
+const dropped = (token: string): string[] => { try { return JSON.parse(read(dropStore(token)) || '[]'); } catch { return []; } };
+/** Takes back what was sent under one secret. False when nothing was: 403 means that secret holds no answer. */
+const takeBack = (token: string, undo: string): Promise<boolean> =>
+  askApi.publicTakeBack(token, undo).then(() => true, (e) => { if (e.response?.status === 403) return false; throw e; });
 /**
- * They threw away an answer that was already sent, or may have been. Takes it
- * back, and remembers to until the server has heard: with no signal, that is
- * the next try or the next time this page opens.
+ * They threw away an answer that may have been sent. Each answer has a secret
+ * of its own, so what is done here can never touch the one that replaces it.
+ * Call withdraw() next.
  */
-async function withdraw(token: string): Promise<void> {
+function drop(token: string): string | null {
   const undo = read(undoStore(token));
-  if (!undo || !read(triedStore(token))) return;
-  write(dropStore(token), '1');
-  await askApi.publicTakeBack(token, undo).catch((e) => { if (e.response?.status !== 403) throw e; }); // 403: it never arrived
-  write(dropStore(token), null);
+  if (undo) write(dropStore(token), JSON.stringify([...dropped(token), undo]));
+  write(undoStore(token), null);
+  write(triedStore(token), null);
+  return undo;
+}
+/** Takes back everything thrown away. With no signal it throws, and is tried at the next send or the next visit. */
+async function withdraw(token: string): Promise<void> {
+  for (const undo of dropped(token)) {
+    await takeBack(token, undo);
+    const left = dropped(token).filter((u) => u !== undo);
+    write(dropStore(token), left.length ? JSON.stringify(left) : null);
+  }
 }
 const bytesHash = async (b: Blob) => String(new Uint8Array(await crypto.subtle.digest('SHA-256', await b.arrayBuffer())));
 const undoStore = (token: string) => `ask-undo:${token}`;
@@ -139,6 +152,8 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
 
   const root = useRef<HTMLDivElement>(null);
   const discards = useRef(0);
+  /** Secrets thrown away since this page opened. */
+  const thrownAway = useRef<string[]>([]);
   const attempts = useRef(0);
   const done = useRef(false);
   // On the asker's own phone the two of them are together. That phone stays the asker's.
@@ -212,41 +227,53 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
     void rec.start();
   };
 
+  /** Throws away the answer in hand, wherever it has got to. False when it was sent and confirmed: this tab is out of date. */
+  const discard = (): boolean => {
+    if (read(sentStore(token))) { window.location.reload(); return false; }
+    discards.current++;
+    const undo = drop(token);
+    if (undo) thrownAway.current.push(undo);
+    return true;
+  };
+
   const send = async () => {
     const mine = ++attempts.current;
-    const thrown = discards.current;
+    let thrown = discards.current;
     setSending(true); setSlow(false); setError(null);
     if (slowTimer.current) clearTimeout(slowTimer.current);
     slowTimer.current = setTimeout(() => setSlow(true), SLOW_SEND_MS);
     try {
-      // One secret for every try, kept before sending: if the first try got
-      // through and only its reply was lost, this phone can still take it back.
-      if (read(dropStore(token))) await withdraw(token);
-      let undo = read(undoStore(token)) ?? '';
-      if (!undo) { undo = newAskKey(); write(triedStore(token), null); }
+      // What this try holds, the wish for privacy included. If an earlier try
+      // held something else, that one is thrown away first.
+      const print = await hashOf(`${justUs}:${mode === 'typing' ? text.trim() : await bytesHash(take!.blob)}`);
+      const tried = read(triedStore(token));
+      if (tried && tried !== print) {
+        // Sent and confirmed from another tab. That one stands.
+        if (read(sentStore(token))) throw { response: { status: 409 } };
+        discard();
+        thrown = discards.current;
+      }
+      await withdraw(token);
+      // One secret for every try of the same answer, kept before sending: if a
+      // try got through and only its reply was lost, this phone still has it.
+      const undo = read(undoStore(token)) || newAskKey();
       write(undoStore(token), undo);
+      write(triedStore(token), print);
       // Encrypted on this device, before anything leaves it.
       const answer = mode === 'typing' ? { text: await sealText(askKey, text.trim()) } : await sealVoice(askKey, take!);
-      // What the first try under this secret held, wish for privacy included.
-      const print = await hashOf(`${justUs}:${mode === 'typing' ? text.trim() : await bytesHash(take!.blob)}`);
-      const first = read(triedStore(token)) || print;
-      write(triedStore(token), first);
       const put = async () => askApi.publicAnswer(token, answer, { undoHash: await hashOf(undo), justUs, together: ask.asker });
-      const { status } = await put();
-      // 200 is "an earlier try from this phone is already here". If that try
-      // held something else, they replaced it: take it back and send this one.
-      if (status === 200 && first !== print && thrown === discards.current) {
-        await withdraw(token);
-        undo = newAskKey();
-        write(undoStore(token), undo);
-        write(triedStore(token), print);
+      try { await put(); } catch (e) {
+        // What stands in the way may be their own: thrown away while on its way, and only now arrived.
+        if ((e as { response?: { status?: number } }).response?.status !== 409 || !thrownAway.current.length) throw e;
+        await Promise.all(thrownAway.current.map((u) => takeBack(token, u)));
         await put();
       }
       if (thrown !== discards.current) {
         // Thrown away while it was on its way, and it arrived.
-        if (status === 201 || mine === attempts.current) await askApi.publicTakeBack(token, undo).catch(() => write(dropStore(token), '1'));
+        await takeBack(token, undo).catch(() => write(dropStore(token), JSON.stringify([...dropped(token), undo])));
         return;
       }
+      write(sentStore(token), '1');
       if (slowTimer.current) clearTimeout(slowTimer.current);
       settle();
       onDone(true);
@@ -298,7 +325,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
         {error && <p role="alert" className="qa-warn">{error}</p>}
         <button type="button" className="qa-btn primary" disabled={sending} onClick={async () => {
           setSending(true); setError(null);
-          discards.current++;
+          if (!discard()) return;
           try { await withdraw(token); await askApi.publicDecline(token); done.current = true; write(typedStore, null); void dropDraft(token); onDeclined(); } catch { setError(words.notSentError); setSending(false); }
         }}>{say('declineYes')}</button>
         <button type="button" className="qa-btn" onClick={onDeclined}>{words.declineNo}</button>
@@ -350,7 +377,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
               <button type="button" className="qa-btn" data-step-focus onClick={() => setRedo(false)}>{words.keepOne}</button>
               <button type="button" className="qa-btn" onClick={() => {
                 // A slow try may still be on its way. It no longer speaks for them.
-                discards.current++;
+                if (!discard()) return;
                 void withdraw(token).catch(() => { /* remembered, and tried again */ });
                 if (slowTimer.current) clearTimeout(slowTimer.current);
                 setSending(false); setSlow(false);
@@ -427,7 +454,7 @@ function TakeBack({ room, onGone }: { room: Room; onGone: () => void }) {
         setFailed(false);
         try {
           await askApi.publicTakeBack(token, undo);
-          write(undoStore(token), null);
+          for (const store of [undoStore, triedStore, sentStore]) write(store(token), null);
           setMark('mine', token, false);
           onGone();
         } catch { setFailed(true); }
@@ -702,8 +729,9 @@ export function AskAnswer() {
   const { data, isLoading, isError, error, refetch } = useQuery<OpenAsk>({
     queryKey: ['ask', token],
     queryFn: async () => {
-      if (read(dropStore(token!))) await withdraw(token!).catch(() => { /* still no signal */ });
+      await withdraw(token!).catch(() => { /* still no signal */ });
       const { data: s } = await askApi.publicGet(token!);
+      if (!s.answeredAt) write(sentStore(token!), null);
       // Signed in, and it is their own question on a new phone: take the key back in.
       let asker = isMyAsk(askKey);
       if (!asker && getAuthToken()) {

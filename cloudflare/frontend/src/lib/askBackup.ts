@@ -116,6 +116,8 @@ export async function startBackup(replace = false): Promise<void> {
 }
 export async function openBackup(typed: string): Promise<boolean> {
   const code = tidyCode(typed);
+  // Nothing is stored, so nothing fits. Going on would make a copy under whatever was typed.
+  if (!(await hasBackup())) return false;
   const key = await keyOf(code);
   try { await level(key); } catch (e) { if (e instanceof WrongCode) return false; throw e; }
   localStorage.setItem(slot(), code);
