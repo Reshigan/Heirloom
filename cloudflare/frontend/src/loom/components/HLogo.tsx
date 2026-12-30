@@ -40,27 +40,34 @@ function resolveToken(size: SizeToken | number): SizeToken {
 
 export function HLogo({ size = 'sm', wordmark = true, href }: HLogoProps) {
   const token = resolveToken(size);
-  const dim: Record<SizeToken, number> = { sm: 18, md: 24, lg: 36 };
+  const dim: Record<SizeToken, number> = { sm: 22, md: 24, lg: 36 };
   const d = dim[token];
-  const fs: Record<SizeToken, number> = { sm: 10, md: 11, lg: 13 };
+  const fs: Record<SizeToken, number> = { sm: 24, md: 24, lg: 32 };
   const gap: Record<SizeToken, number> = { sm: 10, md: 12, lg: 16 };
 
   const mark = (
     <>
-      <svg viewBox="0 0 48 48" width={d} height={d} fill="none" aria-hidden>
+      {token !== 'lg' ? (
+        // Small, the drawn Drop is a smudge: the same drop and its ripples, plain.
+        <svg viewBox="0 0 48 48" width={d} height={d} fill="none" aria-hidden>
+          <circle cx="24" cy="24" r="5" fill="var(--warm)" />
+          <circle cx="24" cy="24" r="13" stroke="var(--bone)" strokeOpacity="0.85" strokeWidth="2.4" />
+          <circle cx="24" cy="24" r="21.5" stroke="var(--bone)" strokeOpacity="0.45" strokeWidth="2.2" />
+        </svg>
+      ) : <svg viewBox="0 0 48 48" width={d} height={d} fill="none" aria-hidden>
         {/* The Drop: swelling waterline, the heirloom beneath, ripples opening */}
         <path d="M4 13.9 C 15 11.9, 29 15.3, 44 13 C 30 16.3, 15 14, 4 15 Z" fill="var(--warm)" />
         <path d="M23.6 24.9 C 26.8 24.8, 28.7 27.2, 28.2 30 C 27.8 32.6, 25.2 34.1, 22.8 33.4 C 20.5 32.7, 19.5 30.3, 20.3 27.9 C 21 26, 22.2 25.1, 23.6 24.9 Z" fill="var(--warm)" />
         <path d="M10 31.4 C 14.5 41.2, 33.5 41.9, 38.4 30.7 C 33.5 40.2, 14.5 40.2, 10 31.4 Z" fill="var(--bone)" fillOpacity="0.55" />
         <path d="M5 32.4 C 10 45.4, 38 46.2, 43.3 31.6 C 38 43.7, 11 44.2, 5 32.4 Z" fill="var(--bone)" fillOpacity="0.2" />
-      </svg>
+      </svg>}
       {wordmark && (
         <span style={{
-          fontFamily: 'var(--mono)',
+          fontFamily: 'var(--font-display)',
           fontSize: fs[token],
-          letterSpacing: '0.42em',
-          textTransform: 'uppercase',
-          color: 'var(--bone-dim)',
+          letterSpacing: '-0.01em',
+          textTransform: 'none',
+          color: 'var(--bone)',
           lineHeight: 1,
         }}>
           Heirloom

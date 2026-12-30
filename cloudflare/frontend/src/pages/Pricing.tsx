@@ -67,7 +67,7 @@ export function Pricing() {
       // FREE always shows $0 regardless of cycle.
       price: fmt(s, 0),
       cadence: null as string | null,
-      note: 'One bloodline · 50 MB',
+      note: 'One family · 50 MB archive',
       lines: PLAN_FEATURES.STARTER,
       cta: 'Start',
       to: '/signup',
@@ -128,21 +128,6 @@ export function Pricing() {
           textAlign: 'center',
         }}
       >
-        {/* Eyebrow + centred serif headline */}
-        <div
-          className="hl-mono"
-          style={{
-            position: 'relative',
-            zIndex: 1,
-            fontSize: 11,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--copper-label)',
-            marginBottom: 18,
-          }}
-        >
-          let it settle
-        </div>
         <h1
           className="hl-tight"
           style={{
@@ -157,7 +142,7 @@ export function Pricing() {
             margin: '0 0 clamp(36px,8vh,72px)',
           }}
         >
-          Choose how you keep the Deep
+          Asking is free
         </h1>
 
         {/* Continuity pledge — echoed from Billing, above the tiers */}
@@ -174,7 +159,8 @@ export function Pricing() {
             margin: '0 0 clamp(28px,6vh,48px)',
           }}
         >
-          Your family's archive exports free, forever — even if Heirloom ends.
+          Questions, answers, replies and the book you print at home cost nothing. A plan adds room for a wider
+          family archive of letters, photos and recordings. Everything you keep can be exported free, always.
         </p>
 
         {/* The three tiers — stacked, centred, each in a card */}

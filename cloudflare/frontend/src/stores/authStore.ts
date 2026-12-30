@@ -136,6 +136,12 @@ export const useAuthStore = create<AuthState>()(
               .filter((k) => k.startsWith('hl-compose-draft:'))
               .forEach((k) => localStorage.removeItem(k));
           } catch { /* ignore — private browsing or quota issues */ }
+          // An unsent question, with its recording, and any link keys kept for a reload.
+          try {
+            Object.keys(sessionStorage)
+              .filter((k) => k === 'hl-first-ask' || k.startsWith('ask-key:'))
+              .forEach((k) => sessionStorage.removeItem(k));
+          } catch { /* ignore */ }
           // Cross-account leak guard: wipe this device's offline holding queues so
           // the next user can never sync the prior user's held notes/recordings
           // into their own account. (a) the localStorage text queue.

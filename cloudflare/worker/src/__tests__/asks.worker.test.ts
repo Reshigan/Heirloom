@@ -16,19 +16,20 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { env, SELF } from 'cloudflare:test';
 import { applyMigrations } from './helpers/migrate';
 import { sendPushToUser } from '../routes/push-notifications';
+import { deleteAskAudio } from '../lib/askAudio';
 import { askNudgeCandidates } from '../crons/ask-nudge';
-import { isAskKey, newAskKey, openBytes, openText, sealBytes, sealText } from '../../../frontend/src/lib/askCrypto';
+import { isAskKey, newAskKey, openBytes, openText, sealBytes, sealText, hashOf } from '../../../frontend/src/lib/askCrypto';
 
 const API = 'http://localhost';
 
-async function registerUser(): Promise<string> {
+async function registerUser(ip = '192.0.2.1'): Promise<string> {
   const res = await SELF.fetch(`${API}/api/auth/register`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': ip },
     body: JSON.stringify({
       email: `ask-${Date.now()}-${Math.random().toString(36).slice(2)}@heirloom.test`,
       password: 'ValidPassword123!',
-      firstName: 'Thandi',
+      firstName: 'Maya',
       lastName: 'Test',
       acceptedTerms: true,
     }),
@@ -48,7 +49,7 @@ async function createAsk(token: string): Promise<{ id: string; token: string; ke
     headers: authed(token),
     body: JSON.stringify({
       question: await sealText(key, 'What was your first job?'),
-      toName: await sealText(key, 'Gogo'),
+      toName: await sealText(key, 'Grandma Rose'),
     }),
   });
   expect(res.status).toBe(201);
@@ -57,16 +58,19 @@ async function createAsk(token: string): Promise<{ id: string; token: string; ke
 
 const pub = (token: string, path = '') => `${API}/api/asks/public/${token}${path}`;
 
+/** The recordings of answers held for one ask. Each has a name of its own. */
+const answers = async (id: string) => (await env.STORAGE!.list({ prefix: `asks/${id}/answer/` })).objects;
+
 describe('ask crypto', () => {
   it('opens what it seals, and nothing else does', async () => {
     const key = newAskKey();
     expect(isAskKey(key)).toBe(true);
-    const sealed = await sealText(key, 'umama wami');
-    expect(sealed).not.toContain('umama');
-    expect(await openText(key, sealed)).toBe('umama wami');
+    const sealed = await sealText(key, 'my grandmother');
+    expect(sealed).not.toContain('grandmother');
+    expect(await openText(key, sealed)).toBe('my grandmother');
     await expect(openText(newAskKey(), sealed)).rejects.toThrow();
     // Same words, fresh iv: two sealings never match.
-    expect(await sealText(key, 'umama wami')).not.toBe(sealed);
+    expect(await sealText(key, 'my grandmother')).not.toBe(sealed);
     // A flipped byte is caught, not decrypted to garbage.
     const bytes = await sealBytes(key, new Uint8Array([1, 2, 3]));
     bytes[bytes.length - 1] ^= 1;
@@ -96,7 +100,7 @@ describe('the Ask loop', () => {
     const plainAsk = await SELF.fetch(`${API}/api/asks`, {
       method: 'POST',
       headers: authed(user),
-      body: JSON.stringify({ question: 'What was your first job?', toName: 'Gogo' }),
+      body: JSON.stringify({ question: 'What was your first job?', toName: 'Grandma Rose' }),
     });
     expect(plainAsk.status).toBe(400);
 
@@ -110,7 +114,7 @@ describe('the Ask loop', () => {
       method: 'POST', headers: json, body: JSON.stringify({ text: await sealText(ask.key, 'I sold newspapers.') }),
     });
     const plainReply = await SELF.fetch(pub(ask.token, '/replies'), {
-      method: 'POST', headers: json, body: JSON.stringify({ name: 'Sipho', body: 'hello' }),
+      method: 'POST', headers: json, body: JSON.stringify({ name: 'Sam', body: 'hello' }),
     });
     expect(plainReply.status).toBe(400);
   });
@@ -120,16 +124,16 @@ describe('the Ask loop', () => {
 
     // The relative opens the link with no account and decrypts with the #key.
     const before = (await (await SELF.fetch(pub(ask.token))).json()) as any;
-    expect(before.fromName).toBe('Thandi');
+    expect(before.fromName).toBe('Maya');
     expect(before.answeredAt).toBeNull();
     expect(await openText(ask.key, before.question)).toBe('What was your first job?');
-    expect(await openText(ask.key, before.toName)).toBe('Gogo');
+    expect(await openText(ask.key, before.toName)).toBe('Grandma Rose');
 
     // A reply has nothing to attach to yet.
     const early = await SELF.fetch(pub(ask.token, '/replies'), {
       method: 'POST',
       headers: json,
-      body: JSON.stringify({ name: await sealText(ask.key, 'Sipho'), body: await sealText(ask.key, 'hello') }),
+      body: JSON.stringify({ name: await sealText(ask.key, 'Sam'), body: await sealText(ask.key, 'hello') }),
     });
     expect(early.status).toBe(409);
 
@@ -165,7 +169,7 @@ describe('the Ask loop', () => {
       method: 'POST',
       headers: json,
       body: JSON.stringify({
-        name: await sealText(ask.key, 'Sipho'),
+        name: await sealText(ask.key, 'Sam'),
         body: await sealText(ask.key, 'I never knew that.'),
       }),
     });
@@ -176,7 +180,7 @@ describe('the Ask loop', () => {
     expect(after.audioType).toBe('audio/webm');
     expect(after.answeredAt).toBeTruthy();
     expect(after.replies).toHaveLength(1);
-    expect(await openText(ask.key, after.replies[0].name)).toBe('Sipho');
+    expect(await openText(ask.key, after.replies[0].name)).toBe('Sam');
     expect(await openText(ask.key, after.replies[0].body)).toBe('I never knew that.');
 
     // Nothing readable is held anywhere: not in D1, not in R2, not on the wire.
@@ -184,11 +188,11 @@ describe('the Ask loop', () => {
     const replyRow = JSON.stringify(await env.DB!.prepare(`SELECT * FROM ask_replies WHERE ask_id = ?`).bind(ask.id).first());
     const wire = JSON.stringify(after);
     for (const held of [row, replyRow, wire]) {
-      for (const secret of ['first job', 'Gogo', 'Sipho', 'never knew', ask.key]) {
+      for (const secret of ['first job', 'Grandma Rose', 'Sam', 'never knew', ask.key]) {
         expect(held).not.toContain(secret);
       }
     }
-    const stored = new Uint8Array(await (await env.STORAGE!.get(`asks/${ask.id}`))!.arrayBuffer());
+    const stored = new Uint8Array(await (await env.STORAGE!.get((await answers(ask.id))[0].key))!.arrayBuffer());
     expect(stored).toEqual(sealedAudio);
     expect(stored.length).toBe(12 + audio.length + 16); // iv + ciphertext + GCM tag
 
@@ -197,7 +201,7 @@ describe('the Ask loop', () => {
     const listed = mine.asks.find((a: any) => a.id === ask.id);
     expect(listed.replies).toBe(1);
     expect(listed.token).toBe(ask.token);
-    expect(await openText(ask.key, listed.toName)).toBe('Gogo');
+    expect(await openText(ask.key, listed.toName)).toBe('Grandma Rose');
   });
 
   it('accepts a typed answer', async () => {
@@ -314,7 +318,7 @@ describe('the Ask loop', () => {
     expect(revoked.status).toBe(200);
     expect((await SELF.fetch(pub(ask.token))).status).toBe(404);
     expect((await SELF.fetch(pub(ask.token, '/audio'))).status).toBe(404);
-    expect(await env.STORAGE!.get(`asks/${ask.id}`)).toBeNull();
+    expect(await answers(ask.id)).toHaveLength(0);
     // Removed means erased, not hidden.
     const left = await env.DB!.prepare(`SELECT question, to_name, answer_text, audio_key FROM asks WHERE id = ?`).bind(ask.id).first();
     expect(left).toEqual({ question: '', to_name: '', answer_text: null, audio_key: null });
@@ -329,11 +333,146 @@ describe('the short signup', () => {
   it('needs a first name only', async () => {
     const res = await SELF.fetch(`${API}/api/auth/register`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: `short-${Date.now()}@heirloom.test`, password: 'ValidPassword123!', firstName: 'Thandi', lastName: ' ', acceptedTerms: true, source: 'home' }),
+      body: JSON.stringify({ email: `short-${Date.now()}@heirloom.test`, password: 'ValidPassword123!', firstName: 'Maya', lastName: ' ', acceptedTerms: true, source: 'home' }),
     });
     expect(res.status).toBeLessThan(300);
-    const row = await env.DB!.prepare(`SELECT last_name, signup_source FROM users WHERE first_name = 'Thandi' AND signup_source = 'home'`).first();
+    const row = await env.DB!.prepare(`SELECT last_name, signup_source FROM users WHERE first_name = 'Maya' AND signup_source = 'home'`).first();
     expect(row).toEqual({ last_name: '', signup_source: 'home' });
+  });
+});
+
+describe('voice both ways', () => {
+  // Its own address: the public writes are limited to 20 a minute per caller.
+  const ip = { 'cf-connecting-ip': '192.0.2.7' };
+  const octet = { 'Content-Type': 'application/octet-stream', ...ip };
+  const json = { 'Content-Type': 'application/json', ...ip };
+  const shapeOf = (key: string) => sealText(key, '0123456789abcdef'.repeat(4));
+  const q = (o: Record<string, string>) => `?${new URLSearchParams(o)}`;
+  let user: string;
+  beforeAll(async () => { await applyMigrations(env.DB!); user = await registerUser(); });
+
+  it('carries a spoken question, answer and reply, sealed, and removes every one of them', async () => {
+    const ask = await createAsk(user);
+    const said = await sealBytes(ask.key, new Uint8Array([1, 1, 1]));
+    const put = (who: string) => SELF.fetch(`${API}/api/asks/${ask.id}/question${q({ type: 'audio/mp4' })}`, {
+      method: 'PUT', headers: { ...authed(who), ...octet }, body: said,
+    });
+    expect((await put(await registerUser())).status).toBe(404); // not their question
+    expect((await put(user)).status).toBe(200);
+
+    let view = (await (await SELF.fetch(pub(ask.token))).json()) as any;
+    expect(view).toMatchObject({ hasQuestionAudio: true, questionAudioType: 'audio/mp4', questionShape: null });
+    const heard = await (await SELF.fetch(pub(ask.token, '/audio/question'))).arrayBuffer();
+    expect(new Uint8Array(await openBytes(ask.key, heard))).toEqual(new Uint8Array([1, 1, 1]));
+
+    const shape = await shapeOf(ask.key);
+    expect((await SELF.fetch(pub(ask.token, `/answer${q({ type: 'audio/mp4', shape })}`), {
+      method: 'POST', headers: octet, body: await sealBytes(ask.key, new Uint8Array([2, 2])),
+    })).status).toBe(201);
+    expect((await put(user)).status).toBe(409); // the question cannot change under an answer
+
+    const name = await sealText(ask.key, 'Sam');
+    const nameless = await SELF.fetch(pub(ask.token, `/replies${q({ type: 'audio/mp4' })}`), {
+      method: 'POST', headers: octet, body: await sealBytes(ask.key, new Uint8Array([3])),
+    });
+    expect(nameless.status).toBe(400);
+    // A readable shape is dropped, and the voice is still kept.
+    const replied = await SELF.fetch(pub(ask.token, `/replies${q({ type: 'audio/mp4', name, shape: 'plain' })}`), {
+      method: 'POST', headers: octet, body: await sealBytes(ask.key, new Uint8Array([3])),
+    });
+    expect(replied.status).toBe(201);
+    const { id } = (await replied.json()) as any;
+
+    // An app from before voice replies is not told of one: it could not open the ask.
+    expect(((await (await SELF.fetch(pub(ask.token))).json()) as any).replies).toEqual([]);
+    view = (await (await SELF.fetch(pub(ask.token, '?v=2'))).json()) as any;
+    expect(view.shape).toBe(shape);
+    expect(view.replies[0]).toMatchObject({ id, hasAudio: true, body: null, shape: null });
+    expect(await openText(ask.key, view.replies[0].name)).toBe('Sam');
+    const back = await (await SELF.fetch(pub(ask.token, `/audio/reply/${id}`))).arrayBuffer();
+    expect(new Uint8Array(await openBytes(ask.key, back))).toEqual(new Uint8Array([3]));
+    // A reply is only reachable through its own question's link.
+    const other = await createAsk(user);
+    expect((await SELF.fetch(pub(other.token, `/audio/reply/${id}`))).status).toBe(404);
+
+    const mine = (await (await SELF.fetch(`${API}/api/asks`, { headers: authed(user) })).json()) as any;
+    expect(mine.asks.find((a: any) => a.id === ask.id)).toMatchObject({ shape, hasQuestionAudio: true });
+
+    const held = async () => (await env.STORAGE!.list({ prefix: `asks/${ask.id}` })).objects.length;
+    expect(await held()).toBe(3);
+    await SELF.fetch(`${API}/api/asks/${ask.id}`, { method: 'DELETE', headers: authed(user) });
+    expect(await held()).toBe(0);
+  });
+
+  it('lets the person who answered decline, take it back, and answer after all', async () => {
+    const ask = await createAsk(user);
+    const post = (path: string, body: unknown = {}) => SELF.fetch(pub(ask.token, path), { method: 'POST', headers: json, body: JSON.stringify(body) });
+    const view = async () => (await (await SELF.fetch(pub(ask.token))).json()) as any;
+    await SELF.fetch(`${API}/api/asks/${ask.id}/question${q({ type: 'audio/mp4' })}`, {
+      method: 'PUT', headers: { ...authed(user), ...octet }, body: await sealBytes(ask.key, new Uint8Array([1])),
+    });
+
+    expect((await post('/decline')).status).toBe(200);
+    expect(await view()).toMatchObject({ outcome: 'declined', answeredAt: null });
+
+    const undo = newAskKey();
+    const sent = await SELF.fetch(pub(ask.token, `/answer${q({ type: 'audio/mp4', undo: await hashOf(undo), justUs: '1' })}`), {
+      method: 'POST', headers: octet, body: await sealBytes(ask.key, new Uint8Array([2])),
+    });
+    expect(sent.status).toBe(201);
+    // The same phone sending again is told it worked. Anyone else is told no, and nothing of theirs is left behind.
+    const send = async (secret: string) => (await SELF.fetch(pub(ask.token, `/answer${q({ type: 'audio/mp4', undo: await hashOf(secret) })}`), {
+      method: 'POST', headers: octet, body: await sealBytes(ask.key, new Uint8Array([9])),
+    })).status;
+    expect(await send(undo)).toBe(200);
+    expect(await send(newAskKey())).toBe(409);
+    expect(await answers(ask.id)).toHaveLength(1);
+    expect(await view()).toMatchObject({ outcome: null, justUs: true, hasAudio: true });
+    expect((await post('/decline')).status).toBe(409);
+    // The secret itself is not stored, and nobody else with the link can guess at it.
+    expect(JSON.stringify(await env.DB!.prepare(`SELECT * FROM asks WHERE id = ?`).bind(ask.id).first())).not.toContain(undo);
+    expect((await post('/take-back', { undo: newAskKey() })).status).toBe(403);
+    expect((await post('/take-back')).status).toBe(403);
+
+    await post('/replies', { name: await sealText(ask.key, 'Sam'), body: await sealText(ask.key, 'oh') });
+    expect((await post('/take-back', { undo })).status).toBe(200);
+    expect(await view()).toMatchObject({ outcome: 'taken_back', answeredAt: null, hasAudio: false, justUs: false, hasQuestionAudio: true, replies: [] });
+    expect(await answers(ask.id)).toHaveLength(0);
+    expect(await env.STORAGE!.get(`asks/${ask.id}/question`)).not.toBeNull();
+    // An answer with no secret can never be taken back by guessing nothing.
+    expect((await post('/answer', { text: await sealText(ask.key, 'again') })).status).toBe(201);
+    expect((await post('/take-back', { undo })).status).toBe(403);
+  });
+
+  it('closing an account removes every voice in it', async () => {
+    const ask = await createAsk(user);
+    await SELF.fetch(pub(ask.token, `/answer${q({ type: 'audio/mp4' })}`), { method: 'POST', headers: octet, body: await sealBytes(ask.key, new Uint8Array([2])) });
+    await SELF.fetch(pub(ask.token, `/replies${q({ type: 'audio/mp4', name: await sealText(ask.key, 'Sam') })}`), { method: 'POST', headers: octet, body: await sealBytes(ask.key, new Uint8Array([3])) });
+    const owner = (await env.DB!.prepare(`SELECT user_id FROM asks WHERE id = ?`).bind(ask.id).first<{ user_id: string }>())!.user_id;
+    await deleteAskAudio(env as any, { userId: owner });
+    expect((await env.STORAGE!.list({ prefix: `asks/${ask.id}` })).objects).toHaveLength(0);
+  });
+
+  it('tells the asker about a reply once an hour, and never about their own', async () => {
+    const owner = await registerUser();
+    const ask = await createAsk(owner);
+    const uid = (await env.DB!.prepare(`SELECT user_id FROM asks WHERE id = ?`).bind(ask.id).first<{ user_id: string }>())!.user_id;
+    await env.DB!.prepare(
+      `INSERT INTO device_tokens (id, user_id, token, platform, created_at, updated_at) VALUES ('dt-reply', ?, 'tok-r', 'ios', datetime('now'), datetime('now'))`,
+    ).bind(uid).run();
+    await SELF.fetch(pub(ask.token, '/answer'), { method: 'POST', headers: json, body: JSON.stringify({ text: await sealText(ask.key, 'Peaches.') }) });
+    const reply = async (from = '') => SELF.fetch(pub(ask.token, `/replies${from}`), {
+      method: 'POST', headers: json, body: JSON.stringify({ name: await sealText(ask.key, 'Sam'), body: await sealText(ask.key, 'hello') }),
+    });
+    const told = async () => (await env.DB!.prepare(
+      `SELECT COUNT(*) AS n FROM push_notification_queue WHERE user_id = ? AND title = 'Someone answered you back'`).bind(uid).first<{ n: number }>())!.n;
+    await reply('?from=asker');
+    expect(await told()).toBe(0);
+    await env.DB!.prepare(`UPDATE ask_replies SET created_at = datetime('now', '-2 hours') WHERE ask_id = ?`).bind(ask.id).run();
+    await reply();
+    expect(await told()).toBe(1);
+    await reply();
+    expect(await told()).toBe(1);
   });
 });
 
@@ -377,7 +516,7 @@ describe('the gift demand test and the loop numbers', () => {
     });
     expect((await want({ email: 'not-an-email' })).status).toBe(400);
     expect((await want({})).status).toBe(201);
-    expect((await want({ email: 'Thandi@Example.com', ref: 'fb' })).status).toBe(201);
+    expect((await want({ email: 'Maya@Example.com', ref: 'fb' })).status).toBe(201);
 
     expect((await SELF.fetch(`${API}/api/admin/analytics/ask-loop`)).status).toBe(401);
     await env.KV!.put('admin:session:test-admin', JSON.stringify({ adminId: 'a', role: 'ADMIN' }));
@@ -400,7 +539,7 @@ describe('deleting an account', () => {
       headers: { 'Content-Type': 'application/octet-stream' },
       body: await sealBytes(ask.key, new Uint8Array([7, 7, 7])),
     });
-    expect(await env.STORAGE!.get(`asks/${ask.id}`)).not.toBeNull();
+    expect(await answers(ask.id)).toHaveLength(1);
 
     const del = (password: string) => SELF.fetch(`${API}/api/settings/account`, {
       method: 'DELETE', headers: authed(member), body: JSON.stringify({ password, confirmation: 'DELETE' }),
@@ -409,20 +548,20 @@ describe('deleting an account', () => {
     expect((await del('ValidPassword123!')).status).toBe(200);
 
     expect(await env.DB!.prepare(`SELECT id FROM asks WHERE id = ?`).bind(ask.id).first()).toBeNull();
-    expect(await env.STORAGE!.get(`asks/${ask.id}`)).toBeNull();
+    expect(await answers(ask.id)).toHaveLength(0);
     expect((await SELF.fetch(pub(ask.token))).status).toBe(404);
   });
 });
 
 describe('the weekly question', () => {
-  const seed = async (id: string, opts: { verified?: boolean; askAgeDays: number | null; optedOut?: boolean; nudgedDaysAgo?: number }) => {
+  const seed = async (id: string, opts: { verified?: boolean; askAgeDays: number | null; waiting?: boolean; optedOut?: boolean; nudgedDaysAgo?: number }) => {
     await env.DB!.prepare(
       `INSERT INTO users (id, email, password_hash, first_name, last_name, email_verified) VALUES (?, ?, 'x', 'N', 'T', ?)`,
     ).bind(id, `${id}@heirloom.test`, opts.verified === false ? 0 : 1).run();
     if (opts.askAgeDays != null) {
       await env.DB!.prepare(
-        `INSERT INTO asks (id, token, user_id, question, to_name, created_at) VALUES (?, ?, ?, 'x', 'x', datetime('now', ?))`,
-      ).bind(`ask-${id}`, `tok-${id}`, id, `-${opts.askAgeDays} days`).run();
+        `INSERT INTO asks (id, token, user_id, question, to_name, created_at, answered_at) VALUES (?, ?, ?, 'x', 'x', datetime('now', ?), ?)`,
+      ).bind(`ask-${id}`, `tok-${id}`, id, `-${opts.askAgeDays} days`, opts.waiting ? null : '2026-01-01 00:00:00').run();
     }
     if (opts.optedOut) {
       await env.DB!.prepare(
@@ -440,6 +579,7 @@ describe('the weekly question', () => {
     await seed('n-due', { askAgeDays: 8 });
     await seed('n-due-again', { askAgeDays: 20, nudgedDaysAgo: 7 });
     await seed('n-recent-ask', { askAgeDays: 2 });
+    await seed('n-still-waiting', { askAgeDays: 8, waiting: true });
     await seed('n-never-asked', { askAgeDays: null });
     await seed('n-opted-out', { askAgeDays: 8, optedOut: true });
     await seed('n-unverified', { askAgeDays: 8, verified: false });
@@ -447,5 +587,34 @@ describe('the weekly question', () => {
 
     const ids = (await askNudgeCandidates(env as any)).map((c) => c.id).filter((id) => id.startsWith('n-')).sort();
     expect(ids).toEqual(['n-due', 'n-due-again']);
+  });
+
+  it('keeps the reason and a locked backup, and refuses either in readable form', async () => {
+    const user = await registerUser('192.0.2.9');
+    const key = newAskKey();
+    const made = await SELF.fetch(`${API}/api/asks`, {
+      method: 'POST', headers: { ...authed(user), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: await sealText(key, 'Q?'), toName: await sealText(key, 'Rose'), why: await sealText(key, 'I miss your stories') }),
+    });
+    const { ask } = (await made.json()) as any;
+    const view = (await (await SELF.fetch(pub(ask.token))).json()) as any;
+    expect(await openText(key, view.why)).toBe('I miss your stories');
+
+    const put = (blob: string, version = 0, who = user) => SELF.fetch(`${API}/api/asks/backup`, {
+      method: 'PUT', headers: { ...authed(who), 'Content-Type': 'application/json' }, body: JSON.stringify({ blob, version }),
+    });
+    const get = async (who: string) => ((await (await SELF.fetch(`${API}/api/asks/backup`, { headers: authed(who) })).json()) as any).blob;
+    expect((await put('{"keys":{}}')).status).toBe(400);
+    const sealed = await sealText(key, '{"keys":{}}');
+    expect((await put(sealed)).status).toBe(200);
+    expect(await get(user)).toBe(sealed);
+    // An old copy, or a second "first" one, never lands on a newer one.
+    const newer = await sealText(key, '{"keys":{"a":"b"}}');
+    expect((await put(newer)).status).toBe(409);
+    expect((await put(newer, 1)).status).toBe(200);
+    expect((await put(sealed, 1)).status).toBe(409);
+    expect(await get(user)).toBe(newer);
+    expect(await get(await registerUser('192.0.2.9'))).toBeNull(); // nobody else's
+    expect((await SELF.fetch(`${API}/api/asks/backup`)).status).toBe(401);
   });
 });

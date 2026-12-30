@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import qrcode from 'qrcode-generator';
 import { askApi } from '../services/api';
 import { askKeyFor, askLink, openText } from '../lib/askCrypto';
+import { RINGS, STILL, decodeShape, ringPath } from '../lib/voiceShape';
 
 /**
  * AskBook — /ask/book, the family's answers as a book (docs/ASK_LOOP_SPEC.md).
@@ -30,7 +31,20 @@ interface Page {
   transcript: string | null;
   /** Set when the answer is a recording: the link its code opens. */
   listenUrl: string | null;
-  replies: { name: string; body: string }[];
+  levels: number[] | null;
+  replies: { name: string; body: string | null }[];
+}
+
+/** The same ripples as on screen, in ink. */
+function InkShape({ levels, size }: { levels: number[] | null; size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="-100 -100 200 200" aria-hidden="true">
+      {Array.from({ length: RINGS }, (_, k) => (
+        <path key={k} d={ringPath(levels ?? STILL, k)} fill="none" stroke="#111" strokeWidth={0.9 - k * 0.05} strokeOpacity={0.95 - k * 0.07} />
+      ))}
+      <circle r={3} fill="#111" />
+    </svg>
+  );
 }
 
 /** A QR code as one SVG path. Made locally: the link holds the key, so it must not go to a QR service. */
@@ -54,15 +68,18 @@ function Qr({ value, size = 132 }: { value: string; size?: number }) {
 const day = (sqlUtc: string) =>
   new Date(sqlUtc.replace(' ', 'T') + 'Z').toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 
-async function loadPages(): Promise<{ pages: Page[]; locked: number }> {
+async function loadPages(): Promise<{ pages: Page[]; locked: number; between: number }> {
   const { data } = await askApi.list();
   const answered = data.asks.filter((a) => a.answeredAt);
   let locked = 0;
+  let between = 0;
   const pages: Page[] = [];
   // Oldest first: a book reads forward.
   for (const a of answered.reverse()) {
     const key = askKeyFor(a.id);
     if (!key) { locked++; continue; }
+    // They asked for this one to stay between the two of them. A book is handed round.
+    if (a.justUs) { between++; continue; }
     try {
       const { data: full } = await askApi.publicGet(a.token);
       pages.push({
@@ -73,16 +90,17 @@ async function loadPages(): Promise<{ pages: Page[]; locked: number }> {
         answerText: full.answerText ? await openText(key, full.answerText) : null,
         transcript: full.transcript ? await openText(key, full.transcript) : null,
         listenUrl: full.hasAudio ? askLink(a.token, key) : null,
-        replies: await Promise.all(full.replies.map(async (r) => ({
-          name: await openText(key, r.name),
-          body: await openText(key, r.body),
-        }))),
+        levels: full.shape ? decodeShape(await openText(key, full.shape).catch(() => null)) : null,
+        // One broken reply must not cost the page.
+        replies: await Promise.all(full.replies.map(async (r) => {
+          try { return { name: await openText(key, r.name), body: r.body ? await openText(key, r.body) : null }; } catch { return { name: '', body: null }; }
+        })),
       });
     } catch {
       locked++;
     }
   }
-  return { pages, locked };
+  return { pages, locked, between };
 }
 
 const CSS = `
@@ -92,7 +110,9 @@ const CSS = `
 .ask-book-bar button { background: #111; color: #fff; }
 .ask-book h1, .ask-book h2 { text-shadow: none; color: #111; }
 .ask-book-sheet { max-width: 38rem; margin: 0 auto; padding: 48px 24px 96px; }
-.ask-book h1 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: 2.6rem; line-height: 1.1; margin: 20vh 0 1rem; }
+.ask-book h1 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: 2.6rem; line-height: 1.1; margin: 2.5rem 0 1rem; }
+.ask-book-title { padding-top: 6vh; }
+.ask-book-title svg { display: block; margin: 0 auto; max-width: 100%; }
 .ask-book-entry { padding-top: 3rem; break-inside: avoid; }
 .ask-book h2 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 .ask-book-by { font-style: italic; color: #444; margin: 0 0 1.25rem; font-size: 1rem; }
@@ -107,6 +127,8 @@ const CSS = `
   html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
   .ask-book { position: absolute; left: 0; top: 0; width: 100%; }
   .ask-book-bar { display: none !important; }
+  /* The app hides decoration on paper. Here the shape is the voice. */
+  .ask-book svg[aria-hidden="true"] { display: block !important; }
   .ask-book-sheet { max-width: none; padding: 0; }
   .ask-book-title { break-after: page; }
   @page { margin: 22mm 20mm; }
@@ -117,23 +139,25 @@ export function AskBook() {
   const { data, isLoading, isError } = useQuery({ queryKey: ['ask-book'], queryFn: loadPages, retry: false });
   const pages = data?.pages ?? [];
   const names = [...new Set(pages.map((p) => p.toName))];
+  // The cover wears the first voice in the book.
+  const cover = pages.find((p) => p.levels)?.levels ?? null;
 
   return (
     <div className="ask-book">
       <Helmet>
-        <title>Our family's answers — Heirloom</title>
+        <title>The book — Heirloom</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <style>{CSS}</style>
 
       <div className="ask-book-bar">
-        <Link to="/ask">← Back to questions</Link>
+        <Link to="/ask">Back to your people</Link>
         {pages.length > 0 && <button type="button" onClick={() => window.print()}>Print, or save as PDF</button>}
       </div>
 
       <div className="ask-book-sheet">
         {isLoading ? (
-          <p className="ask-book-note">Opening your family's answers…</p>
+          <p className="ask-book-note">Opening the answers…</p>
         ) : isError ? (
           <p className="ask-book-note" role="alert">The answers could not be loaded. Please check your connection and try again.</p>
         ) : pages.length === 0 ? (
@@ -145,19 +169,25 @@ export function AskBook() {
         ) : (
           <>
             <section className="ask-book-title">
-              <h1>Our family's answers</h1>
-              <p className="ask-book-by">
+              <InkShape levels={cover} size={360} />
+              <h1>{names.length === 1 ? `${names[0]}, in their own words` : 'In their own words'}</h1>
+              {names.length > 1 && <p className="ask-book-by">
                 {names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} and others`}
-              </p>
+              </p>}
               <p className="ask-book-note">
                 {pages.length} {pages.length === 1 ? 'answer' : 'answers'}, collected up to {day(pages[pages.length - 1].answeredAt)}.
               </p>
               {pages.some((p) => p.listenUrl) && (
                 <p className="ask-book-note">
                   Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it.
-                  Anyone with this book can listen, so keep it in the family.
+                  Anyone with this book can listen, so mind who you give it to.
                 </p>
               )}
+              {data?.between ? (
+                <p className="ask-book-note">
+                  {data.between} {data.between === 1 ? 'answer was' : 'answers were'} left out, because the person asked to keep {data.between === 1 ? 'it' : 'them'} between you.
+                </p>
+              ) : null}
               {data?.locked ? (
                 <p className="ask-book-note">
                   {data.locked} more {data.locked === 1 ? 'answer is' : 'answers are'} not included: this device does not hold the key.
@@ -173,11 +203,12 @@ export function AskBook() {
                 {p.transcript && <p className="ask-book-text" style={{ marginBottom: '1.25rem' }}>{p.transcript}</p>}
                 {p.listenUrl && (
                   <div className="ask-book-listen">
+                    <InkShape levels={p.levels} size={132} />
                     <Qr value={p.listenUrl} />
                     <span>{p.transcript ? `These are ${p.toName}'s spoken words.` : `${p.toName} answered this out loud.`}<br />Scan to listen.</span>
                   </div>
                 )}
-                {p.replies.map((r, i) => (
+                {p.replies.filter((r) => r.body).map((r, i) => (
                   <p key={i} className="ask-book-reply"><strong>{r.name}:</strong> {r.body}</p>
                 ))}
               </section>

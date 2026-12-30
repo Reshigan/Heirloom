@@ -1171,13 +1171,24 @@ export const askAnsweredEmail = (askerName: string, askUrl: string) => ({
   html: baseTemplate(`
     <h2>An answer is waiting for you</h2>
     <p>Dear ${esc(askerName)},</p>
-    <p>Someone in your family has answered a question you asked.</p>
-    <p>Open Heirloom on the phone or computer you asked from to hear it. The answer is
-    encrypted so that only people holding the link can open it. We cannot read it, which is
-    why it is not in this email.</p>
+    <p>Someone has answered a question you asked, and the answer is safe.</p>
+    <p>Open Heirloom on the phone or computer you asked from. Anywhere else, open the chat
+    where you sent the question and tap your own link. The answer is encrypted so that only
+    people holding the link can open it. We cannot, which is why it is not in this email.</p>
     <a href="${safeUrl(askUrl)}" class="button-warm">OPEN MY QUESTIONS</a>
-    <p class="muted" style="font-size: 14px; margin-top: 28px;">One question a week adds up to a
-    life story.</p>
+  `),
+});
+
+export const askReplyEmail = (askerName: string, askUrl: string) => ({
+  subject: 'Someone answered you back',
+  html: baseTemplate(`
+    <h2>There is something new to hear</h2>
+    <p>Dear ${esc(askerName)},</p>
+    <p>Someone added to an answer you asked for.</p>
+    <p>Open Heirloom on the phone or computer you asked from. Anywhere else, open the chat
+    where you sent the question and tap your own link. What they said is encrypted, so only
+    people holding the link can open it, and we cannot.</p>
+    <a href="${safeUrl(askUrl)}" class="button-warm">OPEN MY VOICES</a>
   `),
 });
 

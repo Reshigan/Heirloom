@@ -20,7 +20,8 @@ import type { Context, Next } from 'hono';
 import type { AppEnv } from '../index';
 import { requireAuth } from '../lib/auth';
 import { sendEmail } from '../utils/email';
-import { askAnsweredEmail } from '../email-templates';
+import { askAnsweredEmail, askReplyEmail } from '../email-templates';
+import { deleteAskAudio } from '../lib/askAudio';
 import { sendPushToUser } from './push-notifications';
 
 export const asksRoutes = new Hono<AppEnv>();
@@ -30,6 +31,8 @@ export const asksRoutes = new Hono<AppEnv>();
 // plaintext of that many characters can produce.
 const MAX_QUESTION = 300;
 const MAX_NAME = 60;
+const MAX_WHY = 200;
+const MAX_BACKUP = 400_000;
 const MAX_ANSWER_TEXT = 5000;
 const MAX_REPLY = 500;
 const MAX_REPLIES_PER_ASK = 50;
@@ -39,6 +42,7 @@ export const MAX_AUDIO_BYTES = 10 * 1024 * 1024 + GCM_OVERHEAD;
 
 const SEALED = 'e2e:v1:';
 const MAX_TRANSCRIPT = 6000;
+const SHAPE_LEVELS = 64;
 
 /**
  * Accept a client-sealed field or nothing. This cannot prove the bytes are
@@ -53,6 +57,73 @@ function sealedField(v: unknown, maxChars: number): string | null {
   return v;
 }
 
+type Recording = { type: string; bytes: ArrayBuffer; shape: string | null };
+
+const isRecording = (c: Context<AppEnv>) =>
+  (c.req.header('Content-Type') || '').split(';')[0].trim().toLowerCase() === 'application/octet-stream';
+
+/**
+ * A sealed recording from the request body, or the response that refuses it.
+ * Its real media type and its sealed shape ride in the query string because
+ * the bytes themselves say nothing (and a custom header would need a CORS
+ * allowance this API does not otherwise give).
+ */
+async function readRecording(c: Context<AppEnv>): Promise<Recording | Response> {
+  const type = (c.req.query('type') || '').split(';')[0].trim().toLowerCase();
+  if (!/^audio\/[a-z0-9.+-]{1,40}$/.test(type)) return c.json({ error: 'A recording type is required' }, 400);
+  // Refuse on the declared size before reading, then again on what arrived:
+  // Content-Length is the client's word, not a measurement.
+  if (Number(c.req.header('Content-Length') || 0) > MAX_AUDIO_BYTES) {
+    return c.json({ error: 'That recording is too long' }, 413);
+  }
+  const bytes = await c.req.arrayBuffer();
+  if (bytes.byteLength <= GCM_OVERHEAD) return c.json({ error: 'The recording was empty' }, 400);
+  if (bytes.byteLength > MAX_AUDIO_BYTES) return c.json({ error: 'That recording is too long' }, 413);
+  // A shape is decoration: a bad one is dropped, never a reason to lose a voice.
+  return { type, bytes, shape: sealedField(c.req.query('shape'), SHAPE_LEVELS) };
+}
+
+async function sendRecording(c: Context<AppEnv>, key: string | null | undefined): Promise<Response> {
+  const object = key ? await c.env.STORAGE.get(key) : null;
+  if (!object) return c.json({ error: 'Not found' }, 404);
+  return new Response(object.body, {
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': String(object.size),
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}
+
+/**
+ * Tells the asker something arrived. Names nobody and quotes nothing: the
+ * server cannot read either. Push first: it opens the app on the device that
+ * holds the key. Mail goes to everyone without the app registered, a browser
+ * notice or not: a browser subscription dies silently, and the mail is then
+ * the only notice. Never throws: what arrived is already safe.
+ * ponytail: "pushed" means queued for a device, not delivered. If a dead token
+ * swallows it the member gets nothing; add a delivery-receipt fallback if that
+ * shows up in practice.
+ */
+async function tellAsker(c: Context<AppEnv>, userId: string, what: 'answer' | 'reply') {
+  try {
+    const asker = await c.env.DB.prepare(`SELECT email, first_name FROM users WHERE id = ?`)
+      .bind(userId).first<{ email: string; first_name: string }>();
+    const pushed = await sendPushToUser(c.env, userId, {
+      title: what === 'answer' ? 'Your question has been answered' : 'Someone answered you back',
+      body: 'Open Heirloom to hear it.',
+      data: { route: '/ask' },
+    });
+    if (pushed.apps || !asker?.email) return;
+    const url = `${c.env.APP_URL || 'https://heirloom.blue'}/ask`;
+    const mail = what === 'answer' ? askAnsweredEmail(asker.first_name, url) : askReplyEmail(asker.first_name, url);
+    await sendEmail(c.env, { from: 'Heirloom <noreply@heirloom.blue>', to: asker.email, ...mail },
+      what === 'answer' ? 'ask_answered' : 'ask_reply');
+  } catch (err) {
+    console.error(`ask ${what} notice failed:`, err);
+  }
+}
+
 interface AskRow {
   id: string;
   token: string;
@@ -63,9 +134,22 @@ interface AskRow {
   transcript: string | null;
   audio_key: string | null;
   audio_type: string | null;
+  shape: string | null;
+  question_audio_key: string | null;
+  question_audio_type: string | null;
+  question_shape: string | null;
+  outcome: 'declined' | 'taken_back' | null;
+  undo_hash: string | null;
+  just_us: number;
   answered_at: string | null;
   revoked_at: string | null;
   created_at: string;
+  why: string | null;
+}
+
+async function sha256(text: string): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /** 96 random bits, base64url — short enough to survive a chat message. */
@@ -120,6 +204,8 @@ asksRoutes.post('/', requireAuth, async (c) => {
     return c.json({ error: 'An encrypted question and name are required' }, 400);
   }
 
+  const why = sealedField(body.why, MAX_WHY); // optional
+
   const today = await c.env.DB.prepare(
     `SELECT COUNT(*) AS n FROM asks WHERE user_id = ? AND created_at > datetime('now', '-1 day')`,
   ).bind(userId).first<{ n: number }>();
@@ -130,26 +216,53 @@ asksRoutes.post('/', requireAuth, async (c) => {
   const id = crypto.randomUUID();
   const token = newToken();
   await c.env.DB.prepare(
-    `INSERT INTO asks (id, token, user_id, question, to_name) VALUES (?, ?, ?, ?, ?)`,
-  ).bind(id, token, userId, question, toName).run();
+    `INSERT INTO asks (id, token, user_id, question, to_name, why) VALUES (?, ?, ?, ?, ?, ?)`,
+  ).bind(id, token, userId, question, toName, why).run();
 
   return c.json({ ask: { id, token } }, 201);
+});
+
+// GET, PUT /api/asks/backup — the member's keys, locked with a code only they
+// hold. Merging happens on their device, which reads this before it writes.
+asksRoutes.get('/backup', requireAuth, async (c) => {
+  const row = await c.env.DB.prepare(`SELECT blob, version FROM ask_backups WHERE user_id = ?`)
+    .bind(c.get('userId')).first<{ blob: string; version: number }>();
+  c.header('Cache-Control', 'no-store');
+  return c.json({ blob: row?.blob ?? null, version: row?.version ?? 0 });
+});
+asksRoutes.put('/backup', requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => ({})) as { blob?: unknown; version?: unknown };
+  const blob = sealedField(body.blob, MAX_BACKUP);
+  if (!blob) return c.json({ error: 'An encrypted backup is required' }, 400);
+  // `version` is the copy the device last read; 0 means it saw none. Anything
+  // else has been saved since, and must be read before it is written over.
+  const seen = Number.isInteger(body.version) ? body.version as number : -1;
+  const saved = seen === 0
+    ? await c.env.DB.prepare(`INSERT INTO ask_backups (user_id, blob) VALUES (?, ?) ON CONFLICT(user_id) DO NOTHING`)
+        .bind(c.get('userId'), blob).run()
+    : await c.env.DB.prepare(
+        `UPDATE ask_backups SET blob = ?, version = version + 1, updated_at = datetime('now') WHERE user_id = ? AND version = ?`,
+      ).bind(blob, c.get('userId'), seen).run();
+  if (!saved.meta.changes) return c.json({ error: 'A newer copy was saved from another device' }, 409);
+  return c.json({ success: true, version: seen + 1 });
 });
 
 // GET /api/asks — the caller's asks, newest first. Fields are still sealed.
 asksRoutes.get('/', requireAuth, async (c) => {
   const rows = await c.env.DB.prepare(
     `SELECT a.id, a.token, a.question, a.to_name, a.answered_at, a.created_at,
-            a.transcript, a.audio_key IS NOT NULL AS has_audio,
+            a.transcript, a.shape, a.outcome, a.just_us, a.audio_key IS NOT NULL AS has_audio,
+            a.question_audio_key IS NOT NULL AS has_question_audio,
             (SELECT COUNT(*) FROM ask_replies r WHERE r.ask_id = a.id) AS replies
      FROM asks a
      WHERE a.user_id = ? AND a.revoked_at IS NULL
      ORDER BY a.created_at DESC
-     LIMIT 100`,
+     LIMIT 1000`,
   ).bind(c.get('userId')).all<{
     id: string; token: string; question: string; to_name: string;
     answered_at: string | null; created_at: string; replies: number;
-    transcript: string | null; has_audio: number;
+    transcript: string | null; shape: string | null; has_audio: number; has_question_audio: number;
+    outcome: string | null; just_us: number;
   }>();
 
   return c.json({
@@ -162,7 +275,11 @@ asksRoutes.get('/', requireAuth, async (c) => {
       createdAt: r.created_at,
       replies: r.replies,
       hasAudio: !!r.has_audio,
+      hasQuestionAudio: !!r.has_question_audio,
       transcript: r.transcript,
+      shape: r.shape,
+      outcome: r.outcome,
+      justUs: !!r.just_us,
     })),
   });
 });
@@ -170,20 +287,41 @@ asksRoutes.get('/', requireAuth, async (c) => {
 // DELETE /api/asks/:id — revoke the link and remove the recording
 asksRoutes.delete('/:id', requireAuth, async (c) => {
   const ask = await c.env.DB.prepare(
-    `SELECT id, audio_key FROM asks WHERE id = ? AND user_id = ? AND revoked_at IS NULL`,
-  ).bind(c.req.param('id'), c.get('userId')).first<{ id: string; audio_key: string | null }>();
+    `SELECT id FROM asks WHERE id = ? AND user_id = ? AND revoked_at IS NULL`,
+  ).bind(c.req.param('id'), c.get('userId')).first<{ id: string }>();
   if (!ask) return c.json({ error: 'Not found' }, 404);
 
+  await deleteAskAudio(c.env, { askId: ask.id });
   // Removed means gone: the sealed words and replies are erased, not just
   // hidden. The emptied row stays so the daily ask limit still counts it.
   await c.env.DB.batch([
     c.env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id = ?`).bind(ask.id),
     c.env.DB.prepare(
       `UPDATE asks SET revoked_at = datetime('now'), question = '', to_name = '',
-              answer_text = NULL, audio_key = NULL, audio_type = NULL, transcript = NULL WHERE id = ?`,
+              why = NULL, answer_text = NULL, audio_key = NULL, audio_type = NULL, transcript = NULL, shape = NULL,
+              question_audio_key = NULL, question_audio_type = NULL, question_shape = NULL, undo_hash = NULL WHERE id = ?`,
     ).bind(ask.id),
   ]);
-  if (ask.audio_key) await c.env.STORAGE.delete(ask.audio_key);
+  return c.json({ success: true });
+});
+
+// PUT /api/asks/:id/question?type=&shape= — the asker saying the question
+// aloud. The written question stays: it is what a list, a book and a relative
+// who cannot hear well read.
+asksRoutes.put('/:id/question', requireAuth, async (c) => {
+  if (!isRecording(c)) return c.json({ error: 'An encrypted recording is required' }, 400);
+  const ask = await c.env.DB.prepare(
+    `SELECT id, answered_at FROM asks WHERE id = ? AND user_id = ? AND revoked_at IS NULL`,
+  ).bind(c.req.param('id'), c.get('userId')).first<{ id: string; answered_at: string | null }>();
+  if (!ask) return c.json({ error: 'Not found' }, 404);
+  if (ask.answered_at) return c.json({ error: 'This question has already been answered' }, 409);
+  const rec = await readRecording(c);
+  if (rec instanceof Response) return rec;
+  const key = `asks/${ask.id}/question`;
+  await c.env.STORAGE.put(key, rec.bytes);
+  await c.env.DB.prepare(
+    `UPDATE asks SET question_audio_key = ?, question_audio_type = ?, question_shape = ? WHERE id = ?`,
+  ).bind(key, rec.type, rec.shape, ask.id).run();
   return c.json({ success: true });
 });
 
@@ -230,13 +368,22 @@ asksRoutes.get('/public/:token', async (c) => {
     .bind(ask.user_id).first<{ first_name: string }>();
   const replies = ask.answered_at
     ? (await c.env.DB.prepare(
-        `SELECT name, body, created_at FROM ask_replies WHERE ask_id = ? ORDER BY created_at ASC`,
-      ).bind(ask.id).all<{ name: string; body: string; created_at: string }>()).results
+        `SELECT id, name, body, audio_key IS NOT NULL AS has_audio, audio_type, shape, created_at
+         FROM ask_replies WHERE ask_id = ? ORDER BY created_at ASC, rowid ASC`,
+      ).bind(ask.id).all<{
+        id: string; name: string; body: string; has_audio: number;
+        audio_type: string | null; shape: string | null; created_at: string;
+      }>()).results
     : [];
+
+  // Apps from before voice replies cannot open an ask that holds one, so they
+  // are told only of the written ones. Newer apps say so with ?v=2.
+  const said = c.req.query('v') === '2' ? replies : replies.filter((r) => r.body);
 
   c.header('Cache-Control', 'no-store');
   return c.json({
     question: ask.question,
+    why: ask.why,
     toName: ask.to_name,
     // Account data the server already holds; not part of the sealed content.
     fromName: asker?.first_name ?? 'Your family',
@@ -245,7 +392,16 @@ asksRoutes.get('/public/:token', async (c) => {
     hasAudio: !!ask.audio_key,
     audioType: ask.audio_type,
     transcript: ask.transcript,
-    replies: replies.map((r) => ({ name: r.name, body: r.body, createdAt: r.created_at })),
+    shape: ask.shape,
+    hasQuestionAudio: !!ask.question_audio_key,
+    questionAudioType: ask.question_audio_type,
+    questionShape: ask.question_shape,
+    outcome: ask.outcome,
+    justUs: !!ask.just_us,
+    replies: said.map((r) => ({
+      id: r.id, name: r.name, body: r.body || null, hasAudio: !!r.has_audio,
+      audioType: r.audio_type, shape: r.shape, createdAt: r.created_at,
+    })),
   });
 });
 
@@ -253,124 +409,147 @@ asksRoutes.get('/public/:token', async (c) => {
 asksRoutes.post('/public/:token/answer', async (c) => {
   const ask = await liveAsk(c, c.req.param('token'));
   if (!ask) return c.json({ error: 'Not found' }, 404);
-  if (ask.answered_at) return c.json({ error: 'This question has already been answered' }, 409);
 
-  const contentType = (c.req.header('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  // Flags ride in the query for both kinds, since a recording has no fields.
+  // Only the hash of the take-back secret is sent here: addresses get logged.
+  const undo = c.req.query('undo') || '';
+  const undoHash = /^[0-9a-f]{64}$/.test(undo) ? undo : null;
+  if (ask.answered_at) {
+    // The same phone trying again, because it never heard that the first try worked.
+    if (undoHash && undoHash === ask.undo_hash) return c.json({ success: true });
+    return c.json({ error: 'This question has already been answered' }, 409);
+  }
+  const justUs = c.req.query('justUs') === '1' ? 1 : 0;
+  const together = c.req.query('together') === '1' ? 1 : 0;
+
   let answerText: string | null = null;
-  let audioKey: string | null = null;
-  let audioType: string | null = null;
-  let audioBytes: ArrayBuffer | null = null;
-
-  if (contentType === 'application/octet-stream') {
-    // A sealed recording. Its real media type rides in the query string
-    // because the bytes themselves say nothing (and a custom header would
-    // need a CORS allowance this API does not otherwise give).
-    audioType = (c.req.query('type') || '').split(';')[0].trim().toLowerCase();
-    if (!/^audio\/[a-z0-9.+-]{1,40}$/.test(audioType)) {
-      return c.json({ error: 'A recording type is required' }, 400);
-    }
-    // Refuse on the declared size before reading, then again on what arrived:
-    // Content-Length is the client's word, not a measurement.
-    if (Number(c.req.header('Content-Length') || 0) > MAX_AUDIO_BYTES) {
-      return c.json({ error: 'That recording is too long' }, 413);
-    }
-    const bytes = await c.req.arrayBuffer();
-    if (bytes.byteLength <= GCM_OVERHEAD) return c.json({ error: 'The recording was empty' }, 400);
-    if (bytes.byteLength > MAX_AUDIO_BYTES) return c.json({ error: 'That recording is too long' }, 413);
-    audioKey = `asks/${ask.id}`;
-    audioBytes = bytes;
+  let rec: Recording | null = null;
+  if (isRecording(c)) {
+    const read = await readRecording(c);
+    if (read instanceof Response) return read;
+    rec = read;
   } else {
     const body = await c.req.json().catch(() => ({}));
     answerText = sealedField(body.text, MAX_ANSWER_TEXT);
     if (!answerText) return c.json({ error: 'An encrypted answer is required' }, 400);
   }
-
-  // The WHERE guards the race between two people answering the same link.
-  const claimed = await c.env.DB.prepare(
-    `UPDATE asks SET answer_text = ?, audio_key = ?, audio_type = ?, answered_at = datetime('now')
-     WHERE id = ? AND answered_at IS NULL AND revoked_at IS NULL`,
-  ).bind(answerText, audioKey, audioType, ask.id).run();
-  if (!claimed.meta.changes) return c.json({ error: 'This question has already been answered' }, 409);
-
-  // Store the recording only after winning the claim, so a second answerer
-  // can never overwrite the first one's recording. If storage fails, give the
-  // claim back so the relative can try again.
-  if (audioKey && audioBytes) {
-    try {
-      await c.env.STORAGE.put(audioKey, audioBytes);
-    } catch (err) {
-      await c.env.DB.prepare(
-        `UPDATE asks SET audio_key = NULL, audio_type = NULL, answered_at = NULL WHERE id = ?`,
-      ).bind(ask.id).run();
+  // Stored first, under a name of its own, so a question is never marked as
+  // answered without its recording and nobody can write over somebody else's.
+  const audioKey = rec ? `asks/${ask.id}/answer/${crypto.randomUUID()}` : null;
+  if (audioKey && rec) {
+    try { await c.env.STORAGE.put(audioKey, rec.bytes); } catch (err) {
       console.error('asks: recording store failed:', err);
       return c.json({ error: 'The recording could not be saved. Please try again.' }, 503);
     }
   }
 
-  // Telling the asker is the return trip of the loop, but the answer is
-  // already safe — a failure here must not fail the relative's request. The
-  // notice names nobody and quotes nothing: the server cannot read either, and
-  // it sends the asker to /ask because only their own device holds the key.
-  try {
-    const asker = await c.env.DB.prepare(`SELECT email, first_name FROM users WHERE id = ?`)
-      .bind(ask.user_id).first<{ email: string; first_name: string }>();
-    // Push first: it opens the app on the device that holds the key. Mail goes
-    // to everyone without the app registered, a browser notice or not: a
-    // browser subscription dies silently, and the mail is then the only notice.
-    // ponytail: "pushed" means queued for a device, not delivered. If a dead
-    // token swallows it the member gets nothing; add a delivery-receipt
-    // fallback if that shows up in practice.
-    const pushed = await sendPushToUser(c.env, ask.user_id, {
-      title: 'Your question has been answered',
-      body: 'Open Heirloom to hear it.',
-      data: { route: '/ask' },
-    });
-    if (!pushed.apps && asker?.email) {
-      const mail = askAnsweredEmail(asker.first_name, `${c.env.APP_URL || 'https://heirloom.blue'}/ask`);
-      await sendEmail(c.env, { from: 'Heirloom <noreply@heirloom.blue>', to: asker.email, ...mail }, 'ask_answered');
-    }
-  } catch (err) {
-    console.error('ask answered email failed:', err);
+  // The WHERE guards the race between two people answering the same link.
+  const claimed = await c.env.DB.prepare(
+    `UPDATE asks SET answer_text = ?, audio_key = ?, audio_type = ?, shape = ?, undo_hash = ?, just_us = ?, together = ?,
+            outcome = NULL, answered_at = datetime('now')
+     WHERE id = ? AND answered_at IS NULL AND revoked_at IS NULL`,
+  ).bind(answerText, audioKey, rec?.type ?? null, rec?.shape ?? null, undoHash, justUs, together, ask.id).run();
+  if (!claimed.meta.changes) {
+    if (audioKey) await c.env.STORAGE.delete(audioKey).catch((err) => console.error('asks: spare recording left behind:', err));
+    const now = await liveAsk(c, ask.token);
+    if (undoHash && now?.undo_hash === undoHash) return c.json({ success: true });
+    return c.json({ error: 'This question has already been answered' }, 409);
   }
+
+  // Telling the asker is the return trip of the loop.
+  await tellAsker(c, ask.user_id, 'answer');
 
   return c.json({ success: true }, 201);
 });
 
-// GET /api/asks/public/:token/audio — the sealed recording, whole. The reader
-// decrypts it in the browser, so there is no Range to honour.
-asksRoutes.get('/public/:token/audio', async (c) => {
+// POST /api/asks/public/:token/decline — they would rather not answer this
+// one. No reason is asked for, and the link still works if they change their mind.
+asksRoutes.post('/public/:token/decline', async (c) => {
   const ask = await liveAsk(c, c.req.param('token'));
-  if (!ask?.audio_key) return c.json({ error: 'Not found' }, 404);
-  const object = await c.env.STORAGE.get(ask.audio_key);
-  if (!object) return c.json({ error: 'Not found' }, 404);
-
-  return new Response(object.body, {
-    headers: {
-      'Content-Type': 'application/octet-stream',
-      'Content-Length': String(object.size),
-      'Cache-Control': 'private, no-store',
-    },
-  });
+  if (!ask) return c.json({ error: 'Not found' }, 404);
+  if (ask.answered_at) return c.json({ error: 'This question has already been answered' }, 409);
+  await c.env.DB.prepare(`UPDATE asks SET outcome = 'declined' WHERE id = ? AND answered_at IS NULL`).bind(ask.id).run();
+  return c.json({ success: true });
 });
 
-// POST /api/asks/public/:token/replies — the family answers back
+// POST /api/asks/public/:token/take-back { undo } — the answerer removes what
+// they said. The secret was made on their phone, so the family cannot do it
+// for them. Replies go too: they answer something that is no longer there.
+asksRoutes.post('/public/:token/take-back', async (c) => {
+  const ask = await liveAsk(c, c.req.param('token'));
+  if (!ask) return c.json({ error: 'Not found' }, 404);
+  const { undo } = await c.req.json().catch(() => ({})) as { undo?: unknown };
+  if (typeof undo !== 'string' || !ask.undo_hash || (await sha256(undo)) !== ask.undo_hash) {
+    return c.json({ error: 'Only the person who answered can take it back, from the phone they used' }, 403);
+  }
+  await deleteAskAudio(c.env, { askId: ask.id, keepQuestion: true });
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id = ?`).bind(ask.id),
+    c.env.DB.prepare(
+      `UPDATE asks SET outcome = 'taken_back', answered_at = NULL, answer_text = NULL, audio_key = NULL,
+              audio_type = NULL, transcript = NULL, shape = NULL, undo_hash = NULL, just_us = 0, together = 0 WHERE id = ?`,
+    ).bind(ask.id),
+  ]);
+  return c.json({ success: true });
+});
+
+// GET /api/asks/public/:token/audio[...] — a sealed recording, whole. The
+// reader decrypts it in the browser, so there is no Range to honour.
+asksRoutes.get('/public/:token/audio', async (c) =>
+  sendRecording(c, (await liveAsk(c, c.req.param('token')))?.audio_key));
+
+asksRoutes.get('/public/:token/audio/question', async (c) =>
+  sendRecording(c, (await liveAsk(c, c.req.param('token')))?.question_audio_key));
+
+asksRoutes.get('/public/:token/audio/reply/:replyId', async (c) => {
+  const ask = await liveAsk(c, c.req.param('token'));
+  const reply = ask && await c.env.DB.prepare(`SELECT audio_key FROM ask_replies WHERE id = ? AND ask_id = ?`)
+    .bind(c.req.param('replyId'), ask.id).first<{ audio_key: string | null }>();
+  return sendRecording(c, reply?.audio_key);
+});
+
+// POST /api/asks/public/:token/replies — someone answers back, by voice or by
+// text. A voice carries its sealed name in the query: `?type=&name=&shape=`.
+// `from=asker` means the asker is the one speaking, so nobody needs telling.
+// It is taken on trust: all a false one can do is suppress a notice.
 asksRoutes.post('/public/:token/replies', async (c) => {
   const ask = await liveAsk(c, c.req.param('token'));
   if (!ask) return c.json({ error: 'Not found' }, 404);
   if (!ask.answered_at) return c.json({ error: 'There is nothing to reply to yet' }, 409);
 
-  const body = await c.req.json().catch(() => ({}));
-  const name = sealedField(body.name, MAX_NAME);
-  const text = sealedField(body.body, MAX_REPLY);
-  if (!name || !text) return c.json({ error: 'An encrypted name and reply are required' }, 400);
-
-  const count = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM ask_replies WHERE ask_id = ?`)
-    .bind(ask.id).first<{ n: number }>();
-  if ((count?.n ?? 0) >= MAX_REPLIES_PER_ASK) {
+  // Before the body is read, so a full ask never costs an upload.
+  const held = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS n, COALESCE(MAX(created_at) > datetime('now', '-1 hour'), 0) AS recent
+     FROM ask_replies WHERE ask_id = ?`,
+  ).bind(ask.id).first<{ n: number; recent: number }>();
+  if ((held?.n ?? 0) >= MAX_REPLIES_PER_ASK) {
     return c.json({ error: 'This answer has all the replies it can hold' }, 409);
   }
 
-  await c.env.DB.prepare(`INSERT INTO ask_replies (id, ask_id, name, body) VALUES (?, ?, ?, ?)`)
-    .bind(crypto.randomUUID(), ask.id, name, text).run();
-  return c.json({ success: true }, 201);
+  const id = crypto.randomUUID();
+  let name: string | null;
+  let text: string | null = null;
+  let rec: Recording | null = null;
+  if (isRecording(c)) {
+    name = sealedField(c.req.query('name'), MAX_NAME);
+    if (!name) return c.json({ error: 'An encrypted name is required' }, 400);
+    const read = await readRecording(c);
+    if (read instanceof Response) return read;
+    rec = read;
+  } else {
+    const body = await c.req.json().catch(() => ({}));
+    name = sealedField(body.name, MAX_NAME);
+    text = sealedField(body.body, MAX_REPLY);
+    if (!name || !text) return c.json({ error: 'An encrypted name and reply are required' }, 400);
+  }
+
+  const audioKey = rec ? `asks/${ask.id}/reply/${id}` : null;
+  if (audioKey && rec) await c.env.STORAGE.put(audioKey, rec.bytes);
+  await c.env.DB.prepare(
+    `INSERT INTO ask_replies (id, ask_id, name, body, audio_key, audio_type, shape) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, ask.id, name, text ?? '', audioKey, rec?.type ?? null, rec?.shape ?? null).run();
+
+  // One notice an hour per question: a lively family is not a flood of mail.
+  if (c.req.query('from') !== 'asker' && !held?.recent) await tellAsker(c, ask.user_id, 'reply');
+  return c.json({ success: true, id }, 201);
 });

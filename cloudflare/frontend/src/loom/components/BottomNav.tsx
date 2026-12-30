@@ -2,36 +2,26 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
 
 /**
- * BottomNav — the persistent 4-item typographic bar at the foot of the
- * authenticated loom PWA shell.
+ * BottomNav — the one bar at the foot of the signed-in app.
  *
- * Four destinations: the deep · ∞ · family · you.
- * The three side items are plain typographic words — no icons (§2.6). The
- * center is the singular ∞ mark (the voice-first capture cockpit): the one
- * bare glyph the product allows, warm when active so it reads as the heart of
- * the bar — "this is how you add."
- * Anchored above the iPhone home indicator via env(safe-area-inset-bottom).
- * Active route: bone (capture: warm). Inactive: bone-dim.
+ * People and voices are the product, so they come first, and the middle
+ * is the one way to add: ask someone a question. Older rooms (the Deep,
+ * family tree, archive) are reached from "You"; nothing in them was removed.
  *
- * Only renders for authenticated users on app surfaces — never on the
- * marketing site, auth screens, onboarding, or admin (it used to leak a
- * bar over the logged-out landing/login pages).
+ * Plain words, no icons (§2.6). Only for signed-in members, and never on the
+ * public site, the auth screens or admin.
  */
-
-// Five slots, the ∞ dead-center: two rooms either side of the one way you add.
-// (An off-center anchor reads as a mistake; the raised tile must be the bar's
-// true middle for the composition to hold.)
 const NAV = [
-  { label: 'the deep', href: '/loom/pwa' },
-  { label: 'letters',  href: '/letters' },
-  { label: '∞',        href: '/capture', center: true },
-  { label: 'family',   href: '/family' },
-  { label: 'you',      href: '/loom/profile' },
+  { label: 'People',  href: '/ask' },
+  { label: 'Letters', href: '/letters' },
+  { label: 'Ask',     href: '/ask/new' },
+  { label: 'Book',    href: '/ask/book' },
+  { label: 'You',     href: '/loom/profile' },
 ] as const;
 
 // Public / chrome-free surfaces where the persistent nav must not appear.
 const HIDE_EXACT = new Set(['/']);
-const HIDE_PREFIXES = ['/login', '/signup', '/pricing', '/privacy', '/terms', '/admin', '/onboarding', '/loom/marketing'];
+const HIDE_PREFIXES = ['/login', '/signup', '/pricing', '/privacy', '/terms', '/admin', '/onboarding', '/loom/marketing', '/q'];
 
 /** The shell reserves this much bottom space so content clears the nav. */
 // 76px bar + 20px so content clears the capture tile that rises 16px above it.
@@ -49,7 +39,7 @@ export function BottomNav() {
 
   return (
     <nav
-      aria-label="The Deep navigation"
+      aria-label="Main"
       style={{
         position: 'fixed',
         bottom: 0,
@@ -79,58 +69,12 @@ export function BottomNav() {
         alignItems: 'stretch',
       }}>
       {NAV.map((item) => {
-        const isCenter = 'center' in item && item.center;
-        // Plain pathname match for every item; the center anchor matches /capture.
-        const isActive = pathname === item.href;
-
-        // The center is the singular ∞ — the "how you add" anchor. It rises
-        // out of the bar as a hairline-bordered ink tile crossing the rule
-        // line: the one raised element, so the eye lands on it first.
-        if (isCenter) {
-          return (
-            <Link
-              key={item.href}
-              to={item.href}
-              aria-label="Let it settle"
-              aria-current={isActive ? 'page' : undefined}
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'flex-start',
-                justifyContent: 'center',
-                textDecoration: 'none',
-              }}
-            >
-              {/* No box — the Drop itself rises out of the bar, breathing on
-                  the water. A soft ink pool beneath keeps it legible without
-                  ever drawing an edge. */}
-              <span className="hl-drop-breathe--soft" style={{
-                width: 46,
-                height: 46,
-                marginTop: -14,
-                borderRadius: '50%',
-                background: 'radial-gradient(circle, var(--ink) 30%, rgba(7,13,20,0.55) 62%, transparent 74%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                filter: isActive ? 'drop-shadow(0 0 10px rgba(224,160,98,0.4))' : 'none',
-                transition: 'filter 360ms var(--ease)',
-              }}>
-                <svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden>
-                  <path d="M6 13.9 C 16 12.1, 30 15.1, 42 13.1 C 30 16.1, 16 14.1, 6 14.9 Z" fill="var(--warm)" />
-                  <path d="M23.6 23.9 C 27 23.8, 29 26.4, 28.5 29.4 C 28 32.2, 25.2 33.8, 22.6 33 C 20.2 32.3, 19.1 29.7, 20 27.2 C 20.7 25.2, 22 24.1, 23.6 23.9 Z" fill="var(--warm)" />
-                  <path d="M10.5 32 C 15 41.4, 33 42, 37.6 31.3 C 33 40.4, 15 40.4, 10.5 32 Z" fill="var(--bone)" fillOpacity="0.5" />
-                </svg>
-              </span>
-            </Link>
-          );
-        }
+        const isActive = pathname === item.href || (item.href === '/ask' && pathname.startsWith('/ask/voices'));
 
         return (
           <Link
             key={item.href}
             to={item.href}
-            aria-label={item.label}
             aria-current={isActive ? 'page' : undefined}
             style={{
               flex: 1,
@@ -140,12 +84,10 @@ export function BottomNav() {
               justifyContent: 'center',
               gap: 6,
               textDecoration: 'none',
-              color: isActive ? 'var(--bone)' : 'var(--bone-faint)',
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
+              color: isActive ? 'var(--bone)' : 'var(--bone-dim)',
+              fontFamily: 'var(--serif)',
+              fontSize: 17,
               lineHeight: 1,
-              letterSpacing: '0.22em',
-              textTransform: 'uppercase',
               transition: 'color 180ms var(--ease)',
             }}
           >
@@ -153,8 +95,8 @@ export function BottomNav() {
             {/* Active = a single copper underdot (the brand's activity signal),
                 reserved space when idle so the bar never shifts. */}
             <span aria-hidden style={{
-              width: 3,
-              height: 3,
+              width: 5,
+              height: 5,
               background: isActive ? 'var(--warm)' : 'transparent',
               transition: 'background 180ms var(--ease)',
             }} />

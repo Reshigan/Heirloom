@@ -1,254 +1,185 @@
-import { useEffect, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClothShell } from '../loom/components/ClothShell';
 import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
-import { askApi } from '../services/api';
-import { askLink, isAskKey, openBytes, openText, sealBytes, sealText } from '../lib/askCrypto';
+import { askApi, getAuthToken, type AskOutcome, type SealedVoice } from '../services/api';
+import { askLink, rememberAskKey, hashOf, isAskKey, isMyAsk, newAskKey, openBytes, openText, sealBytes, sealText } from '../lib/askCrypto';
+import { decodeShape, encodeShape } from '../lib/voiceShape';
+import { canRecord, useRecorder, type RecordProblem, type Take } from '../lib/useRecorder';
+import { dropDraft, findDraft, keepDraft } from '../lib/voiceDraft';
+import { marked, personOf, setMark } from '../lib/people';
+import { savedCode } from '../lib/askBackup';
+import { nextQuestion } from '../lib/questions';
 import { useAuthStore } from '../stores/authStore';
+import { Live, SayIt, takeItem } from '../voice/Recorder';
+import { VoicePlayer, type VoiceItem } from '../voice/VoicePlayer';
+import { en, fill, type WordKey, type Words } from '../voice/answerWords';
+import '../voice/voice.css';
 
 /**
  * AskAnswer — /q/:token#key, the one link of the Ask loop (docs/ASK_LOOP_SPEC.md).
  *
- * Before an answer: the question and one way to answer it, by voice or text,
- * with no account. After: the answer, the family's replies, and a way to ask
- * a question of your own.
+ * One link, four readers:
+ *   the person asked, before they answer   -> Answerer
+ *   the same person, coming back           -> Mine: what the family said comes first
+ *   the family                             -> Answered: listen, then say something back
+ *   the asker, on the phone they asked from -> Answered, with what to ask next
  *
  * End-to-end encrypted. The key is the part of the link after the #, which
- * the browser keeps to itself. Everything is decrypted here and encrypted
- * here; the server only ever holds what it cannot read.
+ * the browser keeps to itself. Everything is decrypted and encrypted here; the
+ * server only ever holds what it cannot read or hear.
  *
- * The reader arrives cold from a chat message and is often 70 to 85, alone,
- * on a phone. So this page breaks from the house voice on purpose: plain
- * words, body text at 18px or larger, sentence-case serif buttons 60px tall,
- * one filled button per step, and a recording that survives a lost signal, a
- * locked screen and a refused microphone.
+ * Nothing plays by itself, nothing needs an account, and the person who
+ * answers can decline, keep it between the two of them, or take it back.
  */
 
 // Long enough for a story, short enough to stay well under the 10 MB upload cap.
-const MAX_SECONDS = 8 * 60;
+const MAX_ANSWER = 8 * 60;
+const MAX_REPLY = 3 * 60;
 const SLOW_SEND_MS = 60_000;
 const NAME_STORE = 'heirloom-reply-name';
 
+interface Reply { id: string; name: string; body: string | null; hasAudio: boolean; audioType: string | null; levels: number[] | null }
 interface OpenAsk {
-  question: string;
-  toName: string;
-  fromName: string;
-  answeredAt: string | null;
-  answerText: string | null;
-  hasAudio: boolean;
-  transcript: string | null;
-  audioType: string | null;
-  replies: { name: string; body: string }[];
+  question: string; why: string | null; toName: string; fromName: string;
+  /** This is the asker's own device, or it is now: see queryFn. */
+  asker: boolean;
+  answeredAt: string | null; answerText: string | null;
+  hasAudio: boolean; audioType: string | null; transcript: string | null; levels: number[] | null;
+  hasQuestionAudio: boolean; questionAudioType: string | null; questionLevels: number[] | null;
+  outcome: AskOutcome; justUs: boolean;
+  replies: Reply[];
 }
+interface Room { token: string; askKey: string; ask: OpenAsk; words: Words; say: (k: WordKey, extra?: Record<string, string>) => string }
 
-// Page-local on purpose: these controls are larger and plainer than the house
-// `.hl-btn`, and only this page should carry them.
-const CSS = `
-.qa { font-family: var(--serif); color: var(--bone); font-size: 19px; line-height: 1.55; }
-.qa ::selection { background: var(--warm); color: var(--ink); }
-.qa p { margin: 0; }
-.qa-quiet { font-size: 18px; color: var(--bone-dim); }
-.qa-warn { font-size: 19px; color: var(--warm); }
-.qa-time { font-size: 18px; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
-.qa-btn {
-  display: flex; align-items: center; justify-content: center; width: 100%;
-  min-height: 60px; padding: 12px 20px; box-sizing: border-box;
-  font-family: var(--serif); font-size: 20px; font-weight: 600; line-height: 1.25;
-  letter-spacing: 0; text-transform: none; text-align: center; text-decoration: none;
-  color: var(--bone); background: transparent; border: 2px solid var(--bone); border-radius: 0;
-  cursor: pointer; touch-action: manipulation;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
-}
-.loom .qa a.qa-btn { color: var(--bone) !important; }
-.qa-btn.primary { background: var(--warm); border-color: var(--warm); color: var(--ink); }
-.qa-btn:active { transform: scale(0.98); }
-.qa-btn:focus-visible, .qa-focus:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
-.qa-focus:focus { outline: none; }
-.qa-btn:disabled { background: transparent; border-color: var(--bone-faint); color: var(--bone-faint); cursor: not-allowed; }
-.qa-btn.plain { width: auto; min-height: 56px; padding: 0; border: 0; justify-content: flex-start;
-  font-size: 18px; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
-@media (hover: hover) and (pointer: fine) {
-  .qa-btn:not(:disabled):not(.primary):hover { border-color: var(--warm); color: var(--warm); }
-  .qa-btn.primary:not(:disabled):hover { background: var(--warm-bright); border-color: var(--warm-bright); }
-}
-.loom .qa .qa-field {
-  display: block; width: 100%; box-sizing: border-box; min-height: 56px; padding: 12px 14px !important;
-  font-size: 19px !important; line-height: 1.55; color: var(--bone) !important;
-  background: transparent !important; border: 2px solid var(--bone-dim) !important; caret-color: var(--warm);
-}
-.loom .qa .qa-field:focus, .loom .qa .qa-field:focus-visible { border-color: var(--warm) !important; box-shadow: 0 0 0 2px var(--warm) !important; }
-.qa-label { display: block; font-size: 18px; color: var(--bone-dim); margin-bottom: 8px; }
-.qa-level { height: 6px; background: var(--rule); overflow: hidden; }
-.qa-level > div { height: 100%; background: var(--warm); transform-origin: left center; transform: scaleX(0.03); }
-.qa-mark { display: none; width: 12px; height: 12px; background: var(--warm); margin-right: 12px; }
-.qa-rise { animation: hl-rise 720ms var(--ease) both; }
-.qa-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) {
-  .qa-rise { animation: none; }
-  .qa-btn { transition: none; }
-  .qa-level, .qa-level-note { display: none; }
-  .qa-mark { display: inline-block; }
-}
-`;
+const read = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
+const write = (k: string, v: string | null) => {
+  try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ }
+};
+const undoStore = (token: string) => `ask-undo:${token}`;
 
-const display: React.CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 400, color: 'var(--bone)', textWrap: 'balance' };
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
-
-const canRecord = () =>
-  typeof MediaRecorder !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function';
-
-const CANNOT_RECORD = "This window cannot record. Tap the three dots or the share button and choose 'Open in Chrome' or 'Open in Safari'. Or type your answer here.";
-const MIC_OFF = "The microphone is switched off for this page. Tap the lock or 'aA' beside the address at the top, allow the microphone, then try again. Or type your answer instead.";
-const NO_MIC = 'No microphone was found on this phone. You can type your answer instead.';
-const STOPPED_EARLY = 'The recording stopped by itself. What you said up to then is saved. Listen to it, then send it or record again.';
-
-/** A single bar that grows with the voice: proof the phone can hear them. */
-function Level({ stream }: { stream: MediaStream }) {
-  const bar = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    void ctx.resume().catch(() => { /* stays flat; the clock still runs */ });
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 512;
-    ctx.createMediaStreamSource(stream).connect(analyser);
-    const buf = new Uint8Array(analyser.fftSize);
-    let raf = 0;
-    let shown = 0;
-    const draw = () => {
-      analyser.getByteTimeDomainData(buf);
-      let peak = 0;
-      for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128));
-      const level = Math.min(1, (peak / 128) * 2.5); // speech rarely peaks past 40%
-      shown = level > shown ? level : shown * 0.92;
-      if (bar.current) bar.current.style.transform = `scaleX(${(0.03 + shown * 0.97).toFixed(3)})`;
-      raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => { cancelAnimationFrame(raf); void ctx.close().catch(() => {}); };
-  }, [stream]);
-  return (
-    <>
-      <div className="qa-level" aria-hidden="true"><div ref={bar} data-testid="level" /></div>
-      <p className="qa-quiet qa-level-note" style={{ marginTop: 8 }}>The line moves when your phone hears you.</p>
-    </>
-  );
-}
-
-/** One large button in place of the browser's audio player, with a time readout. */
-function ListenButton({ src, play, halt, rewind, total, primary, focusFirst, onEnded }: {
-  src: string; play: string; halt: string;
-  /** Stop goes back to the start; Pause holds its place. */
-  rewind?: boolean;
-  /** Length in seconds when we know it: a fresh recording often reports none. */
-  total?: number;
-  primary?: boolean; focusFirst?: boolean; onEnded?: () => void;
-}) {
-  const audio = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [at, setAt] = useState(0);
-  const [length, setLength] = useState(total ?? 0);
-  const [failed, setFailed] = useState(false);
-
-  const toggle = () => {
-    const a = audio.current;
-    if (!a) return;
-    if (playing) {
-      a.pause();
-      if (rewind) { a.currentTime = 0; setAt(0); }
-    } else {
-      a.play().catch(() => setFailed(true));
-    }
+/** Seals a recording and its shape, ready to send. */
+async function sealVoice(key: string, take: Take): Promise<SealedVoice> {
+  return {
+    bytes: await sealBytes(key, await take.blob.arrayBuffer()),
+    type: take.blob.type,
+    shape: take.levels ? await sealText(key, encodeShape(take.levels)) : null,
   };
-
-  return (
-    <div>
-      <audio
-        ref={audio}
-        src={src}
-        preload="metadata"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => { if (Number.isFinite(e.currentTarget.duration)) setLength(e.currentTarget.duration); }}
-        onEnded={() => { setPlaying(false); setAt(0); onEnded?.(); }}
-        onError={() => setFailed(true)}
-      />
-      <button type="button" className={`qa-btn${primary ? ' primary' : ''}`} onClick={toggle} {...(focusFirst ? { 'data-step-focus': true } : {})}>
-        {playing ? halt : play}
-      </button>
-      {failed ? (
-        <p role="alert" className="qa-warn" style={{ marginTop: 10 }}>This phone cannot play the recording.</p>
-      ) : (
-        <p className="qa-time" style={{ marginTop: 10 }}>
-          {clock(at)}{length >= 1 ? ` of ${clock(length)}` : ''}
-        </p>
-      )}
-    </div>
-  );
 }
 
-function Answerer({ token, askKey, ask, onDone }: { token: string; askKey: string; ask: OpenAsk; onDone: (mine: boolean) => void }) {
-  const [mode, setMode] = useState<'idle' | 'recording' | 'review' | 'typing'>(() => (canRecord() ? 'idle' : 'typing'));
-  const [seconds, setSeconds] = useState(0);
-  const [live, setLive] = useState<MediaStream | null>(null);
-  const [blob, setBlob] = useState<Blob | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+/** A recording on the server, as something the player can fetch, open and play. */
+const voiceAt = (r: Room, id: string, which: '' | '/question' | `/reply/${string}`, type: string | null, levels: number[] | null): VoiceItem => ({
+  id, levels,
+  load: async () => new Blob([await openBytes(r.askKey, (await askApi.publicAudio(r.token, which)).data)], { type: type || 'audio/webm' }),
+});
+
+/** Hands the words and the whole link to this phone's own share sheet or clipboard. Never to our server. */
+function useShare(link: string, words: Words) {
+  const [shared, setShared] = useState<'copied' | 'manual' | null>(null);
+  const share = async (text: string) => {
+    if (typeof navigator.share === 'function') {
+      try { await navigator.share({ text, url: link }); return; } catch (e) {
+        if ((e as { name?: string }).name === 'AbortError') return; // they closed the sheet
+      }
+    }
+    try { await navigator.clipboard.writeText(`${text} ${link}`); setShared('copied'); } catch { setShared('manual'); }
+  };
+  const note = shared === 'copied' ? <p role="status" className="qa-quiet">{words.copied}</p>
+    : shared === 'manual' ? (
+      <div role="status">
+        <label htmlFor="share-link" className="qa-label">{words.copyFailed}</label>
+        <input id="share-link" className="qa-field" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+      </div>
+    ) : null;
+  return { share, note };
+}
+
+const playerWords = (w: Words) => ({ opening: w.gettingIt, cannotOpen: w.cannotOpen, cannotPlay: w.cannotPlay });
+
+// ── the person asked, before they answer ────────────────────────────────────
+
+function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boolean) => void; onDeclined: () => void }) {
+  const { token, askKey, ask, words, say } = room;
+  const [mode, setMode] = useState<'idle' | 'review' | 'typing' | 'decline'>(() => (canRecord() ? 'idle' : 'typing'));
+  const [take, setTake] = useState<Take | null>(null);
+  const [kept, setKept] = useState(false);
   const [text, setText] = useState('');
+  const [justUs, setJustUs] = useState(false);
+  const [heardAsk, setHeardAsk] = useState(false);
   const [sending, setSending] = useState(false);
   const [slow, setSlow] = useState(false);
   const [failedOnce, setFailedOnce] = useState(false);
+  const [beaten, setBeaten] = useState(false);
   const [redo, setRedo] = useState(false);
-  // What went wrong with recording, shown above the next step's controls.
-  const [notice, setNotice] = useState<string | null>(() => (canRecord() ? null : CANNOT_RECORD));
+  const [notice, setNotice] = useState<string | null>(() => (canRecord() ? null : en.cannot));
+  // The microphone will not work in this window: offer the way to one where it does.
+  const [noMic, setNoMic] = useState(() => !canRecord());
+  const [denied, setDenied] = useState(false);
+  const [linkNote, setLinkNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState(''); // spoken once to screen readers; the clock is not
 
   const root = useRef<HTMLDivElement>(null);
-  const recorder = useRef<MediaRecorder | null>(null);
-  const tick = useRef<ReturnType<typeof setInterval> | null>(null);
-  const wake = useRef<WakeLockSentinel | null>(null);
-  const endNote = useRef<string | null>(null);
   const attempts = useRef(0);
+  const done = useRef(false);
+  // On the asker's own phone the two of them are together. That phone stays the asker's.
+  const settle = () => { done.current = true; write(`ask-typed:${token}`, null); void dropDraft(token); if (!ask.asker) setMark('mine', token); };
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (slowTimer.current) clearTimeout(slowTimer.current); }, []);
 
-  const stopTick = () => { if (tick.current) clearInterval(tick.current); tick.current = null; };
-  const requestWake = () => {
-    // Keeps the screen on while they talk: a phone that locks stops the microphone.
-    navigator.wakeLock?.request('screen').then((w) => { wake.current = w; }).catch(() => { /* not allowed: carry on */ });
-  };
-  const releaseWake = () => { wake.current?.release().catch(() => {}); wake.current = null; };
-  /** Ends the take. Whatever was said so far goes to the review step. */
-  const stop = (why?: string) => {
-    if (why) endNote.current = why;
-    stopTick();
-    const rec = recorder.current;
-    if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch { /* already stopping */ } }
-  };
+  const rec = useRecorder({
+    maxSeconds: MAX_ANSWER,
+    onTake: (t) => {
+      setTake(t);
+      setNotice(t.cut ? words.cut : null);
+      setSaid(words.recFinished);
+      setMode('review');
+      void keepDraft(token, askKey, t).then(setKept);
+    },
+    // Kept as it is spoken: even a phone that dies mid-sentence loses only seconds.
+    onPart: (t) => { void keepDraft(token, askKey, t); },
+    onProblem: (p: RecordProblem) => {
+      if (p === 'empty') { void dropDraft(token); setNotice(words.empty); setMode('idle'); return; }
+      setNotice(`${words[p]} ${p === 'failed' ? words.otherWindow : ''}`.trim());
+      setMode('typing');
+      setNoMic(true);
+      setDenied(p === 'denied');
+    },
+  });
 
-  useEffect(() => () => {
-    stopTick();
-    releaseWake();
-    if (slowTimer.current) clearTimeout(slowTimer.current);
-    recorder.current?.stream.getTracks().forEach((t) => t.stop());
-  }, []);
-  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
-
-  // A hidden page (screen lock, a phone call, another app) loses the
-  // microphone on most phones. Stop cleanly so the take is kept, not lost.
+  // "Open in browser" carries the address bar, so the key has to be in it.
   useEffect(() => {
-    if (mode !== 'recording') return;
-    const onVisibility = () => { if (document.hidden) stop(STOPPED_EARLY); else requestWake(); };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    if (noMic) window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${askKey}`);
+  }, [noMic, askKey]);
+
+  // Typed words are kept too, sealed, a moment after each pause.
+  const typedStore = `ask-typed:${token}`;
+  useEffect(() => {
+    const kept = read(typedStore);
+    if (kept) openText(askKey, kept).then((t) => { setText((now) => now || t); setMode((m) => (m === 'idle' ? 'typing' : m)); }).catch(() => {});
+  }, [typedStore, askKey]);
+  useEffect(() => {
+    if (!text) return;
+    const t = setTimeout(() => { sealText(askKey, text).then((v) => { if (!done.current) write(typedStore, v); }).catch(() => {}); }, 600);
+    return () => clearTimeout(t);
+  }, [text, typedStore, askKey]);
+
+  // A recording made here before and never sent.
+  useEffect(() => {
+    let gone = false;
+    void findDraft(token, askKey).then((d) => {
+      if (gone || !d) return;
+      setTake({ ...d, cut: false });
+      setKept(true);
+      setNotice(words.stillHere);
+      setMode((m) => (m === 'idle' ? 'review' : m));
+    });
+    return () => { gone = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  }, [token, askKey]);
 
   // Each step puts focus on what to read or press next.
   const firstStep = useRef(true);
@@ -257,403 +188,448 @@ function Answerer({ token, askKey, ask, onDone }: { token: string; askKey: strin
     root.current?.querySelector<HTMLElement>('[data-step-focus]')?.focus();
   }, [mode, redo]);
 
-  const start = async () => {
+  const start = () => {
     setError(null);
     setNotice(null);
-    endNote.current = null;
-    if (!canRecord()) { setNotice(CANNOT_RECORD); setMode('typing'); return; }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // AAC in MP4 first: it is the one format every phone and both apps can play.
-      const type = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
-        .find((t) => MediaRecorder.isTypeSupported(t));
-      const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 48_000 });
-      const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-      rec.onerror = () => stop(STOPPED_EARLY);
-      rec.onstop = () => {
-        stopTick();
-        releaseWake();
-        stream.getTracks().forEach((t) => { t.onended = null; t.stop(); });
-        setLive(null);
-        const made = new Blob(chunks, { type: rec.mimeType || type || 'audio/webm' });
-        if (made.size === 0) {
-          setNotice('Nothing was recorded that time. Please try once more, or type your answer.');
-          setMode('idle');
-          return;
-        }
-        setBlob(made);
-        setPreviewUrl(URL.createObjectURL(made));
-        setNotice(endNote.current);
-        setSaid('Recording finished');
-        setMode('review');
-      };
-      // The microphone was taken away (a call, headphones pulled out).
-      stream.getAudioTracks().forEach((t) => { t.onended = () => stop(STOPPED_EARLY); });
-      recorder.current = rec;
-      // A slice each second, so an interruption costs a second and not the take.
-      rec.start(1000);
-      requestWake();
-      setLive(stream);
-      setSeconds(0);
-      setSaid('Recording started');
-      setMode('recording');
-      // From the wall clock, not a count of ticks: phones slow timers down.
-      const began = Date.now();
-      tick.current = setInterval(() => {
-        const s = Math.floor((Date.now() - began) / 1000);
-        setSeconds(Math.min(s, MAX_SECONDS));
-        if (s >= MAX_SECONDS - 60) setSaid('One minute left');
-        if (s >= MAX_SECONDS) stop();
-      }, 1000);
-    } catch (e) {
-      const name = (e as { name?: string }).name;
-      setNotice(
-        name === 'NotAllowedError' || name === 'SecurityError' ? MIC_OFF
-          : name === 'NotFoundError' || name === 'OverconstrainedError' ? NO_MIC
-            : 'The microphone could not be started. Please try again, or type your answer instead.',
-      );
-      setMode('typing');
-    }
+    window.dispatchEvent(new CustomEvent('voice:start')); // hushes the asker's voice, so it is not recorded
+    setSaid(words.recStarted);
+    void rec.start();
   };
 
   const send = async () => {
     const mine = ++attempts.current;
-    setSending(true);
-    setSlow(false);
-    setError(null);
+    setSending(true); setSlow(false); setError(null);
     if (slowTimer.current) clearTimeout(slowTimer.current);
     slowTimer.current = setTimeout(() => setSlow(true), SLOW_SEND_MS);
     try {
+      // One secret for every try, kept before sending: if the first try got
+      // through and only its reply was lost, this phone can still take it back.
+      const undo = read(undoStore(token)) || newAskKey();
+      write(undoStore(token), undo);
       // Encrypted on this device, before anything leaves it.
-      if (mode === 'typing') {
-        await askApi.publicAnswerText(token, await sealText(askKey, text.trim()));
-      } else if (blob) {
-        await askApi.publicAnswerAudio(token, await sealBytes(askKey, await blob.arrayBuffer()), blob.type);
-      }
+      const answer = mode === 'typing' ? { text: await sealText(askKey, text.trim()) } : await sealVoice(askKey, take!);
+      await askApi.publicAnswer(token, answer, { undoHash: await hashOf(undo), justUs, together: ask.asker });
       if (slowTimer.current) clearTimeout(slowTimer.current);
+      settle();
       onDone(true);
     } catch (e) {
       const status = (e as { response?: { status?: number } }).response?.status;
       if (status === 409) {
+        // Our own second try is told "success", so this really is somebody
+        // else's answer. What was said here stays here until they decide.
         if (slowTimer.current) clearTimeout(slowTimer.current);
-        // Already answered. After a second try of ours, the first one is what
-        // got through, so it is ours; on a first try, somebody else was first.
-        // ponytail: a guess by attempt count; give each send an id if two
-        // people answering the same link at once ever really happens.
-        return onDone(mine > 1);
+        setSlow(false); setSending(false); setBeaten(true);
+        return;
       }
       if (mine !== attempts.current) return; // a newer try is still going
       if (slowTimer.current) clearTimeout(slowTimer.current);
-      setSlow(false);
-      setFailedOnce(true);
-      setError(
-        status === 413 ? 'That recording is too long to send. Please record a shorter one.'
-          : !navigator.onLine ? 'Your phone has no signal right now. Your answer is safe here. Keep this page open, and when the signal is back, tap the button again.'
-            : 'It did not send. Your answer is safe here. Please check your connection and try again.',
-      );
-      setSending(false);
+      setSlow(false); setFailedOnce(true); setSending(false);
+      setError(status === 413 ? words.tooLong : !navigator.onLine ? words.offline : words.notSentError);
     }
   };
 
-  const sendLabel = sending && !slow ? 'Sending…' : slow || failedOnce ? 'Try sending again' : `Send to ${ask.fromName}`;
-  const sendStatus = (
+  const busy = sending && !slow;
+  const sendLabel = busy ? words.sending : slow || failedOnce ? words.sendAgain : say('send');
+  const between = (
+      <label className="qa-tick">
+        <input type="checkbox" checked={justUs} disabled={busy} onChange={(e) => setJustUs(e.target.checked)} />
+        <span>{words.justUs}{justUs && <span className="qa-quiet" style={{ display: 'block' }}>{say('justUsNote')}</span>}</span>
+      </label>
+  );
+  const before = (
     <>
-      {sending && <div style={{ marginTop: 16 }}><ProgressHair /></div>}
-      {slow && (
-        <p role="alert" className="qa-warn" style={{ marginTop: 16 }}>
-          This is taking longer than it should. Your answer is safe on this phone. You can try sending again.
-        </p>
+      {sending && <ProgressHair />}
+      {slow && <p role="alert" className="qa-warn">{words.slow}</p>}
+      {error && <p role="alert" className="qa-warn">{error}</p>}
+      {beaten && (
+        <>
+          <p role="alert" className="qa-warn">{words.someoneFirst}</p>
+          <button type="button" className="qa-btn primary" onClick={() => onDone(false)}>{words.seeTheirs}</button>
+        </>
       )}
-      {error && <p role="alert" className="qa-warn" style={{ marginTop: 16 }}>{error}</p>}
     </>
   );
-  const noticeLine = notice && (
-    <p role="alert" tabIndex={-1} data-step-focus className="qa-warn qa-focus" style={{ marginBottom: 20 }}>{notice}</p>
-  );
+  const noticeLine = notice && <p role="alert" tabIndex={-1} data-step-focus className="qa-warn qa-focus">{notice}</p>;
+
+  if (mode === 'decline') {
+    return (
+      <div ref={root} className="qa-stack qa-rise" style={{ paddingTop: '4vh' }}>
+        <h1 tabIndex={-1} data-step-focus className="qa-focus qa-question">{words.declineTitle}</h1>
+        <p style={{ marginBottom: 8 }}>{say('declineNote')}</p>
+        {error && <p role="alert" className="qa-warn">{error}</p>}
+        <button type="button" className="qa-btn primary" disabled={sending} onClick={async () => {
+          setSending(true); setError(null);
+          try { await askApi.publicDecline(token); done.current = true; write(typedStore, null); void dropDraft(token); onDeclined(); } catch { setError(words.notSentError); setSending(false); }
+        }}>{say('declineYes')}</button>
+        <button type="button" className="qa-btn" onClick={onDeclined}>{words.declineNo}</button>
+        <button type="button" className="qa-btn plain" onClick={() => { setError(null); setMode(canRecord() ? 'idle' : 'typing'); }}>{words.declineBack}</button>
+      </div>
+    );
+  }
 
   return (
     <div ref={root}>
-      <p className="qa-quiet">
-        {ask.fromName} sent you this through Heirloom, a private place for family stories.
-      </p>
-      <p style={{ marginTop: 16 }}>{ask.fromName} asked you:</p>
-      <h1 style={{ ...display, fontSize: 'clamp(1.75rem, 7vw, 2.6rem)', lineHeight: 1.15, margin: '6px 0 24px' }}>
-        {ask.question}
-      </h1>
+      <p>{say('asked')}</p>
+      {/* Stays in view at every step, for anyone who cannot hear the voice. */}
+      <h1 dir="auto" className="qa-question" style={{ margin: '6px 0 20px' }}>{ask.question}</h1>
+      {ask.why && <p dir="auto" style={{ marginBottom: 24 }}>{ask.why}</p>}
       <p role="status" className="qa-sr">{said}</p>
 
-      {mode === 'idle' && (
-        <>
+      {rec.recording ? <Live rec={rec} maxSeconds={MAX_ANSWER} words={words} /> : mode === 'idle' ? (
+        <div className="qa-stack">
           {noticeLine}
-          <button type="button" className="qa-btn primary" data-step-focus onClick={start}>Record my answer</button>
-          <p className="qa-quiet" style={{ marginTop: 12 }}>Your phone will ask to use the microphone. Tap Allow.</p>
-          <p className="qa-quiet" style={{ marginTop: 20 }}>
-            Then just talk, the way you would on the phone. Only your family can hear it.
-          </p>
-          <button type="button" className="qa-btn" style={{ marginTop: 24 }} onClick={() => { setNotice(null); setMode('typing'); }}>
-            I would rather type
-          </button>
-        </>
-      )}
-
-      {mode === 'recording' && (
-        <>
-          <p tabIndex={-1} data-step-focus className="qa-focus" style={{ fontSize: 26, fontVariantNumeric: 'tabular-nums', display: 'flex', alignItems: 'center' }}>
-            <span className="qa-mark" aria-hidden="true" />
-            <span>Recording</span>
-            <span style={{ marginLeft: 'auto' }}>{clock(seconds)}</span>
-          </p>
-          <div style={{ marginTop: 12 }}>{live && <Level stream={live} />}</div>
-          {seconds >= MAX_SECONDS - 60 && (
-            <p className="qa-warn" style={{ marginTop: 16 }}>
-              One minute left. Finish what you are saying, then tap the button.
-            </p>
+          {ask.outcome === 'declined' && <p>{words.saidNo}</p>}
+          {ask.hasQuestionAudio && (
+            <VoicePlayer items={[voiceAt(room, `q-${token}`, '/question', ask.questionAudioType, ask.questionLevels)]}
+              small primary={!heardAsk} play={say('hearAsk')} halt={words.stop} {...playerWords(words)} onEnded={() => setHeardAsk(true)} onPaused={() => setHeardAsk(true)} onStuck={() => setHeardAsk(true)} />
           )}
-          <button type="button" className="qa-btn primary" style={{ marginTop: 24 }} onClick={() => stop()}>I am finished</button>
-        </>
-      )}
-
-      {mode === 'review' && previewUrl && (
-        <>
+          {ask.hasQuestionAudio && heardAsk && <p role="status">{words.yourTurn}</p>}
+          <p className="qa-quiet">{words.allowMic}</p>
+          <button type="button" className={`qa-btn${ask.outcome !== 'declined' && (!ask.hasQuestionAudio || heardAsk) ? ' primary' : ''}`} data-step-focus={notice ? undefined : true} onClick={start}>{words.record}</button>
+          <p className="qa-quiet">{say('noAccount')}</p>
+          <p className="qa-quiet">{words.justTalk}</p>
+          <button type="button" className="qa-btn" style={{ marginTop: 8 }} onClick={() => { setNotice(null); setMode('typing'); }}>{words.type}</button>
+          <button type="button" className="qa-btn plain" onClick={() => setMode('decline')}>{words.notThisOne}</button>
+          <p className="qa-quiet" style={{ borderTop: '1px solid var(--rule)', paddingTop: 20, marginTop: 8 }}>
+            {say('whoHears')} {words.sentThrough}
+          </p>
+        </div>
+      ) : mode === 'review' && take ? (
+        <div className="qa-stack">
           {noticeLine}
-          <p className="qa-quiet" style={{ marginBottom: 16 }}>Listen back if you like, then send it.</p>
-          <ListenButton src={previewUrl} play="Listen to it" halt="Stop" rewind total={seconds} />
-          {sendStatus}
-          <button type="button" className="qa-btn primary" style={{ marginTop: 20 }} {...(notice || redo ? {} : { 'data-step-focus': true })} disabled={sending && !slow} onClick={send}>
-            {sendLabel}
-          </button>
-          <div style={{ marginTop: 40 }}>
-            {redo ? (
-              <>
-                <p style={{ marginBottom: 16 }}>Record again? This recording will be thrown away.</p>
-                <button type="button" className="qa-btn" data-step-focus onClick={() => setRedo(false)}>Keep this one</button>
-                <button
-                  type="button"
-                  className="qa-btn"
-                  style={{ marginTop: 16 }}
-                  onClick={() => { setRedo(false); setBlob(null); setPreviewUrl(null); setNotice(null); setError(null); setFailedOnce(false); setMode('idle'); }}
-                >
-                  Yes, record again
-                </button>
-              </>
-            ) : (
-              <button type="button" className="qa-btn" disabled={sending && !slow} onClick={() => setRedo(true)}>Record it again</button>
-            )}
+          {!notice && <p tabIndex={-1} data-step-focus className="qa-focus">{say('notSent')}</p>}
+          <VoicePlayer small items={[takeItem(take)]} total={take.seconds} play={words.listenIt} halt={words.pause} {...playerWords(words)}
+            save={beaten ? { name: ask.toName, label: words.save } : undefined} />
+          {before}
+          {!beaten && <button type="button" className="qa-btn primary" disabled={busy} onClick={send}>{sendLabel}</button>}
+          {!beaten && between}
+          <p className="qa-quiet">{kept ? words.kept : words.keepOpen}</p>
+          {redo ? (
+            <>
+              <p style={{ marginTop: 16 }}>{words.againSure}</p>
+              <button type="button" className="qa-btn" data-step-focus onClick={() => setRedo(false)}>{words.keepOne}</button>
+              <button type="button" className="qa-btn" onClick={() => {
+                setRedo(false); setTake(null); setKept(false); setNotice(null); setError(null); setFailedOnce(false);
+                void dropDraft(token); setMode('idle');
+              }}>{words.yesAgain}</button>
+            </>
+          ) : <button type="button" className="qa-btn" style={{ marginTop: 16 }} disabled={busy} onClick={() => setRedo(true)}>{words.again}</button>}
+        </div>
+      ) : (
+        <div className="qa-stack">
+          {!beaten && noticeLine}
+          {denied && !take && !beaten && (
+            <>
+              <button type="button" className="qa-btn primary" disabled={busy} onClick={start}>{words.micAgain}</button>
+              <p className="qa-quiet">{words.deniedHelp}</p>
+            </>
+          )}
+          <div>
+            <label htmlFor="ask-answer" className="qa-label">{words.yourAnswer}</label>
+            <textarea id="ask-answer" dir="auto" className="qa-field" rows={5} maxLength={5000} value={text}
+              onChange={(e) => setText(e.target.value)} style={{ resize: 'vertical' }} data-step-focus={notice ? undefined : true} />
           </div>
-        </>
-      )}
-
-      {mode === 'typing' && (
-        <>
-          {noticeLine}
-          <label htmlFor="ask-answer" className="qa-label">Your answer</label>
-          <textarea
-            id="ask-answer"
-            className="qa-field"
-            rows={5}
-            maxLength={5000}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            style={{ resize: 'vertical' }}
-            {...(notice ? {} : { 'data-step-focus': true })}
-          />
-          {sendStatus}
-          <button type="button" className="qa-btn primary" style={{ marginTop: 20 }} disabled={(sending && !slow) || !text.trim()} onClick={send}>
-            {sendLabel}
-          </button>
-          {canRecord() && (
-            <button type="button" className="qa-btn" style={{ marginTop: 40 }} disabled={sending && !slow} onClick={() => (notice ? start() : setMode('idle'))}>
-              {notice ? 'Try the microphone again' : 'I would rather record'}
-            </button>
+          {noMic && !beaten && (
+            <>
+              <button type="button" className="qa-btn plain" onClick={async () => {
+                try { await navigator.clipboard.writeText(askLink(token, askKey)); setLinkNote(words.linkCopied); } catch { setLinkNote(words.copyFailed); }
+              }}>{words.copyLink}</button>
+              {linkNote && <p role="status" className="qa-quiet">{linkNote}</p>}
+              {linkNote === words.copyFailed && <input aria-label={words.copyLink} className="qa-field" readOnly value={askLink(token, askKey)} onFocus={(e) => e.currentTarget.select()} />}
+            </>
           )}
-        </>
+          {before}
+          {!beaten && <button type="button" className="qa-btn primary" disabled={busy || !text.trim()} onClick={send}>{sendLabel}</button>}
+          {!beaten && between}
+          {canRecord() && !beaten && !(denied && !take) && (
+            <button type="button" className="qa-btn" style={{ marginTop: 16 }} disabled={busy}
+              onClick={() => (take ? setMode('review') : notice ? start() : setMode('idle'))}>{take ? words.stillHereBack : notice ? words.micAgain : words.ratherRecord}</button>
+          )}
+          <button type="button" className="qa-btn plain" onClick={() => setMode('decline')}>{words.notThisOne}</button>
+          <p className="qa-quiet">{say('whoHears')} {words.sentThrough}</p>
+        </div>
       )}
     </div>
   );
 }
 
-/** Fetches the sealed recording, opens it here, and plays it from memory. */
-function Recording({ token, askKey, type, onHeard }: { token: string; askKey: string; type: string | null; onHeard: () => void }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let made: string | null = null;
-    let gone = false;
-    askApi.publicAudio(token)
-      .then((r) => openBytes(askKey, r.data))
-      .then((plain) => {
-        if (gone) return;
-        made = URL.createObjectURL(new Blob([plain], { type: type || 'audio/webm' }));
-        setUrl(made);
-      })
-      .catch(() => { if (!gone) { setFailed(true); onHeard(); } });
-    return () => { gone = true; if (made) URL.revokeObjectURL(made); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, askKey, type]);
-
-  if (failed) return <p role="alert" className="qa-warn">The recording could not be opened. Go back to the message and tap the link again.</p>;
-  if (!url) return <div><ProgressHair /><p className="qa-quiet" style={{ marginTop: 12 }}>Getting the recording…</p></div>;
-  return <ListenButton src={url} play="Listen" halt="Pause" primary onEnded={onHeard} />;
+/** A plain ending: a line to read, and nothing that has to be done. */
+function Ending({ title, lines, children }: { title: string; lines: string[]; children?: React.ReactNode }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
+  return (
+    <div className="qa-stack qa-rise" style={{ paddingTop: '5vh' }}>
+      <h1 ref={heading} tabIndex={-1} className="qa-focus qa-question">{title}</h1>
+      {lines.map((l) => <p key={l}>{l}</p>)}
+      {children}
+    </div>
+  );
 }
 
-const readName = () => { try { return localStorage.getItem(NAME_STORE) ?? ''; } catch { return ''; } };
+function TakeBack({ room, onGone }: { room: Room; onGone: () => void }) {
+  const { token, words, say } = room;
+  const [sure, setSure] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const undo = read(undoStore(token));
+  // Another phone, or its memory was cleared. Never hide the way out.
+  if (!undo) return <p className="qa-quiet">{say('exitElsewhere')}</p>;
+  if (!sure) return <button type="button" className="qa-btn plain" onClick={() => setSure(true)}>{words.takeBack}</button>;
+  return (
+    <div className="qa-stack">
+      <p>{say('takeBackSure')}</p>
+      <button type="button" className="qa-btn" autoFocus onClick={() => setSure(false)}>{words.takeBackNo}</button>
+      <button type="button" className="qa-btn" onClick={async () => {
+        setFailed(false);
+        try {
+          await askApi.publicTakeBack(token, undo);
+          write(undoStore(token), null);
+          setMark('mine', token, false);
+          onGone();
+        } catch { setFailed(true); }
+      }}>{words.takeBackYes}</button>
+      {failed && <p role="alert" className="qa-warn">{words.takeBackFailed}</p>}
+    </div>
+  );
+}
 
-/** What a family member sees when they open an answered link. */
-function Answered({ token, askKey, ask, onReplied }: { token: string; askKey: string; ask: OpenAsk; onReplied: () => void }) {
-  const heardKey = `ask-heard:${token}`;
-  // The reply waits until the answer has been heard once. A second visit does not wait.
-  const [heard, setHeard] = useState(() => {
-    if (!ask.hasAudio) return true;
-    try { return localStorage.getItem(heardKey) === '1'; } catch { return false; }
-  });
-  const [name, setName] = useState(readName);
-  const [askName, setAskName] = useState(() => !readName());
+// ── answering back, for everyone ────────────────────────────────────────────
+
+/** Voice first, typing beside it at the same size. */
+function SayBack({ room, as, fromAsker, onSaid }: { room: Room; as: string | null; fromAsker: boolean; onSaid: (kind: 'voice' | 'text', name: string) => void }) {
+  const { token, askKey, words } = room;
+  const [name, setName] = useState(() => as ?? read(NAME_STORE));
+  const [naming, setNaming] = useState(() => !(as ?? read(NAME_STORE)));
+  const [typing, setTyping] = useState(() => !canRecord());
+  const [take, setTake] = useState<Take | null>(null);
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [shared, setShared] = useState<'copied' | 'manual' | null>(null);
-  const isAuthenticated = useAuthStore((st) => st.isAuthenticated);
 
-  const markHeard = () => {
-    setHeard(true);
-    try { localStorage.setItem(heardKey, '1'); } catch { /* private mode */ }
-  };
-
-  const reply = async (e: React.FormEvent) => {
+  const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSending(true);
-    setError(null);
-    setSent(false);
+    setSending(true); setError(null);
     try {
-      await askApi.publicReply(token, {
-        name: await sealText(askKey, name.trim()),
-        body: await sealText(askKey, body.trim()),
-      });
-      try { localStorage.setItem(NAME_STORE, name.trim()); } catch { /* private mode */ }
-      setAskName(false);
-      setBody('');
-      setSent(true);
-      onReplied();
-    } catch {
-      setError('Your reply did not send. Please check your connection and try again.');
-    } finally {
-      setSending(false);
-    }
+      const who = name.trim();
+      await askApi.publicReply(token, await sealText(askKey, who),
+        typing ? { body: await sealText(askKey, body.trim()) } : await sealVoice(askKey, take!), fromAsker);
+      if (!as) write(NAME_STORE, who);
+      onSaid(typing ? 'text' : 'voice', who);
+    } catch { setError(words.replyFailed); setSending(false); }
   };
 
-  // The whole link, key included, goes only to this phone's own share sheet
-  // or clipboard. It is never sent to our server.
+  return (
+    <form onSubmit={send} className="qa-stack">
+      {typing ? (
+        <div>
+          <label htmlFor="reply-body" className="qa-label">{words.yourReply}</label>
+          <textarea id="reply-body" dir="auto" className="qa-field" style={{ resize: 'vertical' }} rows={3} value={body} maxLength={500} onChange={(e) => setBody(e.target.value)} />
+        </div>
+      ) : <SayIt take={take} onTake={setTake} label={words.backVoice} maxSeconds={MAX_REPLY} words={words} />}
+      {!take && canRecord() && (
+        <button type="button" className="qa-btn" onClick={() => setTyping((v) => !v)}>{typing ? words.ratherRecord : words.typeReply}</button>
+      )}
+      {(typing || take) && (
+        <>
+          {as ? null : naming ? (
+            <div>
+              <label htmlFor="reply-name" className="qa-label">{words.yourName}</label>
+              <input id="reply-name" dir="auto" className="qa-field" value={name} maxLength={60} autoComplete="given-name" onChange={(e) => setName(e.target.value)} />
+            </div>
+          ) : (
+            <p className="qa-quiet" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 12px' }}>
+              <span>{fill(words.fromYou, { name })}</span>
+              <button type="button" className="qa-btn plain" onClick={() => setNaming(true)}>{words.changeName}</button>
+            </p>
+          )}
+          {sending && <ProgressHair />}
+          {error && <p role="alert" className="qa-warn">{error}</p>}
+          <button type="submit" className="qa-btn primary" disabled={sending || !name.trim() || (typing ? !body.trim() : !take)}>
+            {sending ? words.sending : words.sendReply}
+          </button>
+        </>
+      )}
+    </form>
+  );
+}
+
+/** What was said back, newest last. A voice shows its ripples; words are set as words. */
+function Said({ room, replies }: { room: Room; replies: Reply[] }) {
+  const { words } = room;
+  return (
+    <div className="qa-stack" style={{ gap: 28 }}>
+      {replies.map((r) => r.hasAudio ? (
+        <VoicePlayer key={r.id} small items={[voiceAt(room, r.id, `/reply/${r.id}`, r.audioType, r.levels)]}
+          play={fill(words.hearName, { name: r.name })} halt={words.pause} save={{ name: r.name, label: words.save }} {...playerWords(words)} />
+      ) : (
+        <p key={r.id} dir="auto">{r.name && <span style={{ color: 'var(--bone-dim)' }}>{r.name}: </span>}{r.body}</p>
+      ))}
+    </div>
+  );
+}
+
+// ── the person asked, coming back ───────────────────────────────────────────
+
+function Mine({ room, onChanged, onGone, onNotMe }: { room: Room; onChanged: () => void; onGone: () => void; onNotMe: () => void }) {
+  const { token, ask, words, say } = room;
+  const [answering, setAnswering] = useState(false);
+  const [sent, setSent] = useState(false);
+  const last = [...ask.replies].reverse().find((r) => r.name && r.name !== ask.toName);
+  return (
+    <article>
+      <h1 dir="auto" className="qa-question qa-rise">{say('hello')} {last ? fill(words.someoneSaid, { name: last.name }) : ''}</h1>
+      <div style={{ marginTop: 28 }}>
+        {ask.replies.length ? <Said room={room} replies={ask.replies} /> : <p>{words.nobodyYet}</p>}
+      </div>
+      {ask.replies.length > 0 && (
+        <div style={{ marginTop: 28 }}>
+          {sent ? <p role="status">{say('replySentFrom')}</p>
+            : answering ? <SayBack room={room} as={ask.toName} fromAsker={false} onSaid={() => { setSent(true); setAnswering(false); onChanged(); }} />
+              : <button type="button" className="qa-btn primary" onClick={() => setAnswering(true)}>{words.sayBackShort}</button>}
+        </div>
+      )}
+      <section className="qa-section qa-stack">
+        <h2 className="qa-h2">{words.myAnswer}</h2>
+        <p dir="auto" className="qa-quiet">{ask.question}</p>
+        {ask.hasAudio && (
+          <VoicePlayer items={[voiceAt(room, `a-${token}`, '', ask.audioType, ask.levels)]} play={words.hearMine} halt={words.pause} save={{ name: ask.toName, label: words.save }} {...playerWords(words)} />
+        )}
+        {ask.answerText && <p dir="auto" style={{ whiteSpace: 'pre-wrap' }}>{ask.answerText}</p>}
+        <TakeBack room={room} onGone={onGone} />
+      </section>
+      <button type="button" className="qa-btn plain" style={{ marginTop: 24 }} onClick={onNotMe}>{say('notThem')}</button>
+    </article>
+  );
+}
+
+// ── the family, and the asker ───────────────────────────────────────────────
+
+function Answered({ room, onChanged, onMine }: { room: Room; onChanged: () => void; onMine: () => void }) {
+  const { token, askKey, ask, words, say } = room;
+  const { asker } = ask;
+  // Nothing here may invite an answer from someone who has died.
+  const died = asker && personOf(ask.toName).rest === 'died';
+  // What comes next waits until the answer has been heard once. A later visit does not wait.
+  const [heardBefore] = useState(() => !ask.hasAudio || marked('heard', token));
+  const [heard, setHeard] = useState(heardBefore);
+  const [said, setSaid] = useState<{ kind: 'voice' | 'text'; name: string } | null>(null);
+  const [hard, setHard] = useState(() => marked('hard', token));
+  const isAuthenticated = useAuthStore((st) => st.isAuthenticated);
   const link = askLink(token, askKey);
-  const shareWords = `${ask.toName} answered: "${ask.question}" Tap to listen.`;
-  const share = async () => {
-    if (typeof navigator.share === 'function') {
-      try { await navigator.share({ text: shareWords, url: link }); return; } catch (e) {
-        if ((e as { name?: string }).name === 'AbortError') return; // they closed the sheet
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(`${shareWords} ${link}`);
-      setShared('copied');
-    } catch {
-      setShared('manual');
-    }
-  };
+  // The marker only chooses which page greets them. It opens nothing by itself.
+  const tell = useShare(link.replace('#', '?r=1#'), words);
+  const [told, setTold] = useState(false);
+  const spread = useShare(link, words);
+
+  const markHeard = () => { setHeard(true); setMark('heard', token); };
+  useEffect(() => { if (!ask.hasAudio) setMark('heard', token); }, [ask.hasAudio, token]);
 
   return (
     <article>
       <header className="qa-rise">
-        <h1 style={{ ...display, margin: 0 }}>
-          <span style={{ display: 'block', fontSize: 'clamp(2.75rem, 13vw, 4.5rem)', lineHeight: 1.04, letterSpacing: '-0.02em' }}>{ask.toName}</span>
-          <span style={{ display: 'block', fontFamily: 'var(--serif)', fontSize: 22, lineHeight: 1.4, color: 'var(--bone-dim)', marginTop: 8 }}>answered</span>
+        <h1>
+          <span dir="auto" className="qa-name" style={{ display: 'block' }}>{ask.toName}</span>
+          <span style={{ display: 'block', fontFamily: 'var(--serif)', fontSize: 22, lineHeight: 1.4, color: 'var(--bone-dim)', marginTop: 6 }}>{words.answered}</span>
         </h1>
-        <p style={{ ...display, fontSize: 'clamp(1.5rem, 6vw, 2rem)', lineHeight: 1.2, marginTop: 20 }}>{ask.question}</p>
-        <p className="qa-quiet" style={{ marginTop: 10 }}>{ask.fromName} asked.</p>
+        <p dir="auto" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.4rem, 5.6vw, 1.9rem)', lineHeight: 1.22, marginTop: 16, textWrap: 'balance' }}>{ask.question}</p>
+        {!asker && (
+          <p className="qa-quiet" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 14px' }}>
+            <span>{say('askedBy')}</span>
+            <button type="button" className="qa-btn plain" onClick={onMine}>{say('iAmThem')}</button>
+          </p>
+        )}
       </header>
 
-      <div className="qa-rise" style={{ marginTop: 32, animationDelay: '360ms' }}>
-        {ask.hasAudio && <Recording token={token} askKey={askKey} type={ask.audioType} onHeard={markHeard} />}
-        {ask.transcript && <p style={{ marginTop: 24, whiteSpace: 'pre-wrap' }}>{ask.transcript}</p>}
-        {ask.answerText && <p style={{ whiteSpace: 'pre-wrap', fontSize: 20, lineHeight: 1.7 }}>{ask.answerText}</p>}
+      <div className="qa-rise" style={{ marginTop: 20, animationDelay: '360ms' }}>
+        {ask.hasAudio && (
+          <VoicePlayer items={[voiceAt(room, `a-${token}`, '', ask.audioType, ask.levels)]} primary={!heard} play={words.listen} halt={words.pause} save={{ name: `${ask.toName} ${ask.question}`, label: words.save }} {...playerWords(words)} onEnded={markHeard} onPaused={() => setHeard(true)} onStuck={() => setHeard(true)} />
+        )}
+        {!heard && <button type="button" className="qa-btn plain" onClick={() => setHeard(true)}>{words.goOn}</button>}
+        {heard && asker && ask.hasAudio && !savedCode() && <p className="qa-quiet">{words.saveNow}</p>}
+        {ask.transcript && <p dir="auto" style={{ marginTop: 24, whiteSpace: 'pre-wrap' }}>{ask.transcript}</p>}
+        {ask.answerText && <p dir="auto" style={{ whiteSpace: 'pre-wrap', fontSize: 21, lineHeight: 1.7 }}>{ask.answerText}</p>}
       </div>
 
-      {ask.replies.length > 0 && (
-        <section aria-label="What the family said" style={{ borderTop: '1px solid var(--rule)', marginTop: 40, paddingTop: 28 }}>
-          {ask.replies.map((r, i) => (
-            <p key={i} style={{ marginBottom: 18 }}>
-              <span style={{ color: 'var(--bone-dim)' }}>{r.name}: </span>{r.body}
-            </p>
-          ))}
-        </section>
-      )}
+      {ask.replies.length > 0 && <section className="qa-section"><Said room={room} replies={ask.replies} /></section>}
 
       {heard && (
-        <div className="qa-rise" style={{ borderTop: '1px solid var(--rule)', marginTop: 40, paddingTop: 28 }}>
-          <form onSubmit={reply}>
-            {askName ? (
+        <div className="qa-rise">
+          {!died && <section className="qa-section qa-stack">
+            {told ? <p role="status">{words.told}</p> : said ? (
+              // They have no account and we have no way to reach them. Only a message from family can.
               <>
-                <label htmlFor="reply-name" className="qa-label">Your name</label>
-                <input id="reply-name" className="qa-field" style={{ marginBottom: 20 }} value={name} maxLength={60} autoComplete="given-name" onChange={(e) => setName(e.target.value)} />
+                <p role="status">{say('replyKept')}</p>
+                <button type="button" className="qa-btn primary" onClick={() => { setMark('unsent', token, false); void tell.share(say(said.kind === 'voice' ? 'tellVoice' : 'tellText', { name: said.name })); }}>{say('tellThem')}</button>
+                <button type="button" className="qa-btn plain" onClick={() => { setMark('unsent', token, false); setTold(true); }}>{words.toldThem}</button>
+                {tell.note}
               </>
             ) : (
-              <p className="qa-quiet" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 12px' }}>
-                <span>From {name}.</span>
-                <button type="button" className="qa-btn plain" onClick={() => setAskName(true)}>Change the name</button>
-              </p>
+              <>
+                <h2 dir="auto" className="qa-h2">{say('sayBack')}</h2>
+                <SayBack room={room} as={asker ? ask.fromName : null} fromAsker={asker} onSaid={(kind, name) => { setSaid({ kind, name }); if (asker) setMark('unsent', token); onChanged(); }} />
+              </>
             )}
-            <label htmlFor="reply-body" className="qa-label">Say something back to {ask.toName}</label>
-            <textarea id="reply-body" className="qa-field" style={{ resize: 'vertical' }} rows={3} value={body} maxLength={500} onChange={(e) => setBody(e.target.value)} />
-            <button type="submit" className="qa-btn primary" style={{ marginTop: 20 }} disabled={sending || !name.trim() || !body.trim()}>
-              {sending ? 'Sending…' : 'Send my reply'}
-            </button>
-            {sent && <p role="status" className="qa-quiet" style={{ marginTop: 12 }}>Your reply was added. {ask.toName} will see it on this same link.</p>}
-            {error && <p role="alert" className="qa-warn" style={{ marginTop: 12 }}>{error}</p>}
-          </form>
+          </section>}
 
-          <button type="button" className="qa-btn" style={{ marginTop: 40 }} onClick={share}>Let the family hear this</button>
-          {shared === 'copied' && <p role="status" className="qa-quiet" style={{ marginTop: 12 }}>Copied. Paste it into a message to your family.</p>}
-          {shared === 'manual' && (
-            <div role="status" style={{ marginTop: 12 }}>
-              <label htmlFor="share-link" className="qa-label">Copying did not work on this phone. Press and hold the link below, then choose Copy.</label>
-              <input id="share-link" className="qa-field" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
-            </div>
-          )}
+          {asker && !died && <Next ask={ask} hard={hard} ready={Boolean(said) || heardBefore} onHard={() => { setHard(true); setMark('hard', token); }} />}
 
-          <p className="qa-quiet" style={{ marginTop: 48 }}>Who in your family has a story you have never heard?</p>
-          {isAuthenticated ? (
-            <Link to="/ask" className="qa-btn" style={{ marginTop: 16 }}>Ask them a question</Link>
-          ) : (
-            // A full page load on purpose: captureRef() reads ?ref= at boot, which
-            // is how a signup that started on this page gets counted.
-            <a href="/signup?redirect=%2Fask&ref=ask" className="qa-btn" style={{ marginTop: 16 }}>Ask them a question</a>
-          )}
+          <section className="qa-section qa-stack">
+            {ask.justUs ? <p>{say('askedJustUs')}</p> : (
+              <button type="button" className="qa-btn" onClick={() => spread.share(say('shareText', { question: ask.question }))}>{words.share}</button>
+            )}
+            {spread.note}
+            {!asker && (
+              <>
+                <p style={{ marginTop: 24 }}>{words.whoElse}</p>
+                {isAuthenticated ? <Link to="/ask/new" className="qa-btn">{words.askThem}</Link> : (
+                  // A full page load on purpose: captureRef() reads ?ref= at boot, which
+                  // is how a signup that started on this page gets counted.
+                  <a href="/signup?redirect=%2Fask%2Fnew&ref=answer" className="qa-btn">{words.askThem}</a>
+                )}
+              </>
+            )}
+          </section>
         </div>
       )}
     </article>
   );
 }
 
-/** What the relative sees the moment their answer is sent. Nothing to fill in. */
-function Thanks({ fromName }: { fromName: string }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+/**
+ * One question to ask next, about the same person. Only after answering back,
+ * or on a later visit: straight after listening it would feel like not being
+ * heard. This device cannot know a hard answer from an easy one, so the asker
+ * can say, and then nothing is suggested.
+ */
+function Next({ ask, hard, ready, onHard }: { ask: OpenAsk; hard: boolean; ready: boolean; onHard: () => void }) {
+  if (hard) {
+    return (
+      <section className="qa-section qa-stack">
+        <p>There is no need to ask anything more. “Thank you for telling me” is enough, or a call when you are ready.</p>
+      </section>
+    );
+  }
+  if (!ready) return <section className="qa-section"><button type="button" className="qa-btn plain" onClick={onHard}>This was a hard one to hear</button></section>;
+  const next = nextQuestion(ask.question);
   return (
-    <div role="status" className="qa-rise" style={{ paddingTop: '6vh' }}>
-      <h1 ref={heading} tabIndex={-1} className="qa-focus" style={{ ...display, fontSize: 'clamp(2rem, 9vw, 3rem)', lineHeight: 1.12, margin: 0 }}>
-        Thank you. {fromName} will hear this.
-      </h1>
-      <p style={{ marginTop: 24, fontSize: 20 }}>Open this same message again later to see what the family says.</p>
-      <p className="qa-quiet" style={{ marginTop: 16 }}>You can close this page now.</p>
-    </div>
+    <section className="qa-section qa-stack">
+      <h2 className="qa-h2">When you are ready, you could ask</h2>
+      <p dir="auto" style={{ fontSize: 21 }}>{next}</p>
+      <Link to="/ask/new" className="qa-btn" onClick={() => {
+        try { sessionStorage.setItem('hl-first-ask', JSON.stringify({ toName: ask.toName, question: next })); } catch { /* they can type it */ }
+      }}>Ask {ask.toName} this</Link>
+      <button type="button" className="qa-btn plain" onClick={onHard}>Not after this one</button>
+    </section>
   );
 }
 
 export function AskAnswer() {
   const { token } = useParams<{ token: string }>();
   const queryClient = useQueryClient();
-  const [justSent, setJustSent] = useState(false);
+  const words: Words = en;
+  const [end, setEnd] = useState<'sent' | 'declined' | 'gone' | null>(null);
+  // Sent back to hear a reply (?r=1): greet them by name even on a phone that forgot them.
+  const [params] = useSearchParams();
+  const [mine, setMine] = useState(() => marked('mine', token!) || params.get('r') === '1');
   // Read once: the fragment is the key, and it never goes to the server.
   // A reload finds it in this tab's session storage.
   const [askKey] = useState(() => {
@@ -665,28 +641,44 @@ export function AskAnswer() {
   // Then take it out of the address bar, so it is not kept in browser history
   // (which browsers sync to their makers).
   useEffect(() => {
-    if (!hasKey || !window.location.hash) return;
+    if (!hasKey || !window.location.hash || !canRecord()) return; // cannot record: "open in browser" needs it
     try { sessionStorage.setItem(`ask-key:${token}`, askKey); } catch { /* private mode: a reload will need the link again */ }
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }, [hasKey, askKey, token]);
+
+  // The link tapped again in this same tab changes only the part after the #.
+  useEffect(() => {
+    if (hasKey) return;
+    const tapped = () => { if (isAskKey(window.location.hash.slice(1))) window.location.reload(); };
+    window.addEventListener('hashchange', tapped);
+    return () => window.removeEventListener('hashchange', tapped);
+  }, [hasKey]);
 
   const { data, isLoading, isError, error, refetch } = useQuery<OpenAsk>({
     queryKey: ['ask', token],
     queryFn: async () => {
       const { data: s } = await askApi.publicGet(token!);
+      // Signed in, and it is their own question on a new phone: take the key back in.
+      let asker = isMyAsk(askKey);
+      if (!asker && getAuthToken()) {
+        const own = await askApi.list().then((r) => r.data.asks.find((a) => a.token === token), () => null);
+        if (own) { await openText(askKey, own.question); rememberAskKey(own.id, askKey); asker = true; }
+      }
+      const open = (v: string | null) => (v ? openText(askKey, v) : null);
+      const shape = async (v: string | null) => (v ? decodeShape(await openText(askKey, v).catch(() => null)) : null);
       return {
-        question: await openText(askKey, s.question),
-        toName: await openText(askKey, s.toName),
-        fromName: s.fromName,
-        answeredAt: s.answeredAt,
-        answerText: s.answerText ? await openText(askKey, s.answerText) : null,
-        hasAudio: s.hasAudio,
-        transcript: s.transcript ? await openText(askKey, s.transcript) : null,
-        audioType: s.audioType,
-        replies: await Promise.all(s.replies.map(async (r) => ({
-          name: await openText(askKey, r.name),
-          body: await openText(askKey, r.body),
-        }))),
+        asker, why: await open(s.why ?? null),
+        question: await openText(askKey, s.question), toName: await openText(askKey, s.toName), fromName: s.fromName,
+        answeredAt: s.answeredAt, answerText: await open(s.answerText),
+        hasAudio: s.hasAudio, audioType: s.audioType, transcript: await open(s.transcript), levels: await shape(s.shape),
+        hasQuestionAudio: s.hasQuestionAudio, questionAudioType: s.questionAudioType, questionLevels: await shape(s.questionShape),
+        outcome: s.outcome, justUs: s.justUs,
+        // Anyone with the link can add a reply. A broken one must not hide the answer.
+        replies: await Promise.all(s.replies.map(async (r) => {
+          try {
+            return { id: r.id, name: await openText(askKey, r.name), body: await open(r.body), hasAudio: r.hasAudio, audioType: r.audioType, levels: await shape(r.shape) };
+          } catch { return { id: r.id, name: '', body: words.badReply, hasAudio: false, audioType: null, levels: null }; }
+        })),
       };
     },
     enabled: Boolean(token) && hasKey,
@@ -696,53 +688,49 @@ export function AskAnswer() {
     refetchOnReconnect: false,
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['ask', token] });
+  const room = useMemo<Room | null>(() => data ? {
+    token: token!, askKey, ask: data, words,
+    say: (k, extra) => fill(words[k], { from: data.fromName, to: data.toName, ...extra }),
+  } : null, [data, token, askKey, words]);
   const lone: React.CSSProperties = { paddingTop: '16vh', textAlign: 'center', fontSize: 20 };
 
   return (
-    <ClothShell topbarCenter={<HLogo size={22} />}>
+    <ClothShell topbarCenter={<HLogo size={22} />}
+      topbarLeft={room?.ask.asker ? <Link to="/ask" className="qa-back">People</Link> : undefined}>
       <Helmet>
         {/* The title stays generic: titles reach browser history and sync. */}
-        <title>A question from your family — Heirloom</title>
+        <title>{words.pageTitle} — Heirloom</title>
         <meta name="robots" content="noindex" />
         <meta name="referrer" content="no-referrer" />
       </Helmet>
-      <style>{CSS}</style>
       {/* In the shell's own scroller, below its topbar: no second offset, so
           the record button is on the first screen of a small phone. */}
-      <div
-        className="qa"
-        style={{
-          maxWidth: '40rem',
-          margin: '0 auto',
-          padding: 'clamp(16px, 4vw, 40px) max(var(--page-pad-x), env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(var(--page-pad-x), env(safe-area-inset-left, 0px))',
-        }}
-      >
-        {!hasKey ? (
-          <p style={lone}>
-            To open this question, go back to the message and tap the link again.
-          </p>
-        ) : isLoading ? (
-          <div style={{ paddingTop: '16vh' }}>
-            <ProgressHair />
-            <p style={{ marginTop: 16, fontSize: 20 }}>Opening your question…</p>
-          </div>
-        ) : !data && isError && (error as { response?: { status?: number } })?.response?.status !== 404 ? (
-          // Not a dead link: no signal, or the server is busy. Say so, and let them try again.
-          <div style={lone}>
-            <p role="alert">The question could not be opened. Please check your connection.</p>
-            <button type="button" className="qa-btn primary" style={{ marginTop: 24 }} onClick={() => refetch()}>Try again</button>
-          </div>
-        ) : !data ? (
-          <p style={lone}>
-            This link no longer works. Ask the person who sent it for a new one.
-          </p>
-        ) : justSent ? (
-          <Thanks fromName={data.fromName} />
-        ) : data.answeredAt ? (
-          <Answered token={token!} askKey={askKey} ask={data} onReplied={refresh} />
-        ) : (
-          <Answerer token={token!} askKey={askKey} ask={data} onDone={(mine) => { setJustSent(mine); refresh(); }} />
-        )}
+      <div className="qa qa-page">
+        {!hasKey ? <p style={lone}>{words.noKey}</p>
+          : isLoading ? (
+            <div style={{ paddingTop: '16vh' }}>
+              <ProgressHair />
+              <p style={{ marginTop: 16, fontSize: 20 }}>{words.opening}</p>
+            </div>
+          ) : !room && isError && (error as { response?: { status?: number } })?.response?.status !== 404 ? (
+            // Not a dead link: no signal, or the server is busy. Say so, and let them try again.
+            <div style={lone}>
+              <p role="alert">{words.noSignalOpen}</p>
+              <button type="button" className="qa-btn primary" style={{ marginTop: 24 }} onClick={() => refetch()}>{words.tryAgain}</button>
+            </div>
+          ) : !room ? <p style={lone}>{words.dead}</p>
+            : end === 'sent' ? (
+              <Ending title={room.say('thanks')} lines={[words.thanksKept, room.say('thanksBack')]}>
+                <p className="qa-quiet">{words.close}</p>
+                <TakeBack room={room} onGone={() => { setMine(false); setEnd('gone'); refresh(); }} />
+                {room.ask.asker && <Link to="/ask" className="qa-btn plain">Your people</Link>}
+              </Ending>
+            ) : end === 'declined' ? <Ending title={words.declineTitle} lines={[words.declined, words.close]} />
+              : end === 'gone' ? <Ending title={words.takenBack} lines={[words.takenBackNote]} />
+                : !room.ask.answeredAt ? (
+                  <Answerer room={room} onDeclined={() => setEnd('declined')} onDone={(ours) => { setMine(ours); setEnd(ours ? 'sent' : null); refresh(); }} />
+                ) : mine && !room.ask.asker ? <Mine room={room} onNotMe={() => { setMark('mine', token!, false); setMine(false); }} onChanged={refresh} onGone={() => { setMine(false); setEnd('gone'); refresh(); }} />
+                  : <Answered room={room} onChanged={refresh} onMine={() => { setMark('mine', token!); setMine(true); }} />}
       </div>
     </ClothShell>
   );

@@ -16,6 +16,7 @@ jobs:
   # the design engagement (see DESIGN_BRIEF.md, ART_DIRECTION.md).
   # When the designer ships and we cut over, switch this back.
   deploy-frontend:
+    needs: [deploy-worker]
     name: Deploy Frontend to Cloudflare Pages
     runs-on: ubuntu-latest
     defaults:
@@ -50,7 +51,10 @@ jobs:
   # the repo root was a leftover from an earlier project structure
   # (name=heirloom-worker, which is NOT routed to anything) and was
   # interfering with config discovery — removed in this commit.
+  # The database first, then the API that reads it, then the site that calls the
+  # API. A migration must therefore work with the API version already running.
   deploy-worker:
+    needs: [deploy-migrations]
     name: Deploy Worker to Cloudflare Workers
     runs-on: ubuntu-latest
     defaults:
@@ -188,7 +192,6 @@ jobs:
   deploy-migrations:
     name: Run D1 Migrations
     runs-on: ubuntu-latest
-    needs: [deploy-worker]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

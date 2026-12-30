@@ -31,12 +31,15 @@ what is at it.
 
 ## Screens
 
-Two, plus one entry link.
-
 | Route | Who | What |
 |---|---|---|
-| `/ask` | signed-in member | Write or pick a question, name the relative, get the link, share it. Below: the member's asks and whether each has been answered. |
-| `/q/:token` | anyone with the link | Unanswered: the question, one record button, or type instead. Answered: the question, the recording or text, replies, a reply box, and "Ask someone in your family a question". |
+| `/` and `/?q=` | anyone | The question form, before any account. A visitor can say the question aloud; it waits in the tab through signup. `/ask?q=` sends signed-out visitors here. |
+| `/ask` | member | Home. An answer nobody has heard comes first, then people with the shape of their voice. |
+| `/ask/new` | member | Who, a question about that person, an optional reason, an optional recording of the asker, then the message and link. |
+| `/ask/voices`, `/ask/voices/:id` | member | Everyone together, or one person. The id is one of that person's asks, so no name reaches the address. |
+| `/ask/keep` | member | The recovery code, and one file with every answer. |
+| `/ask/book` | member | The printable book. |
+| `/q/:token` | anyone with the link | Unanswered: hear the asker, record, type, or decline. The answerer returning: what was said back comes first. Family: listen, then reply. |
 
 Copy on `/q/:token` is plain English. The reader is a cold visitor, often
 elderly, arriving from a chat message. No product vocabulary. Body text is
@@ -52,17 +55,21 @@ anything else with `400`.
 | Method and path | Auth | Purpose |
 |---|---|---|
 | `POST /api/asks` | yes | Create. Body `{ question, toName }`, both sealed. Returns `{ ask: { id, token } }`. The client builds the link. Max 20 a day per user. |
+| `PUT /api/asks/:id/question` | yes | The asker's own voice asking, sealed, until answered. |
+| `GET`, `PUT /api/asks/backup` | yes | The member's keys, locked with their recovery code. `GET` returns `{blob, version}` (0 when there is none). `PUT` sends back the version it read, and gets 409 if another device has saved since. |
 | `GET /api/asks` | yes | The caller's asks, newest first, sealed, with reply counts. |
 | `DELETE /api/asks/:id` | yes | Revoke. The link stops working and the recording is removed from storage. |
 | `GET /api/asks/public/:token` | no | The ask, the answer if any, the replies. Sealed. |
-| `POST /api/asks/public/:token/answer` | no | Answer once. Either a sealed recording as `application/octet-stream` with `?type=audio/...`, up to 10 MB, or JSON `{ text }` sealed. Emails the asker. |
-| `GET /api/asks/public/:token/audio` | no | The sealed recording, whole. |
-| `POST /api/asks/public/:token/replies` | no | Body `{ name, body }`, both sealed. Only after the ask is answered. Max 50 per ask. |
+| `POST /api/asks/public/:token/answer` | no | Answer once. Either a sealed recording as `application/octet-stream` with `?type=audio/...`, up to 10 MB, or JSON `{ text }` sealed. Flags: `shape`, `undo` (hash of the take-back secret), `justUs`, `together`. Tells the asker. |
+| `POST /api/asks/public/:token/decline` | no | They would rather not answer. The link still works. |
+| `POST /api/asks/public/:token/take-back` | no | Body `{ undo }`, the secret held by the phone that answered. Deletes the answer and its replies. |
+| `GET /api/asks/public/:token/audio`, `/audio/question`, `/audio/reply/:id` | no | A sealed recording, whole. |
+| `POST /api/asks/public/:token/replies` | no | Body `{ name, body }`, both sealed, or a sealed recording with `?type=&name=&shape=`. `from=asker` stops the asker being told about their own reply. Only after the ask is answered. Max 50 per ask. |
 
 ## Data
 
-Migration `0077_asks.sql`: tables `asks` and `ask_replies`. Audio lives in R2
-at `asks/<ask id>`. All of it is ciphertext.
+Migrations `0077`, `0079`, `0080` and `0081`: tables `asks`, `ask_replies` and
+`ask_backups`. Audio lives in R2 under `asks/<ask id>/`, each answer under a name of its own. All of it is ciphertext.
 
 The loop is deliberately self-contained. It does not write `thread_entries` or
 `voice_recordings`: those need an account for the author, and their file
@@ -88,12 +95,46 @@ asker's first name, and the IP addresses of requests.
 What follows from this:
 
 - The answered email says only that an answer exists and points to `/ask`.
-- The asker's list opens only on the device that made the ask. On any other
-  device it shows the date and status, and says where to open it.
-- If the asker clears that browser's storage and has lost the link, the
-  content cannot be recovered by anyone, including us.
+- The asker's list opens on the device that made the ask. Another device opens
+  it with the recovery code, or one ask at a time when the signed-in asker
+  taps their own link.
+- Apps from before voice replies cannot open an ask that holds one, so the public
+  read leaves those out unless it is asked with `?v=2`.
+- Keys, people and marks are stored per member, so two people sharing a computer
+  do not hold each other's.
+- The recovery code is made on the device and locks a copy of the keys and the
+  member's private marks. We hold the locked copy and never the code. Without
+  the code, the link and the device, nobody can recover the content.
 - Anyone given the whole link can open the ask. Sharing the link is sharing
   the key.
+
+## Voice
+
+A recording becomes 64 loudness levels on the device that made it. They bend
+nine rings, as a voice would bend still water (`frontend/src/lib/voiceShape.ts`).
+The levels are sealed like every other field. The same geometry is in the
+iPhone and Android apps and is pinned by `worker/src/__tests__/voiceShape.test.ts`.
+The shape describes one recording. It does not identify a person. Nothing ever
+imitates a voice, and nothing plays without a tap.
+
+Questions come from `cloudflare/shared/questions.json`, chosen by who the
+person is to the asker. The app guesses that only from a word that means one
+thing ("Mom", "Opa") and otherwise asks.
+
+## Care
+
+- The person answering can decline without a reason, ask for the answer to stay
+  between the two of them, or take it back from the phone they used. The asker
+  can always remove it. `justUs` answers cannot be shared from the app and are
+  left out of the book and of "everyone together". It is a request the apps
+  honour, not a lock.
+- A person marked as having died is never waited for or suggested, opens
+  behind a quiet first screen, and plays only when chosen. The mark stays on
+  the member's devices.
+- A next question is offered only after replying, or on a later visit.
+- We never contact the person who was asked. A saved reply reaches them only
+  if the asker sends it, and the page says so.
+- Unsent recordings are kept, sealed, on the phone every five seconds.
 
 ## Privacy and abuse
 
@@ -129,7 +170,7 @@ either: the asker's own message carries the link.
 ## The book
 
 `/ask/book` lays out every answered question the device can open as a book:
-typed answers as prose, spoken answers as a QR code that opens the recording,
+typed answers as prose, spoken answers as their voice shape and a QR code that opens the recording,
 replies beneath. The browser's print dialog prints it or saves a PDF. It is
 assembled on the member's device, because no server can read the answers, and
 it is free.
@@ -146,20 +187,18 @@ therefore opens its own recordings, and should be treated as the family's.
   browser print, not a bound hardcover order.
 - The recording is downloaded and decrypted whole before it plays. Fine at
   10 MB on a phone, not far beyond.
-- An asker's keys do not follow them to a second device.
+- An asker's keys reach a second device only by the recovery code or the link.
+- The relative's page is in English only. Its words are in one table
+  (`frontend/src/voice/answerWords.ts`); each language needs a native speaker.
 - Replies cannot be moderated by the server.
 - Anyone holding the link before it is answered can answer it.
 
 ## Next, in order
 
-1. Let the asker save an answer into the family archive from their own
-   device, so it reaches the feed and the book. The server cannot do this.
-2. A bound hardcover of the book, ordered from the member's device.
-3. Push notification to the asker alongside the email.
-4. Sync an asker's keys across their devices with a per-account key the
-   server cannot read.
-5. Make `/ask` the first thing a new account does, ahead of the current
-   onboarding.
+1. Test on real phones, then with thirty real families. No design argument
+   replaces this.
+2. The relative's page in the languages those families read.
+3. One printed keepsake, offered once a real answer exists.
 
 ## Measure
 

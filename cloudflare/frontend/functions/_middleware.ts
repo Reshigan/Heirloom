@@ -37,9 +37,9 @@ const HANDLED_PREFIXES = [
 // Generic, privacy-safe card identical in spirit to the SPA homepage shell.
 const HOME_CARD = {
   // Keep in step with <title> and the description in index.html.
-  title: 'Heirloom: ask your family one question, keep the answer in their voice',
+  title: 'Heirloom: ask someone you love one question, hear the answer in their voice',
   description:
-    'Ask your mother, father or grandparent one question on WhatsApp. They tap the link and answer out loud. No app and no account for them.',
+    'Send someone you love one question in any messaging app. They tap the link and answer out loud. They need no app and no account.',
   image: '/og-image.png',
 };
 

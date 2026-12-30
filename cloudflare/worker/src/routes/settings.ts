@@ -7,6 +7,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../index';
 import { readDescription, decryptText, withinGrace, recordRevision } from '../lib/legacyArchive';
 import { sendEmail } from '../utils/email';
+import { deleteAskAudio } from '../lib/askAudio';
 
 export const settingsRoutes = new Hono<AppEnv>();
 
@@ -941,10 +942,7 @@ settingsRoutes.delete('/account', async (c) => {
   if (!validPw) return c.json({ error: 'Incorrect password.' }, 401);
 
   // Collect R2 file keys and KV session IDs before deleting DB rows (GDPR Art. 17)
-  // Ask-loop recordings live in R2 under their own keys.
-  const askRecordings = ((await c.env.DB.prepare(
-    `SELECT audio_key FROM asks WHERE user_id = ? AND audio_key IS NOT NULL`,
-  ).bind(userId).all()).results as any[]).map((r) => r.audio_key as string);
+  await deleteAskAudio(c.env, { userId: userId! });
   const [memoryFiles, voiceFiles, activeSessions] = await Promise.all([
     c.env.DB.prepare(`SELECT file_key FROM memories WHERE user_id = ? AND file_key IS NOT NULL`).bind(userId).all(),
     c.env.DB.prepare(`SELECT file_key FROM voice_recordings WHERE user_id = ? AND file_key IS NOT NULL`).bind(userId).all(),
@@ -1003,6 +1001,7 @@ settingsRoutes.delete('/account', async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id IN (SELECT id FROM asks WHERE user_id = ?)`).bind(userId),
     c.env.DB.prepare(`DELETE FROM ask_nudges WHERE user_id = ?`).bind(userId),
+    c.env.DB.prepare(`DELETE FROM ask_backups WHERE user_id = ?`).bind(userId),
     c.env.DB.prepare(`DELETE FROM asks WHERE user_id = ?`).bind(userId),
     c.env.DB.prepare(`DELETE FROM thread_members WHERE user_id = ?`).bind(userId),
     c.env.DB.prepare(`DELETE FROM threads WHERE founder_user_id = ?`).bind(userId),
@@ -1033,7 +1032,6 @@ settingsRoutes.delete('/account', async (c) => {
   // Delete R2 binary objects — run after DB purge (best-effort; DB is authoritative)
   const fileKeys = [
     ...(memoryFiles.results as any[]).map((r) => r.file_key as string),
-    ...askRecordings,
     ...(voiceFiles.results as any[]).map((r) => r.file_key as string),
     ...avatarR2Keys,
   ];

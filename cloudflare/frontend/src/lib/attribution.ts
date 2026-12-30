@@ -11,7 +11,9 @@ const KEY = 'heirloom-ref';
 
 export function captureRef(): void {
   try {
-    const ref = new URLSearchParams(window.location.search).get('ref');
+    const params = new URLSearchParams(window.location.search);
+    // A shared question link (/ask?q=) that names no source is still a source.
+    const ref = params.get('ref') ?? (window.location.pathname === '/ask' && params.has('q') ? 'question' : null);
     if (ref && /^[a-z0-9_-]{1,32}$/i.test(ref)) localStorage.setItem(KEY, ref);
     if (!sessionStorage.getItem('hl-visit-sent')) {
       sessionStorage.setItem('hl-visit-sent', '1');

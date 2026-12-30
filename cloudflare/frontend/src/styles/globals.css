@@ -1178,7 +1178,7 @@ html {
 .hl-topbar {
   position: absolute; top: 0; left: 0; right: 0;
   display: flex; align-items: center; justify-content: space-between;
-  padding: calc(24px + env(safe-area-inset-top, 0px)) 36px 22px;
+  padding: env(safe-area-inset-top, 0px) 36px 0;
   font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.2em; text-transform: uppercase;
   color: var(--bone-dim);
   z-index: 5;
@@ -2466,3 +2466,11 @@ input:-webkit-autofill:active {
   .fa-sections { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .fa-starter, .fa-btn { transition: none; } .fa-btn:active { transform: none; } }
+/* Home: the drop lands off the right edge, and its ripples pass behind the words. */
+.fa-water { position: relative; overflow: hidden; isolation: isolate; }
+.fa-ripple { position: absolute; z-index: -1; pointer-events: none; width: 560px; right: -300px; top: -210px; opacity: 0.42; }
+.fa-ripple .qa-shape { max-width: none; }
+@media (min-width: 900px) { .fa-ripple { width: 1040px; right: -640px; top: -420px; } }
+/* Words and boxes stay clear of the rings passing behind them. */
+.fa-water .qa-field { background: var(--ink); }
+.fa-water .fa-lede { margin-top: 14px; }

@@ -1765,6 +1765,7 @@ adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
            SUM(answered_at IS NOT NULL AND answered_at <= datetime(created_at, '+7 days')) AS answered_in_7d,
            SUM(created_at <= datetime('now', '-7 days')) AS asks_older_than_7d,
            SUM(audio_key IS NOT NULL) AS spoken,
+           SUM(together) AS together,
            SUM(transcript IS NOT NULL) AS written_down,
            SUM(created_at > datetime('now', '-7 days')) AS asks_last_7d
     FROM asks WHERE revoked_at IS NULL`);
@@ -1784,8 +1785,9 @@ adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
                AND a.answered_at IS NOT NULL AND a.answered_at <= datetime(u.created_at, '+7 days'))) AS activated
     FROM users u
     WHERE u.created_at <= datetime('now', '-7 days') AND u.created_at > datetime('now', '-97 days')`);
-  // Relatives who answered or listened and then made their own account.
-  const fromLink = await one<{ n: number }>(`SELECT COUNT(*) AS n FROM users WHERE signup_source = 'ask'`);
+  // Relatives who answered or listened and then made their own account. Strangers
+  // who came from a shared question carry 'question'; the older 'ask' mixed both.
+  const fromLink = await one<{ n: number }>(`SELECT COUNT(*) AS n FROM users WHERE signup_source = 'answer'`);
   const gift = await one<{ views: number }>(`SELECT COALESCE(SUM(hits), 0) AS views FROM site_visits WHERE path = '/gift/year/view'`);
   const want = await one<{ n: number; emails: number }>(`SELECT COUNT(*) AS n, COUNT(email) AS emails FROM gift_interest`);
   return c.json({
