@@ -8,8 +8,8 @@ const META_TITLE = 'Privacy';
 const META_DESCRIPTION = "How Heirloom protects your family's stories.";
 const OG_IMAGE = 'https://heirloom.blue/og-image.png?v=20260615b';
 const CANONICAL = 'https://heirloom.blue/privacy';
-const LAST_UPDATED = '14 nov 2025';
-const POLICY_VERSION = 'v 3.2';
+const LAST_UPDATED = '29 dec 2026';
+const POLICY_VERSION = 'v 3.3';
 
 const SECTIONS = [
   {
@@ -41,6 +41,11 @@ const SECTIONS = [
     n: 'six',
     h: 'You can ask us to forget you.',
     b: 'Delete the account outright and the purge runs that moment — rows, files, payment record. Or schedule it, and the account sits archived and recoverable for 90 days first, because grief sometimes asks for things grief later regrets. Either way you are out of the last nightly backup within 35 days. Content you gave to a thread remains in it under whatever recipient grants you set.',
+  },
+  {
+    n: 'seven',
+    h: 'Questions you ask by link are sealed before they reach us.',
+    b: "When you ask a relative a question, the question, their name, the recording, any written-down words and the replies are encrypted on the phone or computer they come from. The key travels in the link itself and is never sent to us, so we cannot open them: not to read, not to hear, not if asked. Anyone holding the link can, so share it only with family. If you lose every copy of the link, we cannot recover the answer. If your app writes a spoken answer down, that happens on your own device. For your account we keep your name, your email address and, if you allow notifications, a token that lets us reach your phone. This applies to questions asked by link; the first point above describes everything else you store here.",
   },
 ];
 
@@ -74,7 +79,7 @@ export function Privacy() {
       >
         <CosmicHeader
           eyebrow="privacy · plain words version"
-          title="Six things you should know."
+          title="Seven things you should know."
         />
 
         {SECTIONS.map((s) => (
