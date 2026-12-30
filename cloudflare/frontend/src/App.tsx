@@ -669,6 +669,9 @@ export default function App() {
           {/* Legacy letter editor folded into the unified composer (one composer, choose delivery) */}
           <Route path="/loom/compose-letter" element={<Navigate to="/compose" replace />} />
 
+          {/* The older archive's door. OneProduct opens it and sends the member in. */}
+          <Route path="/archive" element={<Navigate to="/loom" replace />} />
+
           {/* Catch all - 404 page */}
           <Route path="*" element={<NotFound />} />
           </Routes>
