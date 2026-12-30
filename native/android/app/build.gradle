@@ -12,8 +12,8 @@ android {
         // 26, not 24: java.util.Base64 and java.time without desugaring.
         minSdk 26
         targetSdk 36
-        versionCode 4
-        versionName "2.2"
+        versionCode 5
+        versionName "3.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     // Release signing reads a properties file that lives OUTSIDE the repo
@@ -50,7 +50,19 @@ android {
     buildFeatures {
         compose true
     }
+    sourceSets {
+        // The web app, the worker and both phones read one file of questions.
+        main.assets.srcDir layout.buildDirectory.dir('shared-assets')
+        // What the web's own code made, read by the unit tests and on the device.
+        androidTest.assets.srcDir 'src/test/resources'
+    }
 }
+
+def sharedAssets = tasks.register('sharedAssets', Sync) {
+    from '../../../cloudflare/shared/questions.json'
+    into layout.buildDirectory.dir('shared-assets')
+}
+tasks.named('preBuild') { dependsOn sharedAssets }
 
 kotlin {
     jvmToolchain(21)

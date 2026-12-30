@@ -65,12 +65,13 @@ class AnswerCheck : JobService() {
             val asks = Api(store) {}.call("GET", "/asks", auth = true).getJSONArray("asks")
             val answered = (0 until asks.length()).map(asks::getJSONObject).filter { !it.isNull("answeredAt") }
             val told = local(context).getStringSet(TOLD, null).orEmpty()
-            val heard = local(context).getStringSet("heard", null).orEmpty()
+            val kept = store.kept
             for (ask in answered) {
                 val id = ask.getString("id")
-                if (id in told || id in heard) continue
+                if (id in told || mark("heard", ask.getString("token")) in kept.marks) continue
                 val key = store.askKey(id) ?: continue // asked on another phone, which can open it
                 val name = try { AskCrypto.openText(key, ask.getString("toName")) } catch (e: Exception) { continue }
+                if (kept.people[nameKey(name)]?.rest != null) continue // nobody at rest is announced
                 tell(context, id, name)
             }
             // Signing out meanwhile has already cleared the way for the next member.
@@ -86,7 +87,7 @@ class AnswerCheck : JobService() {
             notes(context).notify(
                 id.hashCode(),
                 Notification.Builder(context, CHANNEL).setSmallIcon(R.mipmap.ic_launcher_foreground)
-                    .setContentTitle("$name answered").setContentText("Tap to listen.")
+                    .setContentTitle("${lead(name)} answered").setContentText("Tap to listen.")
                     .setContentIntent(open).setAutoCancel(true).build(),
             )
         }

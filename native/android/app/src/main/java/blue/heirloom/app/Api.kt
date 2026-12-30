@@ -9,17 +9,18 @@ class ApiException(val status: Int, message: String) : Exception(message)
 /** Blocking calls; run them off the main thread. Network failures surface as IOException. */
 class Api(private val store: Store, private val onSignedOut: () -> Unit) {
 
-    fun call(method: String, path: String, body: JSONObject? = null, auth: Boolean = false): JSONObject {
-        if (!auth) return json(send(method, path, body, null))
+    /** [bytes] is a sealed recording, sent as it is in place of [body]. */
+    fun call(method: String, path: String, body: JSONObject? = null, auth: Boolean = false, bytes: ByteArray? = null): JSONObject {
+        if (!auth) return json(send(method, path, body, null, bytes))
         val token = store.token ?: throw signedOut()
         try {
-            return json(send(method, path, body, token))
+            return json(send(method, path, body, token, bytes))
         } catch (e: ApiException) {
             if (e.status != 401) throw e
         }
         val fresh = refresh(token) ?: throw signedOut()
         try {
-            return json(send(method, path, body, fresh))
+            return json(send(method, path, body, fresh, bytes))
         } catch (e: ApiException) {
             throw if (e.status == 401) signedOut() else e
         }
@@ -68,7 +69,7 @@ class Api(private val store: Store, private val onSignedOut: () -> Unit) {
     private fun json(bytes: ByteArray): JSONObject =
         if (bytes.isEmpty()) JSONObject() else JSONObject(String(bytes, Charsets.UTF_8))
 
-    private fun send(method: String, path: String, body: JSONObject?, token: String?): ByteArray {
+    private fun send(method: String, path: String, body: JSONObject?, token: String?, bytes: ByteArray? = null): ByteArray {
         val c = URL(BASE + path).openConnection() as HttpURLConnection
         try {
             c.requestMethod = method
@@ -76,10 +77,11 @@ class Api(private val store: Store, private val onSignedOut: () -> Unit) {
             c.readTimeout = 60_000
             c.setRequestProperty("Accept", "application/json")
             if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
-            if (body != null) {
+            val sent = bytes ?: body?.toString()?.toByteArray(Charsets.UTF_8)
+            if (sent != null) {
                 c.doOutput = true
-                c.setRequestProperty("Content-Type", "application/json")
-                c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                c.setRequestProperty("Content-Type", if (bytes != null) "application/octet-stream" else "application/json")
+                c.outputStream.use { it.write(sent) }
             }
             val status = c.responseCode
             if (status in 200..299) return c.inputStream.use { it.readBytes() }

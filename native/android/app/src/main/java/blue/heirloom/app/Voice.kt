@@ -5,53 +5,11 @@ import android.media.MediaCodec
 import android.media.MediaDataSource
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.unit.dp
 import java.nio.ByteOrder
 import java.nio.ShortBuffer
-import kotlin.math.abs
+import kotlin.math.sqrt
 
-/**
- * The voice line: a spoken answer drawn from its own sound. The recording is
- * measured once, off the main thread, into [BARS] loudness values that live in
- * memory only. Nothing here logs or writes.
- */
-
-const val BARS = 64
-
-/** How loud each slice of a recording was, 0..1 against its loudest, and how long it ran. */
-class Voice(val peaks: FloatArray, val durationMs: Int)
-
-/** Folds any number of loudness readings into [n] bars, each the loudest of its slice, scaled so the loudest is 1. */
-fun squash(levels: List<Float>, n: Int = BARS): FloatArray {
-    val out = FloatArray(n)
-    if (levels.isEmpty()) return out
-    levels.forEachIndexed { i, v ->
-        val bar = (i.toLong() * n / levels.size).toInt()
-        if (v > out[bar]) out[bar] = v
-    }
-    // A short recording has fewer readings than bars: each bar takes the reading it falls in.
-    if (levels.size < n) for (bar in 0 until n) out[bar] = levels[bar * levels.size / n]
-    val top = out.max()
-    if (top > 0f) for (bar in 0 until n) out[bar] /= top
-    return out
-}
+/** Reading a recording from memory: to play it, to measure it, and to write it down. Nothing here logs or writes. */
 
 /** Copies what [all] holds from [position] on into [buffer]: how many bytes, or -1 past the end. */
 fun readAt(all: ByteArray, position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
@@ -140,58 +98,19 @@ fun decode(source: MediaDataSource, alive: () -> Boolean, each: (ShortBuffer, In
     }
 }
 
-/** Blocking. Measures the recording in [source]. Null when [decode] gives nothing. */
+/** The shape of a recording that came without one, and how long it ran. */
+class Measured(val levels: List<Double>?, val durationMs: Int)
+
+/** Blocking. Null when [decode] gives nothing. */
 // ponytail: decodes the whole recording once, about a second per several minutes of speech.
 // Fine for answers of a few minutes; measure while playing if hour-long recordings arrive.
-fun measure(source: MediaDataSource, alive: () -> Boolean): Voice? {
-    val levels = ArrayList<Float>()
+fun measure(source: MediaDataSource, alive: () -> Boolean): Measured? {
+    val loud = ArrayList<Double>()
     val us = decode(source, alive) { samples, _, _ ->
-        var peak = 0
-        while (samples.hasRemaining()) peak = maxOf(peak, abs(samples.get().toInt()))
-        levels.add(peak / 32768f)
+        val n = samples.remaining().coerceAtLeast(1)
+        var sum = 0.0
+        while (samples.hasRemaining()) (samples.get() / 32768.0).let { sum += it * it }
+        loud.add(sqrt(sum / n))
     } ?: return null
-    return Voice(squash(levels), (us / 1000).toInt())
-}
-
-/**
- * The bars, or a plain thin line when the recording could not be measured.
- * The played part is warm. A tap, or a drag along it, calls [onSeek] with 0..1.
- * A drag up or down is left to the page, which scrolls.
- */
-@Composable
-fun VoiceLine(peaks: FloatArray?, progress: Float, modifier: Modifier = Modifier, onSeek: (Float) -> Unit) {
-    val seek by rememberUpdatedState(onSeek)
-    Canvas(
-        modifier.fillMaxWidth().height(64.dp)
-            .semantics {
-                contentDescription = "Position in the recording"
-                progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
-                setProgress { seek(it); true }
-            }
-            .pointerInput(Unit) { detectTapGestures { seek((it.x / size.width).coerceIn(0f, 1f)) } }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ ->
-                    change.consume()
-                    seek((change.position.x / size.width).coerceIn(0f, 1f))
-                }
-            },
-    ) {
-        val rest = Bone.copy(alpha = 0.4f)
-        val mid = size.height / 2
-        if (peaks == null) {
-            val thick = 2.dp.toPx()
-            drawRect(rest, Offset(0f, mid - thick / 2), Size(size.width, thick))
-            drawRect(Warm, Offset(0f, mid - thick / 2), Size(size.width * progress, thick))
-            return@Canvas
-        }
-        val step = size.width / peaks.size
-        val thick = (step * 0.45f).coerceAtLeast(1.dp.toPx())
-        peaks.forEachIndexed { i, peak ->
-            val tall = (peak * size.height).coerceAtLeast(3.dp.toPx())
-            drawRect(
-                if ((i + 0.5f) / peaks.size <= progress) Warm else rest,
-                Offset(i * step + (step - thick) / 2, mid - tall / 2), Size(thick, tall),
-            )
-        }
-    }
+    return Measured(toLevels(loud), (us / 1000).toInt())
 }

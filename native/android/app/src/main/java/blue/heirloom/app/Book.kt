@@ -14,6 +14,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import java.io.ByteArrayOutputStream
+import java.util.Locale
 
 /**
  * The book: every answer this device can open, as paper. Mirrors
@@ -22,24 +23,44 @@ import java.io.ByteArrayOutputStream
  * the print system does its own spooling.
  */
 
-const val BOOK_TITLE = "Our family's answers"
+private fun names(pages: List<BookPage>) = pages.map { it.open.toName }.distinct()
+
+fun bookTitle(pages: List<BookPage>): String = names(pages).singleOrNull()?.let { "${lead(it)}, in their own words" } ?: "In their own words"
 
 fun bookNames(pages: List<BookPage>): String {
-    val names = pages.map { it.open.toName }.distinct()
+    val names = names(pages)
     return if (names.size <= 3) names.joinToString(", ") else names.take(3).joinToString(", ") + " and others"
 }
 
 fun bookBy(p: BookPage): String = "${p.open.toName}, ${askedOn(p.ask.answeredAt.orEmpty())}"
 
-/** The title page's notes. Pages must not be empty. */
 fun bookCount(pages: List<BookPage>): String = "${pages.size} ${if (pages.size == 1) "answer" else "answers"}"
 
-fun bookNotes(pages: List<BookPage>, locked: Int): List<String> = listOfNotNull(
+/** The cover wears the first voice in the book. */
+fun bookVoice(pages: List<BookPage>): List<Double>? = pages.firstNotNullOfOrNull { it.open.levels }
+
+fun bookSpoken(p: BookPage): String = if (p.open.transcript != null) "These are ${p.open.toName}'s spoken words." else "${lead(p.open.toName)} answered this out loud."
+
+fun bookLeftOut(between: Int): String =
+    if (between == 1) "1 answer was left out, because the person asked to keep it between you." else "$between answers were left out, because the person asked to keep them between you."
+
+/** The title page's notes. Pages must not be empty. */
+fun bookNotes(pages: List<BookPage>, locked: Int, between: Int): List<String> = listOfNotNull(
     "${bookCount(pages)}, collected up to ${askedOn(pages.last().ask.answeredAt.orEmpty())}.",
-    // Each code is also the key to its recording: that is why the book stays in the family.
-    if (pages.any { it.open.hasAudio }) "Scan a code to hear the voice. Keep the book in the family." else null,
+    if (pages.any { it.open.hasAudio }) "Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to." else null,
+    if (between > 0) bookLeftOut(between) else null,
     if (locked > 0) "$locked more ${if (locked == 1) "answer is" else "answers are"} not included: this device does not hold the key." else null,
 )
+
+/** The same ripples as on screen, in ink. */
+fun inkShape(levels: List<Double>?, side: Int): String = buildString {
+    append("<svg width=\"$side\" height=\"$side\" viewBox=\"-100 -100 200 200\" aria-hidden=\"true\">")
+    for (k in 0 until RINGS) {
+        append("<path d=\"").append(ringPath(levels ?: STILL, k)).append("\" fill=\"none\" stroke=\"#111\" stroke-width=\"")
+        append(String.format(Locale.ROOT, "%.2f\" stroke-opacity=\"%.2f\"/>", 0.9 - k * 0.05, 0.95 - k * 0.07))
+    }
+    append("<circle r=\"3\" fill=\"#111\"/></svg>")
+}
 
 /** Answers, names and questions are whatever a relative typed: never trusted as markup. */
 fun esc(s: String): String = buildString(s.length) {
@@ -57,7 +78,8 @@ private const val CSS = """
 @page { margin: 22mm 20mm; }
 html, body { background: #fff; color: #111; font-family: Georgia, serif; margin: 0; }
 h1, h2 { font-weight: 400; }
-h1 { font-size: 2.6rem; line-height: 1.1; margin: 20vh 0 1rem; }
+h1 { font-size: 2.6rem; line-height: 1.1; margin: 2.5rem 0 1rem; }
+.title svg { display: block; margin: 4vh auto 0; }
 h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 .title { break-after: page; page-break-after: always; }
 .entry { padding-top: 3rem; break-inside: avoid; page-break-inside: avoid; }
@@ -69,27 +91,28 @@ h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 """
 
 /** The print document. [qr] turns an ask link into a data: image, so the page loads nothing. */
-fun bookHtml(pages: List<BookPage>, locked: Int, qr: (String) -> String): String = buildString {
+fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, qr: (String) -> String): String = buildString {
     append("<!doctype html><html><head><meta charset=\"utf-8\">")
     append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\">")
-    append("<title>").append(esc(BOOK_TITLE)).append("</title><style>").append(CSS).append("</style></head><body>")
-    append("<section class=\"title\"><h1>").append(esc(BOOK_TITLE)).append("</h1>")
+    append("<title>").append(esc(bookTitle(pages))).append("</title><style>").append(CSS).append("</style></head><body>")
+    append("<section class=\"title\">").append(inkShape(bookVoice(pages), 360)).append("<h1 dir=\"auto\">").append(esc(bookTitle(pages))).append("</h1>")
     append("<p class=\"by\">").append(esc(bookNames(pages))).append("</p>")
-    bookNotes(pages, locked).forEach { append("<p class=\"note\">").append(esc(it)).append("</p>") }
+    bookNotes(pages, locked, between).forEach { append("<p class=\"note\">").append(esc(it)).append("</p>") }
     append("</section>")
     for (p in pages) {
-        append("<section class=\"entry\"><h2>").append(esc(p.open.question)).append("</h2>")
+        append("<section class=\"entry\"><h2 dir=\"auto\">").append(esc(p.open.question)).append("</h2>")
         append("<p class=\"by\">").append(esc(bookBy(p))).append("</p>")
         // A spoken answer that was written down prints its words, and keeps its code beside them.
-        listOfNotNull(p.open.answerText, p.open.transcript).forEach { append("<p class=\"text\">").append(esc(it)).append("</p>") }
+        listOfNotNull(p.open.answerText, p.open.transcript).forEach { append("<p class=\"text\" dir=\"auto\">").append(esc(it)).append("</p>") }
         val key = p.ask.key
         if (p.open.hasAudio && key != null) {
-            append("<div class=\"listen\"><img width=\"132\" height=\"132\" alt=\"Code that opens the recording\" src=\"")
+            append("<div class=\"listen\">").append(inkShape(p.open.levels, 132)).append("<img width=\"132\" height=\"132\" alt=\"Code that opens the recording\" src=\"")
             append(esc(qr(AskCrypto.link(p.ask.token, key)))).append("\"><span>")
-            append(esc(p.open.toName)).append(" answered this out loud.<br>Scan to listen.</span></div>")
+            append(esc(bookSpoken(p))).append("<br>Scan to listen.</span></div>")
         }
         for (r in p.open.replies) {
-            append("<p class=\"reply\"><strong>").append(esc(r.name)).append(":</strong> ").append(esc(r.body)).append("</p>")
+            val body = r.body ?: continue // spoken: there are no words to print
+            append("<p class=\"reply\" dir=\"auto\"><strong>").append(esc(r.name)).append(":</strong> ").append(esc(body)).append("</p>")
         }
         append("</section>")
     }
@@ -119,7 +142,7 @@ fun qrDataUri(value: String): String {
  */
 // ponytail: the whole book is one HTML string with every code inline, built on the main thread.
 // Fine for dozens of answers; build it off the main thread if books grow to hundreds.
-fun printBook(context: Context, html: String): WebView {
+fun printBook(context: Context, title: String, html: String): WebView {
     val web = WebView(context)
     web.settings.apply {
         javaScriptEnabled = false
@@ -131,7 +154,7 @@ fun printBook(context: Context, html: String): WebView {
     web.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView, url: String?) {
             (context.getSystemService(Context.PRINT_SERVICE) as PrintManager)
-                .print(BOOK_TITLE, view.createPrintDocumentAdapter(BOOK_TITLE), PrintAttributes.Builder().build())
+                .print(title, view.createPrintDocumentAdapter(title), PrintAttributes.Builder().build())
         }
     }
     web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
