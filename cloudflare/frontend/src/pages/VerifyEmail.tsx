@@ -110,7 +110,7 @@ export function VerifyEmail() {
             />
             <div style={{ marginTop: 32 }}>
               <Link
-                to="/loom"
+                to="/ask"
                 className="hl-mono"
                 style={{
                   display: 'inline-flex',
@@ -128,7 +128,7 @@ export function VerifyEmail() {
                 onMouseEnter={e => (e.currentTarget.style.opacity = '0.7')}
                 onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
               >
-                begin your thread →
+                ask your first question
               </Link>
             </div>
           </div>

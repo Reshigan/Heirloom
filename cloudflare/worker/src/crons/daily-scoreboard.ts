@@ -63,6 +63,12 @@ export async function runDailyScoreboard(env: Env): Promise<void> {
   const tickets = (await one<{ n: number }>(env,
     `SELECT COUNT(*) n FROM support_tickets WHERE status NOT IN ('RESOLVED','CLOSED')`))?.n ?? null;
 
+  // The ask loop, last 7 days: where it stops. Counts only; the content is sealed.
+  const loop = await one<Record<string, number>>(env,
+    `SELECT COUNT(*) asked, SUM(shared_at IS NOT NULL) shared, SUM(opened_at IS NOT NULL) opened,
+            SUM(started_at IS NOT NULL) started, SUM(answered_at IS NOT NULL) answered, SUM(heard_at IS NOT NULL) heard
+     FROM asks WHERE revoked_at IS NULL AND date(created_at) >= ?`, week);
+
   // Content settling in (letters written by real users)
   const lDay = (await one<{ n: number }>(env,
     `SELECT COUNT(*) n FROM letters l JOIN users u ON u.id = l.user_id
@@ -99,6 +105,7 @@ export async function runDailyScoreboard(env: Env): Promise<void> {
       ${row('Active yesterday (DAU)', String(dau))}
       ${row('Active · 7d (WAU)', String(wau))}
       ${row('Week-1 retention', retPct === null ? '— (cohort empty)' : `${retPct}% of ${ret!.cohort}`)}
+      ${row('Ask loop · 7d', loop ? `${loop.asked ?? 0} asked · ${loop.shared ?? 0} sent · ${loop.opened ?? 0} opened · ${loop.started ?? 0} began · ${loop.answered ?? 0} answered · ${loop.heard ?? 0} heard` : '—')}
       ${row('Letters written', String(lDay))}
       ${row('Subscriptions', subs ? `${subs.active} active · ${subs.trialing} trial` : '—')}
       ${row('Open support tickets', tickets === null ? '—' : String(tickets))}

@@ -4,6 +4,7 @@ import { MotionConfig } from 'framer-motion';
 import { HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from './stores/authStore';
+import { isKept } from './lib/kept';
 import { getAuthToken, engagementApi } from './services/api';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import {
@@ -147,6 +148,17 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+const ARCHIVE = 'heirloom:archive';
+
+function OneProduct({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  const { isAuthenticated } = useAuthStore();
+  if (pathname === '/archive') { try { localStorage.setItem(ARCHIVE, '1'); } catch { /* private mode */ } return <Navigate to="/loom" replace />; }
+  let open = false; try { open = localStorage.getItem(ARCHIVE) === '1'; } catch { /* private mode */ }
+  if (!open && !isKept(pathname)) return <Navigate to={isAuthenticated ? '/ask' : '/'} replace />;
+  return <>{children}</>;
+}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, _hasHydrated } = useAuthStore();
@@ -336,6 +348,7 @@ export default function App() {
           <LoomShellRoot>
           <WovenPassage>
           <OfflineGate>
+          <OneProduct>
           <Routes>
           {/* Public routes */}
           <Route path="/" element={<LoomMarketing />} />
@@ -659,6 +672,7 @@ export default function App() {
           {/* Catch all - 404 page */}
           <Route path="*" element={<NotFound />} />
           </Routes>
+          </OneProduct>
           </OfflineGate>
           </WovenPassage>
           <BottomNav />

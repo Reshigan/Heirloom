@@ -1767,7 +1767,11 @@ adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
            SUM(audio_key IS NOT NULL) AS spoken,
            SUM(together) AS together,
            SUM(transcript IS NOT NULL) AS written_down,
-           SUM(created_at > datetime('now', '-7 days')) AS asks_last_7d
+           SUM(created_at > datetime('now', '-7 days')) AS asks_last_7d,
+           SUM(shared_at IS NOT NULL) AS shared,
+           SUM(opened_at IS NOT NULL) AS opened,
+           SUM(started_at IS NOT NULL) AS started,
+           SUM(heard_at IS NOT NULL) AS heard
     FROM asks WHERE revoked_at IS NULL`);
   const replies = await one<{ n: number }>(`SELECT COUNT(DISTINCT ask_id) AS n FROM ask_replies`);
   // Came back: a second ask within 14 days of the first.
@@ -1790,6 +1794,7 @@ adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
   const fromLink = await one<{ n: number }>(`SELECT COUNT(*) AS n FROM users WHERE signup_source = 'answer'`);
   const gift = await one<{ views: number }>(`SELECT COALESCE(SUM(hits), 0) AS views FROM site_visits WHERE path = '/gift/year/view'`);
   const want = await one<{ n: number; emails: number }>(`SELECT COUNT(*) AS n, COUNT(email) AS emails FROM gift_interest`);
+  const book = await one<{ n: number }>(`SELECT COALESCE(SUM(hits), 0) AS n FROM site_visits WHERE path = '/ask/book/print'`);
   return c.json({
     loop: loop ?? {},
     asksWithReply: replies?.n ?? 0,
@@ -1797,6 +1802,7 @@ adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
     activation: activation ?? { signups: 0, activated: 0 },
     signupsFromLink: fromLink?.n ?? 0,
     gift: { views: gift?.views ?? 0, wanted: want?.n ?? 0, emails: want?.emails ?? 0 },
+    bookPrints: book?.n ?? 0,
   });
 });
 

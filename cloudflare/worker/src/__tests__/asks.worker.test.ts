@@ -17,6 +17,7 @@ import { env, SELF } from 'cloudflare:test';
 import { applyMigrations } from './helpers/migrate';
 import { sendPushToUser } from '../routes/push-notifications';
 import { deleteAskAudio } from '../lib/askAudio';
+import { runBackup, restoreTable } from '../crons/backup';
 import { isAskKey, newAskKey, openBytes, openText, sealBytes, sealText, hashOf } from '../../../frontend/src/lib/askCrypto';
 
 const API = 'http://localhost';
@@ -581,5 +582,55 @@ describe('the locked backup', () => {
     expect(await get(user)).toBe(newer);
     expect(await get(await registerUser('192.0.2.9'))).toBeNull(); // nobody else's
     expect((await SELF.fetch(`${API}/api/asks/backup`)).status).toBe(401);
+  });
+  it('counts each step of the loop once, and keeps no content', async () => {
+    const user = await registerUser('192.0.2.21');
+    const ask = await createAsk(user);
+    const step = (name: string) => SELF.fetch(pub(ask.token, '/step'), { method: 'POST', headers: { ...json, 'cf-connecting-ip': '192.0.2.77' }, body: JSON.stringify({ step: name }) });
+    expect((await step('opened')).status).toBe(200);
+    expect((await step('revoked_at')).status).toBe(400); // only the named steps
+    expect((await step('opened_at')).status).toBe(400);
+    expect((await SELF.fetch(pub('nope', '/step'), { method: 'POST', headers: { ...json, 'cf-connecting-ip': '192.0.2.77' }, body: JSON.stringify({ step: 'opened' }) })).status).toBe(404);
+    const at = () => env.DB!.prepare(`SELECT opened_at, started_at, heard_at, shared_at FROM asks WHERE id = ?`).bind(ask.id).first<Record<string, string | null>>();
+    const first = await at();
+    expect(first!.opened_at).toBeTruthy();
+    expect(first!.started_at).toBeNull();
+    await env.DB!.prepare(`UPDATE asks SET opened_at = '2000-01-01 00:00:00' WHERE id = ?`).bind(ask.id).run();
+    await step('opened');
+    expect((await at())!.opened_at).toBe('2000-01-01 00:00:00'); // first time only
+  });
+
+  it('a lost ask comes back from the nightly backup', async () => {
+    const user = await registerUser('192.0.2.22');
+    const ask = await createAsk(user);
+    await SELF.fetch(`${API}/api/asks/backup`, { method: 'PUT', headers: authed(user), body: JSON.stringify({ blob: await sealText(ask.key, '{"keys":{}}'), version: 0 }) });
+    await SELF.fetch(pub(ask.token, '/answer'), { method: 'POST', headers: { ...json, 'cf-connecting-ip': '192.0.2.77' }, body: JSON.stringify({ text: await sealText(ask.key, 'A typist.') }) });
+    await SELF.fetch(pub(ask.token, '/replies'), { method: 'POST', headers: { ...json, 'cf-connecting-ip': '192.0.2.77' }, body: JSON.stringify({ name: await sealText(ask.key, 'Maya'), body: await sealText(ask.key, 'Thank you') }) });
+    const before = await env.DB!.prepare(`SELECT * FROM asks WHERE id = ?`).bind(ask.id).first<Record<string, unknown>>();
+    const replies = async () => (await env.DB!.prepare(`SELECT COUNT(*) n FROM ask_replies WHERE ask_id = ?`).bind(ask.id).first<{ n: number }>())!.n;
+    expect(await replies()).toBe(1);
+
+    const run = await runBackup(env as any);
+    expect(run.failed.filter((f) => f.startsWith('ask'))).toEqual([])
+    const day = new Date().toISOString().slice(0, 10);
+
+    // The loss: the ask, its reply and every recovery copy are gone.
+    await env.DB!.batch([
+      env.DB!.prepare(`DELETE FROM ask_replies WHERE ask_id = ?`).bind(ask.id),
+      env.DB!.prepare(`DELETE FROM asks WHERE id = ?`).bind(ask.id),
+      env.DB!.prepare(`DELETE FROM ask_backups`),
+    ]);
+    expect((await SELF.fetch(pub(ask.token))).status).toBe(404);
+
+    expect(await restoreTable(env as any, day, 'asks')).toBeGreaterThan(0);
+    expect(await restoreTable(env as any, day, 'ask_replies')).toBeGreaterThan(0);
+    expect(await restoreTable(env as any, day, 'ask_backups')).toBeGreaterThan(0);
+    expect(await env.DB!.prepare(`SELECT * FROM asks WHERE id = ?`).bind(ask.id).first()).toEqual(before);
+    expect(await replies()).toBe(1);
+    // Still sealed, still opens with the key that never left the device.
+    const view = (await (await SELF.fetch(pub(ask.token))).json()) as any;
+    expect(await openText(ask.key, view.answerText)).toBe('A typist.');
+    // Putting it back twice changes nothing.
+    expect(await restoreTable(env as any, day, 'asks')).toBe(0);
   });
 });

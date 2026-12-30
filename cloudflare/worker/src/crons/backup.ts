@@ -26,7 +26,35 @@ const TABLES = [
   'thread_members',
   'family_members',
   'legacy_contacts',
+  // The ask loop. Sealed on the member's device, so a dump holds ciphertext;
+  // ask_backups holds the locked copies of the keys. Without these three a lost
+  // database takes every question, reply and recovery copy with it.
+  'asks',
+  'ask_replies',
+  'ask_backups',
 ] as const;
+
+/**
+ * Put one table of one day's dump back. INSERT OR IGNORE, so it fills what is
+ * missing and never overwrites a row that is still there.
+ * ponytail: the recordings themselves live in R2 beside these dumps; a lost
+ * bucket loses both. Copy the bucket to a second provider to close that.
+ */
+export async function restoreTable(env: Env, day: string, table: (typeof TABLES)[number]): Promise<number> {
+  if (!TABLES.includes(table)) throw new Error(`Not a backed-up table: ${table}`);
+  const dump = await env.STORAGE.get(`backups/${day}/${table}.json`);
+  if (!dump) throw new Error(`No dump of ${table} for ${day}`);
+  const { rows } = (await dump.json()) as { rows: Record<string, unknown>[] };
+  let put = 0;
+  for (const row of rows) {
+    const cols = Object.keys(row).filter((k) => /^[a-z_][a-z0-9_]*$/i.test(k));
+    const res = await env.DB.prepare(
+      `INSERT OR IGNORE INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+    ).bind(...cols.map((k) => row[k] as any)).run();
+    put += res.meta.changes ?? 0;
+  }
+  return put;
+}
 
 // Every dump is a copy of every user row we hold. Keeping them forever means an
 // erased account survives in R2 indefinitely, and no self-serve delete can

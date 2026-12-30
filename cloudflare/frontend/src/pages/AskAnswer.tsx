@@ -1,3 +1,4 @@
+import { askStep } from '../lib/attribution';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -225,6 +226,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
     setNotice(null);
     window.dispatchEvent(new CustomEvent('voice:start')); // hushes the asker's voice, so it is not recorded
     setSaid(words.recStarted);
+    if (!ask.asker) askStep(token, 'started');
     void rec.start();
   };
 
@@ -744,6 +746,7 @@ export function AskAnswer() {
         const own = await askApi.list().then((r) => r.data.asks.find((a) => a.token === token), () => null);
         if (own) { await openText(askKey, own.question); rememberAskKey(own.id, askKey); asker = true; }
       }
+      if (!asker && !s.answeredAt) askStep(token!, 'opened');
       const open = (v: string | null) => (v ? openText(askKey, v) : null);
       const shape = async (v: string | null) => (v ? decodeShape(await openText(askKey, v).catch(() => null)) : null);
       return {

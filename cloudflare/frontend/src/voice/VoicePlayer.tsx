@@ -1,3 +1,4 @@
+import { askStep } from '../lib/attribution';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProgressHair } from '../loom/components/ProgressHair';
 import { levelsOfRecording } from '../lib/voiceShape';
@@ -93,6 +94,7 @@ export function VoicePlayer({ items, play, halt, total, primary, small, cannotOp
   // The water listens too: this answer's current brightens with the voice.
   useEffect(() => {
     if (!playing || !item?.water) return;
+    askStep(item.water, 'heard');
     const levels = item.levels ?? found[item.id];
     const tick = setInterval(() => {
       speaking.token = item.water!;
