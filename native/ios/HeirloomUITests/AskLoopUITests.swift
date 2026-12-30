@@ -59,7 +59,8 @@ final class AskLoopUITests: XCTestCase {
 
         let (token, key) = try getLink("Rose")
         snap("05-ready")
-        XCTAssertTrue(button("With them now? Record it together on this phone").exists)
+        let device = UIDevice.current.userInterfaceIdiom == .pad ? "device" : "phone"
+        XCTAssertTrue(button("With them now? Record it together on this \(device)").exists)
         button("Send the link").tap()
         XCTAssertTrue(sheet.waitForExistence(timeout: 10), "no share sheet")
         snap("06-share-sheet")

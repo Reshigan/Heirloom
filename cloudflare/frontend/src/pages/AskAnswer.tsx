@@ -73,7 +73,7 @@ const takeBack = (token: string, undo: string): Promise<boolean> =>
  */
 function drop(token: string): string | null {
   const undo = read(undoStore(token));
-  if (undo) write(dropStore(token), JSON.stringify([...dropped(token), undo]));
+  if (undo) write(dropStore(token), JSON.stringify([...dropped(token), undo].slice(-3)));
   write(undoStore(token), null);
   write(triedStore(token), null);
   return undo;
@@ -81,7 +81,8 @@ function drop(token: string): string | null {
 /** Takes back everything thrown away. With no signal it throws, and is tried at the next send or the next visit. */
 async function withdraw(token: string): Promise<void> {
   for (const undo of dropped(token)) {
-    await takeBack(token, undo);
+    // Nothing there may only mean not there yet, so that secret is kept for next time.
+    if (!(await takeBack(token, undo))) continue;
     const left = dropped(token).filter((u) => u !== undo);
     write(dropStore(token), left.length ? JSON.stringify(left) : null);
   }
@@ -274,11 +275,16 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
         return;
       }
       write(sentStore(token), '1');
+      write(dropStore(token), null); // answered once: nothing thrown away can arrive now
       if (slowTimer.current) clearTimeout(slowTimer.current);
       settle();
       onDone(true);
     } catch (e) {
-      if (thrown !== discards.current) return;
+      if (thrown !== discards.current) {
+        // Its reply was lost, but it may have arrived. Still on the list if this fails too.
+        await withdraw(token).catch(() => { /* the next visit */ });
+        return;
+      }
       const status = (e as { response?: { status?: number } }).response?.status;
       if (status === 409) {
         // Our own second try is told "success", so this really is somebody
@@ -453,7 +459,7 @@ function TakeBack({ room, onGone }: { room: Room; onGone: () => void }) {
       <button type="button" className="qa-btn" onClick={async () => {
         setFailed(false);
         try {
-          await askApi.publicTakeBack(token, undo);
+          await takeBack(token, undo); // false: an earlier try did it, and only its reply was lost
           for (const store of [undoStore, triedStore, sentStore]) write(store(token), null);
           setMark('mine', token, false);
           onGone();
