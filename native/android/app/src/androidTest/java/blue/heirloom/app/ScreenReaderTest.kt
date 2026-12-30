@@ -35,14 +35,17 @@ class ScreenReaderTest {
         shell("pm grant blue.heirloom.app android.permission.RECORD_AUDIO")
         var app = ActivityScenario.launch(MainActivity::class.java)
         try {
-            tap("I am new here. Create an account")
+            type("Who would you like to ask?", name)
+            type("Your question", "What did the house you grew up in smell of?")
+            tap("Ask this question")
             type("Your first name", "Maya")
             type("Your last name", "Tester")
             type("Email", "ui-${UUID.randomUUID().toString().take(8)}@example.test")
             val password = UUID.randomUUID().toString()
             type("Password", password)
             find { it.isCheckable }.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            tap("Create my account")
+            tap("Keep my question and go on")
+            find { said(it) == "Ask someone a question" }
 
             type("Who would you like to ask?", name)
             type("Your question", "What did the house you grew up in smell of?")

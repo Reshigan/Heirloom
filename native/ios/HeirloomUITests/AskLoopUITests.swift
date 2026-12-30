@@ -334,6 +334,34 @@ final class AskLoopUITests: XCTestCase {
         XCTAssertEqual(who.value as? String, "Rose")
     }
 
+    /// A newcomer writes the question before any account, and does not write it twice.
+    /// A member, opening the app again, is never shown the way in.
+    func testQuestionComesBeforeTheAccount() throws {
+        if button("Sign out").waitForExistence(timeout: 3) { button("Sign out").tap() }
+        XCTAssertTrue(button("I already have an account").waitForExistence(timeout: 10))
+        XCTAssertFalse(button("Ask this question").isEnabled, "nothing written, yet it can be asked")
+        button("I already have an account").tap()
+        XCTAssertTrue(app.staticTexts["Welcome back."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.secureTextFields["Password"].exists)
+        snap("3-signin")
+        button("I am new here").tap()
+
+        let password = try signUp(stay: true)
+        let asked = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Your question' AND (elementType == 49 OR elementType == 52)")).firstMatch
+        XCTAssertEqual(asked.value as? String, "What was your first job?", "the question was not carried over")
+        XCTAssertTrue(button("Get the link").isEnabled)
+        snap("4-compose-filled")
+
+        // Sampled while the app starts: the signed-out screen must not pass by.
+        app.terminate()
+        app.launch()
+        let end = Date().addingTimeInterval(4)
+        while Date() < end { XCTAssertFalse(button("I already have an account").exists, "a member was shown the signed-out screen") }
+        XCTAssertTrue(app.textFields["Who would you like to ask?"].waitForExistence(timeout: 10))
+        try deleteAccount(password)
+    }
+
     // MARK: steps
 
     /// Saves a screenshot when SNAP_DIR is set, for a human to look at.
@@ -361,21 +389,44 @@ final class AskLoopUITests: XCTestCase {
         field.typeText(text)
     }
 
-    /// A new account, on home. Returns its password.
-    private func signUp() throws -> String {
+    /// A new account, by way of the question a newcomer writes first. Ends on the
+    /// empty ask form at home unless `stay`, which stops on the form that carries
+    /// the question over. Returns its password.
+    private func signUp(stay: Bool = false) throws -> String {
         if button("Sign out").waitForExistence(timeout: 3) { button("Sign out").tap() }
-        snap("1-signin")
-        button("I am new here").tap()
+        XCTAssertTrue(button("I already have an account").waitForExistence(timeout: 10), "signed out, the question is not first")
+        XCTAssertEqual(app.secureTextFields.count, 0, "a password is asked for before the question")
+        snap("1-question")
+        type("Your question", "What was your first job?")
+        // Return on the one-line field puts the keyboard away, so the button shows.
+        type("Who would you like to ask?", "Nan\n")
+        if stay { snap("1b-question-filled") }
+        button("Ask this question").tap()
+        XCTAssertTrue(app.staticTexts["Now somewhere for the answer to come back to."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your question for Nan: What was your first job?"].exists, "the question is not shown back")
+        if stay {
+            snap("2-account")
+            // Back keeps what was written.
+            button("Back").tap()
+            XCTAssertEqual(app.textFields["Who would you like to ask?"].value as? String, "Nan")
+            button("Ask this question").tap()
+        }
         type("Your first name", "Maya")
         type("Your last name", "Tester")
         type("Email", "ui-\(UUID().uuidString.prefix(8).lowercased())@example.test")
         let password = UUID().uuidString
         type("Choose a password (8 characters or more)", password, secure: true)
         app.switches.firstMatch.switches.firstMatch.tap()
-        button("Create my account").tap()
-        let home = app.staticTexts["Who would you like to ask?"].exists || app.textFields["Who would you like to ask?"].waitForExistence(timeout: 10)
-        if !home { snap("x-signup-stuck") }
-        XCTAssertTrue(home)
+        if stay { snap("2b-account-filled") }
+        button("Keep my question and go on").tap()
+        let who = app.textFields["Who would you like to ask?"]
+        if !who.waitForExistence(timeout: 10) { snap("x-signup-stuck") }
+        XCTAssertEqual(who.value as? String, "Nan", "the name was not carried over")
+        if !stay {
+            button("Back").tap()
+            XCTAssertTrue(app.staticTexts["Ask someone a question"].waitForExistence(timeout: 5))
+            XCTAssertNotEqual(who.value as? String, "Nan")
+        }
         return password
     }
 
@@ -446,7 +497,7 @@ final class AskLoopUITests: XCTestCase {
         field.typeText(password)
         button("Delete my account and everything in it").tap()
         button("Yes, delete it all for good").tap()
-        XCTAssertTrue(button("Sign in").waitForExistence(timeout: 10), "not returned to sign-in after deletion")
+        XCTAssertTrue(button("I already have an account").waitForExistence(timeout: 10), "not signed out after deletion")
     }
 
     /// Relaunch so the list reloads.

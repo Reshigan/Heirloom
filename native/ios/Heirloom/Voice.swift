@@ -161,7 +161,7 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard let player, playing else { return }
         elapsed = player.currentTime
         // The water listens too.
-        if let water = item?.water { WaterView.speaking = (water, levels.map { $0[min(63, Int((progress ?? 0) * 64))] } ?? 0.6) }
+        if let water = item?.water { Task { await API.shared.step(water, "heard") }; WaterView.speaking = (water, levels.map { $0[min(63, Int((progress ?? 0) * 64))] } ?? 0.6) }
         // A phone call or another app can stop the player without telling us.
         if !player.isPlaying { stop() }
     }
@@ -579,7 +579,7 @@ struct SendButton: View {
     var filled = false
     var onSent: () -> Void = {}
     var body: some View {
-        Button(title) { Sheet.share(text) { if $0 { onSent() } } }.buttonStyle(BigButton(filled: filled))
+        Button(title) { Sheet.share(text) { if $0 { Task { await API.shared.step(text, "shared") }; onSent() } } }.buttonStyle(BigButton(filled: filled))
     }
 }
 

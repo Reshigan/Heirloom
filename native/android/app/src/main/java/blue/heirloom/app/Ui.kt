@@ -169,17 +169,6 @@ fun Page(scroll: ScrollState = rememberScrollState(), max: Int = 600, content: @
 @Composable fun Heading(text: String, style: TextStyle = Title) =
     BasicText(text, Modifier.semantics { heading() }, style)
 
-/** The three steps, numbered. Shown where there is nothing yet. */
-@Composable
-fun Steps() {
-    listOf("Ask one question.", "They tap the link and talk.", "Their voice is kept, and only you and they can open it.").forEachIndexed { i, line ->
-        Row(Modifier.padding(top = if (i == 0) 0.dp else 10.dp).semantics(mergeDescendants = true) {}) {
-            BasicText("${i + 1}", Modifier.width(30.dp).alignByBaseline(), Prose.copy(color = Warm))
-            BasicText(line, Modifier.alignByBaseline(), Quiet)
-        }
-    }
-}
-
 /** Inline status in place of a toast. Announced by screen readers when it appears. */
 @Composable fun Status(text: String) =
     BasicText(text, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, Prose.copy(color = Warm))

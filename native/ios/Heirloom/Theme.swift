@@ -61,22 +61,6 @@ private struct Rise: ViewModifier {
     }
 }
 
-/// The three steps, numbered. Shown where there is nothing yet.
-struct HowItWorks: View {
-    private let lines = ["Ask one question.", "They tap the link and talk.", "Their voice is kept for your family, encrypted."]
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
-                HStack(alignment: .firstTextBaseline, spacing: 14) {
-                    Text("\(i + 1)").font(Deep.body()).foregroundStyle(Deep.warm).accessibilityHidden(true)
-                    Text(line).font(Deep.body(18)).foregroundStyle(Deep.boneDim)
-                }
-                .rise(i + 1)
-            }
-        }
-    }
-}
-
 /// A step to take: full width, at least 60 high. Filled is for the one thing a
 /// screen is about.
 struct BigButton: ButtonStyle {

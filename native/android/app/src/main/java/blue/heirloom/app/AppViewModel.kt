@@ -151,6 +151,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 } else {
                     tempToken = null
                     signedIn = true
+                    // A question written before signing in is where they go on from.
+                    if (toName.isNotBlank() && question.isNotBlank()) place = Place.Asking
                     loadAsks()
                 }
             } catch (e: Exception) {
@@ -331,6 +333,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The ask form with [name] filled in: from a person, from an answer, or from the reminder. */
+    private val stepped = mutableSetOf<String>()
+
+    /**
+     * A step of the loop happened (the link was sent on, the answer was heard).
+     * The server keeps the first time only, and no content. [link] is the ask's
+     * token or its whole link; the key after the # is never sent.
+     */
+    fun step(link: String, step: String) {
+        val token = link.substringBefore('#').substringAfterLast('/')
+        if (token.isEmpty() || !stepped.add("$token:$step")) return
+        viewModelScope.launch { try { io { api.call("POST", "/asks/public/$token/step", JSONObject().put("step", step)) } } catch (e: Exception) { /* counting must never break the app */ } }
+    }
+
     fun askAgain(name: String, next: String = "") {
         closeAnswer()
         go(Place.Asking)

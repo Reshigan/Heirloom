@@ -97,6 +97,8 @@ enum Reminder {
 @MainActor
 final class AppModel: ObservableObject {
     @Published var signedIn = false
+    /// The stored session has been looked for. Until then nothing signed-out is shown.
+    @Published var ready = false
     @Published var firstName = ""
     @Published var asks: [Ask] = [] { didSet { WaterView.memories = MemoryWater(asks, fresh: unheard) } }
     /// Asked from another phone or browser: this one does not hold their keys.
@@ -209,9 +211,11 @@ final class AppModel: ObservableObject {
             userId = s.userId ?? ""
             code = Backup.savedCode(userId)
             signedIn = true
+            ready = true
             await Push.enable(asking: false)
             await loadAsks()
         }
+        ready = true
     }
 
     func didSignIn() async {

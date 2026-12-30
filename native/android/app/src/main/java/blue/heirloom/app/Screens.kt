@@ -90,10 +90,11 @@ fun App(vm: AppViewModel) {
 
 // ── signing in ──────────────────────────────────────────────────────────────
 
+// 0 the question, 1 the account that keeps it, 2 signing in.
 @Composable
 private fun AuthScreen(vm: AppViewModel) {
     val context = LocalContext.current
-    var creating by rememberSaveable { mutableStateOf(false) }
+    var step by rememberSaveable { mutableStateOf(0) }
     var email by rememberSaveable { mutableStateOf("") }
     // Not saved: a password or a code does not belong in the saved-instance bundle.
     var password by remember { mutableStateOf("") }
@@ -101,19 +102,47 @@ private fun AuthScreen(vm: AppViewModel) {
     var lastName by rememberSaveable { mutableStateOf("") }
     var terms by rememberSaveable { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
+    val creating = step == 1
+    val to = { next: Int -> step = next; vm.authError = null }
+    BackHandler(enabled = step != 0 && vm.tempToken == null && !vm.authBusy) { to(0) }
+
+    // The question comes first, and is sent nowhere until there is an account to keep it.
+    if (step == 0) return Page {
+        Rise {
+            Wordmark()
+            Heading("Ask someone you love one question.")
+            Gap(12)
+            BasicText("They tap a link and talk. They need no app and no account.", style = Quiet)
+            Gap(32)
+        }
+        Rise(1) {
+            AskFields(vm)
+            Gap(28)
+            Btn("Ask this question", Modifier.fillMaxWidth(), enabled = vm.toName.isNotBlank() && vm.question.isNotBlank()) { to(1) }
+            vm.notice?.let { Status(it) }
+        }
+        Rise(2) {
+            Gap(16)
+            Btn("I already have an account", kind = Kind.Plain) { to(2) }
+        }
+    }
 
     Page {
         Rise {
-            Wordmark()
             if (vm.tempToken != null) {
+                Wordmark()
                 Heading("One more step")
                 Gap(12)
                 BasicText("Enter the code from your authenticator app.", style = Quiet)
+            } else if (creating) {
+                Back(enabled = !vm.authBusy) { to(0) }
+                Gap(12)
+                BasicText("“${vm.question.trim()}”", style = Prose)
+                Gap(20)
+                Heading("Now somewhere for the answer to come back to.")
             } else {
-                // What the app is for, not what the form is.
-                Heading(if (creating) "Create your account" else "Ask someone you love a question.")
-                Gap(16)
-                Steps()
+                Wordmark()
+                Heading("Welcome back.")
             }
             Gap(32)
         }
@@ -143,7 +172,7 @@ private fun AuthScreen(vm: AppViewModel) {
             Gap(16)
             if (creating) {
                 val ready = firstName.isNotBlank() && lastName.isNotBlank() && email.isNotBlank() && password.length >= 8 && terms
-                Btn(if (vm.authBusy) "Creating…" else "Create my account", Modifier.fillMaxWidth(), enabled = !vm.authBusy && ready) {
+                Btn(if (vm.authBusy) "Creating…" else "Keep my question and go on", Modifier.fillMaxWidth(), enabled = !vm.authBusy && ready) {
                     vm.signUp(email, password, firstName, lastName)
                 }
             } else {
@@ -154,15 +183,11 @@ private fun AuthScreen(vm: AppViewModel) {
         }
         if (vm.authBusy) ProgressLine()
         vm.authError?.let { Status(it) }
-        vm.notice?.let { Status(it) }
         }
-        if (vm.tempToken == null) Rise(2) {
+        if (vm.tempToken == null && !creating) Rise(2) {
             Gap(16)
-            Btn(if (creating) "I already have an account" else "I am new here. Create an account", kind = Kind.Plain, enabled = !vm.authBusy) {
-                creating = !creating
-                vm.authError = null
-            }
-            if (!creating) Btn("I forgot my password", kind = Kind.Plain) { view(context, "https://heirloom.blue/forgot-password") }
+            Btn("I forgot my password", kind = Kind.Plain) { view(context, "https://heirloom.blue/forgot-password") }
+            Btn("I am new here", kind = Kind.Plain, enabled = !vm.authBusy) { to(0) }
         }
     }
 }

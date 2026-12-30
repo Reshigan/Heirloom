@@ -191,12 +191,10 @@ fun AskScreen(vm: AppViewModel) {
     }
 }
 
+/** Who, and what: the same two fields before there is an account and after. */
 @Composable
-private fun ColumnScope.Asking(vm: AppViewModel) {
+fun ColumnScope.AskFields(vm: AppViewModel) {
     val name = vm.toName.trim()
-    val written = name.isNotEmpty() && vm.question.isNotBlank()
-    Heading("Ask someone a question")
-    Gap(24)
     Field("Who would you like to ask?", vm.toName, { vm.toName = it }, max = AppViewModel.MAX_NAME, hint = "Their name, or what you call them", capitalize = KeyboardCapitalization.Words)
     val known = vm.people.filter { it.rest == null }.map { it.name }.take(6)
     if (name.isEmpty() && known.isNotEmpty()) {
@@ -205,7 +203,7 @@ private fun ColumnScope.Asking(vm: AppViewModel) {
     }
     val relation = vm.personOf(name).relation ?: vm.questions.guess(name)
     var changing by rememberSaveable { mutableStateOf(false) }
-    if (name.length > 1) {
+    if (vm.signedIn && name.length > 1) {
         Gap(16)
         if (relation == null || changing) {
             BasicText("Who are they to you?", style = Quiet)
@@ -229,6 +227,15 @@ private fun ColumnScope.Asking(vm: AppViewModel) {
         Btn(q, Modifier.fillMaxWidth(), Kind.Plain, style = Prose) { vm.question = q }
         Line()
     }
+}
+
+@Composable
+private fun ColumnScope.Asking(vm: AppViewModel) {
+    val name = vm.toName.trim()
+    val written = name.isNotEmpty() && vm.question.isNotBlank()
+    Heading("Ask someone a question")
+    Gap(24)
+    AskFields(vm)
     if (written) {
         Gap(24)
         Field("Why you are asking them. You can leave this out.", vm.why, { vm.why = it }, max = AppViewModel.MAX_WHY)
@@ -272,7 +279,7 @@ private fun Ready(vm: AppViewModel, fresh: Share) {
     Gap(20)
     Field("The message. Change it so it sounds like you.", message, { message = it }, max = 1000, lines = 4)
     Gap(20)
-    Btn("Send the link", Modifier.fillMaxWidth()) { shareSheet(context, "$message ${fresh.url}") }
+    Btn("Send the link", Modifier.fillMaxWidth()) { vm.step(fresh.url, "shared"); shareSheet(context, "$message ${fresh.url}") }
     Gap(16)
     Btn(if (copied) "Copied. Paste it into a message." else "Copy the message and link", Modifier.fillMaxWidth().semantics { this[ShareLink] = fresh.url }, Kind.Ghost) {
         copy(context, "$message ${fresh.url}")
@@ -382,7 +389,7 @@ private fun ColumnScope.Person(vm: AppViewModel, person: PersonAsks, big: TextSt
                     style = Quiet,
                 )
                 Gap(16)
-                Btn("Send the link again", Modifier.fillMaxWidth(), Kind.Ghost) { a.share?.let { shareSheet(context, "${it.message(vm.me)} ${it.url}") } }
+                Btn("Send the link again", Modifier.fillMaxWidth(), Kind.Ghost) { a.share?.let { vm.step(it.url, "shared"); shareSheet(context, "${it.message(vm.me)} ${it.url}") } }
                 if (late) {
                     Btn("Let this one rest", kind = Kind.Plain) { vm.mark("resting", a) }
                     Btn("Record it together, next time you are with them", kind = Kind.Plain) { a.share?.let { view(context, it.url) } }

@@ -136,8 +136,8 @@ install."
 ### Nothing asked yet
 Instead of one grey sentence, three numbered lines (mono numerals 1 2 3):
 "Ask one question.", "They tap the link and talk.", "Their voice is kept for
-your family, encrypted." The same three lines sit under the heading on the
-sign-in screen.
+your family, encrypted." (The iOS app no longer shows these lines: see "The
+question comes first" at the end.)
 
 ### Buttons
 A disabled primary button is an outline with dim bone text, not a dimmed fill:
@@ -221,3 +221,43 @@ device can already open, so the server learns nothing.
 - **Android:** a background check on the phone, no push service. Title "{name} answered", text "Tap to listen.", once per answer; the name is opened on the phone. Permission is asked for when the share card first appears. The check runs only while a question is waiting and stops at sign-out.
 - **Browser:** Web Push. "Notify me when {name} answers" under the share card, where the browser supports it (on iPhone only once the site is on the home screen).
 - **Mail** goes to everyone without a registered app device, whether or not a browser notice was sent.
+
+## The question comes first (v3.1, iOS)
+
+This replaces the earlier wording about the sign-in screen where it differs.
+
+A person who is not signed in sees the question before anything about an
+account. The first screen has the heading "Ask someone you love one question."
+and under it the line "They tap a link and talk. They need no app and no
+account." Below are the same two fields the ask form uses, "Who would you like
+to ask?" and "Your question", with the same starter questions while the question
+is empty. The one filled button reads "Ask this question" and stays an outline
+until both fields hold something. A quiet link at the foot reads "I already have
+an account". The three numbered lines are gone from this screen.
+
+"Ask this question" opens the account screen. It shows the question back in
+quotation marks, then the heading "Now somewhere for the answer to come back
+to.", then the first name, last name, email, password and terms switch, with
+the same checks as before. The filled button reads "Keep my question and go
+on". A quiet "Back" returns to the question with the name and the words still
+there. Once the account exists the member is signed in and lands on the ask
+form with the name and the question already filled in, so the next step is "Get
+the link". Until then the name and the question are held in memory on the phone
+only; they are not stored and not sent. They are sealed, as every question is,
+when the ask is made.
+
+"I already have an account" opens a screen with fields only: the heading
+"Welcome back.", email, password, "Sign in", "I forgot my password", and a quiet
+"I am new here" that returns to the question. The authenticator code step, when
+an account has one, follows on the same screen. Email is marked as a username
+and the password as a password or a new password, so the phone's own password
+filling works on both screens.
+
+On launch the app shows only the water until it knows whether a session is
+stored. A member who is signed in never sees the signed-out screens, not even
+for a moment. Opening the app from a reminder still lands on the ask form with
+the name filled in.
+
+The static launch screen is the ground colour with the Drop mark in its centre,
+96 points across, drawn from the same paths as the website's large mark. It does
+not move.

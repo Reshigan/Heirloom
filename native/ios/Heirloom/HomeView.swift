@@ -215,38 +215,9 @@ struct ComposeView: View {
 
     @ViewBuilder private var form: some View {
         Text("Ask someone a question").font(Deep.display(36)).foregroundStyle(Deep.bone).heading().rise()
-        VStack(alignment: .leading, spacing: 10) {
-            Field(label: "Who would you like to ask?") {
-                TextField("", text: $toName, prompt: hint("Their name, or what you call them"))
-                    .autocorrectionDisabled()
-                    .onChange(of: toName) { _, v in changing = false; if v.utf16.count > 60 { toName = v.capped(60) } }
-            }
-            let known = model.people.filter { $0.rest == nil }.prefix(6)
-            if name.isEmpty, !known.isEmpty {
-                Flow { ForEach(known) { p in Choice(label: p.name.fenced, on: false) { toName = p.name } } }
-            }
-        }
+        WhoField(toName: $toName).onChange(of: toName) { _, _ in changing = false }
         if name.count > 1 { who }
-        VStack(alignment: .leading, spacing: 6) {
-            Field(label: "Your question") {
-                TextField("", text: $question, prompt: hint("Write it as you would say it"), axis: .vertical).lineLimit(2...8)
-                    .onChange(of: question) { _, v in if v.utf16.count > 300 { question = v.capped(300) } }
-            }
-            if question.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(Questions.about(relation).prefix(4), id: \.self) { q in
-                        Button { question = q; Deep.dropKeyboard() } label: {
-                            Text(q).font(Deep.body(19)).foregroundStyle(Deep.bone).multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        Rectangle().fill(Deep.rule).frame(height: 1)
-                    }
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(name.isEmpty ? "Questions to start with" : "Questions for \(name)")
-            }
-        }
+        QuestionField(question: $question, name: name, relation: relation)
         if !name.isEmpty, !asked.isEmpty {
             Field(label: "Why you are asking them. You can leave this out.") {
                 TextField("", text: $why, axis: .vertical).lineLimit(1...4)
@@ -267,8 +238,6 @@ struct ComposeView: View {
                 .font(Deep.body()).foregroundStyle(Deep.boneDim)
         }
     }
-
-    private func hint(_ s: String) -> Text { Text(s).foregroundStyle(Deep.bone.opacity(0.62)) }
 
     /// Who they are to the asker: guessed from the word, or said once.
     @ViewBuilder private var who: some View {
@@ -342,6 +311,57 @@ struct ComposeView: View {
             }
     }
 
+}
+
+private func hint(_ s: String) -> Text { Text(s).foregroundStyle(Deep.bone.opacity(0.62)) }
+
+/// Who the question is for. Also the first thing a newcomer sees, before any account.
+struct WhoField: View {
+    @EnvironmentObject private var model: AppModel
+    @Binding var toName: String
+    private var name: String { toName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Field(label: "Who would you like to ask?") {
+                TextField("", text: $toName, prompt: hint("Their name, or what you call them"))
+                    .autocorrectionDisabled()
+                    .onChange(of: toName) { _, v in if v.utf16.count > 60 { toName = v.capped(60) } }
+            }
+            let known = model.people.filter { $0.rest == nil }.prefix(6)
+            if name.isEmpty, !known.isEmpty {
+                Flow { ForEach(known) { p in Choice(label: p.name.fenced, on: false) { toName = p.name } } }
+            }
+        }
+    }
+}
+
+/// The question, with a few to start from while it is empty.
+struct QuestionField: View {
+    @Binding var question: String
+    let name: String
+    let relation: String?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Field(label: "Your question") {
+                TextField("", text: $question, prompt: hint("Write it as you would say it"), axis: .vertical).lineLimit(2...8)
+                    .onChange(of: question) { _, v in if v.utf16.count > 300 { question = v.capped(300) } }
+            }
+            if question.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Questions.about(relation).prefix(4), id: \.self) { q in
+                        Button { question = q; Deep.dropKeyboard() } label: {
+                            Text(q).font(Deep.body(19)).foregroundStyle(Deep.bone).multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        Rectangle().fill(Deep.rule).frame(height: 1)
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(name.isEmpty ? "Questions to start with" : "Questions for \(name)")
+            }
+        }
+    }
 }
 
 /// One of a few short answers.

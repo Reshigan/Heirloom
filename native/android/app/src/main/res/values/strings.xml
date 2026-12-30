@@ -5,4 +5,8 @@
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>
     </style>
+    <!-- Only while the app starts: MainActivity puts AppTheme back, so the mark is never behind a screen. -->
+    <style name="Launch" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/launch</item>
+    </style>
 </resources>
