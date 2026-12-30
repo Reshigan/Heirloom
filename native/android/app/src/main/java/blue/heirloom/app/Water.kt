@@ -144,14 +144,15 @@ void main(){
     col = mix(col, glow/max(lit,0.001)*0.62, min(lit*1.6,1.0)*0.85);
     vec3 c = mix(vec3(0.026,0.066,0.090), col*2.0, dens*mix(1.05, 1.42, sqrt(max(uv.y,0.0))));
     c += glow * dens * 0.16;
-    if (more.z > 0.0) c /= 1.0 + 1.9*max(max(c.x, max(c.y, c.z)) - 0.24, 0.0);
     float caust = pow(max(fbm(vec2(p.x*9.0 + t*2.2, p.y*3.0 - t)), 0.0), 2.0);
     c += vec3(0.55,0.80,0.70) * caust * smoothstep(0.0,0.42,uv.y) * 0.17;
     c *= mix(0.92, 0.78, d) * smoothstep(1.45, 0.30, length(uv-0.5));
     c = (pow(max(c,vec3(0.0)), vec3(0.92))-0.5)*1.14 + 0.5;
-    c = max(mix(vec3(dot(c, vec3(0.299,0.587,0.114))), c, 1.12), vec3(0.0));
+    float own = min(more.z*7.0, 1.0);
+    vec3 grey = vec3(0.299,0.587,0.114);
+    c = max(mix(vec3(dot(c, grey)), c, mix(1.12, 1.38, own)), vec3(0.0));
+    c /= 1.0 + own*2.1*max(dot(c, grey) - 0.20, 0.0); // folded by brightness, so the colour survives
     // The veil that keeps words readable: heaviest behind the text and under the clock.
-    float own = min(more.z*7.0, 1.0); // folded water is dimmer, so it needs less veil
     float veil = mix(mix(0.74, 0.58, own), mix(0.50, 0.24, own), smoothstep(0.35, 0.95, length((uv - vec2(0.5,0.62)) * vec2(1.0,1.1))));
     veil = mix(veil, 1.0, smoothstep(0.86, 1.0, uv.y));
     c = mix(c, vec3(0.027,0.051,0.078), veil);

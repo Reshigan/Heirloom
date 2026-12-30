@@ -18,7 +18,7 @@ data class MemoryWater(val seedX: Double = 0.0, val seedY: Double = 0.0, val ful
 const val CURRENTS = 8
 private val COLOURS = listOf(
     listOf(0.20, 0.66, 0.68), listOf(0.50, 0.40, 0.80), listOf(0.26, 0.68, 0.46),
-    listOf(0.76, 0.36, 0.50), listOf(0.84, 0.58, 0.30), listOf(0.30, 0.52, 0.90),
+    listOf(0.78, 0.30, 0.62), listOf(0.90, 0.38, 0.36), listOf(0.30, 0.52, 0.90),
 )
 
 /** FNV-1a, 32 bits. */

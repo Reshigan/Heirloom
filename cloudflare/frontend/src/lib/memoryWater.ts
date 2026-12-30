@@ -13,7 +13,7 @@ export const CURRENTS = 8;
 /** Sea colours that stay apart from each other and never fight the text. */
 export const PERSON_COLOURS: [number, number, number][] = [
   [0.20, 0.66, 0.68], [0.50, 0.40, 0.80], [0.26, 0.68, 0.46],
-  [0.76, 0.36, 0.50], [0.84, 0.58, 0.30], [0.30, 0.52, 0.90],
+  [0.78, 0.30, 0.62], [0.90, 0.38, 0.36], [0.30, 0.52, 0.90],
 ];
 
 export interface Current { x: number; y: number; swirl: number; colour: [number, number, number]; levels: number[] | null; start: number }

@@ -87,8 +87,6 @@ void main(){
   vec3 c = mix(water, col*2.0, dens*lift);
 
   c += glow * dens * 0.16;
-  // Water, not neon: anything bright is folded back so words stay readable.
-  if (u_full > 0.0) c /= 1.0 + 1.9*max(max(c.r, max(c.g, c.b)) - 0.24, 0.0);
 
   float caust = fbm(vec2(p.x*9.0 + t*2.2, p.y*3.0 - t));
   caust = pow(max(caust,0.0), 2.0);
@@ -121,8 +119,10 @@ void main(){
   c = pow(max(c,0.0), vec3(0.92));
   c = (c-0.5)*1.14 + 0.5;
   float l = dot(c, vec3(0.299,0.587,0.114));
-  c = mix(vec3(l), c, 1.12);
-  c = max(c, vec3(0.0));
+  float own = min(u_full*7.0, 1.0);
+  c = max(mix(vec3(l), c, mix(1.12, 1.38, own)), vec3(0.0));
+  // Water, not neon: light is folded back so words stay readable. By brightness, so the colour survives.
+  c /= 1.0 + own*2.1*max(dot(c, vec3(0.299,0.587,0.114)) - 0.20, 0.0);
   // The settle ripple: when an entry is lowered in (deep:settled), one ring
   // expands from mid-water and fades — the water acknowledging what it holds.
   if (u_rippleT < 6.0) {
