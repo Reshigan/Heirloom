@@ -11,7 +11,10 @@ import kotlin.math.sin
  * its link, its colour from the person who spoke, its light from the loudness of
  * the recording. Worked out on this device and never sent.
  */
-data class Current(val x: Double, val y: Double, val swirl: Double, val colour: List<Double>, val levels: List<Double>?, val start: Double)
+data class Current(val x: Double, val y: Double, val swirl: Double, val colour: List<Double>, val levels: List<Double>?, val start: Double,
+    /** The answer's link, which names the current. */ val token: String = "",
+    /** Not heard yet: it flows in slowly, so its arrival can be watched. */ val fresh: Boolean = false,
+)
 
 data class MemoryWater(val seedX: Double = 0.0, val seedY: Double = 0.0, val full: Double = 0.0, val currents: List<Current> = emptyList())
 
@@ -26,7 +29,10 @@ fun hash32(s: String): UInt = s.fold(0x811c9dc5u) { h, c -> (h xor c.code.toUInt
 private fun part(h: UInt, i: Int) = ((h shr (i * 8)) and 255u).toDouble() / 255
 
 /** [asks] newest first. */
-fun memoryWater(asks: List<MyAsk>): MemoryWater {
+/** A person's colour, from their oldest link. */
+fun colourOfLink(token: String): List<Double> = COLOURS[(hash32(token) % COLOURS.size.toUInt()).toInt()]
+
+fun memoryWater(asks: List<MyAsk>, fresh: (MyAsk) -> Boolean = { false }): MemoryWater {
     val mine = asks.filter { it.toName != null }
     val answered = mine.filter { it.answeredAt != null }
     if (answered.isEmpty()) return MemoryWater()
@@ -39,7 +45,7 @@ fun memoryWater(asks: List<MyAsk>): MemoryWater {
             val turn = part(h, 2)
             Current(
                 0.1 + part(h, 0) * 0.8, 0.12 + part(h, 1) * 0.76, (if (turn < 0.5) -1 else 1) * (0.9 + turn * 1.3),
-                COLOURS[(hash32(first.getValue(nameKey(a.toName!!))) % COLOURS.size.toUInt()).toInt()], a.levels, part(h, 3) * 64,
+                colourOfLink(first.getValue(nameKey(a.toName!!))), a.levels, part(h, 3) * 64, a.token, fresh(a),
             )
         },
     )

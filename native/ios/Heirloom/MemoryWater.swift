@@ -10,6 +10,10 @@ struct MemoryWater: Equatable {
         let colour: SIMD3<Double>
         let levels: [Double]?
         let start: Double
+        /// The answer's link, which names the current.
+        var token = ""
+        /// Not heard yet: it flows in slowly, so its arrival can be watched.
+        var fresh = false
     }
     var seed = SIMD2<Double>(0, 0)
     var full = 0.0
@@ -25,9 +29,12 @@ struct MemoryWater: Equatable {
     static func hash(_ s: String) -> UInt32 { s.utf16.reduce(0x811c9dc5) { ($0 ^ UInt32($1)) &* 0x01000193 } }
     private static func part(_ h: UInt32, _ i: UInt32) -> Double { Double((h >> (i * 8)) & 255) / 255 }
 
+    /// A person's colour, from their oldest link.
+    static func colour(link: String) -> SIMD3<Double> { colours[Int(hash(link) % UInt32(colours.count))] }
+
     init() {}
     /// `asks` newest first.
-    init(_ asks: [Ask]) {
+    init(_ asks: [Ask], fresh: (Ask) -> Bool = { _ in false }) {
         let answered = asks.filter { $0.answeredAt != nil }
         guard let oldest = asks.last, !answered.isEmpty else { return }
         var first: [String: String] = [:] // a person's oldest link, which gives them their colour
@@ -39,8 +46,8 @@ struct MemoryWater: Equatable {
             let h = Self.hash(a.token), turn = Self.part(h, 2)
             return Current(x: 0.1 + Self.part(h, 0) * 0.8, y: 0.12 + Self.part(h, 1) * 0.76,
                            swirl: (turn < 0.5 ? -1 : 1) * (0.9 + turn * 1.3),
-                           colour: Self.colours[Int(Self.hash(first[Remembered.key(a.toName)]!) % UInt32(Self.colours.count))],
-                           levels: a.levels, start: Self.part(h, 3) * 64)
+                           colour: Self.colour(link: first[Remembered.key(a.toName)]!),
+                           levels: a.levels, start: Self.part(h, 3) * 64, token: a.token, fresh: fresh(a))
         }
     }
 

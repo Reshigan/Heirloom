@@ -33,6 +33,11 @@ final class WaterView: MTKView, MTKViewDelegate {
     private static let changed = Notification.Name("water-changed")
     /// A first answer arrives as light, over a few seconds.
     private static var arrived = 0.0
+    /// Each current comes in by itself, so a new answer can be seen joining the rest.
+    private static var came: [String: Double] = [:]
+    /// The voice being played now: its current brightens and turns with it.
+    static var speaking: (token: String, level: Double) = ("", 0)
+    private static var said = 0.0
     static var works: Bool { gpu != nil }
 
     init() {
@@ -62,24 +67,66 @@ final class WaterView: MTKView, MTKViewDelegate {
     func draw(in view: MTKView) {
         guard let gpu = Self.gpu, let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
               let buffer = gpu.queue.makeCommandBuffer(), let pen = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
-        var facts = SIMD4<Float>(Float(drawableSize.width), Float(drawableSize.height), quiet ? 8 : Float(CACurrentMediaTime() - Self.born) + 8, 0)
-        pen.setRenderPipelineState(gpu.pipe)
+        Self.paint(pen, gpu.pipe, size: drawableSize, seconds: quiet ? 8 : CACurrentMediaTime() - Self.born + 8, quiet: quiet)
+        pen.endEncoding()
+        buffer.present(drawable)
+        buffer.commit()
+    }
+
+    /// `bare`: every current fully in and no veil, for a picture and not for reading over.
+    private static func paint(_ pen: MTLRenderCommandEncoder, _ pipe: MTLRenderPipelineState, size: CGSize, seconds: Double, quiet: Bool, bare: Bool = false) {
+        var facts = SIMD4<Float>(Float(size.width), Float(size.height), Float(seconds), bare ? 1 : 0)
+        pen.setRenderPipelineState(pipe)
         pen.setFragmentBytes(&facts, length: MemoryLayout.size(ofValue: facts), index: 0)
-        let w = Self.memories, seconds = Double(facts.z)
-        Self.arrived = quiet ? 1 : Self.arrived + ((w.currents.isEmpty ? 0 : 1) - Self.arrived) * 0.024
-        var more = SIMD4<Float>(Float(w.seed.x), Float(w.seed.y), Float(w.full * Self.arrived), 0)
+        let w = memories, whole = bare || quiet
+        if !bare {
+            arrived = quiet ? 1 : arrived + ((w.currents.isEmpty ? 0 : 1) - arrived) * 0.024
+            said += (speaking.level - said) * 0.3
+        }
+        var more = SIMD4<Float>(Float(w.seed.x), Float(w.seed.y), Float(w.full * (bare ? 1 : arrived)), 0)
         var cur = [SIMD4<Float>](repeating: .zero, count: MemoryWater.limit), tone = cur
         for (i, c) in w.currents.enumerated() {
-            cur[i] = [Float(c.x), Float(c.y), Float(c.swirl * Self.arrived), Float(MemoryWater.breath(c, seconds) * Self.arrived)]
-            tone[i] = SIMD4(SIMD3<Float>(c.colour * Self.arrived), 0)
+            var a = 1.0
+            if !whole {
+                let was = came[c.token] ?? 0
+                a = was + (1 - was) * (c.fresh ? 0.008 : 0.024)
+                came[c.token] = a
+            }
+            // ponytail: a voice older than the newest eight has no current to light.
+            let voice = !bare && c.token == speaking.token ? said * 0.9 : 0
+            cur[i] = [Float(c.x), Float(c.y), Float(c.swirl * a), Float((MemoryWater.breath(c, seconds) + voice) * a)]
+            tone[i] = SIMD4(SIMD3<Float>(c.colour * a), 0)
         }
         pen.setFragmentBytes(&more, length: 16, index: 1)
         pen.setFragmentBytes(&cur, length: 16 * cur.count, index: 2)
         pen.setFragmentBytes(&tone, length: 16 * tone.count, index: 3)
         pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+    }
+
+    /// The member's water as it is today, kept still: the plate a book opens with. Nil with no answers.
+    static func picture(width: Int = 900, height: Int = 600) -> UIImage? {
+        guard let gpu, !memories.currents.isEmpty else { return nil }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        d.usage = [.renderTarget]
+        d.storageMode = .shared
+        let pass = MTLRenderPassDescriptor()
+        guard let texture = gpu.device.makeTexture(descriptor: d), let buffer = gpu.queue.makeCommandBuffer() else { return nil }
+        pass.colorAttachments[0].texture = texture
+        pass.colorAttachments[0].loadAction = .dontCare
+        pass.colorAttachments[0].storeAction = .store
+        guard let pen = buffer.makeRenderCommandEncoder(descriptor: pass) else { return nil }
+        paint(pen, gpu.pipe, size: CGSize(width: width, height: height), seconds: 8, quiet: true, bare: true)
         pen.endEncoding()
-        buffer.present(drawable)
         buffer.commit()
+        buffer.waitUntilCompleted()
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        texture.getBytes(&bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        let info = CGBitmapInfo(rawValue: CGImageByteOrderInfo.order32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue)
+        guard let data = CGDataProvider(data: Data(bytes) as CFData),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info, provider: data, decode: nil,
+                                  shouldInterpolate: true, intent: .defaultIntent) else { return nil }
+        return UIImage(cgImage: image)
     }
 
     private static let source = """
@@ -132,7 +179,7 @@ final class WaterView: MTKView, MTKViewDelegate {
         c /= 1.0 + own*2.1*max(dot(c, grey) - 0.20, 0.0); // folded by brightness, so the colour survives
         // The veil that keeps words readable: heaviest behind the text and under the clock.
     float veil = mix(mix(0.74, 0.58, own), mix(0.50, 0.24, own), smoothstep(0.35, 0.95, length((uv - float2(0.5,0.62)) * float2(1.0,1.1))));
-        veil = mix(veil, 1.0, smoothstep(0.86, 1.0, uv.y));
+        veil = mix(veil, 1.0, smoothstep(0.86, 1.0, uv.y)) * (1.0 - facts.w);
         c = mix(c, float3(0.027,0.051,0.078), veil);
         return float4(c, 1.0);
     }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -256,16 +257,23 @@ private fun BookScreen(vm: AppViewModel) {
                 style = Prose,
             )
             else -> {
-                // The cover wears the first voice in the book.
+                // The cover wears the member's water as it is today, or the first voice in the book.
+                var plate by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+                LaunchedEffect(Unit) { theWater.get()?.picture { plate = it } }
                 Column(Modifier.fillMaxWidth().border(2.dp, Hairline).padding(horizontal = 24.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    VoiceShape(bookVoice(pages))
+                    val water = plate
+                    if (water != null) {
+                        androidx.compose.foundation.Image(water.asImageBitmap(), null, Modifier.fillMaxWidth(), contentScale = androidx.compose.ui.layout.ContentScale.FillWidth)
+                        Gap(12)
+                        BasicText("Your water today. No other book has it.", style = Quiet)
+                    } else VoiceShape(bookVoice(pages))
                     Gap(28)
                     Heading(bookTitle(pages), Title)
                     Gap(12)
                     BasicText(bookNames(pages), style = Prose.copy(fontStyle = Italic, color = BoneDim))
                 }
                 Gap(24)
-                Btn("Print, or save as PDF", Modifier.fillMaxWidth()) { printing.value = printBook(context, bookTitle(pages), bookHtml(pages, vm.bookLocked, vm.bookBetween, ::qrDataUri)) }
+                Btn("Print, or save as PDF", Modifier.fillMaxWidth()) { printing.value = printBook(context, bookTitle(pages), bookHtml(pages, vm.bookLocked, vm.bookBetween, plate?.let(::jpegDataUri), ::qrDataUri)) }
                 Gap(16)
                 bookNotes(pages, vm.bookLocked, vm.bookBetween).forEach { BasicText(it, Modifier.padding(bottom = 12.dp), Quiet) }
 

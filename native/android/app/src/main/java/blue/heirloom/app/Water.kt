@@ -1,6 +1,8 @@
 package blue.heirloom.app
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.os.PowerManager
@@ -28,6 +30,24 @@ class WaterView(context: Context) : GLSurfaceView(context), GLSurfaceView.Render
     private var height = 1f
     private var flowing = false
     private var arrived = 0.0 // a first answer arrives as light, over a few seconds
+    // Each current comes in by itself, so a new answer can be seen joining the rest.
+    private val came = HashMap<String, Double>()
+    private var said = 0.0
+    @Volatile private var wanted: ((Bitmap?) -> Unit)? = null
+
+    /** The voice being played now, and how loud: its current brightens and turns with it. */
+    @Volatile var speaking: Pair<String, Double> = "" to 0.0
+
+    /**
+     * The member's water as it is today, kept still: the plate a book opens with.
+     * Null with no answers. ponytail: as large as the water is drawn, about one
+     * pixel per dp; draw it apart and larger if print ever shows the grain.
+     */
+    fun picture(done: (Bitmap?) -> Unit) {
+        if (!flowing || memories.currents.isEmpty()) return done(null)
+        wanted = done
+        requestRender()
+    }
 
     /** The member's own answers. Empty when nobody is signed in. */
     @Volatile var memories = MemoryWater()
@@ -80,19 +100,49 @@ class WaterView(context: Context) : GLSurfaceView(context), GLSurfaceView.Render
 
     override fun onDrawFrame(gl: GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-        if (program == 0) return
+        val asked = wanted
+        wanted = null
+        if (program == 0) { asked?.let { post { it(null) } }; return }
         GLES20.glUseProgram(program)
-        val seconds = if (still) 8f else (SystemClock.elapsedRealtime() - BORN) / 1000f + 8f
+        if (asked != null) {
+            paint(8f, bare = true)
+            // The middle of the screen, three wide and two high, and the right way up.
+            val w = width.toInt()
+            val h = (w * 2 / 3).coerceAtMost(height.toInt())
+            val read = ByteBuffer.allocateDirect(w * h * 4)
+            GLES20.glReadPixels(0, (height.toInt() - h) / 2, w, h, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, read)
+            val upsideDown = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(read) }
+            val flip = Matrix().apply { setScale(1f, -1f) }
+            val picture = Bitmap.createBitmap(upsideDown, 0, 0, w, h, flip, false)
+            post { asked(picture) }
+        }
+        paint(if (still) 8f else (SystemClock.elapsedRealtime() - BORN) / 1000f + 8f, bare = false)
+    }
+
+    /** [bare]: every current fully in and no veil, for a picture and not for reading over. */
+    private fun paint(seconds: Float, bare: Boolean) {
         GLES20.glUniform3f(GLES20.glGetUniformLocation(program, "facts"), width, height, seconds)
         val w = memories
-        arrived = if (still) 1.0 else arrived + ((if (w.currents.isEmpty()) 0 else 1) - arrived) * 0.024
+        val whole = bare || still
+        if (!bare) {
+            arrived = if (still) 1.0 else arrived + ((if (w.currents.isEmpty()) 0 else 1) - arrived) * 0.024
+            said += (speaking.second - said) * 0.3
+        }
         val cur = FloatArray(CURRENTS * 4)
         val tone = FloatArray(CURRENTS * 4)
         w.currents.forEachIndexed { i, c ->
-            listOf(c.x, c.y, c.swirl * arrived, breath(c, seconds.toDouble()) * arrived).forEachIndexed { k, v -> cur[i * 4 + k] = v.toFloat() }
-            c.colour.forEachIndexed { k, v -> tone[i * 4 + k] = (v * arrived).toFloat() }
+            var a = 1.0
+            if (!whole) {
+                val was = came[c.token] ?: 0.0
+                a = was + (1 - was) * (if (c.fresh) 0.008 else 0.024)
+                came[c.token] = a
+            }
+            // ponytail: a voice older than the newest eight has no current to light.
+            val voice = if (!bare && c.token == speaking.first) said * 0.9 else 0.0
+            listOf(c.x, c.y, c.swirl * a, (breath(c, seconds.toDouble()) + voice) * a).forEachIndexed { k, v -> cur[i * 4 + k] = v.toFloat() }
+            c.colour.forEachIndexed { k, v -> tone[i * 4 + k] = (v * a).toFloat() }
         }
-        GLES20.glUniform4f(GLES20.glGetUniformLocation(program, "more"), w.seedX.toFloat(), w.seedY.toFloat(), (w.full * arrived).toFloat(), 0f)
+        GLES20.glUniform4f(GLES20.glGetUniformLocation(program, "more"), w.seedX.toFloat(), w.seedY.toFloat(), (w.full * (if (bare) 1.0 else arrived)).toFloat(), if (bare) 1f else 0f)
         GLES20.glUniform4fv(GLES20.glGetUniformLocation(program, "cur"), CURRENTS, cur, 0)
         GLES20.glUniform4fv(GLES20.glGetUniformLocation(program, "tone"), CURRENTS, tone, 0)
         val a = GLES20.glGetAttribLocation(program, "a")
@@ -154,10 +204,13 @@ void main(){
     c /= 1.0 + own*2.1*max(dot(c, grey) - 0.20, 0.0); // folded by brightness, so the colour survives
     // The veil that keeps words readable: heaviest behind the text and under the clock.
     float veil = mix(mix(0.74, 0.58, own), mix(0.50, 0.24, own), smoothstep(0.35, 0.95, length((uv - vec2(0.5,0.62)) * vec2(1.0,1.1))));
-    veil = mix(veil, 1.0, smoothstep(0.86, 1.0, uv.y));
+    veil = mix(veil, 1.0, smoothstep(0.86, 1.0, uv.y)) * (1.0 - more.w);
     c = mix(c, vec3(0.027,0.051,0.078), veil);
     gl_FragColor = vec4(c, 1.0);
 }
 """
     }
 }
+
+/** The one water view, for the book's plate. */
+var theWater = java.lang.ref.WeakReference<WaterView>(null)

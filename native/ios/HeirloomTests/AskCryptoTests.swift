@@ -226,8 +226,24 @@ final class AskCryptoTests: XCTestCase {
         let one = MemoryWater([ask("b", "Rose")]), two = MemoryWater([ask("c", "rose "), ask("b", "Rose")]), c = one.currents[0]
         XCTAssertEqual(two.seed, one.seed)
         XCTAssertEqual(two.currents[1], c)
+        XCTAssertEqual(MemoryWater.colour(link: "b"), c.colour)
         XCTAssertEqual(two.currents[0].colour, c.colour)
         XCTAssertEqual([c.x, c.y, c.swirl, MemoryWater.breath(c, 10)].map { String(format: "%.4f", $0) }, ["0.8184", "0.2541", "-0.9612", "0.6651"])
+    }
+
+    /// The plate a book opens with is that member's water, and nothing without answers.
+    @MainActor func testTheBookPlateIsOnesOwnWater() throws {
+        func ask(_ token: String) -> Ask { Ask(id: token, token: token, key: key, question: "q", toName: "Rose", answeredAt: "x", levels: nil) }
+        func bytes(_ i: UIImage?) -> Data? { i?.pngData() }
+        defer { WaterView.memories = MemoryWater() }
+        WaterView.memories = MemoryWater()
+        XCTAssertNil(WaterView.picture())
+        try XCTSkipUnless(WaterView.works, "no graphics here")
+        WaterView.memories = MemoryWater([ask("b")])
+        let one = try XCTUnwrap(bytes(WaterView.picture(width: 90, height: 60)))
+        XCTAssertEqual(bytes(WaterView.picture(width: 90, height: 60)), one, "a still picture must not move")
+        WaterView.memories = MemoryWater([ask("z")])
+        XCTAssertNotEqual(bytes(WaterView.picture(width: 90, height: 60)), one)
     }
 
     @MainActor func testOnePersonAWeekAndTheOthersInPeace() {

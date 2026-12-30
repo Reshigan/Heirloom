@@ -18,6 +18,8 @@ struct VoiceItem: Identifiable {
     let id: String
     let levels: [Double]?
     var seconds: Double?
+    /// The answer's link, when this voice is an answer: its current in the water moves with it.
+    var water: String?
     /// The opened recording. Called just before it is needed.
     let load: () async throws -> Data
 }
@@ -150,7 +152,7 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         playing = player.play()
         guard playing else { return fail(.play) }
         ticker?.invalidate()
-        ticker = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+        ticker = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
     }
@@ -158,6 +160,8 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func tick() {
         guard let player, playing else { return }
         elapsed = player.currentTime
+        // The water listens too.
+        if let water = item?.water { WaterView.speaking = (water, levels.map { $0[min(63, Int((progress ?? 0) * 64))] } ?? 0.6) }
         // A phone call or another app can stop the player without telling us.
         if !player.isPlaying { stop() }
     }
@@ -167,6 +171,7 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         player?.pause()
         playing = false
         ticker?.invalidate()
+        WaterView.speaking.level = 0
         onReleased()
     }
 
@@ -198,6 +203,7 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard playing else { return }
         playing = false
         ticker?.invalidate()
+        WaterView.speaking.level = 0
         elapsed = 0
         if index + 1 < items.count {
             index += 1

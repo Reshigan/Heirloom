@@ -51,7 +51,7 @@ struct AnswerView: View {
 
     @ViewBuilder private func answer(_ open: OpenAsk) -> some View {
         if open.hasAudio {
-            VoicePlayerView(items: [VoiceItem(id: ask.id, levels: open.levels, load: ask.voice.load)], filled: !released, eager: true,
+            VoicePlayerView(items: [VoiceItem(id: ask.id, levels: open.levels, water: ask.token, load: ask.voice.load)], filled: !released, eager: true,
                             saveAs: "\(ask.toName) \(ask.question)", between: open.justUs, link: ask.link,
                             onEnded: { released = true; model.markHeard(ask) },
                             // Nobody has to sit through it to go on. It is only not called heard:

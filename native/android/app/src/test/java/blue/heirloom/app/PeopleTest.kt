@@ -1,6 +1,7 @@
 package blue.heirloom.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PeopleTest {
@@ -48,6 +49,8 @@ class PeopleTest {
         assertEquals(one.seedX, two.seedX, 0.0)
         assertEquals(c, two.currents[1])
         assertEquals(c.colour, two.currents[0].colour)
+        assertEquals(c.colour, colourOfLink("b"))
+        assertTrue(memoryWater(listOf(a("b", "Rose"))) { true }.currents[0].fresh)
         assertEquals(listOf("0.8184", "0.2541", "-0.9612", "0.6651"), listOf(c.x, c.y, c.swirl, breath(c, 10.0)).map { String.format(java.util.Locale.ROOT, "%.4f", it) })
     }
 
