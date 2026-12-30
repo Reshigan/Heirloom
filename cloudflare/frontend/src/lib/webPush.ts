@@ -51,6 +51,12 @@ export async function enableWebPush(): Promise<boolean> {
 
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
+  // A subscription made with an earlier key can never be delivered to: replace it.
+  const old = sub?.options.applicationServerKey;
+  if (sub && old && new Uint8Array(old).join() !== urlBase64ToUint8Array(VAPID_PUBLIC_KEY).join()) {
+    await sub.unsubscribe();
+    sub = null;
+  }
   if (!sub) {
     sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,
@@ -65,8 +71,6 @@ export async function enableWebPush(): Promise<boolean> {
     });
     return true;
   } catch {
-    // Permission is granted and the browser subscription exists; the server
-    // store can be retried later. Don't claim failure to the user.
-    return true;
+    return false; // the server does not know this browser, so nothing would arrive
   }
 }

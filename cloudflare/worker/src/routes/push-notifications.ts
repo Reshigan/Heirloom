@@ -334,7 +334,7 @@ export async function sendPushToUser(
   env: any,
   userId: string,
   notification: PushNotification
-): Promise<{ success: boolean; sentCount: number; error?: string }> {
+): Promise<{ success: boolean; sentCount: number; apps?: number; error?: string }> {
   try {
     const devices = await env.DB.prepare(`
       SELECT token, platform FROM device_tokens
@@ -367,7 +367,7 @@ export async function sendPushToUser(
       now, now
     ).run();
     
-    return { success: true, sentCount: reachable.length };
+    return { success: true, sentCount: reachable.length, apps: reachable.filter((d) => d.platform !== 'web').length };
   } catch (error: any) {
     console.error('Failed to queue push notification:', error);
     return { success: false, sentCount: 0, error: error.message };

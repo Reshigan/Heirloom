@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "Gogo answered". Asked for after the first question is sent. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The system wants this from a job that waits for a connection. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Keeps the check for answers going after the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Lets the app see whether WhatsApp is installed, to offer "Send on WhatsApp" only then. -->
     <queries>
@@ -29,5 +35,7 @@
         </activity>
         <!-- The local "ask again" reminder. Reached only by this app's own alarm. -->
         <receiver android:name=".Reminder" android:exported="false" />
+        <!-- Looks for new answers while a question is waiting. Started only by the system. -->
+        <service android:name=".AnswerCheck" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

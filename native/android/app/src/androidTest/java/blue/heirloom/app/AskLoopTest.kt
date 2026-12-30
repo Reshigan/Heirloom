@@ -1,5 +1,7 @@
 package blue.heirloom.app
 
+import android.app.NotificationManager
+import android.app.job.JobScheduler
 import android.content.Context
 import android.content.Intent
 import android.os.ParcelFileDescriptor
@@ -47,8 +49,10 @@ class AskLoopTest {
     @Before fun setUp() {
         assumeTrue("no local worker on :8787", runCatching { status("GET", "/asks") }.getOrNull() == 401)
         Api.BASE = api
-        InstrumentationRegistry.getInstrumentation().targetContext
-            .getSharedPreferences("heirloom", Context.MODE_PRIVATE).edit().clear().commit()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        Store.of(context).clear() // one Store for the process, so an earlier test's session is still in it
+        context.getSharedPreferences("heirloom", Context.MODE_PRIVATE).edit().clear().commit()
+        shell("pm grant blue.heirloom.app android.permission.POST_NOTIFICATIONS") // no system dialog over the screen
     }
 
     // A test that fails part way must not leave its screen, and its player, under the next one.
@@ -230,6 +234,39 @@ class AskLoopTest {
         deleteAccount(password)
         app.close()
         assumeTrue("this device has no on-device recogniser with a pack for its language: recognition not tested", can)
+    }
+
+    /** With the app closed, the phone itself finds the answer and says who it is from, once. */
+    @Test fun anAnswerRaisesANoticeWithNoPushService() {
+        var app = launch()
+        val (_, password) = signUp()
+        val (token, key) = ask("Where were you born?")
+        see("Sent today. Waiting for Gogo.")
+        app.close()
+        runCheck()
+        assertEquals(null, notice()) // nothing has been answered yet
+
+        val body = JSONObject().put("text", AskCrypto.sealText(key, "In Umlazi, in 1948.")).toString().toByteArray()
+        assertEquals(201, status("POST", "/asks/public/$token/answer", "application/json", body))
+        runCheck()
+        rule.waitUntil(30_000) { notice() == "Gogo answered" }
+        notes.cancelAll()
+        runCheck()
+        assertEquals(null, notice()) // told once is enough
+
+        app = launch()
+        see("Gogo answered")
+        rule.waitUntil(10_000) { jobs.getPendingJob(AnswerCheck.JOB) == null } // nothing is waiting, so nothing is checked
+        deleteAccount(password)
+    }
+
+    private val notes = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(NotificationManager::class.java)
+    private val jobs = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(JobScheduler::class.java)
+    private fun notice() = notes.activeNotifications.firstOrNull { it.notification.channelId == "answers" }?.notification?.extras?.getString("android.title")
+    private fun runCheck() {
+        rule.waitUntil(10_000) { jobs.getPendingJob(AnswerCheck.JOB) != null }
+        shell("cmd jobscheduler run -f blue.heirloom.app ${AnswerCheck.JOB}")
+        Thread.sleep(4000)
     }
 
     /** The local reminder was tapped: the ask form, with their name in it. */

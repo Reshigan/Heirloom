@@ -49,7 +49,10 @@ class Api(private val store: Store, private val onSignedOut: () -> Unit) {
 
     // Synchronized because a refresh token works once: two calls that hit 401
     // together must not both spend it. The second finds the new token and uses it.
-    @Synchronized private fun refresh(stale: String): String? {
+    // The lock is shared: the background check has an Api of its own.
+    private fun refresh(stale: String): String? = synchronized(refreshing) { spend(stale) }
+
+    private fun spend(stale: String): String? {
         store.token?.let { if (it != stale) return it }
         val refreshToken = store.refreshToken ?: return null
         val r = try {
@@ -89,6 +92,8 @@ class Api(private val store: Store, private val onSignedOut: () -> Unit) {
     }
 
     companion object {
+        private val refreshing = Any()
+
         /** Only the instrumented walk-through changes this, to reach a local worker. */
         @Volatile var BASE = "https://api.heirloom.blue/api"
     }

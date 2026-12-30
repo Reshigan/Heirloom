@@ -15,6 +15,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { env, SELF } from 'cloudflare:test';
 import { applyMigrations } from './helpers/migrate';
+import { sendPushToUser } from '../routes/push-notifications';
 import { askNudgeCandidates } from '../crons/ask-nudge';
 import { isAskKey, newAskKey, openBytes, openText, sealBytes, sealText } from '../../../frontend/src/lib/askCrypto';
 
@@ -233,7 +234,7 @@ describe('the Ask loop', () => {
     expect(rows.length).toBe(before + 1);
     // The notice carries no content: the server has none to give.
     expect(rows[rows.length - 1].body).not.toContain('Peaches');
-    expect(JSON.parse(rows[rows.length - 1].data).url).toBe('/ask');
+    expect(JSON.parse(rows[rows.length - 1].data).route).toBe('/ask');
     await env.DB!.prepare(`DELETE FROM device_tokens WHERE id = 'dt-ask'`).run();
 
     // A device on a platform this deployment cannot reach is not a push:
@@ -245,6 +246,25 @@ describe('the Ask loop', () => {
     expect((await answer(unreachable.token, unreachable.key)).status).toBe(201);
     expect((await queued()).length).toBe(before + 1);
     await env.DB!.prepare(`DELETE FROM device_tokens WHERE id = 'dt-ask-a'`).run();
+  });
+
+  it('counts a browser as told, but not as the app, so the mail still goes', async () => {
+    const ask = await createAsk(user);
+    const owner = (await env.DB!.prepare(`SELECT user_id FROM asks WHERE id = ?`).bind(ask.id).first<{ user_id: string }>())!.user_id;
+    await env.DB!.prepare(
+      `INSERT INTO device_tokens (id, user_id, token, platform, created_at, updated_at) VALUES ('dt-ask-w', ?, '{}', 'web', datetime('now'), datetime('now'))`,
+    ).bind(owner).run();
+    const told = await sendPushToUser({ ...env, DB: env.DB, VAPID_PRIVATE_KEY: 'test-only' }, owner, { title: 't', body: 'b' });
+    expect(told).toMatchObject({ success: true, sentCount: 1, apps: 0 });
+    await env.DB!.prepare(`DELETE FROM device_tokens WHERE id = 'dt-ask-w'`).run();
+  });
+
+  it('has a public push key a browser will accept', async () => {
+    // It once lost its first byte, and every browser refused to subscribe.
+    const b64 = (env as any).VAPID_PUBLIC_KEY.replace(/-/g, '+').replace(/_/g, '/');
+    const raw = Uint8Array.from(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)), (c) => c.charCodeAt(0));
+    expect(raw.length).toBe(65);
+    await crypto.subtle.importKey('raw', raw, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
   });
 
   it('accepts only real-looking device tokens and moves a phone to its latest member', async () => {

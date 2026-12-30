@@ -15,7 +15,7 @@ import org.json.JSONObject
  * Session tokens and ask keys, as one JSON blob sealed with an AES-GCM key
  * that lives in the Android Keystore. Nothing here is ever logged.
  */
-class Store(context: Context) {
+class Store private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("heirloom", Context.MODE_PRIVATE)
 
     /**
@@ -105,9 +105,13 @@ class Store(context: Context) {
         save()
     }
 
-    private companion object {
-        const val ALIAS = "heirloom-store"
-        const val BLOB = "sealed"
+    companion object {
+        private const val ALIAS = "heirloom-store"
+        private const val BLOB = "sealed"
+        private var one: Store? = null
+
+        /** One for the whole app: it holds the tokens in memory, and a second copy would go stale. */
+        @Synchronized fun of(context: Context): Store = one ?: Store(context.applicationContext).also { one = it }
     }
 }
 

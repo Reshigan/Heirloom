@@ -314,17 +314,18 @@ asksRoutes.post('/public/:token/answer', async (c) => {
   try {
     const asker = await c.env.DB.prepare(`SELECT email, first_name FROM users WHERE id = ?`)
       .bind(ask.user_id).first<{ email: string; first_name: string }>();
-    // Push first: it opens the app on the device that holds the key. Mail is
-    // for members with no registered device.
+    // Push first: it opens the app on the device that holds the key. Mail goes
+    // to everyone without the app registered, a browser notice or not: a
+    // browser subscription dies silently, and the mail is then the only notice.
     // ponytail: "pushed" means queued for a device, not delivered. If a dead
     // token swallows it the member gets nothing; add a delivery-receipt
     // fallback if that shows up in practice.
     const pushed = await sendPushToUser(c.env, ask.user_id, {
       title: 'Your question has been answered',
       body: 'Open Heirloom to hear it.',
-      data: { url: '/ask' },
+      data: { route: '/ask' },
     });
-    if (!pushed.success && asker?.email) {
+    if (!pushed.apps && asker?.email) {
       const mail = askAnsweredEmail(asker.first_name, `${c.env.APP_URL || 'https://heirloom.blue'}/ask`);
       await sendEmail(c.env, { from: 'Heirloom <noreply@heirloom.blue>', to: asker.email, ...mail }, 'ask_answered');
     }
