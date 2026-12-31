@@ -1,0 +1,80 @@
+// The Heirloom mark: an amber dot and three rings, bent by a voice.
+//
+// The rings are drawn from 64 loudness levels with the same reading the product
+// uses for every answer (cloudflare/frontend/src/lib/voiceShape.ts): a loud word
+// pushes the water out, a pause leaves it calm. The levels below are the word
+// "Heirloom" said aloud: a sharp first syllable, a longer, softer second, then
+// quiet. To cut the mark from a real recording, pass its 64 hex digits:
+//
+//   node brand/mark/make.mjs [64 hex digits]
+//
+// Writes every file in brand/identity. Nothing else draws the mark by hand.
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const N = 64;
+export const WORD = '0000013489cfeb96422234567899aba98765433222110000000000000000000000'.slice(0, N);
+const hex = process.argv[2] && /^[0-9a-f]{64}$/.test(process.argv[2]) ? process.argv[2] : WORD;
+// Sixteen steps of loudness draw corners. Three soft passes round the levels into water.
+let L = [...hex].map((c) => parseInt(c, 16) / 15);
+for (let pass = 0; pass < 3; pass++) L = L.map((v, i) => (L[(i + N - 1) % N] + 2 * v + L[(i + 1) % N]) / 4);
+const mean = L.reduce((a, b) => a + b) / N;
+
+const levelAt = (t) => {
+  const x = (((t % 1) + 1) % 1) * N, i = Math.floor(x), f = x - i, s = f * f * (3 - 2 * f);
+  return L[i % N] * (1 - s) + L[(i + 1) % N] * s;
+};
+const read = (t, w) => (levelAt(t - w) + 2 * levelAt(t) + levelAt(t + w)) / 4;
+
+/** Points of one ring around the origin. Outer rings bend more and arrive later. */
+function points(R, bend, late, w = 0.02) {
+  return Array.from({ length: 360 }, (_, i) => {
+    const t = i / 360, a = t * 2 * Math.PI - Math.PI / 2, r = R * (1 + bend * (read(t - late, w) - mean));
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  });
+}
+
+/** Fits rings into a 48 box with `pad` clear on every side; the dot keeps its place among them. */
+function fit(rings, pad) {
+  const all = rings.flat();
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = (48 - 2 * pad) / Math.max(x1 - x0, y1 - y0);
+  const at = ([x, y]) => [24 + (x - (x0 + x1) / 2) * k, 24 + (y - (y0 + y1) / 2) * k];
+  return { k, dot: at([0, 0]), paths: rings.map((r) => r.map(at).map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join('') + 'Z') };
+}
+
+/** The mark. `small` is the cut for 24px and under: the dot and two heavier rings. */
+export function mark({ small = false, line = '#f2e6d0', dot = '#e0a062', pad = 1.6 } = {}) {
+  const rings = small ? [points(10.5, 0.26, 0.015, 0.03), points(18, 0.42, 0, 0.03)] : [points(9.5, 0.22, 0.02), points(15, 0.34, 0.01), points(20.5, 0.44, 0)];
+  const stroke = small ? 3 : 2.4;
+  const f = fit(rings, pad + stroke / 2);
+  return `<circle cx="${f.dot[0].toFixed(2)}" cy="${f.dot[1].toFixed(2)}" r="${((small ? 4 : 4.2) * f.k).toFixed(2)}" fill="${dot}"/>`
+    + f.paths.map((d) => `<path d="${d}" fill="none" stroke="${line}" stroke-width="${stroke}" stroke-linejoin="round"/>`).join('');
+}
+const svg = (inner, extra = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"${extra}>${inner}</svg>\n`;
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'identity');
+  mkdirSync(out, { recursive: true });
+  const GROUND = '#070d14', INK = '#070d14';
+  const files = {
+    'mark.svg': svg(mark()),
+    'mark-small.svg': svg(mark({ small: true })),
+    'mark-ink.svg': svg(mark({ line: INK, dot: INK })),           // one colour: paper, print, blind stamp
+    'mark-small-ink.svg': svg(mark({ small: true, line: INK, dot: INK })),
+    'favicon.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/>` + mark({ small: true, pad: 5 })),
+    // App icon: the mark spans 62% of a full-bleed tile. Maskable: 66% keeps it inside every launcher's cut.
+    'icon.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/><g transform="translate(24 24) scale(.62) translate(-24 -24)">${mark({ pad: 0 })}</g>`),
+    'icon-maskable.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/><g transform="translate(24 24) scale(.5) translate(-24 -24)">${mark({ pad: 0 })}</g>`),
+  };
+  for (const [name, body] of Object.entries(files)) writeFileSync(join(out, name), body);
+  // The one check: every point of every file stays inside the box, and the cut is the same every run.
+  for (const body of Object.values(files)) {
+    for (const m of body.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) {
+      if (+m[1] < 0 || +m[1] > 48 || +m[2] < 0 || +m[2] > 48) throw new Error('the mark leaves its box');
+    }
+  }
+  console.log(`mark cut from ${hex}: ${Object.keys(files).join(', ')}`);
+}
