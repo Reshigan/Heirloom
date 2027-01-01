@@ -52,16 +52,16 @@ struct AnswerView: View {
     @ViewBuilder private func answer(_ open: OpenAsk) -> some View {
         if open.hasAudio {
             VoicePlayerView(items: [VoiceItem(id: ask.id, levels: open.levels, water: ask.token, load: ask.voice.load)], filled: !released, eager: true,
-                            saveAs: "\(ask.toName) \(ask.question)", between: open.justUs, link: ask.link,
+                            saveAs: "\(ask.toName) \(ask.question)",
+                            // The keys are in this device's keychain alone, so without a recovery code a lost phone is a lost voice.
+                            saveNote: released && model.code == nil ? "Save a copy to be safe. If you lose \(Deep.device), only a recovery code can open this again." : nil,
+                            between: open.justUs, link: ask.link,
                             onEnded: { released = true; model.markHeard(ask) },
                             // Nobody has to sit through it to go on. It is only not called heard:
                             // home still leads with it, and so does another device.
                             onReleased: { released = true })
                 .rise()
             if !released { Button("Go on without listening") { released = true }.buttonStyle(QuietButton()) }
-            if released, model.code == nil {
-                Text("Save a copy to be safe. If you lose \(Deep.device), only a recovery code can open this again.").font(Deep.body()).foregroundStyle(Deep.boneDim)
-            }
             if released { written(open) } else if let words { prose(words) }
         }
         if let text = open.answerText { prose(text).rise() }

@@ -1,4 +1,5 @@
 import AVFoundation
+import PDFKit
 import XCTest
 @testable import Heirloom
 
@@ -41,16 +42,13 @@ final class AskCryptoTests: XCTestCase {
                              answerText: String(repeating: "I swept the floor of a bakery before school. ", count: 12), listenLink: nil, replies: [])
         let text = Book.text([page])
         // Their words stay words: markup-looking text is printed as written.
-        XCTAssertTrue(text.string.contains("<script>alert(1)</script>"))
-        XCTAssertTrue(text.string.contains("Rose & Co"))
-        var codes = 0
-        text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { v, _, _ in if v != nil { codes += 1 } }
-        XCTAssertEqual(codes, 4) // the shape on the cover, the shape on the page, the code beside it, the mark on the last page
-        XCTAssertTrue(text.string.contains("Maya: \"Thank you\""))
-        XCTAssertTrue(text.string.contains("Sam answered back out loud."))
+        XCTAssertTrue(text.contains("<script>alert(1)</script>"))
+        XCTAssertTrue(text.contains("Rose & Co"))
+        XCTAssertTrue(text.contains("Maya: \"Thank you\""))
+        XCTAssertTrue(text.contains("Sam answered back out loud."))
         XCTAssertEqual(Book.title([page]), "Rose & Co", "one person's book is titled with their name alone")
-        XCTAssertTrue(text.string.contains("\nRose & Co\n"))
-        XCTAssertTrue(text.string.contains("The shape on the cover is Rose & Co’s voice, answering the first question in this book."))
+        XCTAssertTrue(text.hasPrefix("Rose & Co\nHeirloom\n"), "the cover is the name and the imprint")
+        XCTAssertTrue(text.contains("The shape on the cover is Rose & Co’s voice, answering the first question in this book."))
         // More than one person: the names, as the web titles it.
         func by(_ name: String) -> BookPage { BookPage(id: name, question: "q", toName: name, answeredAt: "2026-12-28 10:00:00", answerText: "a", listenLink: nil, replies: []) }
         XCTAssertEqual(Book.title([by("Rose"), by("Daniel"), by("Rose")]), "Rose, Daniel")
@@ -64,21 +62,52 @@ final class AskCryptoTests: XCTestCase {
         XCTAssertEqual(doc.page(at: 1)?.getBoxRect(.mediaBox).size, CGSize(width: 442, height: 663), "156 x 234 mm, as the web and Android print it")
         if let out = ProcessInfo.processInfo.environment["BOOK_PDF_OUT"] { try pdf.write(to: URL(fileURLWithPath: out)) }
 
-        // Twelve answers from three people, spoken and typed, for a human to look at.
-        let shared = try XCTUnwrap(VoiceShape.decode("850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740"))
-        let twelve = (0..<12).map { i -> BookPage in
-            let spoken = i % 3 != 1
-            return BookPage(id: "b\(i)", question: ["What sound or smell do you love?", "What was your first job?", "Where were you born, and what do you remember of the house?", "Who taught you to cook?"][i % 4],
-                            toName: ["Rose", "Pieter", "Mei"][i % 3], answeredAt: String(format: "2026-12-%02d 10:00:00", i + 3),
-                            answerText: spoken ? nil : String(repeating: "I swept the floor of a bakery before school, and the baker paid me in warm bread. ", count: 2 + i * 3),
-                            transcript: i % 6 == 0 ? "Bread, first thing in the morning. My mother baked on Saturdays and the whole street knew it." : nil,
-                            listenLink: spoken ? URL(string: "https://heirloom.blue/q/token\(i)#k7Jd0aVb3mQx9LpR2sTu5w") : nil,
-                            levels: spoken && i != 5 ? (i == 0 ? shared : shared.indices.map { shared[($0 + i * 7) % 64] }) : nil,
-                            replies: i % 4 == 0 ? [("Maya", "Thank you for telling me."), ("Sam", nil)] : [])
+        // The twelve answers the web and Android print too (book.json), so the three books can be laid on each other.
+        struct Shared: Decodable {
+            struct Answer: Decodable {
+                struct Reply: Decodable { let name: String; let body: String? }
+                let index: Int
+                let to, question, answeredAt: String
+                let text, transcript, levels: String?
+                let replies: [Reply]
+            }
+            let answers: [Answer]
         }
+        let shared = try JSONDecoder().decode(Shared.self, from: Data(contentsOf: try XCTUnwrap(Bundle(for: Self.self).url(forResource: "book", withExtension: "json"))))
+        let twelve = shared.answers.map { a in
+            BookPage(id: "b\(a.index)", question: a.question, toName: a.to, answeredAt: a.answeredAt, answerText: a.text, transcript: a.transcript,
+                     listenLink: a.text == nil ? URL(string: "https://heirloom.blue/q/token\(a.index)#k7Jd0aVb3mQx9LpR2sTu5w") : nil,
+                     levels: VoiceShape.decode(a.levels), replies: a.replies.map { ($0.name, $0.body) })
+        }
+        XCTAssertEqual(twelve.count, 12)
         let book = Book.pdf(twelve)
-        XCTAssertGreaterThanOrEqual(CGPDFDocument(CGDataProvider(data: book as CFData)!)?.numberOfPages ?? 0, 14)
-        if let dir = ProcessInfo.processInfo.environment["SNAP_DIR"] { try book.write(to: URL(fileURLWithPath: "\(dir)/book.pdf")) }
+        let read = try XCTUnwrap(PDFDocument(data: book))
+        XCTAssertGreaterThanOrEqual(read.pageCount, 14)
+        // The words can be read back off the page whole.
+        XCTAssertTrue(read.string?.contains("Rose, Pieter") ?? false)
+        XCTAssertTrue(read.string?.contains("floor polish") ?? false)
+        // Every face in the file carries the map from its glyphs to letters.
+        let raw = try XCTUnwrap(String(data: book, encoding: .isoLatin1))
+        let roman = raw.components(separatedBy: "/Encoding /MacRomanEncoding").count - 1
+        let told = try NSRegularExpression(pattern: "/MacRomanEncoding[^<>]*/ToUnicode \\d+ 0 R >>").numberOfMatches(in: raw, range: NSRange(location: 0, length: raw.utf16.count))
+        XCTAssertGreaterThan(told, 0)
+        XCTAssertEqual(told * 2, roman, "a Mac Roman face was left without its map")
+        // An answer never turns the page with fewer than four lines on either side.
+        let long = String(repeating: "We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. ", count: 18)
+        for extra in 0..<6 {
+            let p = BookPage(id: "w", question: "q", toName: "Rose", answeredAt: "2026-12-04 10:00:00",
+                             answerText: long + String(repeating: "One more line of words to move the end of the answer along the page. ", count: extra), listenLink: nil, replies: [])
+            let doc = try XCTUnwrap(PDFDocument(data: Book.pdf([p])))
+            // Sheet 2 and 3 hold the answer: count the lines of it on each (12 point lines; the number at the foot is 9).
+            for i in 1..<doc.pageCount - 1 {
+                let lines = (doc.page(at: i)?.string ?? "").split(separator: "\n").filter { $0.count > 3 }.count
+                XCTAssertGreaterThanOrEqual(lines, 4, "sheet \(i + 1) of \(doc.pageCount) holds \(lines) lines with \(extra) more")
+            }
+        }
+        if let dir = ProcessInfo.processInfo.environment["SNAP_DIR"] {
+            try book.write(to: URL(fileURLWithPath: "\(dir)/book.pdf"))
+            try Book.day("2026-12-01 10:00:00").appending(" | \(Locale.current.identifier)\n").write(toFile: "\(dir)/book-date.txt", atomically: true, encoding: .utf8)
+        }
 
         // Rings are a voice. With no levels there are none, on screen or in ink.
         XCTAssertFalse(VoiceShape.has(nil))

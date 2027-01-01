@@ -7,9 +7,9 @@ run `node brand/render.mjs` to carry the result into the website.
 
 ## What the mark is
 
-An amber dot and three bone rings, drawn the way the product draws a voice: the script holds 64
-loudness levels and draws the rings from them with the same reading the product uses for every
-spoken answer (`cloudflare/frontend/src/lib/voiceShape.ts`). A loud syllable pushes the water out
+An amber dot and three bone rings, bent by 64 loudness levels the way the product bends a voice, then
+smoothed so it holds at 16 pixels (`brand/mark/make.mjs`; the product's own drawing is
+`cloudflare/frontend/src/lib/voiceShape.ts`). A loud syllable pushes the water out
 and a pause leaves it calm.
 
 The levels are not a recording. They were written to follow the word "Heirloom": a sharp first

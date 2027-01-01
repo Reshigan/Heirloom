@@ -9,6 +9,9 @@ import { personOf, setPerson } from '../lib/people';
  * written once: two fields, the page's main button (`children`), then two
  * questions to start from and the way to more.
  */
+/** The first screen's headline, the same string on the web and both phones: it breaks after "someone" or after "love", never inside "you love" or "one question." */
+export const HEADLINE = 'Ask someone you\u00a0love one\u00a0question.';
+
 export interface Missing { field: 'name' | 'question'; say: string }
 /**
  * The main button is never greyed out. Tapped too soon, it puts the cursor in

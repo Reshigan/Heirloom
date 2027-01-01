@@ -97,6 +97,8 @@ fun App(vm: AppViewModel) {
 
 // ── signing in ──────────────────────────────────────────────────────────────
 
+/** One string on the web and both phones. The no-break spaces keep "you love" and "one question." whole, so it breaks after "love" or, narrow, after "someone" too. */
+const val HEADLINE = "Ask someone you\u00A0love one\u00A0question."
 private const val TERMS = "I accept the terms and the privacy notice."
 const val NEW_PASSWORD = "Choose a password (8 characters or more)"
 
@@ -124,7 +126,7 @@ private fun AuthScreen(vm: AppViewModel) {
     }) {
         Rise {
             Wordmark()
-            Heading("Ask someone you love one question.")
+            Heading(HEADLINE)
             Gap(12)
             BasicText("They tap a link and talk. They need no app and no account.", style = Quiet)
             Gap(24)
@@ -150,7 +152,7 @@ private fun AuthScreen(vm: AppViewModel) {
     // Making the account: its one button stays at the bottom edge, as the first screen's does.
     Page(foot = if (!creating || vm.tempToken != null) null else ({
         vm.authError?.let { Status(it); Gap(12) }
-        Btn(if (vm.authBusy) "Creating…" else "Keep my question and go on", Modifier.fillMaxWidth(), enabled = !vm.authBusy, onClick = create)
+        Btn(if (vm.authBusy) "Creating…" else "Keep my question", Modifier.fillMaxWidth(), enabled = !vm.authBusy, side = 12, onClick = create) // 12, not 20: at the largest type on a 360dp phone the words are 272dp wide, which is all the room 20 leaves, and they broke in two
         if (vm.authBusy) ProgressLine()
     })) {
         Rise {

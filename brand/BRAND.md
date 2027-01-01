@@ -138,8 +138,8 @@ it, and we never strain a sentence to force in *deep* or *sink*.
 
 Seven assets do the recognition work. No icon library, no decorative emoji.
 
-1. **The mark.** An amber dot and three bone rings, drawn the way the product draws a voice: with
-   the same reading it uses for every answer. Its levels were written to follow the word
+1. **The mark.** An amber dot and three bone rings, bent by 64 loudness levels the way the product bends a
+   voice, then smoothed so it holds at 16 pixels. Its levels were written to follow the word
    "Heirloom"; they are not yet a recording (§8). (Full law in §8.)
 2. **Your colour for life.** At joining, each member chooses one of the ten named natural dyes. It
    becomes their name colour, their 3px left margin-thread everywhere forever, **and a tint in the

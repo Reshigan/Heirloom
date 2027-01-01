@@ -10,53 +10,44 @@ import android.webkit.WebViewClient
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.After
+import org.json.JSONObject
 import org.junit.Test
 
 /**
  * The printed book, through the phone's own print screen and its "Save as PDF". Needs a device and no server:
- * the pages are the web's 12-answer book (five typed, one of 400 words; seven spoken, three of those written down),
- * handed to the same [bookDocument] and [printBook] the book screen calls. The PDF is left in the device's
- * Download folder as heirloom-book.pdf, and the page it was printed from in the app's cache as book.html.
+ * the pages are the shared 12-answer book that the web and the iPhone print too (src/test/resources/book.json, a copy of the
+ * panel's round-four fixture: five typed, one of 396 words; seven spoken, three of those written down; one reply; three voices
+ * by answer; set in en-ZA), handed to the same [bookDocument] and [printBook] the book screen calls. The PDF is left in the
+ * device's Download folder as heirloom-book.pdf, and the page it was printed from in the app's cache as book.html.
  */
 class BookPrintTest {
     private val inst = InstrumentationRegistry.getInstrumentation()
-    private val questions = listOf(
-        "What did the house you grew up in smell like on a Sunday?", "Who taught you to cook, and what was the first thing you made?",
-        "What was your first job, and what did it pay?", "How did you and Grandpa meet?", "What song takes you straight back to being young?",
-        "What did you want to be when you were ten?", "What is the best advice anyone ever gave you?", "Which teacher do you still think about?",
-        "What was the street you grew up on like?", "What did your mother say that you now say yourself?", "What were Sundays like when you were small?",
-        "What would you like us to remember about this year?",
-    )
-    private val long = "We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread.".split(' ')
-        .let { w -> List(400) { w[it % w.size] }.joinToString(" ") }.replace(Regex("\\. (\\w)")) { ". " + it.groupValues[1].uppercase() } + "."
-    private val typed = mapOf(
-        1 to "My mother, on a coal stove. The first thing was scones, and they were like stones. She ate two anyway.", 3 to long,
-        5 to "A train driver. Then a nurse. Then your grandfather came along.",
-        8 to "Long and dusty, with a jacaranda at every gate. In October the whole road was purple.",
-        10 to "Church, then lunch that took all afternoon. Nobody was allowed to leave the table before the tea.",
-    )
-    private val said = mapOf(
-        0 to "Bread, and floor polish. My mother baked on Sundays and the whole street knew it.",
-        4 to "There was one they played at the hall on Fridays. I cannot hear it now without my feet moving.",
-        7 to "Mrs Naidoo. She made me read aloud until I stopped being afraid of my own voice.",
-    )
-
-    // The one level string the web and the iPhone fixtures use.
-    private val shape = decodeShape("850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740")
-    private val pages = questions.mapIndexed { i, q ->
-        val name = if (i % 4 == 3) "Pieter" else "Rose"
-        val at = "2026-12-${(i + 1).toString().padStart(2, '0')} 10:00:00"
-        val spoken = i !in typed
-        BookPage(
-            MyAsk("id$i", "tok$i", AskCrypto.newKey(), q, name, at, at, 0),
-            OpenAsk(q, name, "Maya", true, typed[i], spoken, if (spoken) "audio/mp4" else null, emptyList(), said[i], if (spoken) shape else null),
-        )
+    private val fixture = JSONObject(inst.context.assets.open("book.json").use { it.readBytes().decodeToString() })
+    private val before = Locale.getDefault()
+    private val pages = fixture.getJSONArray("answers").let { all ->
+        List(all.length()) { i ->
+            val a = all.getJSONObject(i)
+            val spoken = a.getString("kind") == "spoken"
+            val at = a.getString("answeredAt")
+            val replies = a.getJSONArray("replies").let { r -> List(r.length()) { Reply(r.getJSONObject(it).getString("name"), r.getJSONObject(it).getString("body")) } }
+            BookPage(
+                MyAsk("id$i", "tok$i", AskCrypto.newKey(), a.getString("question"), a.getString("to"), at, at, replies.size),
+                OpenAsk(a.getString("question"), a.getString("to"), fixture.getString("asker"), true, a.str("text"), spoken, if (spoken) "audio/mp4" else null, replies, a.str("transcript"), decodeShape(a.str("levels"))),
+            )
+        }
     }
+
+    // The book is set in the fixture's locale, whatever the emulator is in: the date is the phone's own day-month-year.
+    @Before fun setLocale() = Locale.setDefault(Locale.forLanguageTag(fixture.getString("locale")))
+    @After fun resetLocale() = Locale.setDefault(before)
 
     /** The page itself, laid out by the phone's own WebView on the book's paper: 156 x 234mm, which is 442 x 663 points. */
     @Test fun twelveAnswersLayOutOnTheBooksOwnPaper() {
@@ -78,6 +69,14 @@ class BookPrintTest {
         assertFalse(html.contains("<script"))
         assertFalse(html.contains("Georgia"))
         assertEquals(7, Regex("<img ").findAll(html).count()) // a code beside each spoken answer
+        // en-ZA: no leading zero on the day, as the web prints it. The apostrophe is the typographic one.
+        assertEquals("en-ZA", Locale.getDefault().toLanguageTag())
+        assertTrue(html.contains("<p class=\"by\">Rose, 1 December 2026</p>") && html.contains("collected up to 12 December 2026."))
+        assertTrue(html.contains("These are Rose’s spoken words.<br>Scan to listen.") && html.contains("The shape on the cover is Rose’s voice"))
+        assertTrue(html.contains("<h1 dir=\"auto\">${fixture.getString("coverTitle")}</h1>"))
+        assertTrue(html.contains("<strong>Maya:</strong> Thank you, Gran. I will make them on Sunday."))
+        // Three voices, by answer: the shapes differ between answers.
+        assertEquals(3, pages.mapNotNull { it.open.levels }.distinct().size)
         assertTrue(html.contains("font-family: 'Fraunces'") && html.contains("font-family: 'Source Serif 4'"))
         assertTrue(loaded.await(30, TimeUnit.SECONDS))
         app.onActivity {

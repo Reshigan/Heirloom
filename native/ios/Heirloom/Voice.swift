@@ -225,6 +225,8 @@ struct VoicePlayerView: View {
     var eager = false
     /// Offers the recording as a file of this name.
     var saveAs: String? = nil
+    /// Said under "Save this recording", when there is a reason to.
+    var saveNote: String? = nil
     /// Kept between two people: it can be saved on this device, not passed on.
     var between = false
     /// Where a recording this phone cannot play can still be heard.
@@ -280,7 +282,7 @@ struct VoicePlayerView: View {
                 Text(trouble(f)).font(Deep.body()).foregroundStyle(Deep.bone).padding(.top, 6)
                 // Never a dead end: the link plays in the browser.
                 if f == .play, let link {
-                    Button("Open it in the browser") { openURL(link); onEnded() }.buttonStyle(BigButton())
+                    Button("Open it in the browser") { openURL(link); onEnded() }.buttonStyle(BigButton()).padding(.top, 8)
                 }
             } else if player.loading {
                 ProgressHair().padding(.top, 8)
@@ -290,7 +292,11 @@ struct VoicePlayerView: View {
                     .font(Deep.body()).monospacedDigit().foregroundStyle(Deep.boneDim).padding(.top, 6)
                     .accessibilityLabel("\(clock(player.elapsed)) of \(clock(player.duration))")
             }
-            if let saveAs, let audio = player.audio { SaveButton(audio: audio, name: saveAs, between: between) }
+            if let saveAs, let audio = player.audio {
+                SaveButton(audio: audio, name: saveAs, between: between)
+                // Only under the button it is about: with nothing to save, it is not said.
+                if let saveNote { Text(saveNote).font(Deep.body()).foregroundStyle(Deep.boneDim).padding(.top, 8) }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // The button and its clock together: what `page` brings into view while it plays.
@@ -509,12 +515,14 @@ private struct Live: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text(about).font(Deep.display(28)).foregroundStyle(Deep.bone).padding(.top, 32)
                 // The word and the clock say it is recording. The ripples are not relied on to.
-                HStack {
+                // The amber dot is the voice, as it is at the centre of the ripples.
+                HStack(spacing: 10) {
+                    Circle().fill(Deep.warm).frame(width: 10, height: 10)
                     Text("Recording")
                     Spacer()
                     Text(clock(recorder.seconds)).monospacedDigit()
                 }
-                .font(Deep.body(24)).foregroundStyle(Deep.bone)
+                .font(Deep.display(24)).foregroundStyle(Deep.bone)
                 .accessibilityElement(children: .combine)
                 VoiceShapeView(live: { recorder.samples }, running: true)
                 Text(recorder.quiet ? "I cannot hear you yet. Hold \(Deep.device) a little closer."

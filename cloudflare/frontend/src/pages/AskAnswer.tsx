@@ -1,5 +1,5 @@
 import { askStep } from '../lib/attribution';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -132,7 +132,7 @@ const playerWords = (w: Words) => ({ opening: w.gettingIt, cannotOpen: w.cannotO
 
 // ── the person asked, before they answer ────────────────────────────────────
 
-function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boolean) => void; onDeclined: () => void }) {
+function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boolean, typed?: boolean) => void; onDeclined: () => void }) {
   const { token, askKey, ask, words, say } = room;
   const [mode, setMode] = useState<'idle' | 'review' | 'typing' | 'decline'>(() => (canRecord() ? 'idle' : 'typing'));
   const [take, setTake] = useState<Take | null>(null);
@@ -156,6 +156,39 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
   const [said, setSaid] = useState(''); // spoken once to screen readers; the clock is not
 
   const root = useRef<HTMLDivElement>(null);
+  // The pinned button gets an edge only while it is held up over the question (voice.css, .qa-pin.stuck).
+  // What follows it in the page is where it would rest: while that is off the foot of the scroller, it is stuck.
+  // The edge then sits just under a whole line of the question (--lift), so no line is cut through its letters
+  // when the page is at its top. Scrolled, the words pass under the rule as under any edge.
+  const unpin = useRef<(() => void) | null>(null);
+  const pin = useCallback((el: HTMLDivElement | null) => {
+    unpin.current?.();
+    unpin.current = null;
+    const after = el?.nextElementSibling;
+    const main = el?.closest('main');
+    const q = el?.parentElement?.querySelector('.qa-question');
+    if (!el || !after || !main || !q || !('IntersectionObserver' in window)) return;
+    const align = () => {
+      el.style.setProperty('--lift', '0px');
+      if (!el.classList.contains('stuck')) return;
+      const line = parseFloat(getComputedStyle(q).lineHeight);
+      const edge = el.getBoundingClientRect().top;
+      const box = q.getBoundingClientRect();
+      const top = box.top + main.scrollTop; // where the question starts with the page at its top
+      if (!(line > 0) || edge >= top + box.height) return;
+      // 4px under the line: room for a descender, and short of the next line's ink.
+      const cut = ((edge - top) % line) - 4;
+      if (cut > 0) el.style.setProperty('--lift', `${cut}px`);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      el.classList.toggle('stuck', !e.isIntersecting && e.boundingClientRect.top >= (e.rootBounds?.bottom ?? window.innerHeight));
+      align();
+    }, { root: main, rootMargin: '0px 0px 12px 0px' }); // 12px: lifted far enough to touch the words
+    io.observe(after);
+    const ro = new ResizeObserver(align);
+    ro.observe(q);
+    unpin.current = () => { io.disconnect(); ro.disconnect(); };
+  }, []);
   const discards = useRef(0);
   /** Secrets thrown away since this page opened. */
   const thrownAway = useRef<string[]>([]);
@@ -244,6 +277,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
 
   const send = async () => {
     const mine = ++attempts.current;
+    const typed = mode === 'typing';
     let thrown = discards.current;
     setSending(true); setSlow(false); setError(null);
     if (slowTimer.current) clearTimeout(slowTimer.current);
@@ -283,7 +317,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
       write(dropStore(token), null); // answered once: nothing thrown away can arrive now
       if (slowTimer.current) clearTimeout(slowTimer.current);
       settle();
-      onDone(true);
+      onDone(true, typed);
     } catch (e) {
       if (thrown !== discards.current) {
         // Its reply was lost, but it may have arrived. Still on the list if this fails too.
@@ -365,7 +399,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
           </div>
           {/* Never off the first screen, however long the question or large the text. It is
               a child of the block that holds the question, so it can stay in view over it. */}
-          <div className="qa-pin">
+          <div ref={pin} className="qa-pin">
             <button type="button" className={`qa-btn big${ask.outcome !== 'declined' && (!ask.hasQuestionAudio || heardAsk) ? ' primary' : ''}`} data-step-focus={notice ? undefined : true} onClick={start}>{words.record}</button>
           </div>
           <div className="qa-stack">
@@ -379,13 +413,14 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
       ) : mode === 'review' && take ? (
         <div className="qa-stack">
           {noticeLine}
-          {!notice && <p tabIndex={-1} data-step-focus className="qa-focus">{say('notSent')}</p>}
-          <VoicePlayer small items={[takeItem(take)]} total={take.seconds} play={words.listenIt} halt={words.pause} {...playerWords(words)}
+          {/* On its way: "not sent yet" is no longer true, and nothing that would undo it is offered. All three come back if it fails. */}
+          {busy ? <p role="status">{say('sendingTo')}</p> : !notice && <p tabIndex={-1} data-step-focus className="qa-focus">{say('notSent')}</p>}
+          <VoicePlayer small disabled={busy} items={[takeItem(take)]} total={take.seconds} play={words.listenIt} halt={words.pause} {...playerWords(words)}
             save={beaten ? { name: ask.toName, label: words.save } : undefined} />
           {!beaten && between}
           {before}
           {!beaten && <button type="button" className={`qa-btn primary${busy ? ' busy' : ''}`} disabled={busy} onClick={send}>{sendLabel}</button>}
-          <p className="qa-quiet">{kept ? words.kept : words.keepOpen}</p>
+          {!(busy && !kept) && <p className="qa-quiet">{kept ? words.kept : words.keepOpen}</p>}
           {redo ? (
             <>
               <p style={{ marginTop: 16 }}>{words.againSure}</p>
@@ -400,7 +435,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
                 void dropDraft(token); setMode('idle');
               }}>{words.yesAgain}</button>
             </>
-          ) : <button type="button" className="qa-btn plain" disabled={busy} onClick={() => setRedo(true)}>{words.again}</button>}
+          ) : !busy && <button type="button" className="qa-btn plain" onClick={() => setRedo(true)}>{words.again}</button>}
         </div>
       ) : denied && !take && !beaten && !typeOpen && !text ? (
         // The microphone was refused: what happened, the way to try again, then the way round it.
@@ -439,7 +474,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
               onClick={() => (take ? setMode('review') : notice ? start() : setMode('idle'))}>{take ? words.stillHereBack : notice ? words.micAgain : words.ratherRecord}</button>
           )}
           <button type="button" className="qa-btn plain" onClick={() => setMode('decline')}>{words.notThisOne}</button>
-          <p className="qa-quiet">{say('whoHears')}</p>
+          <p className="qa-quiet">{say('whoReads')}</p>
         </div>
       )}
     </div>
@@ -720,6 +755,8 @@ export function AskAnswer() {
   const queryClient = useQueryClient();
   const words: Words = en;
   const [end, setEnd] = useState<'sent' | 'declined' | 'gone' | null>(null);
+  // A typed answer is read, not heard: the thanks says which.
+  const [sentTyped, setSentTyped] = useState(false);
   // Sent back to hear a reply (?r=1): greet them by name even on a phone that forgot them.
   const [params] = useSearchParams();
   const [mine, setMine] = useState(() => marked('mine', token!) || params.get('r') === '1');
@@ -836,7 +873,7 @@ export function AskAnswer() {
             </div>
           )
             : end === 'sent' ? (
-              <Ending title={room.say('thanks')} lines={[words.thanksKept, room.say('thanksBack')]}>
+              <Ending title={room.say(sentTyped ? 'thanksRead' : 'thanks')} lines={[words.thanksKept, room.say('thanksBack')]}>
                 <p className="qa-quiet">{words.close}</p>
                 <TakeBack room={room} onGone={() => { setMine(false); setEnd('gone'); refresh(); }} />
                 {room.ask.asker && <Link to="/ask" className="qa-btn plain">Your people</Link>}
@@ -844,7 +881,7 @@ export function AskAnswer() {
             ) : end === 'declined' ? <Ending title={words.declineTitle} lines={[words.declined, words.close]} />
               : end === 'gone' ? <Ending title={words.takenBack} lines={[words.takenBackNote]} />
                 : !room.ask.answeredAt ? (
-                  <Answerer room={room} onDeclined={() => setEnd('declined')} onDone={(ours) => { setMine(ours); setEnd(ours ? 'sent' : null); refresh(); }} />
+                  <Answerer room={room} onDeclined={() => setEnd('declined')} onDone={(ours, typed) => { setMine(ours); setSentTyped(Boolean(typed)); setEnd(ours ? 'sent' : null); refresh(); }} />
                 ) : mine && !room.ask.asker ? <Mine room={room} onNotMe={() => { setMark('mine', token!, false); setMine(false); }} onChanged={refresh} onGone={() => { setMine(false); setEnd('gone'); refresh(); }} />
                   : <Answered room={room} onChanged={refresh} onMine={() => { setMark('mine', token!); setMine(true); }} />}
         {paper && <footer className="qa-foot"><HLogo size="md" /></footer>}

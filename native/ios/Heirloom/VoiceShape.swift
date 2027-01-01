@@ -56,14 +56,31 @@ enum VoiceShape {
     }
 
     /// One ring, or the first part of it, around the middle of a square.
+    /// A whole ring is a closed path, so it has no seam at the top. The points
+    /// are joined by curves through the middle of each step, not by straight
+    /// lines, so a crest is round at any size.
     static func path(_ levels: [Double], ring: Double, size: Double, steps: Int = 180, to: Double = 1, scale: Double = 1) -> Path {
-        Path { p in
-            for i in 0...Int((to * Double(steps)).rounded(.up)) {
-                let turn = min(to, Double(i) / Double(steps))
-                let a = turn * 2 * .pi - .pi / 2
-                let r = radius(levels, ring: ring, turn: turn) * size / 2 * scale
-                let at = CGPoint(x: size / 2 + cos(a) * r, y: size / 2 + sin(a) * r)
-                if i == 0 { p.move(to: at) } else { p.addLine(to: at) }
+        let whole = to >= 1
+        let points = (0...(whole ? steps - 1 : Int((to * Double(steps)).rounded(.up)))).map { i -> CGPoint in
+            let turn = min(to, Double(i) / Double(steps))
+            let a = turn * 2 * .pi - .pi / 2
+            let r = radius(levels, ring: ring, turn: turn) * size / 2 * scale
+            return CGPoint(x: size / 2 + cos(a) * r, y: size / 2 + sin(a) * r)
+        }
+        func mid(_ i: Int) -> CGPoint {
+            let a = points[i % points.count], b = points[(i + 1) % points.count]
+            return CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+        }
+        return Path { p in
+            guard points.count > 2 else { return p.addLines(points) }
+            if whole {
+                p.move(to: mid(points.count - 1))
+                for i in points.indices { p.addQuadCurve(to: mid(i), control: points[i]) }
+                p.closeSubpath()
+            } else {
+                p.move(to: points[0])
+                for i in 1..<points.count - 1 { p.addQuadCurve(to: mid(i), control: points[i]) }
+                p.addLine(to: points[points.count - 1])
             }
         }
     }
@@ -82,17 +99,25 @@ enum VoiceShape {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 4
         return UIGraphicsImageRenderer(size: CGSize(width: size, height: size), format: format).image { _ in
-            inkColour.setStroke()
-            for k in 0..<(has(levels) ? rings : 0) {
-                let line = UIBezierPath(cgPath: path(levels ?? still, ring: Double(k), size: size).cgPath)
-                line.lineWidth = max(0.45, (cover ? 1.0 - Double(k) * 0.04 : 1.3 - Double(k) * 0.05) * size / 200)
-                line.stroke()
-            }
-            // The web's dot: 3 of a box of 200 on the cover, 4 on a page.
-            let r = size * (cover ? 0.015 : 0.02)
-            dot.setFill()
-            UIBezierPath(ovalIn: CGRect(x: size / 2 - r, y: size / 2 - r, width: r * 2, height: r * 2)).fill()
+            inked(levels, in: CGRect(x: 0, y: 0, width: size, height: size), cover: cover, dot: dot)
         }
+    }
+
+    /// The same, drawn as lines into whatever is being drawn on: the book's PDF keeps them as lines.
+    static func inked(_ levels: [Double]?, in box: CGRect, cover: Bool = false, dot: UIColor = inkColour) {
+        let size = box.width
+        inkColour.setStroke()
+        for k in 0..<(has(levels) ? rings : 0) {
+            let line = UIBezierPath(cgPath: path(levels ?? still, ring: Double(k), size: size).cgPath)
+            line.apply(CGAffineTransform(translationX: box.minX, y: box.minY))
+            line.lineWidth = max(0.45, (cover ? 1.0 - Double(k) * 0.04 : 1.3 - Double(k) * 0.05) * size / 200)
+            line.lineJoinStyle = .round
+            line.stroke()
+        }
+        // The web's dot: 3 of a box of 200 on the cover, 4 on a page.
+        let r = size * (cover ? 0.015 : 0.02)
+        dot.setFill()
+        UIBezierPath(ovalIn: CGRect(x: box.midX - r, y: box.midY - r, width: r * 2, height: r * 2)).fill()
     }
 
     /// Loudness of a recording that came with no shape, a short stretch at a
@@ -218,7 +243,8 @@ struct VoiceShapeView: View {
     private func draw(_ ctx: GraphicsContext, _ size: Double, _ levels: [Double], at: Double?) {
         let last = Double(VoiceShape.rings - 1), flow = motion.flow, swell = motion.swell
         let small = small || bare
-        let rings = small ? 5 : VoiceShape.rings, steps = small ? 72 : 180
+        // 180 points round at any size, as the web: fewer show as facets on a small shape.
+        let rings = small ? 5 : VoiceShape.rings, steps = 180
         for k in 0..<(bare ? 0 : rings) {
             // Each ring travels one place outwards per turn of `flow`, born and gone faint.
             let ring = (Double(k) + flow) * last / Double(rings - (flow > 0 ? 0 : 1))
@@ -232,8 +258,10 @@ struct VoiceShapeView: View {
             func ripple(_ to: Double) -> Path {
                 VoiceShape.path(levels, ring: ring, size: size, steps: steps, to: to, scale: scale)
             }
-            ctx.stroke(ripple(1), with: .color(Deep.bone.opacity(at == nil ? base : 0.46)), lineWidth: width)
-            if let at, at > 0 { ctx.stroke(ripple(min(1, at)), with: .color(Deep.warm), lineWidth: width) }
+            // Round ends and corners: the part heard stops softly, and no ring shows a joint.
+            let pen = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+            ctx.stroke(ripple(1), with: .color(Deep.bone.opacity(at == nil ? base : 0.46)), style: pen)
+            if let at, at > 0 { ctx.stroke(ripple(min(1, at)), with: .color(Deep.warm), style: pen) }
         }
         // With no levels the dot stands alone, 10 points across, as on the web and Android.
         let r = bare && !self.small ? 5 : size * (small ? 0.035 : 0.018 + swell * 0.012)

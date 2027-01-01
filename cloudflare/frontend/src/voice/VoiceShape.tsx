@@ -36,10 +36,11 @@ function draw(ctx: CanvasRenderingContext2D, size: number, levels: number[] | nu
   const voice = paper ? HEARD : WARM;
   const mid = size / 2;
   const reach = mid * 0.98;
-  const steps = small ? 72 : 180;
+  const steps = 180; // 64 levels need more than 72 points or the small shape shows facets
   const rings = !levels ? 0 : small ? 5 : RINGS;
   ctx.clearRect(0, 0, size, size);
   ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   for (let k = 0; k < rings; k++) {
     // Each ring travels one place outwards per turn of `flow`, born and gone faint.
     const ring = ((k + flow) * (RINGS - 1)) / (rings - (flow ? 0 : 1));
@@ -48,13 +49,16 @@ function draw(ctx: CanvasRenderingContext2D, size: number, levels: number[] | nu
     const edge = flow ? Math.min(1, out * 5) * Math.min(1, (1 - out) * 4) : 1;
     const base = flow ? Math.max(0.46, (0.92 - out * 0.3) * edge) : 0.92 - out * 0.3;
     const path = (from: number, to: number) => {
+      // A whole ring is a closed path: no seam at the top. A part of one (the part heard) ends in a round cap.
+      const whole = from <= 0 && to >= 1;
       ctx.beginPath();
-      for (let i = Math.floor(from * steps); i <= Math.ceil(to * steps); i++) {
+      for (let i = Math.floor(from * steps); i <= Math.ceil(to * steps) - (whole ? 1 : 0); i++) {
         const turn = Math.min(to, Math.max(from, i / steps));
         const a = turn * Math.PI * 2 - Math.PI / 2;
         const r = ringRadius(levels!, ring, turn) * reach * (0.94 + swell * 0.06);
         ctx.lineTo(mid + Math.cos(a) * r, mid + Math.sin(a) * r);
       }
+      if (whole) ctx.closePath();
       ctx.stroke();
     };
     ctx.lineWidth = (small ? 1.5 : 2 - out * 0.5) * px;
@@ -67,7 +71,8 @@ function draw(ctx: CanvasRenderingContext2D, size: number, levels: number[] | nu
   }
   ctx.beginPath();
   ctx.fillStyle = ink(voice, 1);
-  ctx.arc(mid, mid, size * (small || !levels ? 0.035 : 0.018 + swell * 0.012), 0, Math.PI * 2);
+  // A voice with no levels is the dot alone, 10 CSS px across, as on both phones.
+  ctx.arc(mid, mid, !levels && !small ? 5 * px : size * (small ? 0.035 : 0.018 + swell * 0.012), 0, Math.PI * 2);
   ctx.fill();
 }
 

@@ -40,7 +40,7 @@ fun bookCount(pages: List<BookPage>): String = "${pages.size} ${if (pages.size =
 /** The cover wears the first voice in the book that left a shape. */
 fun bookVoice(pages: List<BookPage>): List<Double>? = pages.firstNotNullOfOrNull { shaped(it.open.levels) }
 
-fun bookSpoken(p: BookPage): String = if (p.open.transcript != null) "These are ${p.open.toName}'s spoken words." else "${lead(p.open.toName)} answered this out loud."
+fun bookSpoken(p: BookPage): String = if (p.open.transcript != null) "These are ${p.open.toName}’s spoken words." else "${lead(p.open.toName)} answered this out loud."
 
 fun bookLeftOut(between: Int): String =
     if (between == 1) "1 answer was left out, because the person asked to keep it between you." else "$between answers were left out, because the person asked to keep them between you."
@@ -90,6 +90,7 @@ strong { font-weight: 600; }
 .title { height: 195mm; display: flex; flex-direction: column; align-items: center; text-align: center; break-after: page; page-break-after: always; }
 .face { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12mm; width: 100%; }
 .face svg { display: block; width: 78mm; height: 78mm; }
+h1, h2 { text-wrap: balance; overflow-wrap: anywhere; }
 h1 { font-size: 34pt; line-height: 38pt; letter-spacing: -0.015em; margin: 0; }
 .made { display: flex; align-items: center; gap: 8px; font-size: 18pt; line-height: 1; letter-spacing: -0.01em; margin: 0; }
 .made svg { flex: none; }
@@ -97,7 +98,8 @@ h1 { font-size: 34pt; line-height: 38pt; letter-spacing: -0.015em; margin: 0; }
 h2 { font-size: 18pt; line-height: 22pt; margin: 0 0 4pt; }
 .by { font-style: italic; font-size: 12pt; line-height: 16pt; margin: 0 0 10pt; }
 .text { white-space: pre-wrap; margin: 0; orphans: 4; widows: 4; }
-.listen { display: flex; gap: 20px; align-items: center; font-size: 12pt; line-height: 16pt; margin-top: 12pt; break-inside: avoid; page-break-inside: avoid; }
+.listen { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; font-size: 12pt; line-height: 16pt; margin-top: 12pt; break-inside: avoid; page-break-inside: avoid; }
+.listen span { flex-basis: 100%; }
 .reply { font-size: 12pt; line-height: 16pt; margin: 9pt 0 0; padding-left: 12pt; border-left: 2px solid #070d14; }
 .note { font-size: 12pt; line-height: 16pt; margin: 0 0 9pt; }
 .colophon { height: 195mm; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -106,7 +108,7 @@ h2 { font-size: 18pt; line-height: 22pt; margin: 0 0 4pt; }
 
 /** Whose voice the cover wears, said on the last page. Null when no voice in the book left a shape. */
 fun bookCoverNote(pages: List<BookPage>): String? =
-    pages.firstOrNull { shaped(it.open.levels) != null }?.let { "The shape on the cover is ${it.open.toName}'s voice, answering the first question in this book." }
+    pages.firstOrNull { shaped(it.open.levels) != null }?.let { "The shape on the cover is ${it.open.toName}’s voice, answering the first question in this book." }
 
 /**
  * The print document. [qr] turns an ask link into a data: image, so the page loads nothing.

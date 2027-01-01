@@ -6,7 +6,7 @@ import { useAuthStore } from '../stores/authStore';
 import { leaveFirstAsk } from '../lib/firstAsk';
 import type { Take } from '../lib/useRecorder';
 import { SayIt } from '../voice/Recorder';
-import { WhoAndWhat, missing, type Missing } from '../voice/WhoAndWhat';
+import { HEADLINE, WhoAndWhat, missing, type Missing } from '../voice/WhoAndWhat';
 import '../voice/voice.css';
 
 /**
@@ -68,7 +68,7 @@ export function Marketing() {
 
         <section className="fa-wrap fa-hero">
           <div>
-            <h1 className="fa-h1">Ask someone you love one question.</h1>
+            <h1 className="fa-h1" style={{ textWrap: 'wrap' }}>{HEADLINE}</h1>
             <p className="fa-lede">They tap a link and talk. They need no app and no account.</p>
           </div>
 

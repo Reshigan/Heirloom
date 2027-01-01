@@ -1,4 +1,5 @@
 import CoreImage.CIFilterBuiltins
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -27,127 +28,217 @@ enum Book {
         return f.date(from: sqlUtc)
     }
 
+    /// Day, month in full, year, in the order this phone's region writes them: the web's own call.
     static func day(_ sqlUtc: String) -> String {
-        date(sqlUtc)?.formatted(date: .long, time: .omitted) ?? ""
+        date(sqlUtc)?.formatted(.dateTime.day().month(.wide).year()) ?? ""
     }
 
-    /// A QR code made on the device; the link never leaves it.
-    static func qrPNG(_ text: String) -> Data? {
+    /// A QR code made on the device; the link never leaves it. Eight pixels to a
+    /// module, with the one module of white the system puts round it.
+    static func qr(_ text: String) -> UIImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
         filter.correctionLevel = "M"
         guard let out = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)),
               let cg = CIContext().createCGImage(out, from: out.extent) else { return nil }
-        return UIImage(cgImage: cg).pngData()
+        return UIImage(cgImage: cg)
     }
 
-    /// The printed book. Built as attributed text, not markup, so nobody's
-    /// words can be read as anything but words.
-    static func text(_ pages: [BookPage]) -> NSAttributedString {
-        let all = NSMutableAttributedString()
-        for s in sheets(pages) { all.append(s) }
-        return all
-    }
+    /// Every word the book prints, in order. Words only: nobody's answer can be read as anything else.
+    static func text(_ pages: [BookPage]) -> String { sheets(pages).words.joined(separator: "\n") }
 
     /// The page as the printer cuts it: 156 x 234 mm, the same as the web and Android.
     static let paper = CGRect(x: 0, y: 0, width: 442, height: 663)
-    static let insets = UIEdgeInsets(top: 51, left: 48, bottom: 57, right: 48)
+    /// Where the words go. The web's margins (18 mm head, 17 mm sides, 20 mm foot)
+    /// on the whole CSS pixels Chrome prints them at, so the three books lie on each other.
+    static let box = CGRect(x: 48, y: 51, width: 345.75, height: 555)
+    /// Where "Heirloom" stands on the cover and on the last page: 195 mm under the head.
+    static let foot = box.minY + 552.75
     /// Voice brown: the dot on a screen. In print everything is ink.
     static let brown = UIColor(red: 0x8A / 255, green: 0x4F / 255, blue: 0x1C / 255, alpha: 1)
 
-    /// The same, a piece at a time: the cover, each answer, the last page.
-    /// Each piece starts a new sheet of paper. All of it is solid ink.
-    static func sheets(_ pages: [BookPage]) -> [NSAttributedString] {
-        var out = NSMutableAttributedString()
-        var done: [NSAttributedString] = []
-        func font(_ size: CGFloat, italic: Bool = false) -> UIFont {
-            UIFont(name: size >= 17 ? "Fraunces" : italic ? "SourceSerif4-It" : "SourceSerif4-Regular", size: size) ?? .systemFont(ofSize: size)
-        }
-        func add(_ s: String, _ size: CGFloat, on line: CGFloat, italic: Bool = false,
-                 before: CGFloat = 0, indent: CGFloat = 0, centred: Bool = false) {
-            let para = NSMutableParagraphStyle()
-            para.alignment = centred ? .center : .natural
-            para.paragraphSpacingBefore = before
-            para.paragraphSpacing = 6
-            para.minimumLineHeight = line
-            para.maximumLineHeight = line
-            para.firstLineHeadIndent = indent
-            para.headIndent = indent
-            out.append(NSAttributedString(string: s + "\n", attributes: [
-                .font: font(size, italic: italic), .foregroundColor: VoiceShape.inkColour, .paragraphStyle: para,
-            ]))
-        }
-        func picture(_ images: [UIImage], _ size: CGFloat, centred: Bool = false) {
-            let line = NSMutableAttributedString()
-            for (i, image) in images.enumerated() {
-                let a = NSTextAttachment()
-                a.image = image
-                a.bounds = CGRect(x: 0, y: 0, width: size, height: size)
-                if i > 0 { line.append(NSAttributedString(string: "    ")) }
-                line.append(NSAttributedString(attachment: a))
+    /// Words for paper, in ink. `strong` letters at the start are set in the 600 weight.
+    static func set(_ s: String, _ size: CGFloat, italic: Bool = false, strong: Int = 0) -> NSAttributedString {
+        func font(_ name: String) -> UIFont { UIFont(name: name, size: size) ?? .systemFont(ofSize: size) }
+        let out = NSMutableAttributedString(string: s, attributes: [
+            .font: font(size >= 17 ? "Fraunces" : italic ? "SourceSerif4-It" : "SourceSerif4-Regular"),
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): VoiceShape.inkColour.cgColor,
+        ])
+        if strong > 0 { out.addAttribute(.font, value: font("SourceSerif4-Semibold"), range: NSRange(location: 0, length: strong)) }
+        return out
+    }
+
+    /// Words broken into lines. `balance` is the web's `text-wrap: balance`:
+    /// the narrowest measure that takes no more lines than the full one.
+    static func lines(_ s: NSAttributedString, width: CGFloat, balance: Bool = false) -> [CTLine] {
+        let setter = CTTypesetterCreateWithAttributedString(s)
+        func broken(_ width: CGFloat) -> [CTLine] {
+            var out: [CTLine] = [], at = 0
+            while at < s.length {
+                let n = max(1, CTTypesetterSuggestLineBreak(setter, at, Double(width)))
+                out.append(CTTypesetterCreateLine(setter, CFRange(location: at, length: n)))
+                at += n
             }
-            line.append(NSAttributedString(string: "\n"))
-            let para = NSMutableParagraphStyle()
-            para.alignment = centred ? .center : .natural
-            // A face on the whole line, or the spaces and the line end are set in the system's.
-            line.addAttributes([.paragraphStyle: para, .font: font(12), .foregroundColor: VoiceShape.inkColour],
-                               range: NSRange(location: 0, length: line.length))
-            out.append(line)
+            return out
         }
-        /// What follows starts a new sheet.
-        func turn() { done.append(out); out = NSMutableAttributedString() }
-        // The cover: the first voice in the book, centred, and the names under it.
-        // `BookRenderer` sets the mark and "Heirloom" at its foot. Nothing is under 12 points.
+        var best = broken(width)
+        guard balance, best.count > 1 else { return best }
+        var low = width / CGFloat(best.count), high = width
+        while high - low > 1 {
+            let mid = (low + high) / 2, tried = broken(mid)
+            if tried.count == best.count { best = tried; high = mid } else { low = mid }
+        }
+        return best
+    }
+
+    static func width(_ line: CTLine) -> CGFloat {
+        CTLineGetTypographicBounds(line, nil, nil, nil) - CTLineGetTrailingWhitespaceWidth(line)
+    }
+
+    /// How far under the top of its line a baseline sits, as CSS places it.
+    /// Chrome rounds a face's ascent and descent to whole pixels first.
+    static func rise(_ s: NSAttributedString, _ line: CGFloat) -> CGFloat {
+        guard s.length > 0, let f = s.attribute(.font, at: s.length - 1, effectiveRange: nil) as? UIFont else { return line }
+        let up = (f.ascender / 0.75).rounded() * 0.75, down = (-f.descender / 0.75).rounded() * 0.75
+        return (line - up - down) / 2 + up
+    }
+
+    typealias Ink = (CGContext) -> Void
+
+    /// Draws one line with its baseline at a point measured from the top of the paper.
+    /// The paper is turned the PDF's own way up for it. Drawn top-down, as UIKit draws,
+    /// every run of glyphs is wrapped in a saved state; a glyph that is not the plain
+    /// one for its letter (Fraunces' leaning h, n, m, an fi, an apostrophe) then has
+    /// its letter recorded inside that wrapping, and PDF readers such as poppler lose
+    /// its place: "Heirloo", and an "m" in the corner.
+    static func write(_ line: CTLine, at: CGPoint, on c: CGContext) {
+        let upright = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: paper.height)
+        c.concatenate(upright)
+        c.textMatrix = .identity
+        c.textPosition = CGPoint(x: at.x, y: paper.height - at.y)
+        CTLineDraw(line, c)
+        c.concatenate(upright) // and back: it is its own undoing
+    }
+
+    /// The book laid out: what to draw on each sheet, and every word said, in order.
+    /// The cover, then one answer to a sheet with its question at the top, then
+    /// the last page. The measures are the web's print sheet (AskBook.tsx), in points.
+    static func sheets(_ pages: [BookPage]) -> (sheets: [[Ink]], words: [String]) {
+        var sheets: [[Ink]] = [[]], words: [String] = []
+        var y = box.minY
+        func ink(_ draw: @escaping Ink) { sheets[sheets.count - 1].append(draw) }
+        func turn() { sheets.append([]); y = box.minY }
+        /// One line, its baseline on a whole pixel as Chrome puts it.
+        func put(_ line: CTLine, x: CGFloat, baseline: CGFloat) {
+            let at = CGPoint(x: x, y: (baseline / 0.75 + 0.01).rounded(.down) * 0.75)
+            ink { c in write(line, at: at, on: c) }
+        }
+        /// Words down the sheet, and over to the next. A turn inside them leaves
+        /// `keep` lines or more on each side, or the words move over whole.
+        func flow(_ s: NSAttributedString, line: CGFloat, before: CGFloat = 0, keep: Int = 2, indent: CGFloat = 0, balance: Bool = false) {
+            let all = lines(s, width: box.width - indent, balance: balance)
+            guard !all.isEmpty else { return }
+            words.append(s.string)
+            let up = rise(s, line)
+            if y > box.minY { y += before }
+            var at = 0
+            while at < all.count {
+                let left = all.count - at
+                var fit = Int((box.maxY - y + 0.01) / line)
+                if fit < left {
+                    fit = min(fit, left - keep)
+                    if fit < keep, y > box.minY { turn(); continue }
+                    fit = max(1, fit)
+                }
+                let n = min(fit, left), top = y
+                for i in 0..<n { put(all[at + i], x: box.minX + indent, baseline: y + up); y += line }
+                // A reply stands behind a rule, as on the web.
+                if indent > 0 { ink { c in c.setFillColor(VoiceShape.inkColour.cgColor); c.fill(CGRect(x: box.minX, y: top, width: 1.5, height: CGFloat(n) * line)) } }
+                at += n
+                if at < all.count { turn() }
+            }
+        }
+        /// The mark at 16.5 points (22 CSS pixels) and the name, standing on `foot`.
+        func imprint(centred: Bool) {
+            let s = NSMutableAttributedString(attributedString: set("Heirloom", 18))
+            s.addAttribute(.kern, value: -0.18, range: NSRange(location: 0, length: s.length))
+            let name = CTLineCreateWithAttributedString(s)
+            let x = centred ? box.midX - (22.5 + width(name)) / 2 : box.minX
+            ink { _ in mark(dot: VoiceShape.inkColour)?.draw(in: CGRect(x: x, y: foot - 17.25, width: 16.5, height: 16.5)) }
+            put(name, x: x + 22.5, baseline: foot - 18 + rise(s, 18))
+            words.append("Heirloom")
+        }
+
+        // The cover: the first voice in the book and the names under it, centred
+        // in the room above the imprint. The shape is 78 mm, the gap 12 mm.
         let first = pages.first(where: { VoiceShape.has($0.levels) })
-        add("", 1, on: 104) // room above: a first paragraph takes no space before it
-        picture([VoiceShape.ink(first?.levels, size: 221, cover: true)], 221, centred: true)
-        add(title(pages), 34, on: 38, before: 30, centred: true)
-        // One answer to a page, the question at its top.
+        // The web tracks the names in by 0.015 em.
+        let head = NSMutableAttributedString(attributedString: set(title(pages), 34))
+        head.addAttribute(.kern, value: -0.51, range: NSRange(location: 0, length: head.length))
+        let names = lines(head, width: box.width, balance: true)
+        let side: CGFloat = 221.1, space: CGFloat = 34
+        let top = box.minY + (foot - 18 - box.minY - side - space - CGFloat(names.count) * 38) / 2
+        ink { _ in VoiceShape.inked(first?.levels, in: CGRect(x: box.midX - side / 2, y: top, width: side, height: side), cover: true) }
+        y = top + side + space
+        for l in names { put(l, x: box.midX - width(l) / 2, baseline: y + rise(head, 38)); y += 38 }
+        words.append(head.string)
+        imprint(centred: true)
+
         for p in pages {
             turn()
-            add(p.question, 18, on: 22)
-            add("\(p.toName.fenced), \(day(p.answeredAt))", 12, on: 16, italic: true)
-            if let t = p.answerText { add(t, 12, on: 17, before: 4) }
-            if let t = p.transcript { add(t, 12, on: 17, before: 4) }
-            if let link = p.listenLink, let png = qrPNG(link.absoluteString), let code = UIImage(data: png) {
-                add("", 12, on: 16)
+            let name = p.toName.fenced
+            flow(set(p.question, 18), line: 22, balance: true)
+            flow(set("\(name), \(day(p.answeredAt))", 12, italic: true), line: 16, before: 4)
+            // The room above what comes next, as the web's margins leave it.
+            var gap: CGFloat = 10
+            // An answer turns the page with four lines or more on each side.
+            if let t = p.answerText { flow(set(t, 12), line: 17, before: gap, keep: 4); gap = 0 }
+            if let t = p.transcript { flow(set(t, 12), line: 17, before: gap, keep: 4); gap = 15 }
+            if let link = p.listenLink {
+                // The shape and the code side by side, and two lines under them, never parted by a turn.
                 // A recording that came with no levels is drawn as the dot alone.
-                picture([VoiceShape.ink(p.levels, size: 99), code], 99)
-                add(p.transcript == nil ? "\(p.toName.fenced) answered this out loud. Scan to listen." : "These are \(p.toName.fenced)’s spoken words. Scan to listen.", 12, on: 16)
+                let caption = set((p.transcript == nil ? "\(name) answered this out loud." : "These are \(name)’s spoken words.") + "\nScan to listen.", 12)
+                let under = lines(caption, width: box.width)
+                if y > box.minY { y += gap }
+                if y + 108 + CGFloat(under.count) * 16 > box.maxY + 0.01, y > box.minY { turn() }
+                let at = y, code = qr(link.absoluteString)
+                ink { c in
+                    VoiceShape.inked(p.levels, in: CGRect(x: box.minX, y: at, width: 99, height: 99))
+                    guard let code else { return }
+                    // Two modules of white round the code, as the web draws it.
+                    let unit = 99 / (code.size.width / 8 + 2)
+                    c.interpolationQuality = .none
+                    code.draw(in: CGRect(x: box.minX + 114, y: at, width: 99, height: 99).insetBy(dx: unit, dy: unit))
+                }
+                y += 108
+                for l in under { put(l, x: box.minX, baseline: y + rise(caption, 16)); y += 16 }
+                words.append(caption.string)
+                gap = 0
             }
-            for r in p.replies { add(r.name.fenced + BookPage.line(r), 12, on: 16, before: 6, indent: 14) }
+            for r in p.replies {
+                let who = r.name.fenced
+                flow(set(who + BookPage.line(r), 12, strong: r.body == nil ? 0 : who.utf16.count + 1), line: 16, before: max(gap, 9), indent: 13.5)
+                gap = 0
+            }
         }
-        // The last page says what the book is, at its foot.
+
+        // The last page says what the book is, at its foot, over the mark and the name.
         turn()
-        if let first { add("The shape on the cover is \(first.toName.fenced)’s voice, answering the first question in this book.", 12, on: 16) }
-        add("\(count(pages)), collected up to \(day(pages.last?.answeredAt ?? "")).", 12, on: 16)
+        var notes: [String] = []
+        if let first { notes.append("The shape on the cover is \(first.toName.fenced)’s voice, answering the first question in this book.") }
+        notes.append("\(count(pages)), collected up to \(day(pages.last?.answeredAt ?? "")).")
         if pages.contains(where: { $0.listenLink != nil }) {
-            add("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to.", 12, on: 16)
+            notes.append("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to.")
         }
-        // The mark at 22 points, then the name.
-        let imprint = NSMutableAttributedString()
-        if let image = mark(dot: VoiceShape.inkColour) {
-            let a = NSTextAttachment()
-            a.image = image
-            a.bounds = CGRect(x: 0, y: -5, width: 22, height: 22)
-            imprint.append(NSAttributedString(attachment: a))
+        let laid = notes.map { (words: set($0, 12), lines: lines(set($0, 12), width: box.width)) }
+        y = foot - 18 - 24 - laid.reduce(0) { $0 + CGFloat($1.lines.count) * 16 + 9 }
+        for note in laid {
+            for l in note.lines { put(l, x: box.minX, baseline: y + rise(note.words, 16)); y += 16 }
+            y += 9
         }
-        let para = NSMutableParagraphStyle()
-        para.paragraphSpacingBefore = 18
-        imprint.append(NSAttributedString(string: " Heirloom\n"))
-        imprint.addAttributes([.font: font(18), .kern: -0.18, .foregroundColor: VoiceShape.inkColour, .paragraphStyle: para],
-                              range: NSRange(location: 0, length: imprint.length))
-        if imprint.length > 10 { imprint.addAttribute(.kern, value: 4, range: NSRange(location: 1, length: 1)) }
-        out.append(imprint)
-        // Pushed down to the foot of the sheet by however much room is left over.
-        let room = CGSize(width: paper.width - insets.left - insets.right, height: paper.height - insets.top - insets.bottom)
-        let tall = out.boundingRect(with: CGSize(width: room.width, height: .greatestFiniteMagnitude),
-                                    options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height
-        let foot = out
-        out = NSMutableAttributedString()
-        add("", 1, on: max(1, room.height - tall - 16)) // 16 spare, or a rounding sends the name to a sheet of its own
-        out.append(foot)
-        return done + [out]
+        words += notes
+        imprint(centred: false)
+        return (sheets, words)
     }
 
     /// Who is in the book, as the web titles it: "Rose", "Rose, Daniel", "Rose, Daniel, Mei and others".
@@ -158,7 +249,6 @@ enum Book {
     }
 
     static func count(_ pages: [BookPage]) -> String { "\(pages.count) \(pages.count == 1 ? "answer" : "answers")" }
-
 
     /// The small cut of the mark in ink, for paper, with its dot in the colour given.
     /// Filled through its own outline here: a tinted image prints as a solid square.
@@ -177,55 +267,53 @@ enum Book {
     }
 
     /// The whole book as a PDF at the book's own page size, whatever paper the printer holds.
+    /// Every sheet after the cover carries its number at the foot.
     static func pdf(_ pages: [BookPage]) -> Data {
-        let renderer = BookRenderer(pages)
-        // ponytail: the page size is set by key, as there is no public way to lay a renderer out off a printer.
-        renderer.setValue(paper, forKey: "paperRect")
-        renderer.setValue(paper, forKey: "printableRect")
-        let pdf = NSMutableData()
-        UIGraphicsBeginPDFContextToData(pdf, paper, nil)
-        for i in 0..<renderer.numberOfPages {
-            UIGraphicsBeginPDFPage()
-            renderer.drawPage(at: i, in: UIGraphicsGetPDFContextBounds())
-        }
-        UIGraphicsEndPDFContext()
-        return pdf as Data
-    }
-}
-
-/// The book's sheets. The foot of the cover carries the mark and the name;
-/// the foot of every other sheet, its number.
-final class BookRenderer: UIPrintPageRenderer {
-    init(_ pages: [BookPage]) {
-        super.init()
-        footerHeight = Book.insets.bottom
-        for sheet in Book.sheets(pages) {
-            let f = UISimpleTextPrintFormatter(attributedText: sheet)
-            f.perPageContentInsets = UIEdgeInsets(top: Book.insets.top, left: Book.insets.left, bottom: 0, right: Book.insets.right)
-            addPrintFormatter(f, startingAtPageAt: 0)
-        }
+        let sheets = sheets(pages).sheets
+        return mapped(UIGraphicsPDFRenderer(bounds: paper).pdfData { c in
+            for (i, sheet) in sheets.enumerated() {
+                c.beginPage()
+                for draw in sheet { draw(c.cgContext) }
+                guard i > 0 else { continue }
+                let number = CTLineCreateWithAttributedString(set("\(i + 1)", 9))
+                write(number, at: CGPoint(x: paper.midX - width(number) / 2, y: 638.25), on: c.cgContext)
+            }
+        })
     }
 
-    /// Each piece begins where the one before it ended; how long each runs is known only once the paper is.
-    override var numberOfPages: Int {
-        var at = 0
-        for f in printFormatters ?? [] { f.startPage = at; at += f.pageCount }
-        return at
-    }
-
-    override func drawFooterForPage(at page: Int, in rect: CGRect) {
-        func font(_ name: String, _ size: CGFloat) -> UIFont { UIFont(name: name, size: size) ?? .systemFont(ofSize: size) }
-        guard page > 0 else {
-            // The cover's foot: the mark at 22 points and the name, standing on the bottom margin.
-            let name = NSAttributedString(string: "Heirloom", attributes: [.font: font("Fraunces", 18), .kern: -0.18, .foregroundColor: VoiceShape.inkColour])
-            let mark: CGFloat = 22, gap: CGFloat = 8, size = name.size()
-            let x = rect.midX - (mark + gap + size.width) / 2, y = rect.minY - size.height
-            Book.mark(dot: VoiceShape.inkColour)?.draw(in: CGRect(x: x, y: y + (size.height - mark) / 2, width: mark, height: mark))
-            name.draw(at: CGPoint(x: x + mark + gap, y: y))
-            return
+    /// Says in the file itself which letter each glyph is, for every face. The system
+    /// writes that map only for glyphs outside Mac Roman and leaves the rest to the
+    /// encoding's name, which not every reader of a PDF follows. Added the way the
+    /// format allows: new copies of the font entries after the end, the file before
+    /// them untouched. Anything unexpected, and the file is returned as it came.
+    static func mapped(_ pdf: Data) -> Data {
+        guard let file = String(data: pdf, encoding: .isoLatin1) else { return pdf }
+        func all(_ pattern: String) -> [[String]] {
+            let re = try! NSRegularExpression(pattern: pattern, options: .dotMatchesLineSeparators)
+            return re.matches(in: file, range: NSRange(location: 0, length: file.utf16.count)).map { m in
+                (0..<m.numberOfRanges).map { (file as NSString).substring(with: m.range(at: $0)) }
+            }
         }
-        let number = NSAttributedString(string: "\(page + 1)", attributes: [.font: font("SourceSerif4-Regular", 9), .foregroundColor: VoiceShape.inkColour])
-        number.draw(at: CGPoint(x: rect.midX - number.size().width / 2, y: rect.midY - number.size().height / 2))
+        let fonts = all(#"(\d+) 0 obj\s*<<( /Type /Font /Subtype /TrueType [^<>]*?/Encoding /MacRomanEncoding[^<>]*?)>>\s*endobj"#)
+        guard let end = all(#"trailer\s*<< /Size (\d+)(.*?)>>\s*startxref\s*(\d+)\s*%%EOF\s*$"#).first,
+              let size = Int(end[1]), !fonts.isEmpty else { return pdf }
+        let letters = (0x20...0xFF).compactMap { code in
+            String(bytes: [UInt8(code)], encoding: .macOSRoman)?.unicodeScalars.first.map { String(format: "<%02X> <%04X>", code, $0.value) }
+        }
+        let map = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def /CMapName /Adobe-Identity-UCS def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange\n"
+            + stride(from: 0, to: letters.count, by: 100).map { "\(min(100, letters.count - $0)) beginbfchar\n\(letters[$0..<min($0 + 100, letters.count)].joined(separator: "\n"))\nendbfchar\n" }.joined()
+            + "endcmap CMapName currentdict /CMap defineresource pop end end"
+        var out = file + "\n", places: [(Int, Int)] = []
+        func add(_ number: Int, _ body: String) {
+            places.append((number, out.utf16.count))
+            out += "\(number) 0 obj\n\(body)\nendobj\n"
+        }
+        add(size, "<< /Length \(map.utf16.count) >>\nstream\n\(map)\nendstream")
+        for f in fonts { add(Int(f[1])!, "<<\(f[2]) /ToUnicode \(size) 0 R >>") }
+        let table = out.utf16.count
+        out += "xref\n" + places.map { "\($0.0) 1\n" + String(format: "%010d 00000 n \n", $0.1) }.joined()
+        out += "trailer\n<< /Size \(size + 1)\(end[2])/Prev \(end[3]) >>\nstartxref\n\(table)\n%%EOF\n"
+        return out.data(using: .isoLatin1) ?? pdf
     }
 }
 

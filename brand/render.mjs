@@ -56,11 +56,11 @@ const cards = {
      p { font-family: 'Source Serif 4'; font-size: 40px; line-height: 1.2; color: ${INK2}; margin-top: 22px; }
      b { font-family: Fraunces; font-weight: 400; font-size: 40px; letter-spacing: -0.01em; color: ${INK}; margin-top: auto; }`),
   'og-image.png': page(
-    `<main>${inline('mark.svg')}<h1>Ask someone you love one question.</h1><p>Heirloom</p></main>`,
+    `<main>${inline('mark.svg')}<h1>Ask someone you&nbsp;love one&nbsp;question.</h1><p>Heirloom</p></main>`,
     `body { background: ${GROUND}; color: ${BONE}; }
      main { height: 630px; padding: 64px 90px; display: flex; flex-direction: column; }
      svg { width: 120px; height: 120px; margin-left: -5px; }
-     h1 { font-size: 76px; line-height: 1.06; margin-top: 44px; max-width: 900px; }
+     h1 { font-size: 76px; line-height: 1.06; margin-top: 44px; max-width: 900px; font-variation-settings: 'opsz' 30; text-wrap: wrap; }
      p { font-family: Fraunces; font-weight: 400; font-size: 40px; letter-spacing: -0.01em; margin-top: auto; }`),
 };
 
@@ -85,6 +85,8 @@ for (const [out, html] of Object.entries(cards)) {
 for (const [out, svg, size] of icons) {
   await tab.setViewportSize({ width: size, height: size });
   await tab.setContent(`<body style="margin:0">${inline(svg).replace('<svg ', `<svg width="${size}" height="${size}" style="display:block" `)}`);
+  // Two frames: on a busy machine the shot could be taken before the resized page was painted, and cut the icon in half.
+  await tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await tab.screenshot({ path: pub(out) });
   console.log(out);
 }

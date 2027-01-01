@@ -1,4 +1,5 @@
 import { countVisit } from '../lib/attribution';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
@@ -127,7 +128,13 @@ async function loadPages(): Promise<{ pages: Page[]; locked: number; between: nu
 }
 
 // Paper #f4ecdc, ink #070d14 (16.6:1), second ink #3d382f (9.9:1).
+// The printed body is set in the static Source Serif 4 files the Android app embeds (public/fonts, copied from
+// native/android/app/src/main/res/font), so the web and the phone break a line at the same word. Used in print only.
+const BOOK_FACES = ['12pt "Heirloom Book"', 'italic 12pt "Heirloom Book"', '600 12pt "Heirloom Book"'];
 const CSS = `
+@font-face { font-family: 'Heirloom Book'; src: url('/fonts/source_serif_4.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+@font-face { font-family: 'Heirloom Book'; src: url('/fonts/source_serif_4_it.ttf') format('truetype'); font-weight: 400; font-style: italic; }
+@font-face { font-family: 'Heirloom Book'; src: url('/fonts/source_serif_4_semibold.ttf') format('truetype'); font-weight: 600 700; font-style: normal; }
 .ask-book { background: #f4ecdc; color: #070d14; min-height: 100vh; font-family: var(--serif, Georgia, serif); font-size: 1.1875rem; line-height: 1.6; }
 .ask-book-bar { display: flex; gap: 8px 24px; flex-wrap: wrap; align-items: center; padding: 16px 24px; border-bottom: 1px solid rgba(7, 13, 20, 0.28); font-size: 1.125rem; }
 .ask-book-bar a, .ask-book-bar button { display: inline-flex; align-items: center; font: inherit; min-height: 48px; cursor: pointer; border-radius: 0; }
@@ -162,7 +169,7 @@ const CSS = `
   /* The page as the printer cuts it. Text 12 on 17pt, captions 12 on 16pt, and nothing under 12pt but the page number. */
   @page { size: 156mm 234mm; margin: 18mm 17mm 20mm; @bottom-center { content: counter(page); font-family: 'Source Serif 4 Variable', 'Source Serif 4', serif; font-variant-numeric: lining-nums; font-size: 9pt; color: #070d14; } }
   @page :first { @bottom-center { content: none; } }
-  .ask-book { position: absolute; left: 0; top: 0; width: 100%; background: none; font-size: 12pt; line-height: 17pt; }
+  .ask-book { position: absolute; left: 0; top: 0; width: 100%; background: none; font-family: 'Heirloom Book', var(--serif, Georgia, serif); font-size: 12pt; line-height: 17pt; }
   .ask-book-bar { display: none !important; }
   /* The app hides decoration on paper. Here the shape is the voice. */
   .ask-book svg[aria-hidden="true"] { display: block !important; }
@@ -194,6 +201,8 @@ export function AskBook() {
   // The cover wears the first voice in the book.
   const coverPage = pages.find((p) => p.levels);
   const cover = coverPage?.levels ?? null;
+  // Fetched as soon as there is a book, so they are there however the print dialog is opened.
+  useEffect(() => { if (pages.length) BOOK_FACES.forEach((f) => void document.fonts?.load(f).catch(() => {})); }, [pages.length]);
 
   return (
     <div className="ask-book">
@@ -239,7 +248,7 @@ export function AskBook() {
                   <div className="ask-book-listen">
                     <InkShape levels={p.levels} size={132} />
                     <Qr value={p.listenUrl} />
-                    <span>{p.transcript ? `These are ${p.toName}'s spoken words.` : `${p.toName} answered this out loud.`}<br />Scan to listen.</span>
+                    <span>{p.transcript ? `These are ${p.toName}’s spoken words.` : `${p.toName} answered this out loud.`}<br />Scan to listen.</span>
                   </div>
                 )}
                 {p.replies.filter((r) => r.body).map((r, i) => (
@@ -251,7 +260,7 @@ export function AskBook() {
             <section className="ask-book-colophon">
               {coverPage && (
                 <p className="ask-book-note">
-                  The shape on the cover is <bdi>{coverPage.toName}</bdi>'s voice, answering the first question {coverPage === pages[0] ? '' : 'answered aloud '}in this book.
+                  The shape on the cover is <bdi>{coverPage.toName}</bdi>’s voice, answering the first question {coverPage === pages[0] ? '' : 'answered aloud '}in this book.
                 </p>
               )}
               <p className="ask-book-note">

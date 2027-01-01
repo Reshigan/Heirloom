@@ -167,6 +167,7 @@ fun Line() = Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline))
 /** The account, at the very bottom and away from the voices. */
 @Composable
 private fun Foot(vm: AppViewModel) {
+    if (vm.recorder.into != null) return // while a voice is being recorded, nothing but the recording
     Gap(72)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         Btn("Sign out", kind = Kind.Plain) { vm.signOut() }
@@ -263,6 +264,7 @@ private fun ColumnScope.Asking(vm: AppViewModel) {
     }
     if (vm.sending) ProgressLine()
     vm.askError?.let { Status(it) }
+    if (vm.recorder.into != null) return // nor this: the recording is the whole screen until it ends
     Gap(20)
     BasicText("The question and the answer are encrypted on your devices. Only people with the link can open them, and we cannot.", style = Quiet)
 }

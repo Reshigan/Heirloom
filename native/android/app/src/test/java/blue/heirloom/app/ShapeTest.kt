@@ -39,10 +39,10 @@ class ShapeTest {
         assertEquals(0.6412970338986668, ringRadius(levels, 8.0, 0.25), 1e-9)
     }
 
-    /** The mark's cuts, as make_drawables.py wrote them: between one-degree points no ring turns more than 6 degrees. */
+    /** The mark's small cuts, as make_drawables.py wrote them (the launch mark and the launcher's layers are PNGs from make_icons.mjs): between one-degree points no ring turns more than 6 degrees. */
     @Test fun noCutOfTheMarkHasAStaircase() {
         var worst = 0.0
-        for (cut in listOf("mark", "mark_small", "mark_small_paper", "ic_launcher_foreground", "ic_launcher_monochrome")) {
+        for (cut in listOf("mark_small", "mark_small_paper")) {
             val rings = Regex("strokeWidth=\"[\\d.]+\"[^>]*pathData=\"M([^\"]+)Z\"").findAll(File("src/main/res/drawable/$cut.xml").readText()).toList()
             assertTrue(cut, rings.isNotEmpty())
             for (ring in rings) {

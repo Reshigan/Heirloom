@@ -25,6 +25,7 @@ export const en = {
   typeReply: 'Type my reply',
   notThisOne: 'I would rather not answer this one',
   whoHears: '{from} will hear this, can keep a copy, and may print it. So can anyone {from} shares the link with.',
+  whoReads: '{from} will read this, can keep a copy, and may print it. So can anyone {from} shares the link with.',
 
   recording: 'Recording',
   waterMoves: 'The lines move when your phone hears you.',
@@ -35,6 +36,7 @@ export const en = {
   recFinished: 'Recording finished',
 
   notSent: 'Not sent yet. Tap “Send to {from}” when you are ready. You can listen first.',
+  sendingTo: 'Sending to {from}. Keep this page open.',
   stillHereBack: 'Go back to my recording',
   stillHere: 'Your recording is still here. You have not sent it yet.',
   listenIt: 'Listen to it',
@@ -73,10 +75,11 @@ export const en = {
   otherWindow: 'This window may not allow the microphone. You can type here, or copy the link and open it in the browser you normally use.',
   copyLink: 'Copy the full link',
   linkCopied: 'Copied. Open your usual browser and paste it at the top.',
-  empty: 'Nothing was recorded that time. Please try once more, or type your answer.',
+  empty: 'Nothing was recorded that time. Please try once more, or type it instead.',
   cut: 'The recording stopped by itself. What you said up to then is kept. Listen to it, then send it or record again.',
 
   thanks: 'Thank you. {from} will hear this.',
+  thanksRead: 'Thank you. {from} will read this.',
   thanksKept: 'It is sent and kept. You do not need to do anything else.',
   thanksBack: 'To see what {from} says back, open the same message again.',
   close: 'You can close this page now.',

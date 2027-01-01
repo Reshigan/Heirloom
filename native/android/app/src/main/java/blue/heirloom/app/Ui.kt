@@ -122,7 +122,7 @@ val Brown = Color(0xFF8A4F1C)
 private fun fraunces(file: Int, style: FontStyle) =
     Font(file, FontWeight.Normal, style, variationSettings = FontVariation.Settings(FontVariation.weight(400)))
 private val Fraunces = FontFamily(fraunces(R.font.fraunces, FontStyle.Normal), fraunces(R.font.fraunces_italic, FontStyle.Italic))
-// Semibold is for the words on a button, and nothing else: emphasis elsewhere is colour or Fraunces.
+// Semibold is for the words on a button and for what a field is missing, as on the web: emphasis elsewhere is colour or Fraunces.
 private val SourceSerif = FontFamily(
     Font(R.font.source_serif_4), Font(R.font.source_serif_4_it, style = FontStyle.Italic),
     Font(R.font.source_serif_4_semibold, FontWeight.SemiBold),
@@ -256,7 +256,7 @@ class Needs {
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
     val clear = with(LocalDensity.current) { UNDER_BAR.dp.toPx() } // past the fade over a pinned button
     LaunchedEffect(words, keyboard, size) { here.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + clear)) }
-    BasicText(words, Modifier.padding(top = 8.dp).onSizeChanged { size = it }.bringIntoViewRequester(here).semantics { liveRegion = LiveRegionMode.Polite }, Prose)
+    BasicText(words, Modifier.padding(top = 8.dp).onSizeChanged { size = it }.bringIntoViewRequester(here).semantics { liveRegion = LiveRegionMode.Polite }, Prose.copy(fontWeight = FontWeight.SemiBold))
 }
 
 @Composable fun Rule() = Box(Modifier.padding(top = 40.dp, bottom = 28.dp).fillMaxWidth().height(1.dp).background(Hairline))
@@ -269,16 +269,16 @@ val ShareLink = SemanticsPropertyKey<String>("ShareLink")
 /**
  * Solid is the one accent surface on a screen: always filled, never a dim outline, even
  * while it waits. Ghost is a bone outline. Plain is an underlined line of text. Every one
- * is at least 60 tall, for a hand that is not steady.
+ * is at least 60 tall, for a hand that is not steady. [side] is the room beside a filled button's words.
  */
 @Composable
 fun Btn(
     text: String, modifier: Modifier = Modifier, kind: Kind = Kind.Solid, enabled: Boolean = true,
-    style: TextStyle? = null, onClick: () -> Unit,
+    style: TextStyle? = null, side: Int = 20, onClick: () -> Unit,
 ) {
     val shape = when {
         kind == Kind.Plain -> Modifier.padding(vertical = 12.dp)
-        kind == Kind.Solid -> Modifier.background(Warm).padding(horizontal = 20.dp, vertical = 14.dp)
+        kind == Kind.Solid -> Modifier.background(Warm).padding(horizontal = side.dp, vertical = 14.dp)
         else -> Modifier.border(2.dp, if (enabled) Bone else BoneDim).padding(horizontal = 20.dp, vertical = 14.dp)
     }
     // press: 0.98 under a finger, and back.
@@ -326,7 +326,8 @@ fun Field(
     var box by remember { mutableStateOf(IntSize.Zero) }
     val ime = WindowInsets.ime.getBottom(LocalDensity.current)
     val clear = with(LocalDensity.current) { UNDER_BAR.dp.toPx() }
-    LaunchedEffect(focused, ime, box) { if (focused) here.bringIntoView(Rect(0f, 0f, box.width.toFloat(), box.height + clear)) }
+    // Not while it says what is missing: those words sit under it and bring themselves into view, and two requests would pull against each other.
+    LaunchedEffect(focused, ime, box, missing) { if (focused && missing == null) here.bringIntoView(Rect(0f, 0f, box.width.toFloat(), box.height + clear)) }
     BasicText(label, Modifier.padding(bottom = 8.dp).clearAndSetSemantics {}, Quiet) // the field itself says it
     BasicTextField(
         value = value,

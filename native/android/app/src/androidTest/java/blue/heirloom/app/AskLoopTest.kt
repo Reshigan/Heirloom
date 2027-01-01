@@ -76,7 +76,7 @@ class AskLoopTest {
     /** Signed out, the first screen is the question. It is kept through making the account, and is there to send. */
     @Test fun theQuestionComesBeforeTheAccount() {
         val app = launch()
-        see("Ask someone you love one question.")
+        see(HEADLINE)
         see("They tap a link and talk. They need no app and no account.")
         rule.waitUntil(10_000) { rule.onAllNodes(field("Your question")).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(0, rule.onAllNodes(field(NEW_PASSWORD)).fetchSemanticsNodes().size)
@@ -95,8 +95,12 @@ class AskLoopTest {
         assertEquals("Write who you would like to ask.", rule.onNode(field("Who would you like to ask?")).fetchSemanticsNode().config[SemanticsProperties.Error])
         see("More questions")
         shot("entry-missing")
+        keyboardDown()
+        shot("entry-missing-no-keyboard")
         type("Who would you like to ask?", "Rose")
         type("Your question", first)
+        keyboardDown()
+        shot("entry-filled")
         tap("Ask this question")
         see("Now somewhere for the answer to come back to.")
         shot("entry-account")
@@ -246,7 +250,16 @@ class AskLoopTest {
             tap("Say it aloud")
         }
         see("I am finished")
+        // Nothing but the recording while it runs: the account's links and the line about encryption wait until it ends.
+        see("Sign out", gone = true)
+        see("Delete my account", gone = true)
+        see("The question and the answer are encrypted", part = true, gone = true)
         Thread.sleep(3000)
+        // The emulator has no microphone, so for the picture alone the shared voice is put where the microphone's levels go
+        // (each level four times: the recorder's own silence, added after it, is then a sliver). Only when pictures are kept.
+        if (InstrumentationRegistry.getArguments().getString("shots") != null) {
+            app.onActivity { a -> ViewModelProvider(a)[AppViewModel::class.java].recorder.samples.addAll(decodeShape(shared)!!.flatMap { l -> List(4) { l * 0.2 } }) }
+        }
         shot("recording")
         assertEquals("a voice is lying in a file", 0, context.cacheDir.walk().count { it.isFile && it.name.startsWith("voice") })
         tap("I am finished")
@@ -678,11 +691,21 @@ class AskLoopTest {
     /** The app's alarms still to come. A cancelled one stays in the dump's history, which has no "Alarm{" line. */
     private fun reminders() = shell("dumpsys alarm").lines().count { "Alarm{" in it && it.trim().endsWith(" blue.heirloom.app}") }
 
+    /** For a picture only: puts the keyboard away, if it is up. Back with no keyboard would leave the app. */
+    private fun keyboardDown() {
+        if (InstrumentationRegistry.getArguments().getString("shots") == null) return
+        Thread.sleep(800)
+        if ("mInputShown=true" in shell("dumpsys input_method")) shell("input keyevent 4")
+    }
+
     /** With `-Pandroid.testInstrumentationRunnerArguments.shots=1`, keeps a picture of the screen in the device's Download folder. */
     private fun shot(name: String) {
         if (InstrumentationRegistry.getArguments().getString("shots") == null) return
         runCatching { rule.waitForIdle() }
         Thread.sleep(1200) // the rise, and the keyboard
+        // Under this rule the page only moves while the test waits on it: what the risen keyboard scrolled into view needs its frames too.
+        runCatching { rule.waitForIdle() }
+        Thread.sleep(300)
         shell("screencap -p /sdcard/Download/heirloom-$name.png")
     }
 
@@ -707,7 +730,7 @@ class AskLoopTest {
         assertEquals(password, drawn())
         tap("Hide password")
         rule.onNode(isToggleable()).performScrollTo().performClick()
-        tap("Keep my question and go on")
+        tap("Keep my question")
         see("Ask someone a question")
         if (!keep) listOf("Who would you like to ask?", "Your question").forEach { rule.onNode(field(it)).performTextReplacement("") }
         return email to password

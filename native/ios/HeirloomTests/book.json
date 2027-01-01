@@ -1,0 +1,181 @@
+{
+ "about": "Shared 12-answer book fixture, round four. Web, iPhone and Android print the book from exactly this. Answers are in book order (oldest first).",
+ "locale": "en-ZA",
+ "asker": "Maya",
+ "people": [
+  {
+   "name": "Rose",
+   "relation": "grandparent"
+  },
+  {
+   "name": "Pieter",
+   "relation": null
+  }
+ ],
+ "coverTitle": "Rose, Pieter",
+ "notes": [
+  "answeredAt is UTC in the API's own form (SQL, no zone); 10:00 UTC is the same calendar day in every zone from UTC-9 to UTC+13.",
+  "In en-ZA the day-month-year skeleton gives \"1 December 2026\" (no leading zero) for the first answer and \"12 December 2026\" for the last.",
+  "levels: 64 hex digits, one level per digit (value/15), assigned to SPOKEN answers by answer index mod 3; typed answers have no shape. The cover wears the first spoken answer (index 0, levels[0]).",
+  "levels[0] is review3/levels.txt. levels[1] and levels[2] are the product's own arithmetic (256 RMS windows, then toLevels and encodeShape from cloudflare/frontend/src/lib/voiceShape.ts) on scratchpad/ask.wav and on scratchpad/long.aiff converted to 48 kHz mono PCM.",
+  "Answer index 3 (the long one) is one sentence 18 times: 396 words, ending on a whole sentence.",
+  "One reply, on answer index 1 (typed). Transcripts (spoken answers written down) on indexes 0, 4, 7; spoken with no transcript on 2, 6, 9, 11.",
+  "Caption under a code: \"These are Rose’s spoken words.\" (with transcript) or \"Rose answered this out loud.\" then a new line \"Scan to listen.\" Apostrophes are U+2019."
+ ],
+ "levels": [
+  "850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740",
+  "bd88adeeddc97edd7dffffdddda50004dededc8dbbc27ed4bd6dd917ddb83000",
+  "fcafdea000000001fceddc4000000000009ecccc7decfddc2000000009cecdd3"
+ ],
+ "answers": [
+  {
+   "index": 0,
+   "to": "Rose",
+   "question": "What did the house you grew up in smell like on a Sunday?",
+   "kind": "spoken",
+   "text": null,
+   "transcript": "Bread, and floor polish. My mother baked on Sundays and the whole street knew it.",
+   "levels": "850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740",
+   "levelsIndex": 0,
+   "answeredAt": "2026-12-01 10:00:00",
+   "replies": []
+  },
+  {
+   "index": 1,
+   "to": "Rose",
+   "question": "Who taught you to cook, and what was the first thing you made?",
+   "kind": "typed",
+   "text": "My mother, on a coal stove. The first thing was scones, and they were like stones. She ate two anyway.",
+   "transcript": null,
+   "levels": null,
+   "levelsIndex": null,
+   "answeredAt": "2026-12-02 10:00:00",
+   "replies": [
+    {
+     "name": "Maya",
+     "body": "Thank you, Gran. I will make them on Sunday."
+    }
+   ]
+  },
+  {
+   "index": 2,
+   "to": "Rose",
+   "question": "What was your first job, and what did it pay?",
+   "kind": "spoken",
+   "text": null,
+   "transcript": null,
+   "levels": "fcafdea000000001fceddc4000000000009ecccc7decfddc2000000009cecdd3",
+   "levelsIndex": 2,
+   "answeredAt": "2026-12-03 10:00:00",
+   "replies": []
+  },
+  {
+   "index": 3,
+   "to": "Pieter",
+   "question": "How did you and Grandpa meet?",
+   "kind": "typed",
+   "text": "We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread.",
+   "transcript": null,
+   "levels": null,
+   "levelsIndex": null,
+   "answeredAt": "2026-12-04 10:00:00",
+   "replies": []
+  },
+  {
+   "index": 4,
+   "to": "Rose",
+   "question": "What song takes you straight back to being young?",
+   "kind": "spoken",
+   "text": null,
+   "transcript": "There was one they played at the hall on Fridays. I cannot hear it now without my feet moving.",
+   "levels": "bd88adeeddc97edd7dffffdddda50004dededc8dbbc27ed4bd6dd917ddb83000",
+   "levelsIndex": 1,
+   "answeredAt": "2026-12-05 10:00:00",
+   "replies": []
+  },
+  {
+   "index": 5,
+   "to": "Rose",
+   "question": "What did you want to be when you were ten?",
+   "kind": "typed",
+   "text": "A train driver. Then a nurse. Then your grandfather came along.",
+   "transcript": null,
+   "levels": null,
+   "levelsIndex": null,
+   "answeredAt": "2026-12-06 10:00:00",
+   "replies": []
+  },
+  {
+   "index": 6,
+   "to": "Rose",
+   "question": "What is the best advice anyone ever gave you?",
+   "kind": "spoken",
+   "text": null,
+   "transcript": null,
+   "levels": "850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740",
+   "levelsIndex": 0,
+   "answeredAt": "2026-12-07 10:00:00",
+   "replies": []
+  },
+  {
+   "index": 7,
+   "to": "Pieter",
+   "question": "Which teacher do you still think about?",
+   "kind": "spoken",
+   "text": null,
+   "transcript": "Mrs Naidoo. She made me read aloud until I stopped being afraid of my own voice.",
+   "levels": "bd88adeeddc97edd7dffffdddda50004dededc8dbbc27ed4bd6dd917ddb83000",
+   "levelsIndex": 1,
+   "answeredAt": "2026-12-08 10:00:00",
+   "replies": []
+  },
+  {
+   "index": 8,
+   "to": "Rose",
+   "question": "What was the street you grew up on like?",
+   "kind": "typed",
+   "text": "Long and dusty, with a jacaranda at every gate. In October the whole road was purple.",
+   "transcript": null,
+   "levels": null,
+   "levelsIndex": null,
+   "answeredAt": "2026-12-09 10:00:00",
+   "replies": []
+  },
+  {
+   "index": 9,
+   "to": "Rose",
+   "question": "What did your mother say that you now say yourself?",
+   "kind": "spoken",
+   "text": null,
+   "transcript": null,
+   "levels": "850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740",
+   "levelsIndex": 0,
+   "answeredAt": "2026-12-10 10:00:00",
+   "replies": []
+  },
+  {
+   "index": 10,
+   "to": "Rose",
+   "question": "What were Sundays like when you were small?",
+   "kind": "typed",
+   "text": "Church, then lunch that took all afternoon. Nobody was allowed to leave the table before the tea.",
+   "transcript": null,
+   "levels": null,
+   "levelsIndex": null,
+   "answeredAt": "2026-12-11 10:00:00",
+   "replies": []
+  },
+  {
+   "index": 11,
+   "to": "Pieter",
+   "question": "What would you like us to remember about this year?",
+   "kind": "spoken",
+   "text": null,
+   "transcript": null,
+   "levels": "fcafdea000000001fceddc4000000000009ecccc7decfddc2000000009cecdd3",
+   "levelsIndex": 2,
+   "answeredAt": "2026-12-12 10:00:00",
+   "replies": []
+  }
+ ]
+}

@@ -180,7 +180,7 @@ struct Field<Content: View>: View {
                 .overlay(Rectangle().strokeBorder(focused ? Deep.bone : Deep.boneDim, lineWidth: 2))
                 .contentShape(Rectangle())
                 .onTapGesture { focused = true }
-            if let told { Text(told).font(Deep.body()).foregroundStyle(Deep.bone) }
+            if let told { Text(told).font(Deep.strong(18)).foregroundStyle(Deep.bone) }
         }
         .id(label)
         .onChange(of: missing) { _, now in
@@ -221,7 +221,8 @@ struct Wordmark: View {
 /// The top of the first screen, the same words wherever a question is begun.
 struct AskHead: View {
     var body: some View {
-        Text("Ask someone you love one question.")
+        // Held together: "you love" and "one question." never break apart.
+        Text("Ask someone you\u{00A0}love one\u{00A0}question.")
             .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility2).foregroundStyle(Deep.bone).heading().rise()
         Text("They tap a link and talk. They need no app and no account.")
             .font(Deep.body()).foregroundStyle(Deep.boneDim)

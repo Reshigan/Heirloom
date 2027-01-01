@@ -18,7 +18,7 @@ import type { Take } from '../lib/useRecorder';
 import { useAuthStore } from '../stores/authStore';
 import { SayIt } from '../voice/Recorder';
 import { VoiceShape } from '../voice/VoiceShape';
-import { WhoAndWhat, missing, type Missing } from '../voice/WhoAndWhat';
+import { HEADLINE, WhoAndWhat, missing, type Missing } from '../voice/WhoAndWhat';
 import { ShareAsk, TellMe, askMessage } from '../voice/ShareAsk';
 import '../voice/voice.css';
 
@@ -234,7 +234,7 @@ function Compose({ people }: { people: PersonAsks[] }) {
   return (
     <form onSubmit={create} className="qa-stack" style={{ gap: 20 }}>
       <div className="qa-asktop">
-        <h1 className="qa-question">Ask someone you love one question.</h1>
+        <h1 className="qa-question" style={{ textWrap: 'wrap' }}>{HEADLINE}</h1>
         <p className="qa-quiet">They tap a link and talk. They need no app and no account.</p>
       </div>
       <WhoAndWhat toName={toName} question={question} onName={setToName} onQuestion={setQuestion}

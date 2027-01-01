@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -149,14 +150,15 @@ fun VoiceShape(
         water.flow = if (flows) (water.flow + dt / 1000.0 * (0.35 + water.swell * 0.5)) % 1 else 0.0
         if (!bare) ripples(shown, water.flow, at, if (flows) water.swell else 0.0, small, ink)
         // On the book's paper the dot is brown (ink only in print). Alone, with no rings, it is 10dp across.
-        drawCircle(if (ink) Brown else Warm, if (small) 3.dp.toPx() else if (bare) 5.dp.toPx() else (6 + (if (!flows) 0.0 else water.swell) * 4).dp.toPx(), center)
+        // On the cover it is 3 of a 200 box, as the web's cover and the iPhone's draw it.
+        drawCircle(if (ink) Brown else Warm, if (small) 3.dp.toPx() else if (bare) 5.dp.toPx() else if (ink) size.minDimension * 3 / 200 else (6 + (if (!flows) 0.0 else water.swell) * 4).dp.toPx(), center)
     }
 }
 
 private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, swell: Double, small: Boolean, ink: Boolean) {
     val mid = size.minDimension / 2.0
     val reach = mid * 0.98 * (0.94 + swell * 0.06)
-    val steps = if (small) 72 else 180
+    val steps = 180 // small too, as the web: at 72 the 64 levels showed as facets
     val rings = if (small) 5 else RINGS
     for (k in 0 until rings) {
         // Each ring travels one place outwards per turn of the flow, born and gone faint.
@@ -168,9 +170,12 @@ private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, s
         val base = if (flow > 0) max(0.46, (0.92 - out * 0.30) * edge) else 0.92 - out * 0.30
         // Never thinner than 1.5dp, whatever the size it is drawn at.
         // On the cover: the print's own weights, 1.0 - k * 0.04 of a 200 box, and never under 1dp.
-        val stroke = Stroke(if (ink) max(1.dp.toPx(), ((1.0 - k * 0.04) * size.minDimension / 200).toFloat()) else (if (small) 1.5 else 2.0 - out * 0.5).dp.toPx(), join = StrokeJoin.Round)
+        val width = if (ink) max(1.dp.toPx(), ((1.0 - k * 0.04) * size.minDimension / 200).toFloat()) else (if (small) 1.5 else 2.0 - out * 0.5).dp.toPx()
+        val stroke = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        // A whole ring is a closed path: no seam where it starts, at the top. A part of one, the arc already heard, ends round.
         fun outline(to: Double) = Path().apply {
-            for (i in 0..ceil(to * steps).toInt()) {
+            val whole = to >= 1
+            for (i in 0..(if (whole) steps - 1 else ceil(to * steps).toInt())) {
                 val turn = min(to, i.toDouble() / steps)
                 val a = turn * PI * 2 - PI / 2
                 val r = ringRadius(levels, ring, turn) * reach
@@ -178,6 +183,7 @@ private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, s
                 val y = (mid + sin(a) * r).toFloat()
                 if (i == 0) moveTo(x, y) else lineTo(x, y)
             }
+            if (whole) close()
         }
         // Every line is bone (ink on paper). Amber is only what has been heard, and the dot.
         // On paper every ring is solid ink: a tinted hairline reads as grey.

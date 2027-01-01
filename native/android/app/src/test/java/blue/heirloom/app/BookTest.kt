@@ -70,7 +70,7 @@ class BookTest {
         assertTrue(html.contains("<title>Daniel, Rose</title>"))
         assertTrue(html.contains("<h1 dir=\"auto\">Daniel, Rose</h1>"))
         // Whose voice the cover wears: the first in the book that left a shape.
-        assertTrue(html.contains("<section class=\"colophon\"><p class=\"note\">The shape on the cover is Rose&#39;s voice, answering the first question in this book.</p><p class=\"note\">2 answers, collected up to"))
+        assertTrue(html.contains("<section class=\"colophon\"><p class=\"note\">The shape on the cover is Rose’s voice, answering the first question in this book.</p><p class=\"note\">2 answers, collected up to"))
         assertFalse(bookHtml(listOf(page("Q", "Daniel", "Typed", audio = false)), 0, 0) { "" }.contains("The shape on the cover"))
     }
 

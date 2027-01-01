@@ -70,7 +70,7 @@ struct AuthView: View {
                     if missing == nil { go(.account) }
                 }
             } else {
-                PinnedButton(title: tempToken != nil ? "Continue" : creating ? "Keep my question and go on" : "Sign in", busy: busy, note: error) {
+                PinnedButton(title: tempToken != nil ? "Continue" : creating ? "Keep my question" : "Sign in", busy: busy, note: error) {
                     missing = lacking
                     if missing != nil { return }
                     // The tick box cannot take the keyboard, so this one is said from here.

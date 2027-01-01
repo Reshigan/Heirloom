@@ -2399,7 +2399,7 @@ input:-webkit-autofill:active {
 .fa-nav > a { min-height: 48px !important; }
 .fa-hero { display: grid; gap: 18px; padding-top: 6px; padding-bottom: 28px; }
 .fa-h1 { font-family: var(--serif-display); font-weight: 400; font-size: clamp(27px, 7.4vw, 60px);
-  line-height: 1.1; letter-spacing: -0.015em; margin: 0 0 10px; text-wrap: balance; }
+  line-height: 1.1; letter-spacing: -0.015em; margin: 0 0 10px; }
 .fa-lede { margin: 0; font-size: 18px; line-height: 1.45; color: var(--bone-dim); max-width: 40ch; }
 .fa-form { display: grid; gap: 12px; width: 100%; max-width: 460px; }
 .fa-label { display: block; font-family: var(--serif); font-size: 16px; font-weight: 600; line-height: 1.3;

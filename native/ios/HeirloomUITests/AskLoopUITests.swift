@@ -323,12 +323,48 @@ final class AskLoopUITests: XCTestCase {
         // It is WebM, which an iPhone does not play: said in words, with the browser as the way on.
         XCTAssertTrue(button("Open it in the browser").waitForExistence(timeout: 10))
         sleep(1)
-        snap("17-answer-no-levels")
+        snap("17-answer-cannot-play")
         button("Back").tap()
         button("Make a book of the answers").tap()
         XCTAssertTrue(app.staticTexts["Mei answered this out loud."].waitForExistence(timeout: 10))
         sleep(1)
         snap("18-book-no-levels")
+        button("Back").tap()
+        try deleteAccount(password)
+    }
+
+    /// A recording that came with no levels and that this phone can play: at home
+    /// the dot and Listen; opened, the phone measures the shape itself.
+    func testAnAnswerWithNoShapeThatPlays() throws {
+        let password = try signUp()
+        let (token, key) = try ask("Mei", "What do you look forward to?")
+        try post("/asks/public/\(token)/answer?type=audio/wav", "application/octet-stream", try AskCrypto.seal(wav(seconds: 6), key: key))
+        relaunch()
+        XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Listen").exists)
+        sleep(1)
+        snap("16b-home-no-levels-playable")
+        button("Listen").tap()
+        XCTAssertTrue(button("Go on without listening").waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Listen").exists)
+        sleep(2)
+        snap("17b-answer-no-levels-playable")
+        button("Back").tap()
+        try deleteAccount(password)
+    }
+
+    /// A recording that does not open (here, sealed with another key): said in words, and Listen stays to try again.
+    func testARecordingThatCannotBeOpened() throws {
+        let password = try signUp()
+        let (token, _) = try ask("Mei", "What do you look forward to?")
+        try post("/asks/public/\(token)/answer?type=audio/wav", "application/octet-stream", try AskCrypto.seal(wav(seconds: 6), key: AskCrypto.newKey()))
+        relaunch()
+        XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+        button("Listen").tap()
+        XCTAssertTrue(app.staticTexts["The recording could not be opened. Check your connection and try again."].waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Listen").exists)
+        sleep(1)
+        snap("19-answer-could-not-open")
         button("Back").tap()
         try deleteAccount(password)
     }
@@ -457,13 +493,13 @@ final class AskLoopUITests: XCTestCase {
         XCTAssertEqual(accept.value as? String, "Ticked", "the tick box did not take the tap")
         // At rest: a shot taken mid-press shows the box grey.
         if stay { usleep(500_000); snap("2b-account-filled") }
-        button("Keep my question and go on").tap()
+        button("Keep my question").tap()
         let who = app.textFields["Who would you like to ask?"]
         if !who.waitForExistence(timeout: 10) { snap("x-signup-stuck") }
         XCTAssertEqual(who.value as? String, "Nan", "the name was not carried over")
         if !stay {
             button("Back").tap()
-            XCTAssertTrue(app.staticTexts["Ask someone you love one question."].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["Ask someone you\u{00A0}love one\u{00A0}question."].waitForExistence(timeout: 5))
             XCTAssertNotEqual(who.value as? String, "Nan")
         }
         return password

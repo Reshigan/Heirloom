@@ -1,8 +1,8 @@
 // The Heirloom mark: an amber dot and three rings, bent by a voice.
 //
 // The mark is drawn the way the product draws a voice: from 64 loudness levels,
-// with the same reading the product uses for every answer
-// (cloudflare/frontend/src/lib/voiceShape.ts). A loud word pushes the water out,
+// read with the product's own interpolation (voiceShape.ts levelAt); the radius law and
+// three smoothing passes are the mark's own (cloudflare/frontend/src/lib/voiceShape.ts). A loud word pushes the water out,
 // a pause leaves it calm. The levels below are NOT a recording. They were written
 // by hand to follow the word "Heirloom": a sharp first syllable, a longer, softer
 // second, then quiet. The mark will be recut from a real recording, made with the
@@ -29,7 +29,7 @@ for (let pass = 0; pass < 3; pass++) L = L.map((v, i) => (L[(i + N - 1) % N] + 2
 const mean = L.reduce((a, b) => a + b) / N;
 
 const levelAt = (t) => {
-  // Catmull-Rom through four neighbours: the same reading the product uses, with no corner at each level.
+  // Catmull-Rom through four neighbours, with no corner at each level.
   const x = (((t % 1) + 1) % 1) * N, i = Math.floor(x), f = x - i;
   const p0 = L[(i + N - 1) % N], p1 = L[i % N], p2 = L[(i + 1) % N], p3 = L[(i + 2) % N];
   return Math.max(0, 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f));
