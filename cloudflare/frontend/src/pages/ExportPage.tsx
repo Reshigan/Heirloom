@@ -237,7 +237,7 @@ async function buildThreadZip(
     : '';
 
   const readme = [
-    'HEIRLOOM — THE WHOLE THREAD',
+    'Heirloom: the whole thread',
     '===========================',
     '',
     `Exported ${new Date().toISOString()}`,

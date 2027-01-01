@@ -19,56 +19,80 @@ struct AuthView: View {
     @State private var showPassword = false
     @State private var busy = false
     @State private var error: String?
+    @State private var missing: Missing?
 
     private var creating: Bool { step == .account }
     private var name: String { toName.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var asked: String { question.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private var ready: Bool {
-        if tempToken != nil { return code.count >= 6 }
-        let base = email.contains("@") && password.count >= 8
-        return creating ? base && !firstName.isEmpty && !lastName.isEmpty && accepted : base
+    private let codeLabel = "The 6-digit code from your authenticator app"
+    private var passwordLabel: String { creating ? "Choose a password (8 characters or more)" : "Password" }
+
+    /// The first thing still to fill in, top to bottom. Nil when the button can do its work.
+    private var lacking: Missing? {
+        if step == .question {
+            if name.isEmpty { return Missing(label: "Who would you like to ask?", words: "Write who you would like to ask.") }
+            if asked.isEmpty { return Missing(label: "Your question", words: "Write your question, or choose one below.") }
+            return nil
+        }
+        if tempToken != nil { return code.count >= 6 ? nil : Missing(label: codeLabel, words: "Write the 6-digit code.") }
+        if creating, firstName.isEmpty { return Missing(label: "Your first name", words: "Write your first name.") }
+        if creating, lastName.isEmpty { return Missing(label: "Your last name", words: "Write your last name.") }
+        if !email.contains("@") { return Missing(label: "Email", words: "Write your email address.") }
+        if password.count < 8 {
+            return Missing(label: passwordLabel, words: creating ? "Choose a password of 8 characters or more." : "Write your password. It has 8 characters or more.")
+        }
+        return nil
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                switch step {
-                case .question: ask
-                case .account, .signIn: account
+        // The button is under the page, not over it: nothing scrolls behind it.
+        VStack(spacing: 0) {
+            ScrollView {
+                // Close enough that the button is on the first screen of the smallest iPhone.
+                VStack(alignment: .leading, spacing: 16) {
+                    switch step {
+                    case .question: ask
+                    case .account, .signIn: account
+                    }
+                }
+                .deepPage()
+                .padding(.top, step == .question ? 16 : 48)
+                .padding(.bottom, 48)
+            }
+            // Each step starts at its top, not where the last one was scrolled to.
+            .id(step)
+            .scrollDismissesKeyboard(.interactively)
+            if step == .question {
+                PinnedButton(title: "Ask this question") {
+                    missing = lacking
+                    if missing == nil { go(.account) }
                 }
             }
-            .deepPage()
-            .padding(.top, 48)
-            .padding(.bottom, 48)
         }
-        // Each step starts at its top, not where the last one was scrolled to.
-        .id(step)
-        .scrollDismissesKeyboard(.interactively)
+        // Solid ground behind the clock, so scrolled text is cut clean and never blurred.
+        .overlay(alignment: .top) {
+            Color.clear.frame(maxWidth: .infinity).frame(height: 0).background(Deep.ground, ignoresSafeAreaEdges: .top)
+        }
         .onChange(of: error) { _, now in Deep.announce(now) }
     }
 
     private func go(_ to: Step) {
         Deep.dropKeyboard()
         error = nil
+        missing = nil
         step = to
     }
 
     // MARK: the question
 
     @ViewBuilder private var ask: some View {
-        Text("Heirloom").font(Deep.display(24)).foregroundStyle(Deep.warm)
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Ask someone you love one question.")
-                .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility2).foregroundStyle(Deep.bone).heading().rise()
-            Text("They tap a link and talk. They need no app and no account.")
-                .font(Deep.body(18)).foregroundStyle(Deep.bone)
-        }
-        WhoField(toName: $toName)
-        QuestionField(question: $question, name: name, relation: Questions.guess(name))
-        Button("Ask this question") { go(.account) }
-            .buttonStyle(BigButton(filled: true))
-            .disabled(name.isEmpty || asked.isEmpty)
+        Wordmark()
+        // The same words as the ask form a member sees: it is the same form.
+        AskHead()
+        WhoField(toName: $toName, missing: missing)
+        QuestionField(question: $question, name: name, relation: Questions.guess(name), missing: missing)
+        // "Ask this question" is pinned under the page: see `body`.
         Button("I already have an account") { go(.signIn) }
             .buttonStyle(QuietButton(color: Deep.boneDim))
     }
@@ -84,19 +108,19 @@ struct AuthView: View {
             .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility2).foregroundStyle(Deep.bone).heading().rise()
 
         if tempToken != nil {
-            Field(label: "The 6-digit code from your authenticator app") {
+            Field(label: codeLabel, missing: missing) {
                 TextField("", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode)
             }
         } else {
             if creating {
-                Field(label: "Your first name") { TextField("", text: $firstName).textContentType(.givenName) }
-                Field(label: "Your last name") { TextField("", text: $lastName).textContentType(.familyName) }
+                Field(label: "Your first name", missing: missing) { TextField("", text: $firstName).textContentType(.givenName) }
+                Field(label: "Your last name", missing: missing) { TextField("", text: $lastName).textContentType(.familyName) }
             }
-            Field(label: "Email") {
+            Field(label: "Email", missing: missing) {
                 TextField("", text: $email).keyboardType(.emailAddress).textContentType(.username)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
             }
-            Field(label: creating ? "Choose a password (8 characters or more)" : "Password") {
+            Field(label: passwordLabel, missing: missing) {
                 Group {
                     if showPassword {
                         TextField("", text: $password).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -109,22 +133,38 @@ struct AuthView: View {
             Button(showPassword ? "Hide password" : "Show password") { showPassword.toggle() }
                 .buttonStyle(QuietButton(color: Deep.boneDim))
             if creating {
-                Toggle(isOn: $accepted) {
-                    Text("I accept the [terms](https://heirloom.blue/terms) and the [privacy notice](https://heirloom.blue/privacy).")
+                HStack(alignment: .center, spacing: 14) {
+                    Button { accepted.toggle() } label: { TickBox(on: accepted).frame(width: 28, height: 48).contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("I accept the terms and the privacy notice")
+                        .accessibilityValue(accepted ? "Ticked" : "Not ticked")
+                    // The words tick it too; the two links in them still open.
+                    Text(Deep.linked("I accept the [terms](https://heirloom.blue/terms) and the [privacy notice](https://heirloom.blue/privacy)."))
                         .font(Deep.body()).foregroundStyle(Deep.boneDim)
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
+                        .onTapGesture { accepted.toggle() }
                 }
-                .tint(Deep.warm)
             }
         }
 
         if let error {
-            Text(error).font(Deep.body()).foregroundStyle(Deep.warm).accessibilityAddTraits(.isStaticText)
+            Text(error).font(Deep.body()).foregroundStyle(Deep.bone).accessibilityAddTraits(.isStaticText)
         }
         if busy { ProgressHair() }
 
-        Button(tempToken != nil ? "Continue" : creating ? "Keep my question and go on" : "Sign in") { Task { await submit() } }
-            .buttonStyle(BigButton(filled: true))
-            .disabled(!ready || busy)
+        Button(tempToken != nil ? "Continue" : creating ? "Keep my question and go on" : "Sign in") {
+            missing = lacking
+            if missing != nil { return }
+            // The tick box cannot take the keyboard, so this one is said from here.
+            if creating, tempToken == nil, !accepted {
+                error = "Accept the terms and the privacy notice to go on."
+                Deep.announce(error)
+                return
+            }
+            Task { await submit() }
+        }
+        .buttonStyle(BigButton(filled: true))
+        .disabled(busy)
 
         if tempToken != nil {
             // The code step must have a way back: wrong account, or the code ran out.

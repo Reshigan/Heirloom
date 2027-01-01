@@ -53,6 +53,16 @@ class BookTest {
         assertTrue(html.contains("Rose, in their own words"))
     }
 
+    /** A voice that left no levels, or only silence, is printed as its dot: never as plain circles. */
+    @Test fun aVoiceWithNoLevelsHasNoRings() {
+        assertFalse(inkShape(null, 132).contains("<path"))
+        assertFalse(inkShape(List(LEVELS) { 0.0 }, 132).contains("<path"))
+        assertTrue(inkShape(null, 132).contains("<circle"))
+        val drawn = inkShape(List(LEVELS) { it / 64.0 }, 360, cover = true)
+        assertEquals(RINGS, Regex("<path ").findAll(drawn).count())
+        assertFalse(drawn.contains("opacity")) // solid ink: a tinted hairline prints as dots
+    }
+
     // Only these leave an answer out of the book as locked. Anything else fails the whole book.
     @Test fun onlyAFailedDecryptCountsAsLocked() {
         val wrongKey = runCatching { AskCrypto.openText(AskCrypto.newKey(), AskCrypto.sealText(AskCrypto.newKey(), "x")) }.exceptionOrNull() as Exception
@@ -62,11 +72,5 @@ class BookTest {
         assertFalse(cannotDecrypt(java.io.IOException("offline")))
         assertFalse(cannotDecrypt(ApiException(500, "")))
         assertFalse(cannotDecrypt(ApiException(404, "Not found")))
-    }
-
-    @Test fun theBookOpensWithTheWaterWhenThereIsOne() {
-        val with = bookHtml(listOf(page("Q", "Rose", "A", audio = false)), locked = 0, between = 0, water = "data:image/jpeg;base64,AA") { error("no code wanted") }
-        assertTrue(with.contains("class=\"plate\"") && with.contains("no other book has it"))
-        assertTrue(!bookHtml(listOf(page("Q", "Rose", "A", audio = false)), locked = 0, between = 0) { error("no code wanted") }.contains("plate\" alt"))
     }
 }

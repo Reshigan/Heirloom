@@ -140,6 +140,11 @@ void main(){
   // darker, cooler, stiller. Driven by the deep:depth event (ClothShell scroll).
   c *= mix(1.0, 0.45, u_depth);
   c = mix(c, c * vec3(0.82, 0.94, 1.10), u_depth * 0.6);
+  // Never lighter than #1f3a4a (luminance 0.038): bone text reads at 9.6:1 or
+  // better over every pixel, whatever the family's colours do. The cap is set
+  // at 0.033 because a plain 2.2 power reads a little darker than true sRGB.
+  float lum = dot(pow(max(c, vec3(0.0)), vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
+  c *= pow(min(1.0, 0.033 / max(lum, 0.0001)), 1.0 / 2.2);
   gl_FragColor = vec4(c, 1.0);
 }
 `

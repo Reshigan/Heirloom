@@ -4,8 +4,14 @@ import { RINGS, STILL, ringRadius, toLevels } from '../lib/voiceShape';
 /**
  * A voice as ripples (lib/voiceShape.ts). Still when nobody is speaking. While
  * a voice is live or playing, rings leave the centre and open outwards, and
- * the part already heard is lit. Decoration to a screen reader: the words
+ * the part already heard is lit: amber on the dark ground, brown on paper. Rings
+ * not yet heard are never amber. A saved voice with no levels is the dot alone:
+ * no rings are invented for it. Decoration to a screen reader: the words
  * beside it always say what is happening.
+ *
+ * The numbers below are shared with VoiceShape.swift and Shape.kt: still rings
+ * 0.92 - out * 0.30, unheard rings during playback 0.46, heard rings 1, a moving
+ * ring never fainter than 0.46; lines 2 falling to 1.5 CSS px, 1.5 on the small shape.
  */
 interface Props {
   levels?: number[] | null;
@@ -20,14 +26,18 @@ interface Props {
 
 const WARM = [224, 160, 98];
 const BONE = [242, 230, 208];
+// On paper (.qa-paper) the rings are ink, and the part already heard is brown.
+const INK = [7, 13, 20];
+const HEARD = [138, 79, 28];
 const ink = (c: number[], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
 
-function draw(ctx: CanvasRenderingContext2D, size: number, levels: number[], opt: { flow: number; at: number | null; swell: number; small: boolean }) {
-  const { flow, at, swell, small } = opt;
+function draw(ctx: CanvasRenderingContext2D, size: number, levels: number[] | null, opt: { flow: number; at: number | null; swell: number; small: boolean; paper: boolean; px: number }) {
+  const { flow, at, swell, small, paper, px } = opt;
+  const voice = paper ? HEARD : WARM;
   const mid = size / 2;
   const reach = mid * 0.98;
   const steps = small ? 72 : 180;
-  const rings = small ? 5 : RINGS;
+  const rings = !levels ? 0 : small ? 5 : RINGS;
   ctx.clearRect(0, 0, size, size);
   ctx.lineJoin = 'round';
   for (let k = 0; k < rings; k++) {
@@ -36,28 +46,28 @@ function draw(ctx: CanvasRenderingContext2D, size: number, levels: number[], opt
     const out = ring / (RINGS - 1);
     if (out > 1) continue;
     const edge = flow ? Math.min(1, out * 5) * Math.min(1, (1 - out) * 4) : 1;
-    const base = (0.92 - out * 0.62) * edge;
+    const base = flow ? Math.max(0.46, (0.92 - out * 0.3) * edge) : 0.92 - out * 0.3;
     const path = (from: number, to: number) => {
       ctx.beginPath();
       for (let i = Math.floor(from * steps); i <= Math.ceil(to * steps); i++) {
         const turn = Math.min(to, Math.max(from, i / steps));
         const a = turn * Math.PI * 2 - Math.PI / 2;
-        const r = ringRadius(levels, ring, turn) * reach * (0.94 + swell * 0.06);
+        const r = ringRadius(levels!, ring, turn) * reach * (0.94 + swell * 0.06);
         ctx.lineTo(mid + Math.cos(a) * r, mid + Math.sin(a) * r);
       }
       ctx.stroke();
     };
-    ctx.lineWidth = (small ? 1 : 1.7 - out * 0.7) * (size / (small ? 84 : 340));
-    ctx.strokeStyle = ink(out < 0.34 ? WARM : BONE, at === null ? base : base * 0.42);
+    ctx.lineWidth = (small ? 1.5 : 2 - out * 0.5) * px;
+    ctx.strokeStyle = ink(paper ? INK : BONE, at === null ? base : 0.46);
     path(0, 1);
     if (at !== null && at > 0) {
-      ctx.strokeStyle = ink(WARM, Math.min(1, base * 1.25));
+      ctx.strokeStyle = ink(voice, 1);
       path(0, Math.min(1, at));
     }
   }
   ctx.beginPath();
-  ctx.fillStyle = ink(WARM, 1);
-  ctx.arc(mid, mid, size * (small ? 0.035 : 0.018 + swell * 0.012), 0, Math.PI * 2);
+  ctx.fillStyle = ink(voice, 1);
+  ctx.arc(mid, mid, size * (small || !levels ? 0.035 : 0.018 + swell * 0.012), 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -68,6 +78,7 @@ export function VoiceShape({ levels, progress, live, small = false, drift = fals
     const el = canvas.current;
     const ctx = el?.getContext('2d');
     if (!el || !ctx) return;
+    const paper = Boolean(el.closest('.qa-paper'));
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -84,20 +95,22 @@ export function VoiceShape({ levels, progress, live, small = false, drift = fals
       if (at !== lastAt) { lastAt = at; movedAt = now; }
       // Paused part way: the ripples hold where they are.
       const held = at !== null && now - movedAt > 300;
-      let shown = levels ?? STILL;
+      // A saved voice with no levels, or only silence, gets no rings. Live and open water rest as still rings.
+      let shown: number[] | null = levels?.some((v) => v > 0) ? levels : live || drift ? STILL : null;
       let loud = 0;
       if (live) {
         const s = live.current;
         shown = (s.length > 5 && toLevels(s)) || STILL;
         loud = Math.min(1, (s[s.length - 1] ?? 0) * 8);
       } else if (at !== null) {
-        loud = shown[Math.min(shown.length - 1, Math.floor(at * shown.length))] ?? 0;
+        loud = shown?.[Math.min(shown.length - 1, Math.floor(at * shown.length))] ?? 0;
       }
       const moving = !still && (Boolean(live) || at !== null || drift) && !held;
       swell += (loud - swell) * Math.min(1, dt / 120);
       // Louder speech sends the ripples out faster, as a heavier drop would.
       flow = moving ? (flow + (dt / 1000) * (drift ? 0.12 : 0.35 + swell * 0.5)) % 1 : held ? flow : 0;
-      draw(ctx, el.width, shown, { flow, at, swell: moving ? swell : 0, small });
+      el.classList.toggle('bare', !shown);
+      draw(ctx, el.width, shown, { flow, at, swell: moving ? swell : 0, small, paper, px: el.width / (el.clientWidth || el.width) });
     };
     const size = () => {
       const px = Math.round(el.clientWidth * Math.min(3, window.devicePixelRatio || 1));

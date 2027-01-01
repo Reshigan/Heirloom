@@ -55,7 +55,7 @@ class ScreenReaderTest {
             tap("I am finished")
             find { said(it) == "Listen to it" }
             shot("said")
-            tap("Get the link")
+            tap("Ask this question")
             find { said(it) == "Ready for $name" }
             shot("ready")
 

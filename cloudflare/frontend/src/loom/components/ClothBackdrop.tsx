@@ -1,8 +1,9 @@
 import WaterCanvas from '../water/WaterCanvas';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLoomTheme } from '../theme';
 import { unheard, useAsks } from '../../lib/asks';
 import { memoryWater } from '../../lib/memoryWater';
+import { opensOnPaper } from '../../lib/paper';
 import { useAuthStore } from '../../stores/authStore';
 
 // Empty back-compat export — ClothShell re-exports this name. Kept empty so the
@@ -29,6 +30,13 @@ export function ClothBackdrop(_props: ClothBackdropProps) {
   const signedIn = useAuthStore((s) => s.isAuthenticated);
   const { data } = useAsks(signedIn);
   const memories = useMemo(() => memoryWater(((signedIn && data?.asks) || []).map((a) => ({ ...a, fresh: unheard(a) }))), [signedIn, data]);
+  // A page on paper has no water under it, and a budget phone never starts the shader.
+  const [paper, setPaper] = useState(opensOnPaper);
+  useEffect(() => {
+    const on = () => setPaper(document.documentElement.hasAttribute('data-paper'));
+    window.addEventListener('hl:paper', on);
+    return () => window.removeEventListener('hl:paper', on);
+  }, []);
   const resolvedDark =
     theme === 'dark' ||
     (theme === 'system' &&
@@ -37,7 +45,7 @@ export function ClothBackdrop(_props: ClothBackdropProps) {
 
   // Light theme: clean ground, no backdrop. Page surfaces carry their own bone
   // paper; nothing layered behind them.
-  if (!resolvedDark) return null;
+  if (!resolvedDark || paper) return null;
 
   // The .deep-scrim sits in this same fixed z0 backdrop layer, painted OVER the
   // water but UNDER all page content — one global legibility veil so every

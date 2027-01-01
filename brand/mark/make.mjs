@@ -1,12 +1,18 @@
 // The Heirloom mark: an amber dot and three rings, bent by a voice.
 //
-// The rings are drawn from 64 loudness levels with the same reading the product
-// uses for every answer (cloudflare/frontend/src/lib/voiceShape.ts): a loud word
-// pushes the water out, a pause leaves it calm. The levels below are the word
-// "Heirloom" said aloud: a sharp first syllable, a longer, softer second, then
-// quiet. To cut the mark from a real recording, pass its 64 hex digits:
+// The mark is drawn the way the product draws a voice: from 64 loudness levels,
+// with the same reading the product uses for every answer
+// (cloudflare/frontend/src/lib/voiceShape.ts). A loud word pushes the water out,
+// a pause leaves it calm. The levels below are NOT a recording. They were written
+// by hand to follow the word "Heirloom": a sharp first syllable, a longer, softer
+// second, then quiet. The mark will be recut from a real recording, made with the
+// product's own recorder, when the owner supplies one. To do that, pass its 64 hex
+// digits, and note beside WORD who said it and when:
 //
-//   node brand/mark/make.mjs [64 hex digits]
+//   node brand/mark/make.mjs [64 hex digits] [--icon=full]
+//
+// --icon=full puts the three-ring cut on the app icons. Without it the icons
+// carry the small cut (the dot and two heavier rings), which holds at 29px.
 //
 // Writes every file in brand/identity. Nothing else draws the mark by hand.
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -15,7 +21,8 @@ import { fileURLToPath } from 'node:url';
 
 const N = 64;
 export const WORD = '0000013489cfeb96422234567899aba98765433222110000000000000000000000'.slice(0, N);
-const hex = process.argv[2] && /^[0-9a-f]{64}$/.test(process.argv[2]) ? process.argv[2] : WORD;
+const hex = process.argv.slice(2).find((a) => /^[0-9a-f]{64}$/.test(a)) ?? WORD;
+const ICON_SMALL = !process.argv.includes('--icon=full');
 // Sixteen steps of loudness draw corners. Three soft passes round the levels into water.
 let L = [...hex].map((c) => parseInt(c, 16) / 15);
 for (let pass = 0; pass < 3; pass++) L = L.map((v, i) => (L[(i + N - 1) % N] + 2 * v + L[(i + 1) % N]) / 4);
@@ -65,9 +72,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     'mark-ink.svg': svg(mark({ line: INK, dot: INK })),           // one colour: paper, print, blind stamp
     'mark-small-ink.svg': svg(mark({ small: true, line: INK, dot: INK })),
     'favicon.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/>` + mark({ small: true, pad: 5 })),
-    // App icon: the mark spans 62% of a full-bleed tile. Maskable: 66% keeps it inside every launcher's cut.
-    'icon.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/><g transform="translate(24 24) scale(.62) translate(-24 -24)">${mark({ pad: 0 })}</g>`),
-    'icon-maskable.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/><g transform="translate(24 24) scale(.5) translate(-24 -24)">${mark({ pad: 0 })}</g>`),
+    // App icon: the mark spans 62% of a full-bleed tile. Maskable: a launcher shows the middle 80% of the
+    // tile, so 50% of the tile is the same 62% of what is seen, and stays inside every launcher's cut.
+    'icon.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/><g transform="translate(24 24) scale(.62) translate(-24 -24)">${mark({ small: ICON_SMALL, pad: 0 })}</g>`),
+    'icon-maskable.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/><g transform="translate(24 24) scale(.5) translate(-24 -24)">${mark({ small: ICON_SMALL, pad: 0 })}</g>`),
   };
   for (const [name, body] of Object.entries(files)) writeFileSync(join(out, name), body);
   // The one check: every point of every file stays inside the box, and the cut is the same every run.
@@ -76,5 +84,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (+m[1] < 0 || +m[1] > 48 || +m[2] < 0 || +m[2] > 48) throw new Error('the mark leaves its box');
     }
   }
-  console.log(`mark cut from ${hex}: ${Object.keys(files).join(', ')}`);
+  console.log(`mark cut from ${hex}, icons in the ${ICON_SMALL ? 'small' : 'full'} cut: ${Object.keys(files).join(', ')}`);
 }

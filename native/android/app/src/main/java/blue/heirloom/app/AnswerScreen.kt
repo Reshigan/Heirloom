@@ -46,7 +46,7 @@ fun AnswerScreen(vm: AppViewModel) {
             }
             if (!ask.answered) return@Page
             Gap(20)
-            Rise(3) {
+            Rise {
                 if (ask.hasAudio) Player(
                     vm.deck, listOf(vm.voiceOf(mine.copy(levels = ask.levels))), "Listen",
                     primary = !vm.released, save = Save("${ask.toName} ${ask.question}", ask.audioType),

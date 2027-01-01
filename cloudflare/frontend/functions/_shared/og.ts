@@ -39,7 +39,7 @@ export const OG_CARDS: Record<
   // before they tap, so it says what will happen. No private data: the
   // question itself stays behind the link.
   ask: {
-    title: 'A question for you',
+    title: 'A question from your family',
     description:
       'Open it, then answer by talking. Free, with no account and nothing to install.',
     image: '/og/ask.png',

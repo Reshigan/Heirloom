@@ -9,7 +9,7 @@ import { usePageMeta } from '../lib/usePageMeta';
 import { Breadcrumbs } from '../loom/components/Breadcrumbs';
 import { ProgressHair } from '../loom/components/ProgressHair';
 import { CosmicHeader, SectionLabel, WaxSeal } from '../loom/cosmic/CosmicUI';
-import { useLoomTheme, useLoomAccent, type LoomAccent } from '../loom/theme';
+import { useLoomTheme } from '../loom/theme';
 import { useDisplayPreferences } from '../loom/useDisplayPreferences';
 import { handleRadioArrowKeys } from '../hooks/useRadioArrowKeys';
 
@@ -254,7 +254,6 @@ export function Settings() {
   const checkoutSucceeded = searchParams.get('success') === 'true';
   const checkoutCanceled = searchParams.get('canceled') === 'true';
   useLoomTheme();
-  const { accent, setAccent } = useLoomAccent();
   // The Deep is water-only — the native date picker always reads in dark.
   const resolvedScheme: 'light' | 'dark' = 'dark';
   const { textScale, setTextScale, highContrast, setHighContrast } = useDisplayPreferences();
@@ -646,61 +645,6 @@ export function Settings() {
             value={
               <span className="hl-mono" style={{ fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--bone-dim)' }}>
                 deep water
-              </span>
-            }
-          />
-
-          {/* Accent — the single emotion hue. Each user picks one; <3% surface,
-              signal only (ART_DIRECTION §2). Dark theme only — light keeps copper. */}
-          <LedgerRow
-            label="Accent"
-            hint="the one colour that carries feeling — chosen by you, worn across the Deep"
-            value={
-              <span role="radiogroup" aria-label="Accent" style={{ display: 'inline-flex', gap: 14, alignItems: 'center' }}>
-                {([
-                  { key: 'copper',    swatch: '#e0a062' },
-                  { key: 'seafoam',   swatch: '#7fd4c4' },
-                  { key: 'glacial',   swatch: '#6cc9dd' },
-                  { key: 'jade',      swatch: '#86d2ab' },
-                  { key: 'moonstone', swatch: '#a9c8dc' },
-                ] as const).map((opt, i, arr) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    title={opt.key}
-                    onClick={() => setAccent(opt.key as LoomAccent)}
-                    onKeyDown={(e) => handleRadioArrowKeys(e, i, arr.length, (next) => setAccent(arr[next].key as LoomAccent))}
-                    role="radio"
-                    aria-label={opt.key}
-                    aria-checked={accent === opt.key}
-                    tabIndex={accent === opt.key ? 0 : -1}
-                    style={{
-                      width: 44,
-                      height: 44,
-                      padding: 0,
-                      border: 'none',
-                      background: 'transparent',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <span
-                      aria-hidden
-                      style={{
-                        width: 18,
-                        height: 18,
-                        borderRadius: '50%',
-                        background: opt.swatch,
-                        // Selected ring = a bone halo offset off the swatch; matches
-                        // the underline affordance the other rows use, in colour form.
-                        boxShadow: accent === opt.key ? '0 0 0 2px var(--ink), 0 0 0 3px var(--bone)' : 'none',
-                        transition: 'box-shadow 180ms var(--ease)',
-                      }}
-                    />
-                  </button>
-                ))}
               </span>
             }
           />

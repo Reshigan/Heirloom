@@ -43,12 +43,21 @@ enum Book {
 
     /// The printed book. Built as attributed text, not markup, so nobody's
     /// words can be read as anything but words.
-    /// `water`: the member's water today, as the plate the book opens with.
-    static func text(_ pages: [BookPage], water: UIImage? = nil) -> NSAttributedString {
-        let out = NSMutableAttributedString()
+    static func text(_ pages: [BookPage]) -> NSAttributedString {
+        let all = NSMutableAttributedString()
+        for s in sheets(pages) { all.append(s) }
+        return all
+    }
+
+    /// The same, a piece at a time: the cover, each answer, the last page.
+    /// Each piece starts a new sheet of paper.
+    static func sheets(_ pages: [BookPage]) -> [NSAttributedString] {
+        var out = NSMutableAttributedString()
+        var done: [NSAttributedString] = []
         func add(_ s: String, _ size: CGFloat, italic: Bool = false, bold: Bool = false, grey: Bool = false,
-                 before: CGFloat = 0, indent: CGFloat = 0) {
+                 before: CGFloat = 0, indent: CGFloat = 0, centred: Bool = false) {
             let para = NSMutableParagraphStyle()
+            para.alignment = centred ? .center : .natural
             para.paragraphSpacingBefore = before
             para.paragraphSpacing = 6
             para.lineSpacing = 3
@@ -57,7 +66,7 @@ enum Book {
             let name = size >= 17 ? "Fraunces" : italic ? "SourceSerif4-It" : "SourceSerif4-Regular"
             out.append(NSAttributedString(string: s + "\n", attributes: [
                 .font: UIFont(name: name, size: size) ?? .systemFont(ofSize: size),
-                .foregroundColor: grey ? UIColor(white: 0.33, alpha: 1) : UIColor(white: 0.07, alpha: 1),
+                .foregroundColor: grey ? UIColor(white: 0.33, alpha: 1) : VoiceShape.inkColour,
                 .paragraphStyle: para,
             ]))
         }
@@ -76,35 +85,37 @@ enum Book {
             line.addAttribute(.paragraphStyle, value: para, range: NSRange(location: 0, length: line.length))
             out.append(line)
         }
-        if let water {
-            let a = NSTextAttachment()
-            a.image = water
-            a.bounds = CGRect(x: 0, y: 0, width: 420, height: 280)
-            out.append(NSAttributedString(attachment: a))
-            out.append(NSAttributedString(string: "\n"))
-            add("Your water on \(Date().formatted(date: .long, time: .omitted)). It is made from these answers, and no other book has it.", 11, italic: true, grey: true)
-        } else {
-            // Without it, the cover wears the first voice in the book.
-            picture([VoiceShape.ink(pages.lazy.compactMap(\.levels).first, size: 300)], 300, centred: true)
-        }
-        add(title(pages), 26, before: 32)
-        add(names(pages), 13, italic: true, grey: true)
-        add("\(count(pages)), collected up to \(day(pages.last?.answeredAt ?? "")).", 11, grey: true)
-        if pages.contains(where: { $0.listenLink != nil }) {
-            add("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to.", 11, grey: true)
-        }
+        /// What follows starts a new sheet.
+        func turn() { done.append(out); out = NSMutableAttributedString() }
+        // The cover: the first voice in the book, centred, and the name under it.
+        // `BookRenderer` sets the mark and "Heirloom" at its foot. Nothing is under 12 points.
+        add("", 12, before: 60)
+        picture([VoiceShape.ink(pages.lazy.compactMap(\.levels).first(where: { VoiceShape.has($0) }), size: 300, cover: true)], 300, centred: true)
+        add(title(pages), 30, before: 28, centred: true)
+        if names(pages) != title(pages) { add(names(pages), 13, italic: true, grey: true, centred: true) }
+        // One answer to a page, the question at its top.
         for p in pages {
-            add(p.question, 17, before: 28)
+            turn()
+            add(p.question, 20)
             add("\(p.toName.fenced), \(day(p.answeredAt))", 13, italic: true, grey: true)
-            if let t = p.answerText { add(t, 13) }
-            if let t = p.transcript { add(t, 13) }
+            if let t = p.answerText { add(t, 13, before: 10) }
+            if let t = p.transcript { add(t, 13, before: 10) }
             if let link = p.listenLink, let png = qrPNG(link.absoluteString), let code = UIImage(data: png) {
+                add("", 12, before: 6)
+                // A recording that came with no levels is drawn as the dot alone.
                 picture([VoiceShape.ink(p.levels, size: 110), code], 110)
-                add(p.transcript == nil ? "\(p.toName.fenced) answered this out loud. Scan to listen." : "These are \(p.toName.fenced)’s spoken words. Scan to listen.", 11, grey: true)
+                add(p.transcript == nil ? "\(p.toName.fenced) answered this out loud. Scan to listen." : "These are \(p.toName.fenced)’s spoken words. Scan to listen.", 12, grey: true)
             }
-            for r in p.replies { add(r.name.fenced + BookPage.line(r), 12, indent: 14) }
+            for r in p.replies { add(r.name.fenced + BookPage.line(r), 12, before: 6, indent: 14) }
         }
-        return out
+        // The last page says what the book is.
+        turn()
+        add("\(count(pages)), collected up to \(day(pages.last?.answeredAt ?? "")).", 12, grey: true)
+        if pages.contains(where: { $0.listenLink != nil }) {
+            add("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to.", 12, grey: true, before: 6)
+        }
+        add("Heirloom", 24, before: 18)
+        return done + [out]
     }
 
     private static func everyone(_ pages: [BookPage]) -> [String] {
@@ -112,9 +123,10 @@ enum Book {
         for p in pages where !names.contains(p.toName.fenced) { names.append(p.toName.fenced) }
         return names
     }
+    /// One person's book is titled with their name and nothing else.
     static func title(_ pages: [BookPage]) -> String {
         let names = everyone(pages)
-        return names.count == 1 ? "\(names[0]), in their own words" : "In their own words"
+        return names.count == 1 ? names[0] : "In their own words"
     }
     /// Who is in the book: "Rose, Daniel, Mei and others".
     static func names(_ pages: [BookPage]) -> String {
@@ -124,16 +136,55 @@ enum Book {
 
     static func count(_ pages: [BookPage]) -> String { "\(pages.count) \(pages.count == 1 ? "answer" : "answers")" }
 
-    static func formatter(_ pages: [BookPage], water: UIImage? = nil) -> UIPrintFormatter {
-        let f = UISimpleTextPrintFormatter(attributedText: text(pages, water: water))
-        f.perPageContentInsets = UIEdgeInsets(top: 54, left: 54, bottom: 54, right: 54)
-        return f
+
+    /// The mark in one colour, for paper.
+    /// Filled through its own outline here: a tinted image prints as a solid square.
+    static let inkMark = UIImage(named: "MarkSmall").map { mark in
+        UIGraphicsImageRenderer(size: mark.size).image { c in
+            mark.draw(at: .zero)
+            VoiceShape.inkColour.setFill()
+            c.fill(CGRect(origin: .zero, size: mark.size), blendMode: .sourceIn)
+        }
+    }
+}
+
+/// The book's sheets. The foot of the cover carries the mark and the name;
+/// the foot of every other sheet, its number.
+final class BookRenderer: UIPrintPageRenderer {
+    init(_ pages: [BookPage]) {
+        super.init()
+        footerHeight = 54
+        for sheet in Book.sheets(pages) {
+            let f = UISimpleTextPrintFormatter(attributedText: sheet)
+            f.perPageContentInsets = UIEdgeInsets(top: 54, left: 54, bottom: 18, right: 54)
+            addPrintFormatter(f, startingAtPageAt: 0)
+        }
+    }
+
+    /// Each piece begins where the one before it ended; how long each runs is known only once the paper is.
+    override var numberOfPages: Int {
+        var at = 0
+        for f in printFormatters ?? [] { f.startPage = at; at += f.pageCount }
+        return at
+    }
+
+    override func drawFooterForPage(at page: Int, in rect: CGRect) {
+        func font(_ name: String, _ size: CGFloat) -> UIFont { UIFont(name: name, size: size) ?? .systemFont(ofSize: size) }
+        guard page > 0 else {
+            let name = NSAttributedString(string: "Heirloom", attributes: [.font: font("Fraunces", 24), .kern: -0.24, .foregroundColor: VoiceShape.inkColour])
+            let mark: CGFloat = 21, gap: CGFloat = 8, size = name.size()
+            let x = rect.midX - (mark + gap + size.width) / 2, y = rect.minY + 8
+            Book.inkMark?.draw(in: CGRect(x: x, y: y + (size.height - mark) / 2, width: mark, height: mark))
+            name.draw(at: CGPoint(x: x + mark + gap, y: y))
+            return
+        }
+        let number = NSAttributedString(string: "\(page + 1)", attributes: [.font: font("SourceSerif4-Regular", 9), .foregroundColor: VoiceShape.inkColour])
+        number.draw(at: CGPoint(x: rect.midX - number.size().width / 2, y: rect.minY + 14))
     }
 }
 
 /// The answers as a book: read here, print, or save as a PDF. Built on this device.
 struct BookView: View {
-    @State private var plate: UIImage?
     @EnvironmentObject private var model: AppModel
     @State private var pages: [BookPage] = []
     /// Left out because the person asked to keep them between the two of them. A book is handed round.
@@ -148,27 +199,39 @@ struct BookView: View {
                 if loading { ProgressHair() }
                 if failed {
                     Text("The answers could not be loaded. Please check your connection and try again.")
-                        .font(Deep.body()).foregroundStyle(Deep.warm)
+                        .font(Deep.body()).foregroundStyle(Deep.bone)
                 } else if !loading, pages.isEmpty {
                     Text("There are no answers to print yet. When someone answers a question you asked, it will appear here as a page of your book.")
                         .font(Deep.body()).foregroundStyle(Deep.bone)
                 }
                 if !pages.isEmpty {
                     // The cover, before the pages: what the family will hold.
-                    VStack(alignment: .leading, spacing: 10) {
-                        if let plate {
-                            Image(uiImage: plate).resizable().aspectRatio(1.5, contentMode: .fit).accessibilityHidden(true)
-                            Text("Your water today. No other book has it.").font(Deep.body()).foregroundStyle(Deep.boneDim)
-                        } else {
-                            VoiceShapeView(levels: pages.lazy.compactMap(\.levels).first)
+                    // Paper, two wide to three tall: the first voice in ink, centred, the
+                    // name under it, and at the foot the mark in one colour and "Heirloom".
+                    VStack(spacing: 20) {
+                        Spacer(minLength: 0)
+                        Image(uiImage: VoiceShape.ink(pages.lazy.compactMap(\.levels).first(where: { VoiceShape.has($0) }), size: 200, cover: true))
+                            .resizable().scaledToFit().accessibilityHidden(true)
+                        Text(Book.title(pages)).font(Deep.display(30)).foregroundStyle(Deep.ground)
+                            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.4).heading()
+                        Spacer(minLength: 0)
+                        HStack(spacing: 6) {
+                            Image("MarkSmall").renderingMode(.template).resizable().interpolation(.high).frame(width: 21, height: 21)
+                            Text("Heirloom").font(.custom("Fraunces", fixedSize: 24)).tracking(-0.24)
                         }
-                        Text(Book.title(pages)).font(Deep.display(36)).foregroundStyle(Deep.bone).heading()
-                        Text(Book.names(pages)).font(Deep.italic(19)).foregroundStyle(Deep.bone)
-                        Text("\(Book.count(pages)), collected up to \(Book.day(pages.last?.answeredAt ?? "")).").font(Deep.body()).foregroundStyle(Deep.boneDim)
+                        .foregroundStyle(Deep.ground).accessibilityHidden(true)
                     }
-                    .padding(24)
-                    .overlay(Rectangle().strokeBorder(Deep.bone.opacity(0.3), lineWidth: 1))
+                    .padding(28)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .aspectRatio(2 / 3, contentMode: .fit)
+                    .background(Deep.paper)
+                    .frame(maxWidth: 300)
+                    .frame(maxWidth: .infinity)
                     .rise()
+                    if Book.names(pages) != Book.title(pages) {
+                        Text(Book.names(pages)).font(Deep.italic(19)).foregroundStyle(Deep.bone)
+                    }
+                    Text("\(Book.count(pages)), collected up to \(Book.day(pages.last?.answeredAt ?? "")).").font(Deep.body()).foregroundStyle(Deep.boneDim)
                     Button("Print, or save as PDF") { printBook() }.buttonStyle(BigButton(filled: true))
                     Text("Where an answer was spoken, a code beside it plays the recording. Anyone with this book can listen, so mind who you give it to.")
                         .font(Deep.body()).foregroundStyle(Deep.boneDim)
@@ -232,14 +295,13 @@ struct BookView: View {
         }
         pages = found
         between = kept
-        plate = WaterView.picture()
     }
 
     private func printBook() {
         let c = UIPrintInteractionController.shared
         c.printInfo = UIPrintInfo(dictionary: nil)
         c.printInfo?.jobName = Book.title(pages)
-        c.printFormatter = Book.formatter(pages, water: plate)
+        c.printPageRenderer = BookRenderer(pages)
         c.present(animated: true)
     }
 }

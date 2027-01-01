@@ -86,7 +86,7 @@ class AnswerCheck : JobService() {
             )
             notes(context).notify(
                 id.hashCode(),
-                Notification.Builder(context, CHANNEL).setSmallIcon(R.mipmap.ic_launcher_foreground)
+                Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.mark_small)
                     .setContentTitle("${lead(name)} answered").setContentText("Tap to listen.")
                     .setContentIntent(open).setAutoCancel(true).build(),
             )

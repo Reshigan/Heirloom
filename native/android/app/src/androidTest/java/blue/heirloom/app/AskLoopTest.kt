@@ -7,14 +7,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -30,6 +34,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 import org.json.JSONObject
 import org.junit.After
@@ -74,13 +79,21 @@ class AskLoopTest {
         see("They tap a link and talk. They need no app and no account.")
         rule.waitUntil(10_000) { rule.onAllNodes(field("Your question")).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(0, rule.onAllNodes(field("Password")).fetchSemanticsNodes().size)
-        assertTrue(!enabled("Ask this question"))
+        assertTrue(enabled("Ask this question"))
         shot("entry-question")
         // The other way in has fields only, and comes back.
         tap("I already have an account")
         see("Welcome back.")
         shot("entry-sign-in")
         tap("I am new here")
+        // The button is never dimmed: with nothing written it says what is missing, and why.
+        tap("Ask this question")
+        see("Write who you would like to ask.")
+        see("Now somewhere for the answer to come back to.", gone = true)
+        assertTrue(rule.onNode(field("Who would you like to ask?")).fetchSemanticsNode().config[SemanticsProperties.Focused])
+        assertEquals("Write who you would like to ask.", rule.onNode(field("Who would you like to ask?")).fetchSemanticsNode().config[SemanticsProperties.Error])
+        see("More questions")
+        shot("entry-missing")
         type("Who would you like to ask?", "Rose")
         type("Your question", first)
         tap("Ask this question")
@@ -93,7 +106,7 @@ class AskLoopTest {
         val (_, password) = signUp(keep = true, written = true)
         assertEquals("Rose", typed("Who would you like to ask?"))
         assertEquals(first, typed("Your question"))
-        tap("Get the link")
+        tap("Ask this question")
         see("Ready for Rose")
         tap("Your people")
         deleteAccount(password)
@@ -110,7 +123,9 @@ class AskLoopTest {
         var (token, key) = ask("What did your mother cook on Sundays?")
         tap("Your people")
         see("Asked ", part = true)
-        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav", "application/octet-stream", AskCrypto.sealBytes(key, wav(2))))
+        // With the shape the iPhone's walk sends, so both phones draw the same voice.
+        val shape = (0 until 64).joinToString("") { (7.5 + 7.4 * sin(it / 3.0) * cos(it / 11.0)).toInt().toString(16) }
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav&shape=" + enc(AskCrypto.sealText(key, shape)), "application/octet-stream", AskCrypto.sealBytes(key, wav(2))))
         app.close(); app = launch()
         see("Rose answered") // unheard: it leads the screen
         see("A new answer to hear")
@@ -160,7 +175,7 @@ class AskLoopTest {
 
         // The book holds both.
         tap("Make a book of the answers")
-        see("Rose, in their own words") // the cover
+        see("Rose") // the cover: the name alone
         see("2 answers, collected up to", part = true)
         see("Print, or save as PDF")
         shot("book-cover")
@@ -224,7 +239,7 @@ class AskLoopTest {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             system("Don’t allow")
             see("The microphone is switched off for Heirloom.", part = true)
-            assertTrue(enabled("Get the link")) // the written question is enough
+            assertTrue(enabled("Ask this question")) // the written question is enough
             shot("mic-refused")
             see("Say it aloud", gone = true) // the way to allow it comes first
             tap("Allow the microphone")
@@ -241,7 +256,7 @@ class AskLoopTest {
         tap("Listen to it")
         see("Pause")
         see("Listen to it")
-        tap("Get the link")
+        tap("Ask this question")
         val (token, key) = link()
         assertTrue(typed("The message. Change it so it sounds like you.").contains("I recorded myself asking it."))
         shot("ready")
@@ -314,8 +329,10 @@ class AskLoopTest {
         see("Mei: Lovely")
         see("The recording could not be opened.", part = true)
         see("Say something back to Rose") // nobody is left waiting
+        shot("answer-no-levels") // no shape came with it and none can be measured: the dot alone, no rings
         tap("Back")
         see("Rose answered") // and it still leads, because nobody has heard it
+        shot("home-no-levels")
         deleteAccount(password)
     }
 
@@ -687,13 +704,30 @@ class AskLoopTest {
             rule.waitUntil(wait) { rule.onAllNodes(m).fetchSemanticsNodes().isEmpty() == gone }
         } catch (e: Throwable) {
             shot("failed") // what was on the screen instead
+            // And in words, under the tag SEEFAIL: a picture does not say what was scrolled out of sight.
+            runCatching { rule.onAllNodes(isRoot(), useUnmergedTree = true).printToString(99).lines().forEach { Log.e("SEEFAIL", it) } }
             throw AssertionError("${if (gone) "still there" else "not seen"}: $s", e)
         }
     }
 
     private fun tap(s: String) {
         see(s)
-        rule.onAllNodes(text(s))[0].performScrollTo().performClick()
+        val node = rule.onAllNodes(text(s))[0]
+        // After typing, the keyboard rises over a moment and the page above it shrinks, which scrolls the
+        // field back into view and the button out of it. A tap sent meanwhile lands on nothing, and nothing
+        // says so. So: scroll to it until it, and everything it sits in, has held still for three looks, and only then tap.
+        var before: List<Rect>? = null
+        var held = 0
+        rule.waitUntil(15_000) {
+            node.performScrollTo()
+            // What is left of it after clipping, and of each thing around it: the page's own box shrinks as the keyboard rises.
+            val now = generateSequence(node.fetchSemanticsNode()) { it.parent }.map { it.boundsInWindow }.toList()
+            held = if (now == before && now[0].height > 0f) held + 1 else 0
+            before = now
+            if (held < 2) Thread.sleep(150)
+            held >= 2
+        }
+        node.performClick()
     }
 
     private fun field(label: String) =
@@ -711,7 +745,7 @@ class AskLoopTest {
         if (rule.onAllNodes(text("Ask a question")).fetchSemanticsNodes().isNotEmpty()) tap("Ask a question")
         type("Who would you like to ask?", "Rose")
         type("Your question", question)
-        tap("Get the link")
+        tap("Ask this question")
         val made = link()
         if (question.startsWith("What did your mother")) shot("share-card")
         return made

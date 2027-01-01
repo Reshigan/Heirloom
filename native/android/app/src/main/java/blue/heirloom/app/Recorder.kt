@@ -217,7 +217,7 @@ private fun Live(rec: Recorder, maxSeconds: Int) {
         }
         VoiceShape(null, live = rec.samples)
         if (rec.quiet) Status("I cannot hear you yet. Hold the phone a little closer.")
-        else BasicText("The water moves when your phone hears you.", style = Quiet.copy(textAlign = TextAlign.Center))
+        else BasicText("The lines move when your phone hears you.", style = Quiet.copy(textAlign = TextAlign.Center))
         if (maxSeconds > 60 && rec.seconds >= maxSeconds - 60) Status("One minute left. Finish what you are saying, then tap the button.")
         Gap(16)
         Btn("I am finished", Modifier.fillMaxWidth()) { rec.stop() }

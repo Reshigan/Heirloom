@@ -36,15 +36,15 @@ fun bookBy(p: BookPage): String = "${p.open.toName}, ${askedOn(p.ask.answeredAt.
 
 fun bookCount(pages: List<BookPage>): String = "${pages.size} ${if (pages.size == 1) "answer" else "answers"}"
 
-/** The cover wears the first voice in the book. */
-fun bookVoice(pages: List<BookPage>): List<Double>? = pages.firstNotNullOfOrNull { it.open.levels }
+/** The cover wears the first voice in the book that left a shape. */
+fun bookVoice(pages: List<BookPage>): List<Double>? = pages.firstNotNullOfOrNull { shaped(it.open.levels) }
 
 fun bookSpoken(p: BookPage): String = if (p.open.transcript != null) "These are ${p.open.toName}'s spoken words." else "${lead(p.open.toName)} answered this out loud."
 
 fun bookLeftOut(between: Int): String =
     if (between == 1) "1 answer was left out, because the person asked to keep it between you." else "$between answers were left out, because the person asked to keep them between you."
 
-/** The title page's notes. Pages must not be empty. */
+/** What the book says about itself: under the cover on screen, on the last page in print. The count comes first. Pages must not be empty. */
 fun bookNotes(pages: List<BookPage>, locked: Int, between: Int): List<String> = listOfNotNull(
     "${bookCount(pages)}, collected up to ${askedOn(pages.last().ask.answeredAt.orEmpty())}.",
     if (pages.any { it.open.hasAudio }) "Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to." else null,
@@ -52,14 +52,18 @@ fun bookNotes(pages: List<BookPage>, locked: Int, between: Int): List<String> = 
     if (locked > 0) "$locked more ${if (locked == 1) "answer is" else "answers are"} not included: this device does not hold the key." else null,
 )
 
-/** The same ripples as on screen, in ink. */
-fun inkShape(levels: List<Double>?, side: Int): String = buildString {
+/**
+ * The same ripples as on screen, in solid ink: a tinted hairline prints as dots. A voice that
+ * left no levels is its dot alone. The cover's lines are finer because it is drawn larger.
+ */
+fun inkShape(levels: List<Double>?, side: Int, cover: Boolean = false): String = buildString {
     append("<svg width=\"$side\" height=\"$side\" viewBox=\"-100 -100 200 200\" aria-hidden=\"true\">")
-    for (k in 0 until RINGS) {
-        append("<path d=\"").append(ringPath(levels ?: STILL, k)).append("\" fill=\"none\" stroke=\"#111\" stroke-width=\"")
-        append(String.format(Locale.ROOT, "%.2f\" stroke-opacity=\"%.2f\"/>", 0.9 - k * 0.05, 0.95 - k * 0.07))
+    val shape = shaped(levels)
+    if (shape != null) for (k in 0 until RINGS) {
+        append("<path d=\"").append(ringPath(shape, k)).append("\" fill=\"none\" stroke=\"#070d14\" stroke-width=\"")
+        append(String.format(Locale.ROOT, "%.2f\"/>", if (cover) 1.0 - k * 0.04 else 1.3 - k * 0.05))
     }
-    append("<circle r=\"3\" fill=\"#111\"/></svg>")
+    append("<circle r=\"3\" fill=\"#070d14\"/></svg>")
 }
 
 /** Answers, names and questions are whatever a relative typed: never trusted as markup. */
@@ -76,14 +80,15 @@ fun esc(s: String): String = buildString(s.length) {
 
 private const val CSS = """
 @page { margin: 22mm 20mm; }
-html, body { background: #fff; color: #111; font-family: Georgia, serif; margin: 0; }
+html, body { background: #fff; color: #070d14; font-family: Georgia, serif; margin: 0; }
 h1, h2 { font-weight: 400; }
-h1 { font-size: 2.6rem; line-height: 1.1; margin: 2.5rem 0 1rem; }
+h1 { font-size: 2.6rem; line-height: 1.1; margin: 1.5rem 0 0; }
+.title { text-align: center; }
 .title svg { display: block; margin: 4vh auto 0; }
-.plate { display: block; width: 100%; margin: 4vh 0 0.75rem; -webkit-print-color-adjust: exact; }
+.title .made { margin-top: 5rem; font-size: 1.1rem; }
 h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 .title { break-after: page; page-break-after: always; }
-.entry { padding-top: 3rem; break-inside: avoid; page-break-inside: avoid; }
+.entry { break-before: page; page-break-before: always; }
 .by { font-style: italic; color: #444; margin: 0 0 1.25rem; }
 .text { font-size: 1.1rem; line-height: 1.7; white-space: pre-wrap; margin: 0; }
 .listen { display: flex; gap: 20px; align-items: center; color: #333; margin-top: 1rem; }
@@ -92,20 +97,15 @@ h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 """
 
 /** The print document. [qr] turns an ask link into a data: image, so the page loads nothing. */
-/** [water]: the member's water today as a data: image, the plate the book opens with. */
-fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, water: String? = null, qr: (String) -> String): String = buildString {
+fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, qr: (String) -> String): String = buildString {
     append("<!doctype html><html><head><meta charset=\"utf-8\">")
     append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\">")
     append("<title>").append(esc(bookTitle(pages))).append("</title><style>").append(CSS).append("</style></head><body>")
     append("<section class=\"title\">")
-    if (water != null) {
-        append("<img class=\"plate\" alt=\"\" src=\"").append(esc(water)).append("\"><p class=\"by\">Your water on ")
-        append(esc(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG))))
-        append(". It is made from these answers, and no other book has it.</p>")
-    } else append(inkShape(bookVoice(pages), 360))
-    append("<h1 dir=\"auto\">").append(esc(bookTitle(pages))).append("</h1>")
-    append("<p class=\"by\">").append(esc(bookNames(pages))).append("</p>")
-    bookNotes(pages, locked, between).forEach { append("<p class=\"note\">").append(esc(it)).append("</p>") }
+    // The cover: the voice, the name under it, and whose book it is at the foot. What else there is to say waits at the back.
+    append(inkShape(bookVoice(pages), 360, cover = true))
+    append("<h1 dir=\"auto\">").append(esc(bookNames(pages))).append("</h1>")
+    append("<p class=\"made\">Heirloom</p>")
     append("</section>")
     for (p in pages) {
         append("<section class=\"entry\"><h2 dir=\"auto\">").append(esc(p.open.question)).append("</h2>")
@@ -124,6 +124,9 @@ fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, water: String? = 
         }
         append("</section>")
     }
+    append("<section class=\"entry\">")
+    bookNotes(pages, locked, between).forEach { append("<p class=\"note\">").append(esc(it)).append("</p>") }
+    append("<p class=\"note\">Heirloom</p></section>")
     append("</body></html>")
 }
 
@@ -136,12 +139,6 @@ fun qrBitmap(value: String): Bitmap {
     )
     val pixels = IntArray(side * side) { if (m[it % side, it / side]) Color.BLACK else Color.WHITE }
     return Bitmap.createBitmap(pixels, side, side, Bitmap.Config.ARGB_8888)
-}
-
-/** A picture as a data: image, so the page loads nothing. */
-fun jpegDataUri(picture: Bitmap): String {
-    val jpeg = ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.JPEG, 92, it) }
-    return "data:image/jpeg;base64," + android.util.Base64.encodeToString(jpeg.toByteArray(), android.util.Base64.NO_WRAP)
 }
 
 fun qrDataUri(value: String): String {

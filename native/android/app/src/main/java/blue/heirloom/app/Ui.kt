@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -55,10 +56,24 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.error
+import androidx.compose.foundation.Image
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyKey
@@ -82,15 +97,22 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 val Ground = Color(0xFF070D14)
 val Bone = Color(0xFFF2E6D0)
-val BoneDim = Bone.copy(alpha = 0.84f)
-val BoneFaint = Bone.copy(alpha = 0.7f)
+/** The one second colour for words: solid, never bone at an opacity. 11.2:1 on the ground. */
+val BoneDim = Color(0xFFCCC3B2)
+/** Lines only, never words. */
 val Hairline = Bone.copy(alpha = 0.22f)
+/** Only a voice (its dot, the rings already heard) and the one filled button. Never words. */
 val Warm = Color(0xFFE0A062)
+/** The book's cover. Ink on it is [Ground]. */
+val Paper = Color(0xFFF4ECDC)
 
 // The brand faces ship in the app (res/font, SIL OFL). Fraunces is one variable
 // file whose default weight is black, so the weight is always set.
@@ -98,8 +120,11 @@ val Warm = Color(0xFFE0A062)
 private fun fraunces(file: Int, style: FontStyle) =
     Font(file, FontWeight.Normal, style, variationSettings = FontVariation.Settings(FontVariation.weight(400)))
 private val Fraunces = FontFamily(fraunces(R.font.fraunces, FontStyle.Normal), fraunces(R.font.fraunces_italic, FontStyle.Italic))
-// No bold face ships: emphasis is colour or Fraunces.
-private val SourceSerif = FontFamily(Font(R.font.source_serif_4), Font(R.font.source_serif_4_it, style = FontStyle.Italic))
+// Semibold is for the words on a button, and nothing else: emphasis elsewhere is colour or Fraunces.
+private val SourceSerif = FontFamily(
+    Font(R.font.source_serif_4), Font(R.font.source_serif_4_it, style = FontStyle.Italic),
+    Font(R.font.source_serif_4_semibold, FontWeight.SemiBold),
+)
 private val JetBrainsMono = FontFamily(Font(R.font.jetbrains_mono))
 
 // Each line takes its direction from its own words, so a name written from right to
@@ -123,18 +148,18 @@ fun reducedMotion(): Boolean {
     return remember { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
 }
 
-const val SWAP_MS = 240
+const val SWAP_MS = 180
 private val RiseEasing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
-/** rise: content enters by fading in while moving up 12dp. Items in a group pass 0, 1, 2… and follow 70 ms apart. */
+/** rise: the one entrance. Content fades in while moving up 12dp, all of it together. */
 @Composable
-fun Modifier.rise(order: Int = 0): Modifier {
+fun Modifier.rise(): Modifier {
     val still = reducedMotion()
     // Saved, so a rotation or a fold does not play the entrance again.
     var seen by rememberSaveable { mutableStateOf(false) }
     val shown = remember { Animatable(if (seen) 1f else 0f) }
     LaunchedEffect(Unit) {
-        shown.animateTo(1f, tween(420, if (still) 0 else order * 70, RiseEasing))
+        shown.animateTo(1f, tween(360, easing = RiseEasing))
         seen = true
     }
     return graphicsLayer {
@@ -145,22 +170,38 @@ fun Modifier.rise(order: Int = 0): Modifier {
 
 /** A group of content that rises together. */
 @Composable
-fun Rise(order: Int = 0, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.rise(order), content = content)
+fun Rise(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.rise(), content = content)
 
 /** swap: one state replacing another in place. */
 @Composable
 fun <T> Swap(state: T, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) =
     Crossfade(state, modifier, tween(SWAP_MS), label = "swap", content = content)
 
-/** The one page frame, over the water: safe insets, a centred column that stops growing at [max]. */
+/**
+ * The one page frame, over the water: safe insets, a centred column that stops growing at [max].
+ * [foot] stays at the bottom edge, above the keyboard, whatever the page holds: the main button
+ * of a first screen goes there, so a small phone shows it without scrolling.
+ */
 @Composable
-fun Page(scroll: ScrollState = rememberScrollState(), max: Int = 600, content: @Composable ColumnScope.() -> Unit) {
-    Box(
-        // Insets outside the scroll: content never slides under the status bar.
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(scroll),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(Modifier.widthIn(max = max.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp), content = content)
+fun Page(
+    scroll: ScrollState = rememberScrollState(), max: Int = 600,
+    foot: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
+) {
+    // Insets outside the scroll: content never slides under the status bar.
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Over a pinned bar the page ends in a short fade, so a line part way under it is never cut in half.
+        val under = if (foot == null) Modifier else Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+            drawContent()
+            if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - 40.dp.toPx(), size.height), blendMode = BlendMode.DstIn)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().then(under).verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = max.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp), content = content)
+        }
+        if (foot != null) {
+            Line()
+            // Scrolls by itself only when the largest type makes it taller than the room left.
+            Column(Modifier.widthIn(max = max.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), content = foot)
+        }
     }
 }
 
@@ -171,7 +212,45 @@ fun Page(scroll: ScrollState = rememberScrollState(), max: Int = 600, content: @
 
 /** Inline status in place of a toast. Announced by screen readers when it appears. */
 @Composable fun Status(text: String) =
-    BasicText(text, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, Prose.copy(color = Warm))
+    BasicText(text, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, Prose)
+
+/**
+ * What a screen's main button still needs. The button is never dimmed: tapping it with
+ * something missing puts the cursor in that field, and the field says in words what it wants.
+ * Fields are known by their labels.
+ */
+class Needs {
+    private val fields = HashMap<String, FocusRequester>()
+    var at by mutableStateOf<String?>(null); private set
+    var words by mutableStateOf(""); private set
+    fun focus(label: String) = fields.getOrPut(label) { FocusRequester() }
+    fun of(label: String) = words.takeIf { at == label }
+    fun clear(label: String) { if (at == label) at = null }
+
+    /** Each want is: whether it is met, the label of its field, what to say if not. True when all are met. */
+    fun met(vararg wants: Triple<Boolean, String, String>): Boolean {
+        val want = wants.firstOrNull { !it.first }
+        at = want?.second
+        words = want?.third.orEmpty()
+        // A checkbox takes no cursor: its words are still shown and announced.
+        want?.let { runCatching { fields[it.second]?.requestFocus() } }
+        return want == null
+    }
+}
+
+/**
+ * What a field or a checkbox is missing, directly under it. Announced when it appears, and kept in
+ * view while the keyboard rises: the page would otherwise keep only the field above it on screen.
+ */
+@Composable private fun Missing(words: String?) {
+    if (words == null) return
+    val here = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    val clear = with(LocalDensity.current) { 48.dp.toPx() } // past the fade over a pinned button
+    LaunchedEffect(words, keyboard, size) { here.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + clear)) }
+    BasicText(words, Modifier.padding(top = 8.dp).onSizeChanged { size = it }.bringIntoViewRequester(here).semantics { liveRegion = LiveRegionMode.Polite }, Prose)
+}
 
 @Composable fun Rule() = Box(Modifier.padding(top = 40.dp, bottom = 28.dp).fillMaxWidth().height(1.dp).background(Hairline))
 
@@ -181,8 +260,9 @@ enum class Kind { Solid, Ghost, Plain }
 val ShareLink = SemanticsPropertyKey<String>("ShareLink")
 
 /**
- * Solid is the one accent surface on a screen. Ghost is a bone outline. Plain is an
- * underlined line of text. Every one is at least 60 tall, for a hand that is not steady.
+ * Solid is the one accent surface on a screen: always filled, never a dim outline, even
+ * while it waits. Ghost is a bone outline. Plain is an underlined line of text. Every one
+ * is at least 60 tall, for a hand that is not steady.
  */
 @Composable
 fun Btn(
@@ -191,13 +271,13 @@ fun Btn(
 ) {
     val shape = when {
         kind == Kind.Plain -> Modifier.padding(vertical = 12.dp)
-        kind == Kind.Solid && enabled -> Modifier.background(Warm).padding(horizontal = 20.dp, vertical = 14.dp)
-        else -> Modifier.border(2.dp, if (enabled) Bone else BoneFaint).padding(horizontal = 20.dp, vertical = 14.dp)
+        kind == Kind.Solid -> Modifier.background(Warm).padding(horizontal = 20.dp, vertical = 14.dp)
+        else -> Modifier.border(2.dp, if (enabled) Bone else BoneDim).padding(horizontal = 20.dp, vertical = 14.dp)
     }
     // press: 0.98 under a finger, and back.
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && !reducedMotion()) 0.98f else 1f, tween(120), label = "press")
+    val scale by animateFloatAsState(if (pressed && !reducedMotion()) 0.98f else 1f, tween(180), label = "press")
     Box(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.heightIn(min = 60.dp)
             .clickable(touch, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick).then(shape),
@@ -206,8 +286,8 @@ fun Btn(
         Swap(text) { label ->
             BasicText(
                 label,
-                style = (style ?: if (kind == Kind.Plain) Quiet.copy(textDecoration = TextDecoration.Underline) else Prose.copy(fontSize = 20.sp, lineHeight = 26.sp)).copy(
-                    color = if (!enabled) BoneFaint else if (kind == Kind.Solid) Ground else Bone,
+                style = (style ?: if (kind == Kind.Plain) Quiet.copy(textDecoration = TextDecoration.Underline) else Prose.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)).copy(
+                    color = if (kind == Kind.Solid) Ground else if (enabled) Bone else BoneDim,
                     textAlign = if (kind == Kind.Plain) TextAlign.Start else TextAlign.Center,
                 ),
             )
@@ -227,7 +307,9 @@ fun Field(
     keyboard: KeyboardType = KeyboardType.Text,
     capitalize: KeyboardCapitalization = KeyboardCapitalization.Sentences,
     autofill: ContentType? = null,
+    needs: Needs? = null,
 ) {
+    val missing = needs?.of(label)
     // Not saved: with the password showing, a restored screen would show it again unasked.
     var shown by remember { mutableStateOf(false) }
     val touch = remember { MutableInteractionSource() }
@@ -235,15 +317,16 @@ fun Field(
     BasicText(label, Modifier.padding(bottom = 8.dp).clearAndSetSemantics {}, Quiet) // the field itself says it
     BasicTextField(
         value = value,
-        onValueChange = { onChange(it.take(max)) },
-        modifier = Modifier.fillMaxWidth().semantics {
+        onValueChange = { needs?.clear(label); onChange(it.take(max)) },
+        modifier = Modifier.fillMaxWidth().then(if (needs != null) Modifier.focusRequester(needs.focus(label)) else Modifier).semantics {
             contentDescription = label
             if (autofill != null) contentType = autofill
+            if (missing != null) error(missing)
         },
         textStyle = Prose,
         singleLine = lines == 1,
         minLines = lines,
-        cursorBrush = SolidColor(Warm),
+        cursorBrush = SolidColor(Bone),
         interactionSource = touch,
         visualTransformation = if (password && !shown) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
@@ -253,28 +336,30 @@ fun Field(
         ),
         decorationBox = { inner ->
             Box(
-                // The border turns warm, and thicker, under the cursor.
-                Modifier.fillMaxWidth().heightIn(min = 60.dp).border(if (focused) 3.dp else 2.dp, if (focused) Warm else BoneDim)
+                // The border turns to full bone, and thicker, under the cursor.
+                Modifier.fillMaxWidth().heightIn(min = 60.dp).border(if (focused) 3.dp else 2.dp, if (focused) Bone else BoneDim)
                     .padding(horizontal = 14.dp, vertical = 14.dp),
                 contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
             ) {
-                if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = Prose.copy(color = Bone.copy(alpha = 0.6f)))
+                if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = Prose.copy(color = BoneDim), maxLines = lines, overflow = TextOverflow.Ellipsis) // a narrow phone does not grow the box for it
                 Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { inner() } // the whole width, so a name written from the right starts at the right
             }
         },
     )
+    Missing(missing)
     if (password) Btn(if (shown) "Hide password" else "Show password", kind = Kind.Plain) { shown = !shown }
 }
 
 @Composable
-fun Check(checked: Boolean, text: String, onChange: (Boolean) -> Unit) {
+fun Check(checked: Boolean, text: String, needs: Needs? = null, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(checked, role = Role.Checkbox, onValueChange = { needs?.clear(text); onChange(it) }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(26.dp).border(1.dp, if (checked) Warm else BoneDim).padding(5.dp).background(if (checked) Warm else Color.Transparent))
+        Box(Modifier.size(26.dp).border(2.dp, if (checked) Bone else BoneDim).padding(6.dp).background(if (checked) Bone else Color.Transparent))
         BasicText(text, Modifier.padding(start = 14.dp), Quiet)
     }
+    Missing(needs?.of(text))
 }
 
 /** The thin progress line that stands in for a spinner. */
@@ -288,13 +373,23 @@ fun ProgressLine() {
         Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(Hairline).progressSemantics().drawBehind {
             val start = (at * size.width).coerceAtLeast(0f)
             val end = ((at + 0.3f) * size.width).coerceAtMost(size.width)
-            drawRect(Warm, Offset(start, 0f), Size((end - start).coerceAtLeast(0f), size.height))
+            drawRect(Bone, Offset(start, 0f), Size((end - start).coerceAtLeast(0f), size.height))
         },
     )
 }
 
+/**
+ * The name: Fraunces 400, tracked -0.01em, always bone. The mark beside it is 1.25 cap heights across and half
+ * a cap height away, centred on the capitals. Fraunces' capitals are 0.7 of its size.
+ */
 @Composable fun Wordmark() {
-    BasicText("Heirloom", style = Subtitle.copy(fontSize = 24.sp, color = BoneDim))
+    val cap = with(LocalDensity.current) { (24.sp * 0.7f).toDp() }
+    Row {
+        // Hangs a tenth of itself under the baseline, so its middle is the middle of the H.
+        Image(painterResource(R.drawable.mark_small), null, Modifier.size(cap * 1.25f).alignBy { (it.measuredHeight * 0.9f).toInt() })
+        Spacer(Modifier.width(cap * 0.5f))
+        BasicText("Heirloom", Modifier.alignByBaseline(), Subtitle.copy(fontSize = 24.sp, letterSpacing = (-0.01).em))
+    }
     Gap(24)
 }
 

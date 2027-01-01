@@ -273,7 +273,7 @@ struct VoicePlayerView: View {
                 Button(player.playing ? "Pause" : play) { player.toggle() }.buttonStyle(BigButton(filled: filled))
             }
             if let f = player.failed {
-                Text(trouble(f)).font(Deep.body()).foregroundStyle(Deep.warm).padding(.top, 6)
+                Text(trouble(f)).font(Deep.body()).foregroundStyle(Deep.bone).padding(.top, 6)
                 // Never a dead end: the link plays in the browser.
                 if f == .play, let link {
                     Button("Open it in the browser") { openURL(link); onEnded() }.buttonStyle(BigButton())
@@ -468,13 +468,13 @@ struct SayIt: View {
             if let take {
                 if take.cut {
                     Text("The recording stopped by itself. What you said up to then is kept. Listen to it, or record it again.")
-                        .font(Deep.body()).foregroundStyle(Deep.warm)
+                        .font(Deep.body()).foregroundStyle(Deep.bone)
                 }
                 VoicePlayerView(items: [take.item], play: "Listen to it")
                 if again { Button("Record it again") { self.take = nil }.buttonStyle(QuietButton()) }
             } else {
                 if let problem = recorder.problem {
-                    Text(problem.words).font(Deep.body()).foregroundStyle(Deep.warm)
+                    Text(problem.words).font(Deep.body()).foregroundStyle(Deep.bone)
                     if problem == .denied, let settings = URL(string: UIApplication.openSettingsURLString) {
                         Link("Open Settings", destination: settings).buttonStyle(BigButton(filled: true))
                     }
@@ -512,11 +512,11 @@ private struct Live: View {
                 .accessibilityElement(children: .combine)
                 VoiceShapeView(live: { recorder.samples }, running: true)
                 Text(recorder.quiet ? "I cannot hear you yet. Hold \(Deep.device) a little closer."
-                    : "The water moves when \(Deep.device) hears you.")
-                    .font(Deep.body()).foregroundStyle(recorder.quiet ? Deep.warm : Deep.boneDim)
+                    : "The lines move when your \(UIDevice.current.userInterfaceIdiom == .pad ? "device" : "phone") hears you.")
+                    .font(Deep.body()).foregroundStyle(recorder.quiet ? Deep.bone : Deep.boneDim)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 if maxSeconds > 60, recorder.seconds >= maxSeconds - 60 {
-                    Text("One minute left. Finish what you are saying, then tap the button.").font(Deep.body()).foregroundStyle(Deep.warm)
+                    Text("One minute left. Finish what you are saying, then tap the button.").font(Deep.body()).foregroundStyle(Deep.bone)
                 }
             }
             .deepPage()
@@ -597,6 +597,6 @@ struct SaveButton: View {
             if between { Sheet.keep(file) { Scratch.remove(file) } } else { Sheet.share(file) { _ in Scratch.remove(file) } }
         }
         .buttonStyle(QuietButton())
-        if failed { Text("That could not be saved. Please try again.").font(Deep.body()).foregroundStyle(Deep.warm) }
+        if failed { Text("That could not be saved. Please try again.").font(Deep.body()).foregroundStyle(Deep.bone) }
     }
 }

@@ -18,7 +18,7 @@ import type { Take } from '../lib/useRecorder';
 import { useAuthStore } from '../stores/authStore';
 import { SayIt } from '../voice/Recorder';
 import { VoiceShape } from '../voice/VoiceShape';
-import { WhoAndWhat } from '../voice/WhoAndWhat';
+import { WhoAndWhat, missing, type Missing } from '../voice/WhoAndWhat';
 import { ShareAsk, TellMe, askMessage } from '../voice/ShareAsk';
 import '../voice/voice.css';
 
@@ -99,7 +99,7 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
           <h1 className="qa-name" style={{ textAlign: 'center' }}><bdi>{news.toName}</bdi> answered</h1>
           <p dir="auto" style={{ textAlign: 'center' }}>{news.question}</p>
           <a className="qa-btn primary" href={news.url}>{news.hasAudio ? 'Listen' : 'Read it'}</a>
-          <p className="qa-quiet" style={{ textAlign: 'center' }}><bdi>{news.toName}</bdi>’s {news.hasAudio ? 'voice' : 'answer'} is now part of your water.</p>
+          <p className="qa-quiet" style={{ textAlign: 'center' }}>Kept. You can {news.hasAudio ? 'hear' : 'read'} it any time.</p>
         </section>
       )}
       {unsent && (
@@ -167,6 +167,7 @@ function Compose({ people }: { people: PersonAsks[] }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fresh, setFresh] = useState<Fresh | null>(null);
+  const [miss, setMiss] = useState<Missing | null>(null);
 
   // The form was scrolled down. What follows starts at its own top.
   const ready = useRef<HTMLHeadingElement>(null);
@@ -178,6 +179,10 @@ function Compose({ people }: { people: PersonAsks[] }) {
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
+    const m = missing(toName, question);
+    setMiss(m);
+    if (m) return;
     setSending(true);
     setError(null);
     try {
@@ -227,29 +232,33 @@ function Compose({ people }: { people: PersonAsks[] }) {
   }
   const name = toName.trim();
   return (
-    <form onSubmit={create} className="qa-stack" style={{ gap: 26 }}>
-      <h1 className="qa-question">Ask someone a question</h1>
+    <form onSubmit={create} className="qa-stack" style={{ gap: 20 }}>
+      <div className="qa-asktop">
+        <h1 className="qa-question">Ask someone you love one question.</h1>
+        <p className="qa-quiet" style={{ marginTop: 14 }}>They tap a link and talk. They need no app and no account.</p>
+      </div>
       <WhoAndWhat toName={toName} question={question} onName={setToName} onQuestion={setQuestion}
-        known={people.filter((p) => !p.rest).map((p) => p.name).slice(0, 6)} />
-      {name && question.trim() && (
-        <div>
-          <label htmlFor="ask-why" className="qa-label">Why you are asking them. You can leave this out.</label>
-          <input id="ask-why" dir="auto" className="qa-field" value={why} maxLength={200} onChange={(e) => setWhy(e.target.value)} />
-        </div>
-      )}
-      {name && question.trim() && (
-        <section className="qa-stack">
-          <h2 dir="auto" className="qa-h2">Let {name} hear you ask it</h2>
-          <p className="qa-quiet">Your own voice says more than the words. You can leave this out.</p>
-          <SayIt take={take} onTake={setTake} label="Say it aloud" maxSeconds={MAX_QUESTION_SECONDS} />
-        </section>
-      )}
-      <div className="qa-stack">
-        <button type="submit" className="qa-btn primary" disabled={sending || !name || !question.trim()}>{sending ? 'Saving…' : 'Get the link'}</button>
+        known={people.filter((p) => !p.rest).map((p) => p.name).slice(0, 6)} missing={miss}>
+        {name && question.trim() && (
+          <div>
+            <label htmlFor="ask-why" className="qa-label">Why you are asking them. You can leave this out.</label>
+            <input id="ask-why" dir="auto" className="qa-field" value={why} maxLength={200} onChange={(e) => setWhy(e.target.value)} />
+          </div>
+        )}
+        {name && question.trim() && (
+          <section className="qa-stack">
+            <h2 dir="auto" className="qa-h2">Let {name} hear you ask it</h2>
+            <p className="qa-quiet">Your own voice says more than the words. You can leave this out.</p>
+            <SayIt take={take} onTake={setTake} label="Say it aloud" maxSeconds={MAX_QUESTION_SECONDS} />
+          </section>
+        )}
         {sending && <ProgressHair />}
         {error && <p role="alert" className="qa-warn">{error}</p>}
-        <p className="qa-quiet">The question and the answer are encrypted on your devices. Only people with the link can open them, and we cannot.</p>
-      </div>
+        <div className="qa-pin edge over-nav">
+          <button type="submit" className="qa-btn primary" aria-busy={sending || undefined}>{sending ? 'Saving…' : 'Ask this question'}</button>
+        </div>
+      </WhoAndWhat>
+      <p className="qa-quiet">The question and the answer are encrypted on your devices. Only people with the link can open them, and we cannot.</p>
     </form>
   );
 }

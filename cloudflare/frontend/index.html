@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20260702drop" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261231ring" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Send someone you love one question in any messaging app. They tap the link and answer out loud. They need no app and no account." />
     <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
@@ -20,11 +20,13 @@
          page). theme-boot.js sets html[data-theme] before this paints. */
       html { background: #070d14; }
       html[data-theme="light"] { background: #eef2f6; }
+      /* A question link opens on paper (theme-boot.js, src/lib/paper.ts). */
+      html[data-paper] { background: #f4ecdc; }
     </style>
 
     <!-- Installable PWA -->
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=20260702drop" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=20261231ring" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -32,7 +34,7 @@
     
     <!-- Heirloom (The Deep) type system: Fraunces (display — headlines, names),
          Source Serif 4 (reading — prose, inputs, long-form), JetBrains Mono
-         (archival labels, dates, eyebrows). The Sounding mark is the lone glyph.
+         (the recovery code only). The mark is the lone glyph.
          The faces are self-hosted via @fontsource (imported in src/main.tsx) —
          no render-blocking third-party font requests. -->
 
@@ -43,7 +45,7 @@
     <meta property="og:url" content="https://heirloom.blue/" />
     <meta property="og:title" content="Heirloom: ask someone you love one question, hear the answer in their voice" />
     <meta property="og:description" content="Send someone you love one question in any messaging app. They tap the link and answer out loud. They need no app and no account." />
-    <meta property="og:image" content="https://heirloom.blue/og-image.png?v=20260702drop" />
+    <meta property="og:image" content="https://heirloom.blue/og-image.png?v=20261231ring" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:site_name" content="Heirloom" />
@@ -54,12 +56,12 @@
     <meta name="twitter:url" content="https://heirloom.blue/" />
     <meta name="twitter:title" content="Heirloom: ask someone you love one question, hear the answer in their voice" />
     <meta name="twitter:description" content="Send someone you love one question in any messaging app. They tap the link and answer out loud. They need no app and no account." />
-    <meta name="twitter:image" content="https://heirloom.blue/og-image.png?v=20260702drop" />
+    <meta name="twitter:image" content="https://heirloom.blue/og-image.png?v=20261231ring" />
   </head>
   <body>
     <!-- Cold-boot splash — shown before React hydrates so a standalone
-         (home-screen) launch never flashes a blank ground. The Sounding mark on
-         the deep ground, a hairline copper progress bar, Fraunces. No glow.
+         (home-screen) launch never flashes a blank ground. The mark on the
+         deep ground, a hairline progress bar, the wordmark in Fraunces.
          Hidden the instant the app mounts (main.tsx). -->
     <style>
       #hl-splash {
@@ -71,32 +73,28 @@
       /* No fade and no minimum time: the splash is gone the moment the app
          mounts (main.tsx sets data-leaving), so the first text paints at once. */
       #hl-splash[data-leaving] { display: none; }
-      #hl-splash .hl-splash-word { margin-top: 20px; font-size: 30px; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: rgba(242, 230, 208, 0.58); }
+      #hl-splash .hl-splash-mark { width: 84px; height: 84px; background: url(/brand/mark.svg) center / contain no-repeat; }
+      #hl-splash .hl-splash-word { margin-top: 20px; font-size: 30px; font-weight: 400; letter-spacing: -0.01em; color: #f2e6d0; }
+      html[data-paper] #hl-splash { background: #f4ecdc; }
+      html[data-paper] #hl-splash .hl-splash-mark { background-image: url(/brand/mark-ink.svg); }
+      html[data-paper] #hl-splash .hl-splash-word { color: #070d14; }
+      html[data-paper] #hl-splash .hl-splash-track { background: rgba(7, 13, 20, 0.28); }
+      html[data-paper] #hl-splash .hl-splash-fill { background: #8a4f1c; }
       #hl-splash .hl-splash-track { position: absolute; bottom: 96px; left: 20%; right: 20%; height: 1px; background: rgba(224, 160, 98, 0.18); overflow: hidden; }
       #hl-splash .hl-splash-fill { height: 1px; width: 30%; background: #e0a062; animation: hl-splash-shuttle 1400ms cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-      #hl-splash .hl-splash-label { position: absolute; bottom: 64px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(242, 230, 208, 0.32); }
       /* Light theme — shallows splash so a light-mode visitor opens onto the
          shallows, not a flash of ground. Values mirror .loom[data-theme="light"]. */
       html[data-theme="light"] #hl-splash { background: #eef2f6; color: #120d08; }
       html[data-theme="light"] #hl-splash .hl-splash-word { color: rgba(18, 13, 8, 0.58); }
       html[data-theme="light"] #hl-splash .hl-splash-track { background: rgba(138, 78, 18, 0.18); }
       html[data-theme="light"] #hl-splash .hl-splash-fill { background: #8a4e12; }
-      html[data-theme="light"] #hl-splash .hl-splash-label { color: rgba(18, 13, 8, 0.40); }
-      html[data-theme="light"] #hl-splash .hl-splash-mark g circle { stroke: #3a5582; }
       @keyframes hl-splash-shuttle { 0% { transform: translateX(-110%); } 100% { transform: translateX(440%); } }
       @media (prefers-reduced-motion: reduce) {
         #hl-splash .hl-splash-fill { animation: none; width: 62%; }
       }
     </style>
     <div id="hl-splash" aria-hidden="true">
-      <svg class="hl-splash-mark" width="84" height="84" viewBox="0 0 192 192" aria-hidden="true">
-        <g transform="scale(4)">
-          <path d="M4 13.9 C 15 11.9, 29 15.3, 44 13 C 30 16.3, 15 14, 4 15 Z" fill="#e0a062"/>
-          <path d="M23.6 24.9 C 26.8 24.8, 28.7 27.2, 28.2 30 C 27.8 32.6, 25.2 34.1, 22.8 33.4 C 20.5 32.7, 19.5 30.3, 20.3 27.9 C 21 26, 22.2 25.1, 23.6 24.9 Z" fill="#e0a062"/>
-          <path d="M10 31.4 C 14.5 41.2, 33.5 41.9, 38.4 30.7 C 33.5 40.2, 14.5 40.2, 10 31.4 Z" fill="#f2e6d0" fill-opacity="0.55"/>
-          <path d="M5 32.4 C 10 45.4, 38 46.2, 43.3 31.6 C 38 43.7, 11 44.2, 5 32.4 Z" fill="#f2e6d0" fill-opacity="0.2"/>
-        </g>
-      </svg>
+      <div class="hl-splash-mark"></div>
       <div class="hl-splash-word">Heirloom</div>
       <div class="hl-splash-track"><div class="hl-splash-fill"></div></div>
     </div>
@@ -129,17 +127,9 @@
         }
         #hl-noscript p { max-width: 34ch; font-size: 16px; line-height: 1.7; color: rgba(242, 230, 208, 0.72); }
         html[data-theme="light"] #hl-noscript p { color: rgba(18, 13, 8, 0.72); }
-        html[data-theme="light"] #hl-noscript .hl-noscript-mark g circle { stroke: #3a5582; }
       </style>
       <div id="hl-noscript">
-        <svg class="hl-noscript-mark" width="84" height="84" viewBox="0 0 192 192" aria-hidden="true">
-          <g transform="scale(4)">
-            <path d="M4 13.9 C 15 11.9, 29 15.3, 44 13 C 30 16.3, 15 14, 4 15 Z" fill="#e0a062"/>
-            <path d="M23.6 24.9 C 26.8 24.8, 28.7 27.2, 28.2 30 C 27.8 32.6, 25.2 34.1, 22.8 33.4 C 20.5 32.7, 19.5 30.3, 20.3 27.9 C 21 26, 22.2 25.1, 23.6 24.9 Z" fill="#e0a062"/>
-            <path d="M10 31.4 C 14.5 41.2, 33.5 41.9, 38.4 30.7 C 33.5 40.2, 14.5 40.2, 10 31.4 Z" fill="#f2e6d0" fill-opacity="0.55"/>
-            <path d="M5 32.4 C 10 45.4, 38 46.2, 43.3 31.6 C 38 43.7, 11 44.2, 5 32.4 Z" fill="#f2e6d0" fill-opacity="0.2"/>
-          </g>
-        </svg>
+        <img class="hl-noscript-mark" src="/brand/mark.svg" width="84" height="84" alt="" />
         <h1>Heirloom needs JavaScript</h1>
         <p>Heirloom needs JavaScript to open. Turn it on in your browser settings, then reload this page.</p>
       </div>

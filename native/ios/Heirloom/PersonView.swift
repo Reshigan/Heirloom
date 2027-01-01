@@ -109,7 +109,7 @@ struct PersonView: View {
                         + (a.justUs ? ". Kept between you" : ""))
                         .font(Deep.body()).foregroundStyle(Deep.boneDim)
                     NavigationLink(model.unheard(a) ? "New. Hear it" : a.hasAudio ? "Listen" : "Read it", value: Route.answer(a))
-                        .buttonStyle(QuietButton(color: Deep.warm))
+                        .buttonStyle(QuietButton())
                 }
             }
         }
@@ -172,7 +172,7 @@ struct PersonView: View {
                 Task { do { try await model.remove(a); removing = nil } catch { failed = true } }
             }
             .buttonStyle(BigButton())
-            if failed { Text("That did not work. Please check your connection and try again.").font(Deep.body()).foregroundStyle(Deep.warm) }
+            if failed { Text("That did not work. Please check your connection and try again.").font(Deep.body()).foregroundStyle(Deep.bone) }
         } else {
             Button("Remove") { removing = a.id; failed = false }.buttonStyle(QuietButton(color: Deep.boneDim))
         }
@@ -210,6 +210,7 @@ struct KeepView: View {
     @State private var note: String?
     /// "I lost my code" was tapped, and not yet confirmed.
     @State private var lost = false
+    @State private var missing: Missing?
 
     var body: some View {
         ScrollView {
@@ -223,7 +224,7 @@ struct KeepView: View {
                 }
                 .font(Deep.body(19)).foregroundStyle(Deep.bone)
                 if busy { ProgressHair() }
-                if let note { Text(note).font(Deep.body(19)).foregroundStyle(Deep.warm) }
+                if let note { Text(note).font(Deep.body(19)).foregroundStyle(Deep.bone) }
             }
             .deepPage().padding(.bottom, 48)
         }
@@ -241,12 +242,20 @@ struct KeepView: View {
 
     @ViewBuilder private func have(_ code: String) -> some View {
         Text("Your recovery code").font(Deep.display(26)).heading()
-        Text(code).font(Deep.code(24)).tracking(1.5).lineSpacing(8).textSelection(.enabled)
+        // Two lines of three groups, on solid ground: water behind it would cost a letter.
+        // The hyphens are not shown; the copied code keeps them.
+        let groups = code.split(separator: "-")
+        Text([groups.prefix(3), groups.dropFirst(3)].map { $0.joined(separator: " ") }.joined(separator: "\n"))
+            .font(Deep.code(24)).tracking(1.5).lineSpacing(10).lineLimit(2).minimumScaleFactor(0.5)
+            .padding(.horizontal, 16).padding(.vertical, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Deep.ground)
+            .textSelection(.enabled)
             // Letter by letter, or a screen reader makes words of it.
             .accessibilityLabel(code.map(String.init).joined(separator: " "))
             .privacySensitive()
         Text("Write it down, or save a picture of it, somewhere that is not \(Deep.device). On a new phone, sign in and type it here, and every voice comes back.")
-        Text("We cannot see this code and cannot find it for you. Anyone who has it and your password can hear everything.").foregroundStyle(Deep.warm)
+        Text("We cannot see this code and cannot find it for you. Anyone who has it and your password can hear everything.").foregroundStyle(Deep.bone)
         Button("Copy the code") {
             UIPasteboard.general.setItems([["public.utf8-plain-text": code]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
             note = "Copied. Paste it somewhere safe in the next ten minutes."
@@ -257,16 +266,17 @@ struct KeepView: View {
     @ViewBuilder private var bringBack: some View {
         Text("Bring your voices back").font(Deep.display(26)).heading()
         Text("You made a recovery code on another phone or computer. Type it here.")
-        Field(label: "Recovery code") {
+        Field(label: "Recovery code", missing: missing) {
             TextField("", text: $typed, axis: .vertical).textInputAutocapitalization(.characters).autocorrectionDisabled()
         }
         Button("Open my voices") {
-            run {
+            missing = typed.count < 24 ? Missing(label: "Recovery code", words: "Type the whole recovery code. It is 24 letters and numbers.") : nil
+            if missing == nil { run {
                 note = try await model.openBackup(typed) ? "Your voices are back on \(Deep.device)."
                     : "That code did not open your voices. Check each letter and try again."
-            }
+            } }
         }
-        .buttonStyle(BigButton(filled: true)).disabled(busy || typed.count < 24)
+        .buttonStyle(BigButton(filled: true)).disabled(busy)
         if lost {
             Text("Make a new code? The old one stops working, and the new one covers only what \(Deep.device) can open. Bring back what you can first.")
             Button("Not yet") { lost = false }.buttonStyle(BigButton())

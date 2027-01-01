@@ -357,16 +357,16 @@ export function CardView() {
                 style={{
                   fontFamily: 'var(--mono)',
                   fontSize: 11,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--copper-label)',
-                  textDecoration: 'none',
+                  
+                  
+                  color: 'var(--bone)',
+                  textDecoration: 'underline',
                   display: 'inline-block',
                   minHeight: 44,
                   lineHeight: '44px',
                 }}
               >
-                START YOUR THREAD ON HEIRLOOM →
+                Ask someone you love one question
               </Link>
             </div>
           </div>

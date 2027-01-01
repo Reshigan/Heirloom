@@ -24,7 +24,7 @@
  * cache.addAll() reject on the redirected response and the whole install fails.
  * Precache `/offline` (the served URL) — never the redirecting alias.
  */
-const CACHE = 'heirloom-v220-descent';
+const CACHE = 'heirloom-v221-ring';
 const API_CACHE = 'heirloom-api-v1'; // preserved across shell bumps — offline read data
 // Canonical shell URL. Cloudflare Pages 308-redirects `/index.html` → `/`, and
 // the Cache API rejects redirected responses — so precaching `/index.html`
@@ -35,7 +35,7 @@ const OFFLINE = '/offline';
 // MUST equal the `?v=` used in index.html and manifest.webmanifest — if it
 // drifts, offline requests miss and the new marks never appear. Bump all three
 // together. Every URL below must 200: addAll() rejects the whole install on one 404.
-const ICON_V = '20260702drop';
+const ICON_V = '20261231ring';
 const icon = (path) => `${path}?v=${ICON_V}`;
 const PRECACHE = [
   '/',
@@ -48,6 +48,9 @@ const PRECACHE = [
   icon('/icons/icon-maskable-512.png'),
   icon('/icons/apple-touch-icon.png'),
   icon('/og-image.png'),
+  // The mark, as the splash and the offline page draw it.
+  '/brand/mark.svg',
+  '/brand/mark-small.svg',
   OFFLINE,
   // The offline page's logic lives in an external file (CSP blocks inline
   // scripts); precache it so the holding queue works with no network.

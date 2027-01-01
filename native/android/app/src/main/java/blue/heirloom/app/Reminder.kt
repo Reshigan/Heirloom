@@ -31,7 +31,7 @@ class Reminder : BroadcastReceiver() {
         )
         notes.notify(
             id(name),
-            Notification.Builder(context, CHANNEL).setSmallIcon(R.mipmap.ic_launcher_foreground)
+            Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.mark_small)
                 .setContentTitle(reminderTitle(name)).setContentIntent(open).setAutoCancel(true).build(),
         )
     }

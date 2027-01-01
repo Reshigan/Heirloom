@@ -8,7 +8,7 @@ import { decodeShape } from '../lib/voiceShape';
 import type { Take } from '../lib/useRecorder';
 import { SayIt } from '../voice/Recorder';
 import { VoiceShape } from '../voice/VoiceShape';
-import { WhoAndWhat } from '../voice/WhoAndWhat';
+import { WhoAndWhat, missing, type Missing } from '../voice/WhoAndWhat';
 import '../voice/voice.css';
 
 /**
@@ -38,7 +38,7 @@ export function Marketing() {
   const [params] = useSearchParams();
   const [question, setQuestion] = useState(() => (params.get('q') ?? '').slice(0, 300));
   const [take, setTake] = useState<Take | null>(null);
-  const [error, setError] = useState('');
+  const [miss, setMiss] = useState<Missing | null>(null);
   // The water shows what it is: an invented family's answers arrive one by one.
   const FAMILY = 9;
   const [answers, setAnswers] = useState(() => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? FAMILY : 0));
@@ -54,11 +54,9 @@ export function Marketing() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!question.trim()) {
-      setError('Write your question, or tap one of the questions below.');
-      document.getElementById('ask-q')?.focus();
-      return;
-    }
+    const m = missing(toName, question);
+    setMiss(m);
+    if (m) return;
     await leaveFirstAsk({ toName: toName.trim(), question: question.trim().slice(0, 300), take });
     navigate(isAuthenticated ? '/ask/new' : `/signup?redirect=${encodeURIComponent('/ask/new')}`);
   };
@@ -76,29 +74,20 @@ export function Marketing() {
 
         <section className="fa-wrap fa-hero">
           <div>
-            <h1 className="fa-h1">Ask someone you love one question. Hear the answer in their own voice.</h1>
-            <p className="fa-lede">
-              Send them a link in any messaging app. They tap it and talk. They need no app and no account.
-            </p>
-            {!isAuthenticated && (
-              <p className="fa-water-note">
-                {answers
-                  ? `The water behind this page is one family’s: ${answers} ${answers === 1 ? 'answer' : 'answers'} so far. Each voice adds a current in that person’s colour. Yours will be the only one like it.`
-                  : 'The water behind this page is waiting for a family’s first answer.'}
-              </p>
-            )}
+            <h1 className="fa-h1">Ask someone you love one question.</h1>
+            <p className="fa-lede">They tap a link and talk. They need no app and no account.</p>
           </div>
 
           <form className="fa-form qa-stack" style={{ gap: 20 }} onSubmit={submit} noValidate>
-            <WhoAndWhat toName={toName} question={question} onName={setToName} error={error}
-              onQuestion={(v) => { setQuestion(v); if (error) setError(''); }} />
-            {question.trim() && (
-              <div className="qa-stack">
-                <p className="qa-quiet">You can say it aloud too, so they hear you ask. It stays on this device until you send it.</p>
-                <SayIt take={take} onTake={setTake} label="Say it aloud" maxSeconds={60} />
-              </div>
-            )}
-            <button type="submit" className="qa-btn primary">{take ? 'Keep it and go on' : 'Ask this question'}</button>
+            <WhoAndWhat toName={toName} question={question} onName={setToName} onQuestion={setQuestion} missing={miss}>
+              {question.trim() && (
+                <div className="qa-stack">
+                  <p className="qa-quiet">You can say it aloud too, so they hear you ask. It stays on this device until you send it.</p>
+                  <SayIt take={take} onTake={setTake} label="Say it aloud" maxSeconds={60} />
+                </div>
+              )}
+              <div className="qa-pin edge"><button type="submit" className="qa-btn primary">Ask this question</button></div>
+            </WhoAndWhat>
             {!isAuthenticated && <p className="qa-quiet">Next you make a free account, so the answer has somewhere to come back to.</p>}
           </form>
         </section>

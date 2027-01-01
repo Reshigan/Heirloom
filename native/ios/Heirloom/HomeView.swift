@@ -16,30 +16,32 @@ struct HomeView: View {
 
     var body: some View {
         GeometryReader { space in
-            ScrollView {
-                let people = model.people
-                if nobody || first {
-                    VStack(alignment: .leading, spacing: 20) { ComposeView(done: { first = false }); foot }.deepPage().padding(.vertical, 32)
-                } else if space.size.width >= 840, !people.isEmpty {
-                    // Tablets and unfolded phones: what is new on the left, the people on the right.
-                    HStack(alignment: .top, spacing: 56) {
-                        VStack(alignment: .leading, spacing: 20) { news(people); told; next(people); foot }.frame(maxWidth: 480, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 20) { list(people); elsewhere(people) }.frame(maxWidth: 480, alignment: .leading)
+            let people = model.people
+            if nobody || first {
+                ComposeView(done: { first = false }) { foot }.refreshable { await model.loadAsks() }
+            } else {
+                ScrollView {
+                    if space.size.width >= 840, !people.isEmpty {
+                        // Tablets and unfolded phones: what is new on the left, the people on the right.
+                        HStack(alignment: .top, spacing: 56) {
+                            VStack(alignment: .leading, spacing: 20) { news(people); told; next(people); foot }.frame(maxWidth: 480, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 20) { list(people); elsewhere(people) }.frame(maxWidth: 480, alignment: .leading)
+                        }
+                        .padding(32).frame(maxWidth: .infinity)
+                    } else {
+                        VStack(alignment: .leading, spacing: 20) {
+                            news(people)
+                            told
+                            list(people)
+                            elsewhere(people)
+                            next(people)
+                            foot
+                        }
+                        .deepPage().padding(.vertical, 24)
                     }
-                    .padding(32).frame(maxWidth: .infinity)
-                } else {
-                    VStack(alignment: .leading, spacing: 20) {
-                        news(people)
-                        told
-                        list(people)
-                        elsewhere(people)
-                        next(people)
-                        foot
-                    }
-                    .deepPage().padding(.vertical, 24)
                 }
+                .refreshable { await model.loadAsks() }
             }
-            .refreshable { await model.loadAsks() }
         }
         .deepScreen()
         .onChange(of: nobody, initial: true) { _, now in if now { first = true } }
@@ -64,7 +66,7 @@ struct HomeView: View {
                 Text("\(ask.toName.fenced) answered").font(Deep.display(40)).foregroundStyle(Deep.bone).heading()
                 Text(ask.question).font(Deep.body(19)).foregroundStyle(Deep.bone)
                 NavigationLink(ask.hasAudio ? "Listen" : "Read it", value: Route.answer(ask)).buttonStyle(BigButton(filled: true))
-                Text("\(ask.toName.fenced)’s \(ask.hasAudio ? "voice" : "answer") is now part of your water.").font(Deep.body()).foregroundStyle(Deep.boneDim)
+                Text("Kept. You can \(ask.hasAudio ? "hear" : "read") it any time.").font(Deep.body()).foregroundStyle(Deep.boneDim)
             }
             .multilineTextAlignment(.center)
             .padding(.bottom, 20)
@@ -86,7 +88,7 @@ struct HomeView: View {
     @ViewBuilder private func list(_ people: [PersonAsks]) -> some View {
         Text("Your people").font(Deep.display(32)).foregroundStyle(Deep.bone).heading()
         if let e = model.listError {
-            Text(e).font(Deep.body()).foregroundStyle(Deep.warm)
+            Text(e).font(Deep.body()).foregroundStyle(Deep.bone)
             Button("Try again") { Task { await model.loadAsks() } }.buttonStyle(BigButton())
         } else if !model.loaded { ProgressHair() }
         VStack(spacing: 0) {
@@ -168,16 +170,13 @@ struct HomeView: View {
 struct ComposePage: View {
     let name, question: String
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) { BackButton(); ComposeView(name: name, question: question) }
-                .deepPage().padding(.bottom, 48)
-        }
-        .deepScreen()
+        ComposeView(name: name, question: question, back: true).deepScreen()
     }
 }
 
-/// One question for one person, written and, if you like, spoken.
-struct ComposeView: View {
+/// One question for one person, written and, if you like, spoken. The whole
+/// screen: it scrolls, and its one button stays at the foot.
+struct ComposeView<Foot: View>: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openURL) private var openURL
     @State private var toName: String
@@ -190,11 +189,16 @@ struct ComposeView: View {
     @State private var made: Ask?
     @State private var message = ""
     @State private var copied = false
+    @State private var missing: Missing?
 
     private let done: (() -> Void)?
+    private let back: Bool
+    private let foot: Foot
 
-    init(name: String = "", question: String = "", done: (() -> Void)? = nil) {
+    init(name: String = "", question: String = "", back: Bool = false, done: (() -> Void)? = nil, @ViewBuilder foot: () -> Foot) {
         self.done = done
+        self.back = back
+        self.foot = foot()
         _toName = State(initialValue: name)
         _question = State(initialValue: question)
     }
@@ -204,20 +208,36 @@ struct ComposeView: View {
     private var relation: String? { model.person(name).relation ?? Questions.guess(name) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            if let made { ready(made).transition(.opacity) } else { form.transition(.opacity) }
+        // The button is under the page, not over it: nothing scrolls behind it.
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if back { BackButton().padding(.bottom, -12) }
+                    if let made { ready(made).transition(.opacity) } else { form.transition(.opacity) }
+                    foot
+                }
+                .deepPage().padding(.top, back ? 0 : 16).padding(.bottom, 48)
+                .animation(Deep.swap, value: made)
+            }
+            if made == nil {
+                PinnedButton(title: sending ? "Saving…" : "Ask this question", busy: sending, note: error) {
+                    missing = name.isEmpty ? Missing(label: "Who would you like to ask?", words: "Write who you would like to ask.")
+                        : asked.isEmpty ? Missing(label: "Your question", words: "Write your question, or choose one below.") : nil
+                    if missing == nil { Task { await send() } }
+                }
+            }
         }
-        .animation(Deep.swap, value: made)
         .onChange(of: error) { _, now in Deep.announce(now) }
     }
 
     // MARK: the form
 
     @ViewBuilder private var form: some View {
-        Text("Ask someone a question").font(Deep.display(36)).foregroundStyle(Deep.bone).heading().rise()
-        WhoField(toName: $toName).onChange(of: toName) { _, _ in changing = false }
+        if !back { Wordmark() }
+        AskHead()
+        WhoField(toName: $toName, missing: missing).onChange(of: toName) { _, _ in changing = false }
         if name.count > 1 { who }
-        QuestionField(question: $question, name: name, relation: relation)
+        QuestionField(question: $question, name: name, relation: relation, missing: missing)
         if !name.isEmpty, !asked.isEmpty {
             Field(label: "Why you are asking them. You can leave this out.") {
                 TextField("", text: $why, axis: .vertical).lineLimit(1...4)
@@ -229,14 +249,9 @@ struct ComposeView: View {
                 SayIt(take: $take, label: "Say it aloud", maxSeconds: 60, about: asked)
             }
         }
-        VStack(alignment: .leading, spacing: 14) {
-            if let error { Text(error).font(Deep.body()).foregroundStyle(Deep.warm) }
-            Button(sending ? "Saving…" : "Get the link") { Task { await send() } }
-                .buttonStyle(BigButton(filled: true)).disabled(sending || name.isEmpty || asked.isEmpty)
-            if sending { ProgressHair() }
-            Text("The question and the answer are encrypted on your devices. Only people with the link can open them, and we cannot.")
-                .font(Deep.body()).foregroundStyle(Deep.boneDim)
-        }
+        // "Ask this question" is pinned under the page: see `body`.
+        Text("The question and the answer are encrypted on your devices. Only people with the link can open them, and we cannot.")
+            .font(Deep.body()).foregroundStyle(Deep.boneDim)
     }
 
     /// Who they are to the asker: guessed from the word, or said once.
@@ -281,7 +296,7 @@ struct ComposeView: View {
 
     @ViewBuilder private func ready(_ ask: Ask) -> some View {
         Text("Ready for \(ask.toName.fenced)").font(Deep.display(36)).foregroundStyle(Deep.bone).heading().rise()
-        if let error { Text(error).font(Deep.body()).foregroundStyle(Deep.warm) }
+        if let error { Text(error).font(Deep.body()).foregroundStyle(Deep.bone) }
         Field(label: "The message. Change it so it sounds like you.") {
             TextField("", text: $message, axis: .vertical).lineLimit(3...12)
         }
@@ -313,17 +328,24 @@ struct ComposeView: View {
 
 }
 
-private func hint(_ s: String) -> Text { Text(s).foregroundStyle(Deep.bone.opacity(0.62)) }
+extension ComposeView where Foot == EmptyView {
+    init(name: String = "", question: String = "", back: Bool = false, done: (() -> Void)? = nil) {
+        self.init(name: name, question: question, back: back, done: done) { EmptyView() }
+    }
+}
+
+private func hint(_ s: String) -> Text { Text(s).foregroundStyle(Deep.boneDim) }
 
 /// Who the question is for. Also the first thing a newcomer sees, before any account.
 struct WhoField: View {
     @EnvironmentObject private var model: AppModel
     @Binding var toName: String
+    var missing: Missing? = nil
     private var name: String { toName.trimmingCharacters(in: .whitespacesAndNewlines) }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Field(label: "Who would you like to ask?") {
-                TextField("", text: $toName, prompt: hint("Their name, or what you call them"))
+            Field(label: "Who would you like to ask?", missing: missing) {
+                TextField("", text: $toName, prompt: hint("Their name"))
                     .autocorrectionDisabled()
                     .onChange(of: toName) { _, v in if v.utf16.count > 60 { toName = v.capped(60) } }
             }
@@ -340,15 +362,20 @@ struct QuestionField: View {
     @Binding var question: String
     let name: String
     let relation: String?
+    var missing: Missing? = nil
+    /// Two to start from; the rest are one tap away, so the button stays on the first screen.
+    @State private var more = false
+    @Environment(\.dynamicTypeSize) private var type
     var body: some View {
+        let all = Questions.about(relation)
         VStack(alignment: .leading, spacing: 6) {
-            Field(label: "Your question") {
-                TextField("", text: $question, prompt: hint("Write it as you would say it"), axis: .vertical).lineLimit(2...8)
+            Field(label: "Your question", missing: missing) {
+                TextField("", text: $question, prompt: hint("Write it as you would say it"), axis: .vertical).lineLimit((type.isAccessibilitySize ? 3 : 2)...8)
                     .onChange(of: question) { _, v in if v.utf16.count > 300 { question = v.capped(300) } }
             }
             if question.isEmpty {
                 VStack(spacing: 0) {
-                    ForEach(Questions.about(relation).prefix(4), id: \.self) { q in
+                    ForEach(all.prefix(more ? all.count : 2), id: \.self) { q in
                         Button { question = q; Deep.dropKeyboard() } label: {
                             Text(q).font(Deep.body(19)).foregroundStyle(Deep.bone).multilineTextAlignment(.leading)
                                 .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading).contentShape(Rectangle())
@@ -359,6 +386,7 @@ struct QuestionField: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(name.isEmpty ? "Questions to start with" : "Questions for \(name)")
+                if !more, all.count > 2 { Button("More questions") { more = true }.buttonStyle(QuietButton(height: 48)) }
             }
         }
     }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,7 +90,7 @@ private fun News(vm: AppViewModel, ask: MyAsk) = Rise {
         Gap(20)
         Btn(if (ask.hasAudio) "Listen" else "Read it", Modifier.fillMaxWidth()) { vm.openAnswer(ask) }
         Gap(12)
-        BasicText("${ask.toName.orEmpty()}’s ${if (ask.hasAudio) "voice" else "answer"} is now part of your water.", style = Quiet.copy(textAlign = TextAlign.Center))
+        BasicText(if (ask.hasAudio) "Kept. You can hear it any time." else "Kept. You can read it any time.", style = Quiet.copy(textAlign = TextAlign.Center))
     }
 }
 
@@ -193,9 +194,9 @@ fun AskScreen(vm: AppViewModel) {
 
 /** Who, and what: the same two fields before there is an account and after. */
 @Composable
-fun ColumnScope.AskFields(vm: AppViewModel) {
+fun ColumnScope.AskFields(vm: AppViewModel, needs: Needs) {
     val name = vm.toName.trim()
-    Field("Who would you like to ask?", vm.toName, { vm.toName = it }, max = AppViewModel.MAX_NAME, hint = "Their name, or what you call them", capitalize = KeyboardCapitalization.Words)
+    Field(WHO, vm.toName, { vm.toName = it }, max = AppViewModel.MAX_NAME, hint = "Their name", capitalize = KeyboardCapitalization.Words, needs = needs)
     val known = vm.people.filter { it.rest == null }.map { it.name }.take(6)
     if (name.isEmpty() && known.isNotEmpty()) {
         Gap(10)
@@ -222,20 +223,30 @@ fun ColumnScope.AskFields(vm: AppViewModel) {
         }
     }
     Gap(24)
-    Field("Your question", vm.question, { vm.question = it }, max = AppViewModel.MAX_QUESTION, lines = 2, hint = "Write it as you would say it")
-    if (vm.question.isEmpty()) vm.questions.starters(relation).take(4).forEach { q ->
-        Btn(q, Modifier.fillMaxWidth(), Kind.Plain, style = Prose) { vm.question = q }
-        Line()
+    Field(WHAT, vm.question, { vm.question = it }, max = AppViewModel.MAX_QUESTION, lines = 2, hint = "Write it as you would say it", needs = needs)
+    // Two to start from, so the button under them stays near. The rest are one tap away.
+    var more by rememberSaveable { mutableStateOf(false) }
+    if (vm.question.isEmpty()) {
+        val all = vm.questions.starters(relation)
+        all.take(if (more) all.size else 2).forEach { q ->
+            Btn(q, Modifier.fillMaxWidth(), Kind.Plain, style = Prose) { needs.clear(WHAT); vm.question = q }
+            Line()
+        }
+        if (!more && all.size > 2) Btn("More questions", kind = Kind.Plain) { more = true }
     }
 }
+
+const val WHO = "Who would you like to ask?"
+const val WHAT = "Your question"
 
 @Composable
 private fun ColumnScope.Asking(vm: AppViewModel) {
     val name = vm.toName.trim()
     val written = name.isNotEmpty() && vm.question.isNotBlank()
+    val needs = remember { Needs() }
     Heading("Ask someone a question")
     Gap(24)
-    AskFields(vm)
+    AskFields(vm, needs)
     if (written) {
         Gap(24)
         Field("Why you are asking them. You can leave this out.", vm.why, { vm.why = it }, max = AppViewModel.MAX_WHY)
@@ -248,7 +259,9 @@ private fun ColumnScope.Asking(vm: AppViewModel) {
     }
     Gap(28)
     // Not while they are speaking: the one button then is the one that ends it.
-    if (vm.recorder.into == null) Btn(if (vm.sending) "Saving…" else "Get the link", Modifier.fillMaxWidth(), enabled = !vm.sending && written) { vm.create() }
+    if (vm.recorder.into == null) Btn(if (vm.sending) "Saving…" else "Ask this question", Modifier.fillMaxWidth(), enabled = !vm.sending) {
+        if (needs.met(Triple(vm.toName.isNotBlank(), WHO, "Write who you would like to ask."), Triple(vm.question.isNotBlank(), WHAT, "Write your question, or choose one of the questions under the box."))) vm.create()
+    }
     if (vm.sending) ProgressLine()
     vm.askError?.let { Status(it) }
     Gap(20)

@@ -32,7 +32,7 @@ struct HeirloomApp: App {
             }
             .environmentObject(model)
             .preferredColorScheme(.dark)
-            .tint(Deep.warm)
+            .tint(Deep.bone)
             .task { await model.start() }
             // The reminder was opened: land on the ask form with the name in it.
             .onReceive(push.$askName) { name in

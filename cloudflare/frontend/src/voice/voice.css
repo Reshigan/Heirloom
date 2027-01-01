@@ -2,11 +2,13 @@
    Whoever opens these may be 80 and holding a phone at arm's length, so they
    use plain sentence-case serif, large targets and one filled button a step.
    The asker's screens share them on purpose: both sides see one product. */
-.qa { font-family: var(--serif); color: var(--bone); font-size: 1.1875rem; line-height: 1.55; }
-.qa ::selection { background: var(--warm); color: var(--ink); }
+/* One secondary text colour, solid: #ccc3b2 is 11.2:1 on the ground and 6.8:1 on the
+   lightest water (#1f3a4a). Amber is for a voice and the one filled button only. */
+.qa { --bone-dim: #ccc3b2; --bone-faint: #ccc3b2; font-family: var(--serif); color: var(--bone); font-size: 1.1875rem; line-height: 1.55; }
+.qa ::selection { background: var(--bone); color: var(--ink); }
 .qa p { margin: 0; }
 .qa-quiet { font-size: 1.125rem; color: var(--bone-dim); }
-.qa-warn { font-size: 1.1875rem; color: var(--warm); }
+.qa-warn { font-size: 1.1875rem; font-weight: 600; color: var(--bone); }
 .qa-time { font-size: 1.125rem; color: var(--bone-dim); font-variant-numeric: tabular-nums; }
 .qa-btn {
   display: flex; align-items: center; justify-content: center; width: 100%;
@@ -20,23 +22,29 @@
 }
 .loom .qa a.qa-btn { color: var(--bone) !important; }
 .loom .qa a.qa-btn.primary { color: var(--ink) !important; }
+.loom .qa a.qa-btn.plain { text-decoration: underline !important; }
 .qa-btn.primary { background: var(--warm); border-color: var(--warm); color: var(--ink); }
 .qa-btn:active { transform: scale(0.98); }
-.qa-btn:focus-visible, .qa-focus:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+/* .loom .qa in front: the shell's own 1px focus rules (globals.css) are more specific than a bare class. */
+.loom .qa .qa-btn:focus-visible, .loom .qa .qa-focus:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
 .qa-focus:focus { outline: none; }
-.qa-btn:disabled { background: transparent; border-color: var(--bone-faint); color: var(--bone-faint); cursor: not-allowed; }
+.qa-btn:disabled { background: transparent; border-color: var(--rule); color: var(--bone-dim); cursor: not-allowed; }
+/* On its way: the button that was pressed stays the filled one, and says so. */
+.qa-btn.primary.busy:disabled { background: var(--warm); border-color: var(--warm); color: var(--ink); cursor: progress; }
 .qa-btn.plain { width: auto; min-height: 56px; padding: 0; border: 0; justify-content: flex-start;
   font-size: 1.125rem; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
 @media (hover: hover) and (pointer: fine) {
-  .qa-btn:not(:disabled):not(.primary):hover { border-color: var(--warm); color: var(--warm); }
+  .qa-btn:not(:disabled):not(.primary):not(.plain):hover { background: color-mix(in srgb, var(--bone) 12%, transparent); }
+  .qa-btn.plain:not(:disabled):hover { text-decoration-thickness: 2px; }
   .qa-btn.primary:not(:disabled):hover { background: var(--warm-bright); border-color: var(--warm-bright); }
 }
 .loom .qa .qa-field {
   display: block; width: 100%; box-sizing: border-box; min-height: 56px; padding: 12px 14px !important;
   font-size: 1.1875rem !important; line-height: 1.55; color: var(--bone) !important;
-  background: transparent !important; border: 2px solid var(--bone-dim) !important; caret-color: var(--warm);
+  background: transparent !important; border: 2px solid var(--bone-dim) !important; caret-color: var(--bone);
 }
-.loom .qa .qa-field:focus, .loom .qa .qa-field:focus-visible { border-color: var(--warm) !important; box-shadow: 0 0 0 2px var(--warm) !important; }
+.loom .qa .qa-field:focus, .loom .qa .qa-field:focus-visible { border-color: var(--bone) !important; box-shadow: 0 0 0 2px var(--bone) !important; }
+.loom .qa .qa-field::placeholder { color: var(--bone-dim) !important; font-style: normal; opacity: 1; }
 .qa-label { display: block; font-size: 1.125rem; color: var(--bone-dim); margin-bottom: 8px; }
 .qa-rise { animation: hl-rise 720ms var(--ease) both; }
 .qa-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -48,12 +56,18 @@
   padding: clamp(16px, 4vw, 40px) max(var(--page-pad-x), env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(var(--page-pad-x), env(safe-area-inset-left, 0px)); }
 .qa h1, .qa h2 { font-family: var(--font-display); font-weight: 400; color: var(--bone); text-wrap: balance; overflow-wrap: anywhere; margin: 0; }
 .qa-name { font-size: clamp(2.6rem, 12vw, 4.4rem); line-height: 1.04; letter-spacing: -0.02em; }
-.qa-question { font-size: clamp(1.7rem, 7vw, 2.5rem); line-height: 1.16; }
+.qa-question { font-size: clamp(1.875rem, 7vw, 2.5rem); line-height: 1.16; }
+.qa-asked { font-size: 1.375rem; line-height: 1.4; }
+.qa-btn.big { min-height: 64px; font-size: 1.375rem; }
+.qa-live { font-family: var(--font-display); font-size: clamp(2rem, 9vw, 2.75rem); line-height: 1.15; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; }
 .qa-h2 { font-size: clamp(1.5rem, 5.5vw, 1.9rem); line-height: 1.2; }
 .qa-stack { display: grid; gap: 16px; justify-items: stretch; }
 .qa-section { border-top: 1px solid var(--rule); margin-top: 40px; padding-top: 28px; }
-.qa-shape { display: block; width: 100%; max-width: 340px; aspect-ratio: 1; margin: 0 auto; }
+/* Never taller than 40% of a short screen: the way to stop stays clear of the words above it. */
+.qa-shape { display: block; width: 100%; max-width: min(340px, 40vh); aspect-ratio: 1; margin: 0 auto; }
 .qa-shape.small { width: 84px; flex: none; margin: 0; }
+/* No levels were kept for this voice: the dot alone, and no rings drawn for it. */
+.qa-shape.bare { max-width: 84px; }
 .qa-choices { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .qa-choice { min-height: 48px; padding: 8px 16px; font-family: var(--serif); font-size: 1.0625rem; line-height: 1.3; text-align: left;
   color: var(--bone); background: transparent; border: 1px solid color-mix(in srgb, var(--bone) 40%, transparent); border-radius: 0; cursor: pointer;
@@ -66,15 +80,64 @@
 .loom a.qa-person { display: flex; align-items: center; gap: 18px; padding: 12px 0; border-bottom: 1px solid var(--rule); color: var(--bone) !important; text-decoration: none !important; }
 .qa-tick { display: flex; gap: 14px; align-items: flex-start; min-height: 48px; font-size: 1.125rem; line-height: 1.45; cursor: pointer; }
 .loom .qa .qa-tick input[type="checkbox"] { width: 28px; height: 28px; border: 2px solid var(--bone); }
-.loom .qa .qa-tick input[type="checkbox"]:checked { background: var(--warm); box-shadow: inset 0 0 0 4px var(--ink); }
+.loom .qa .qa-tick input[type="checkbox"]:checked { background: var(--bone); box-shadow: inset 0 0 0 4px var(--ink); }
 @media (hover: hover) and (pointer: fine) {
   .qa-choice[aria-pressed="false"]:hover { border-color: var(--bone); }
-  .qa-line:hover, .loom a.qa-person:hover { color: var(--warm-bright) !important; }
+  .qa-line:hover, .loom a.qa-person:hover { text-decoration: underline !important; text-underline-offset: 4px; }
 }
 
 /* The recovery code: large, spaced, and safe to copy by hand. */
 .qa-code { font-family: var(--mono); font-size: clamp(1.375rem, 6.4vw, 1.875rem); line-height: 1.6; letter-spacing: 0.06em; user-select: all; overflow-wrap: break-word; }
 /* While recording, the way to stop never leaves the screen, however large the text. */
-.qa-stop { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 1; }
+.qa-stop { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 2; }
+/* The main button of a first screen stays on the bottom edge, on a solid band
+   of the ground from side to side, and what follows scrolls under it. The
+   shell's scroller keeps 96px clear at its foot for the bar of the signed-in
+   app (BottomNav, 76px) and a sticky edge is measured inside that: `over-nav`
+   brings the band down to the bar, and a paper page has no bar to clear. */
+.qa-pin { position: sticky; bottom: 0; z-index: 1; background: var(--ink);
+  box-shadow: 0 0 0 100vmax var(--ink); clip-path: inset(0 -100vmax);
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); }
+/* Between two stacks it keeps their 16px; an empty stack above it takes no room. */
+.qa-stack + .qa-pin, .qa-pin + .qa-stack { margin-top: 4px; }
+.qa-stack:empty + .qa-pin { margin-top: -12px; }
+.qa-pin.edge { padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px)); }
+.qa-pin.over-nav { bottom: -20px; padding-bottom: 16px; }
+/* Wide landing: the form is one of two columns, so a band the width of the window would cut across the headline. */
+@media (min-width: 900px) { .fa-hero .qa-pin { position: static; background: none; box-shadow: none; clip-path: none; } }
+.loom.qa-paper > main { padding-bottom: 0 !important; }
+/* A short phone with both bars: the signed-in ask form gives its room to the two fields. */
+@media (max-height: 700px) { .qa-asktop .qa-question { font-size: 1.5rem; } .qa-asktop .qa-quiet { display: none; } }
+/* One filled button a step: while a voice is being recorded, that is the way to stop. */
+form:has(.qa-live) .qa-pin { display: none; }
 .qa-mark { width: 14px; height: 14px; border-radius: 50%; background: var(--warm); flex: none; }
 .loom a.qa-back { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--serif); font-size: 1.125rem; letter-spacing: 0; text-transform: none; color: var(--bone) !important; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+
+/* Paper: the page a relative opens from the message (/q/:token), and the book.
+   Ink on paper reads in daylight on a cheap screen. The same classes as above,
+   with the tokens turned over: --bone is the ink, --ink is the paper.
+   #070d14 on #f4ecdc is 16.6:1, #3d382f 9.9:1, #8a4f1c 5.6:1.
+   Brown is the dot and the part of a voice already heard; on a printed page both are ink. */
+[data-theme] .loom.qa-paper, .qa-paper .qa {
+  --ink: #f4ecdc; --ink-card: #f4ecdc; --bone: #070d14; --bone-dim: #3d382f; --bone-faint: #3d382f;
+  --rule: rgba(7, 13, 20, 0.46); --warm: #8a4f1c; --warm-bright: #8a4f1c;
+}
+/* The rule is #878580 on the paper, 3.1:1: enough to mark the edge of a control. */
+.qa-paper .qa-choice { border-color: var(--rule); }
+.loom.qa-paper { background: #f4ecdc !important; color: #070d14; }
+.qa-paper .qa { font-size: 1.25rem; line-height: 1.5; }
+.qa-paper .qa-warn { font-size: 1.25rem; }
+/* The loading hairline is not a voice: its moving part is bone, or ink on paper. */
+.qa .progress-hair::after { background: var(--bone); }
+.qa-paper .qa-btn.primary:not(:disabled), .qa-paper .qa-btn.primary.busy:disabled { background: var(--bone); border-color: var(--bone); color: var(--ink); }
+/* Nothing rises in: the button can be tapped the moment it is painted. */
+.qa-paper .qa-rise { animation: none; }
+/* The mark at 22px, then the wordmark at 24px, at the page margin. */
+.qa-foot { padding-top: 40px; }
+.qa-foot svg { width: 22px; height: 22px; }
+/* A link that cannot be opened: the same place and size as a question. */
+.qa-lone { padding-top: calc(1.375rem * 1.4 + 6px); }
+@media (hover: hover) and (pointer: fine) {
+  .qa-paper .qa-btn.primary:not(:disabled):hover { background: var(--bone-dim); border-color: var(--bone-dim); }
+}
+.loom.qa-paper h1, .loom.qa-paper h2 { text-shadow: none; }

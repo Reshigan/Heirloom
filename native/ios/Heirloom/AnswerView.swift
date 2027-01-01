@@ -31,10 +31,10 @@ struct AnswerView: View {
                     Text("answered").font(Deep.body(22)).foregroundStyle(Deep.boneDim)
                 }
                 .rise()
-                Text(ask.question).font(Deep.display(26)).foregroundStyle(Deep.bone).rise(1)
+                Text(ask.question).font(Deep.display(26)).foregroundStyle(Deep.bone).rise()
 
                 if let error {
-                    Text(error).font(Deep.body()).foregroundStyle(Deep.warm)
+                    Text(error).font(Deep.body()).foregroundStyle(Deep.bone)
                     Button("Try again") { Task { await load() } }.buttonStyle(BigButton())
                 } else if let open { answer(open) } else { ProgressHair() }
             }
@@ -57,14 +57,14 @@ struct AnswerView: View {
                             // Nobody has to sit through it to go on. It is only not called heard:
                             // home still leads with it, and so does another device.
                             onReleased: { released = true })
-                .rise(2)
+                .rise()
             if !released { Button("Go on without listening") { released = true }.buttonStyle(QuietButton()) }
             if released, model.code == nil {
                 Text("Save a copy to be safe. If you lose \(Deep.device), only a recovery code can open this again.").font(Deep.body()).foregroundStyle(Deep.boneDim)
             }
             if released { written(open) } else if let words { prose(words) }
         }
-        if let text = open.answerText { prose(text).rise(2) }
+        if let text = open.answerText { prose(text).rise() }
 
         if !open.replies.isEmpty {
             Divide()
@@ -174,7 +174,7 @@ struct AnswerView: View {
             }
         }
         if writing { ProgressHair() }
-        if let wordsNote { Text(wordsNote).font(Deep.body()).foregroundStyle(Deep.warm) }
+        if let wordsNote { Text(wordsNote).font(Deep.body()).foregroundStyle(Deep.bone) }
     }
 
     private func writeDown() async {
@@ -246,13 +246,14 @@ private struct SayBack: View {
     @State private var text = ""
     @State private var sending = false
     @State private var error: String?
+    @State private var missing: Missing?
 
     private var reply: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if typing {
-                Field(label: "Your reply") {
+                Field(label: "Your reply", missing: missing) {
                     TextField("", text: $text, axis: .vertical).lineLimit(3...8)
                         .onChange(of: text) { _, v in if v.utf16.count > 500 { text = v.capped(500) } }
                 }
@@ -262,10 +263,13 @@ private struct SayBack: View {
             if take == nil {
                 Button(typing ? "I would rather record" : "Type my reply") { typing.toggle() }.buttonStyle(BigButton())
             }
-            if let error { Text(error).font(Deep.body()).foregroundStyle(Deep.warm) }
+            if let error { Text(error).font(Deep.body()).foregroundStyle(Deep.bone) }
             if typing || take != nil {
-                Button(sending ? "Sending…" : "Send my reply") { Task { await send() } }
-                    .buttonStyle(BigButton(filled: true)).disabled(sending || (typing ? reply.isEmpty : take == nil))
+                Button(sending ? "Sending…" : "Send my reply") {
+                    missing = typing && reply.isEmpty ? Missing(label: "Your reply", words: "Write your reply first.") : nil
+                    if missing == nil { Task { await send() } }
+                }
+                .buttonStyle(BigButton(filled: true)).disabled(sending)
                 if sending { ProgressHair() }
             }
             if !typing, take != nil { Button("Record it again") { take = nil }.buttonStyle(QuietButton()).disabled(sending) }

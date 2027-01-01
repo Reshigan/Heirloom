@@ -33,7 +33,12 @@ final class AskCryptoTests: XCTestCase {
     func testBookKeepsWordsAsWordsAndRendersPages() throws {
         let page = BookPage(id: "1", question: "Where <b>were</b> you born?", toName: "Rose & Co",
                             answeredAt: "2026-12-28 10:00:00", answerText: "<script>alert(1)</script>",
-                            listenLink: URL(string: "https://heirloom.blue/q/t#k"), replies: [("Maya", "\"Thank you\""), ("Sam", nil)])
+                            listenLink: URL(string: "https://heirloom.blue/q/t#k"),
+                            levels: (0..<64).map { 0.5 + 0.49 * sin(Double($0) / 3) * cos(Double($0) / 11) },
+                            replies: [("Maya", "\"Thank you\""), ("Sam", nil)])
+        // A second answer, typed, so the book has more than one page to turn.
+        let typed = BookPage(id: "2", question: "What was your first job?", toName: "Rose & Co", answeredAt: "2026-12-30 10:00:00",
+                             answerText: String(repeating: "I swept the floor of a bakery before school. ", count: 12), listenLink: nil, replies: [])
         let text = Book.text([page])
         // Their words stay words: markup-looking text is printed as written.
         XCTAssertTrue(text.string.contains("<script>alert(1)</script>"))
@@ -43,18 +48,18 @@ final class AskCryptoTests: XCTestCase {
         XCTAssertEqual(codes, 3) // the shape on the cover, the shape on the page, the code beside it
         XCTAssertTrue(text.string.contains("Maya: \"Thank you\""))
         XCTAssertTrue(text.string.contains("Sam answered back out loud."))
-        XCTAssertTrue(text.string.contains("Rose & Co, in their own words"))
+        XCTAssertEqual(Book.title([page]), "Rose & Co", "one person's book is titled with their name alone")
+        XCTAssertTrue(text.string.contains("\nRose & Co\n"))
         XCTAssertTrue(Book.day("2026-12-28 10:00:00").contains("2026"))
 
         // Render to PDF the way the print sheet does.
-        let renderer = UIPrintPageRenderer()
-        renderer.addPrintFormatter(Book.formatter([page]), startingAtPageAt: 0)
+        let renderer = BookRenderer([page, typed])
         let paper = CGRect(x: 0, y: 0, width: 595, height: 842)
         renderer.setValue(paper, forKey: "paperRect")
         renderer.setValue(paper.insetBy(dx: 0, dy: 0), forKey: "printableRect")
         let pdf = NSMutableData()
         UIGraphicsBeginPDFContextToData(pdf, paper, nil)
-        XCTAssertGreaterThan(renderer.numberOfPages, 0)
+        XCTAssertEqual(renderer.numberOfPages, 4, "a cover, one sheet for each answer, and the last page")
         for i in 0..<renderer.numberOfPages {
             UIGraphicsBeginPDFPage()
             renderer.drawPage(at: i, in: UIGraphicsGetPDFContextBounds())
@@ -62,6 +67,14 @@ final class AskCryptoTests: XCTestCase {
         UIGraphicsEndPDFContext()
         XCTAssertGreaterThan(pdf.length, 2000)
         if let out = ProcessInfo.processInfo.environment["BOOK_PDF_OUT"] { pdf.write(toFile: out, atomically: true) }
+        if let dir = ProcessInfo.processInfo.environment["SNAP_DIR"] { pdf.write(toFile: "\(dir)/book.pdf", atomically: true) }
+
+        // Rings are a voice. With no levels there are none, on screen or in ink.
+        XCTAssertFalse(VoiceShape.has(nil))
+        XCTAssertFalse(VoiceShape.has(VoiceShape.still))
+        XCTAssertTrue(VoiceShape.has(page.levels))
+        // The button face ships: a missing font falls back without a word.
+        XCTAssertNotNil(UIFont(name: "SourceSerif4-Semibold", size: 20))
     }
 
     // What browsers hand us. MediaRecorder writes fragmented MP4 (AAC); the

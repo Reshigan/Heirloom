@@ -131,7 +131,7 @@ final class AskLoopUITests: XCTestCase {
 
         // The book has the shape, and says that a voice answered back.
         button("Make a book of the answers").tap()
-        XCTAssertTrue(app.staticTexts["Rose, in their own words"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Rose"].waitForExistence(timeout: 10), "the cover is not titled with the name")
         XCTAssertTrue(app.staticTexts["Maya answered back out loud."].exists)
         sleep(1)
         snap("14-book")
@@ -301,9 +301,35 @@ final class AskLoopUITests: XCTestCase {
         XCTAssertTrue(button("Go on without listening").waitForExistence(timeout: 10))
         button("Listen").tap()
         XCTAssertTrue(button("Answer with my voice").waitForExistence(timeout: 15), "the end of the voice did not release the next step")
+        snap("15-answer-heard")
         button("Back").tap()
         XCTAssertTrue(app.staticTexts["Your people"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Mei answered"].exists, "a heard answer still leads")
+        try deleteAccount(password)
+    }
+
+    /// A recording that came with no levels, and that this phone cannot measure:
+    /// the screens stand with the dot and the name. Looked at in the screenshots.
+    func testAnAnswerWithNoShape() throws {
+        let password = try signUp()
+        let (token, key) = try ask("Mei", "What do you look forward to?")
+        try post("/asks/public/\(token)/answer?type=audio/webm", "application/octet-stream",
+                 try AskCrypto.seal(Data(repeating: 7, count: 4000), key: key))
+        relaunch()
+        XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+        sleep(1)
+        snap("16-home-no-levels")
+        button("Listen").tap()
+        // It is WebM, which an iPhone does not play: said in words, with the browser as the way on.
+        XCTAssertTrue(button("Open it in the browser").waitForExistence(timeout: 10))
+        sleep(1)
+        snap("17-answer-no-levels")
+        button("Back").tap()
+        button("Make a book of the answers").tap()
+        XCTAssertTrue(app.staticTexts["Mei answered this out loud."].waitForExistence(timeout: 10))
+        sleep(1)
+        snap("18-book-no-levels")
+        button("Back").tap()
         try deleteAccount(password)
     }
 
@@ -339,7 +365,14 @@ final class AskLoopUITests: XCTestCase {
     func testQuestionComesBeforeTheAccount() throws {
         if button("Sign out").waitForExistence(timeout: 3) { button("Sign out").tap() }
         XCTAssertTrue(button("I already have an account").waitForExistence(timeout: 10))
-        XCTAssertFalse(button("Ask this question").isEnabled, "nothing written, yet it can be asked")
+        snap("0-question-empty")
+        // Nothing written: the button stays as it is, and says what is missing.
+        button("Ask this question").tap()
+        XCTAssertTrue(app.staticTexts["Write who you would like to ask."].waitForExistence(timeout: 5), "nothing written, and nothing said about it")
+        XCTAssertFalse(app.staticTexts["Now somewhere for the answer to come back to."].exists, "nothing written, yet it was asked")
+        XCTAssertEqual(app.textFields["Who would you like to ask?"].value(forKey: "hasKeyboardFocus") as? Bool, true, "the empty field was not given the keyboard")
+        snap("0b-question-missing")
+        XCTAssertTrue(button("More questions").exists)
         button("I already have an account").tap()
         XCTAssertTrue(app.staticTexts["Welcome back."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.secureTextFields["Password"].exists)
@@ -350,7 +383,7 @@ final class AskLoopUITests: XCTestCase {
         let asked = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == 'Your question' AND (elementType == 49 OR elementType == 52)")).firstMatch
         XCTAssertEqual(asked.value as? String, "What was your first job?", "the question was not carried over")
-        XCTAssertTrue(button("Get the link").isEnabled)
+        XCTAssertTrue(button("Ask this question").isEnabled)
         snap("4-compose-filled")
 
         // Sampled while the app starts: the signed-out screen must not pass by.
@@ -386,6 +419,9 @@ final class AskLoopUITests: XCTestCase {
             app.buttons["Close"].tap()
             field.tap()
         }
+        // On a busy machine the keyboard can arrive after the tap returns; typing before it does fails.
+        let focused = { XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)], timeout: 5) == .completed }
+        if !focused() { field.tap(); _ = focused() }
         field.typeText(text)
     }
 
@@ -416,7 +452,9 @@ final class AskLoopUITests: XCTestCase {
         type("Email", "ui-\(UUID().uuidString.prefix(8).lowercased())@example.test")
         let password = UUID().uuidString
         type("Choose a password (8 characters or more)", password, secure: true)
-        app.switches.firstMatch.switches.firstMatch.tap()
+        let accept = button("I accept the terms and the privacy notice")
+        accept.tap()
+        XCTAssertEqual(accept.value as? String, "Ticked", "the tick box did not take the tap")
         if stay { snap("2b-account-filled") }
         button("Keep my question and go on").tap()
         let who = app.textFields["Who would you like to ask?"]
@@ -424,7 +462,7 @@ final class AskLoopUITests: XCTestCase {
         XCTAssertEqual(who.value as? String, "Nan", "the name was not carried over")
         if !stay {
             button("Back").tap()
-            XCTAssertTrue(app.staticTexts["Ask someone a question"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["Ask someone you love one question."].waitForExistence(timeout: 5))
             XCTAssertNotEqual(who.value as? String, "Nan")
         }
         return password
@@ -442,7 +480,7 @@ final class AskLoopUITests: XCTestCase {
     }
 
     private func getLink(_ name: String) throws -> (String, String) {
-        button("Get the link").tap()
+        button("Ask this question").tap()
         let link = app.staticTexts["ask-link"]
         if !link.waitForExistence(timeout: 10) { snap("x-no-link") }
         XCTAssertTrue(link.exists, "no link was made")

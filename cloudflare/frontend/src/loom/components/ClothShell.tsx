@@ -13,6 +13,8 @@ interface ClothShellProps {
   /** @deprecated cloth is now a single global backdrop (LoomShellRoot) */
   backdropOpacity?: number;
   noTopbar?: boolean;
+  /** Added to the shell's root, e.g. `qa-paper` (voice.css). */
+  className?: string;
   /** @deprecated cloth is now a single global backdrop (LoomShellRoot) */
   entries?: unknown[];
 }
@@ -23,6 +25,7 @@ export function ClothShell({
   topbarCenter,
   topbarRight,
   noTopbar = false,
+  className,
 }: ClothShellProps) {
   // Each room mounts its own shell; a new room starts at the surface.
   useEffect(() => {
@@ -31,7 +34,7 @@ export function ClothShell({
 
   return (
     <div
-      className="loom"
+      className={className ? `loom ${className}` : 'loom'}
       style={{ position: 'fixed', inset: 0, background: 'transparent', overflow: 'hidden' }}
     >
       {/* Skip link — first focusable element; lets keyboard/SR users jump past

@@ -138,10 +138,9 @@ it, and we never strain a sentence to force in *deep* or *sink*.
 
 Seven assets do the recognition work. No icon library, no decorative emoji.
 
-1. **The Sounding mark.** Concentric depth-rings with one warm surface-line — the act of sounding
-   the deep, going down and bringing back. It is ownable because it is the product's own data model
-   — a deep, append-only record with a single living present at the surface — made into a glyph.
-   (Full law in §8.)
+1. **The mark.** An amber dot and three bone rings, drawn the way the product draws a voice: with
+   the same reading it uses for every answer. Its levels were written to follow the word
+   "Heirloom"; they are not yet a recording (§8). (Full law in §8.)
 2. **Your colour for life.** At joining, each member chooses one of the ten named natural dyes. It
    becomes their name colour, their 3px left margin-thread everywhere forever, **and a tint in the
    family's water**. The onboarding ritual is literally *"choosing your thread."* Nobody else has
@@ -156,9 +155,9 @@ Seven assets do the recognition work. No icon library, no decorative emoji.
 5. **The Listener.** One quiet daily prompt — the signature content unit across product, social,
    and email. Also a call-and-response engine that surfaces a real family member's past entry to
    answer across time: *"Your grandmother wrote about this kitchen in 1979 — what do you remember?"*
-6. **The mono archival stamp.** Dates, generation counts, keeper lineage, thread IDs — set in
-   uppercase tracked mono. The same *"this is a record that outlives you"* watermark from the
-   website footer to the printed Book colophon.
+6. **The voice shape.** Every spoken answer has its own rings, read from its loudness. They sit
+   beside the answer on screen and in the printed book, in bone on the dark ground and in ink on
+   paper. The part already heard is amber on the dark ground and brown on paper.
 7. **The reverent release lexicon.** A fixed, gentle vocabulary set in the display serif — *held
    until, opens when, for Maya when she turns 30, passed on to you by.* Dignity rendered as a
    repeatable, designed asset. No countdowns, locks, or skulls.
@@ -167,7 +166,7 @@ Seven assets do the recognition work. No icon library, no decorative emoji.
 
 ## 6 — Visual System
 
-Three honest materials: **deep water, dyed light, a warm surface-line.**
+Three honest materials: **deep water, dyed light, and one amber for a voice.**
 
 ### 6.1 Space — the descent grid
 
@@ -188,63 +187,68 @@ blob" art.
 
 ### 6.2 Type
 
-Two variable serifs, one sans, one mono. The type stack is deliberately **kept from the prior
-system** — these faces were already right for an heirloom, and The Deep needs new colour and a new
-mark, not new letterforms. Cormorant remains **dropped entirely** — it is the dated vault tell.
+Two serifs and one mono. No sans.
 
-| Role | Family | Settings | Where |
-|---|---|---|---|
-| **Display / Voice** | **Fraunces** (variable) | `opsz` ~110–120 at hero · weight ~360 · `SOFT` 0 · `WONK` 0 · tracking −0.01em | Hero lines, the Listener prompt, sealed/release copy, chapter openers. Never below its ~24px optical floor. Never running body. |
-| **Reading / Prose / Inputs** | **Source Serif 4** (variable) | 17px / 1.6 | The memory-body workhorse — so a hundred-year-old letter reads like a letter, not an app. |
-| **UI chrome** | **Inter** (variable) | tall x-height, calm | Buttons, nav, form labels, small product UI. |
-| **Archival / Metadata** | **JetBrains Mono** | UPPERCASE · +0.12em tracking · tabular numerals | Dates, generation counts, keepership roles, entry IDs, the colophon, the OG footer stamp. Used sparingly. |
+| Role | Family | Where |
+|---|---|---|
+| **Display** | **Fraunces** (variable), weight 400, tracking −0.01em to −0.015em | Headings, a person's name, the question, the wordmark. 24px and up only: it turns unreadable smaller. Never running text. |
+| **Everything else** | **Source Serif 4** (variable) | Body, buttons, labels, fields, notes, the printed book's text. 18px is the floor on the ask pages, 20px on the page a relative answers on. Weight 600 for a button label and for a warning. |
+| **The recovery code** | **JetBrains Mono** | The recovery code, and nothing else. It is the one place where each character has to be told apart from its neighbour. |
 
-Type scale is fluid (clamp-based) — ~1.5 ratio at display, ~1.2 in body.
+Sentence case everywhere. No tracked capitals, no small mono labels, no italic for emphasis in the
+interface.
 
-**Wordmark:** *Heirloom* in Fraunces, `opsz` ~110, weight ~360, all lowercase except a capital `H`,
-tracking −0.01em. The two adjacent `o`s may optionally render as two faint concentric rings echoing
-the Sounding mark — a quiet, never-required flourish.
+**The wordmark** is the word *Heirloom* in Fraunces, weight 400, a capital H then lowercase,
+tracking −0.01em. It is bone on the dark ground and `#070d14` on paper. It is never amber, never
+dimmed, and never set in tracked mono capitals. Beside the mark, the mark is 1.25 times the cap
+height across and stands half a cap height from the word. The one place the wordmark may go under
+24px is a page footer, at 18px.
 
 ### 6.3 Colour
 
-One deep-water ground, one warm surface accent, ten signal dyes. OKLCH for design; hex for build.
-The dye-text values below were AA-verified against the prior near-black ground; because the new
-`deep` ground is darker and only slightly blue-shifted, every dye-text value gains contrast — but a
-full WCAG re-verify on `deep` and `shallows` is a **Phase 0 build gate**, not an assumed pass.
+There are two grounds, the dark one and paper, and three colours on each.
 
-**DARK — default, "deep":**
+**The dark ground** is every screen a member uses: the home page, asking, listening, their people,
+their code.
 
 | Token | Hex | Use |
 |---|---|---|
-| `deep` (ground) | `#070d14` | Base ground — near-black with a blue cast, sits *on* the water |
-| `abyss` | `#04080d` | Deepest recess, beneath the water |
-| `surface-plane` | `#0c151f` | Raised UI plane above the water |
-| `elevated` | `#122031` | Cards, sheets |
-| `hover` | `#182a40` | Hover state |
-| `bone` (primary text) | `#f2e6d0` | Body text — warm cream against cold water, the core tension |
-| `bone-bright` | `#faf3e4` | Emphasis text |
-| `bone-dim` | `rgba(242,230,208,0.72)` | Secondary text |
-| `bone-faint` | `rgba(242,230,208,0.44)` | Tertiary / hints |
-| `rule` | `rgba(242,230,208,0.11)` | Hairlines, the left margin line |
+| ground | `#070d14` | The page. The water moves over it and is held no lighter than `#1f3a4a`, so text over it never drops below 9.6:1. |
+| bone | `#f2e6d0` | All text, lines, outlines and the rings of a voice. 15.8:1 on the ground. |
+| amber | `#e0a062` | A voice (the dot, and the part of the rings already heard) and the one filled main button of a screen, with an ink label at 8.7:1. Nothing else. |
 
-**SURFACE — the one accent (warm gold, means "now"):**
+Secondary text is one solid colour, `#ccc3b2` (11.2:1 on the ground, 6.8:1 on the lightest water).
+There are no opacity tiers of bone for text. A link is bone with an underline. A warning is bone at
+weight 600. A number is bone. If something that is not a voice or the main button is amber, it is
+a mistake.
 
-| Token | Hex | |
+**Paper** is for whoever did not choose the product, and for what gets printed: the page a relative
+opens from a message (`/q/:token`), the link card for that page, and the book preview. The asker
+opening their own link stays on the dark ground.
+
+| Token | Hex | Use |
 |---|---|---|
-| `surface` | `#e0a062` | Base — the waterline of the present |
-| `surface-bright` | `#f0c074` | Highlight / line core |
-| `surface-dim` | `#b07a3e` | Pressed |
-| `surface-shadow` | `#8a5a2a` | Recede |
+| paper | `#f4ecdc` | The page. No water is drawn on it, or started behind it. |
+| ink | `#070d14` | Text, lines, the rings of a voice, and the main button (filled ink, paper label). 16.6:1. |
+| second ink | `#3d382f` | Secondary text. 9.9:1. |
+| voice brown | `#8a4f1c` | The voice dot, the recording dot, the mark's dot and the part of the rings already heard, on paper shown on a screen: the answer page, the book preview and the link card. 5.6:1. |
+| rule | `rgba(7, 13, 20, 0.46)`, `#878580` on the paper | Hairlines, and the edge of a control that is not the main one. 3.1:1, the least that marks a control. |
 
-The accent lives at **under 5% of any surface**. Reserved for: the Listener prompt, the active
-compose cursor, the single primary CTA, and the surface-line in the mark. **Gold = NOW.** It is the
-live present moment, the warm line where you meet the water, and nothing else.
+On paper the main button is ink, not amber: amber on paper does not reach 4.5:1 for anything.
+A printed page is ink on the paper stock itself; the paper colour is not printed. In print there
+is no brown either: every dot and every ring is solid ink `#070d14`, because a tint prints as dots.
 
-**blood** (destructive only, muted into the world, never a bright-red 2026 tell): `#9f3a2a`.
+**The voice shape** uses the same numbers on the web, the iPhone and Android. Rings at rest:
+opacity 0.92 at the centre falling to 0.62 at the edge (5.2:1 on paper, 6.5:1 on the ground).
+While a voice plays, the rings not yet heard are a flat 0.46 (3.1:1 on paper, 4.0:1 on the ground)
+and the part heard is full amber, or brown on paper. Lines are 2px at the centre falling to 1.5px,
+and 1.5px on the small shape. The rings before anything is heard are never amber. A saved voice
+with no levels is drawn as the dot alone, beside the person's name: no rings are invented for it.
 
-**LIGHT — "shallows":** a pale cool water-light ground `oklch(0.96 0.012 230)` ≈ `#eef2f6`; text
-`deep #070d14`. The gold accent must use the AA-lifted light family (the dual `--warm` /
-`--loom-warm` tokens both raised) so it clears 4.5:1 on shallows.
+**The bar at the foot of the signed-in web app** (People, Ask, Book, You: `BottomNav`) is existing
+chrome on the dark ground. It is hidden on every paper route: the relative's page and the book.
+
+**blood** (destructive only, muted): `#9f3a2a`.
 
 ### 6.4 The ten dyes — signal only
 
@@ -271,11 +275,10 @@ verified press proof before any Book ships.
 
 ### 6.5 The hierarchy rule
 
-**Gold = NOW** (the live present, the surface-line, the call to write). **Dye = WHO** (the family
-member, their thread, their tint in the water). **Blue depth = the medium and the kept past** —
-the further down, the older and quieter; past and sealed content sits deep and dim, never gold.
-This single rule governs product, email, social, and Book. If you are unsure whether something
-earns gold, it does not.
+**Amber = a voice, and the one thing to do next** (the dot, the rings already heard, the one
+filled main button). **Dye = WHO** (the family member, their tint in the water). **Blue depth =
+the medium and the kept past**: the further down, the older and quieter. This single rule governs
+product, email, social, and Book. If you are unsure whether something earns amber, it does not.
 
 ---
 
@@ -291,7 +294,8 @@ Every motion carries information, and the metaphor is **rise and sink**:
 - A note **sinks** as it seals — lowered below the surface, the water closing quietly over it.
 - Past entries rest **at their depth** (older = deeper, cooler, dimmer); scrolling back is
   descending.
-- On load, the **gold surface-line draws once across** (~1400ms), then rests on the living water.
+- Nothing draws itself in on load. The page a relative answers on has no entrance motion at all:
+  its button can be tapped at first paint.
 
 **Nothing loops forever** in the UI chrome. The water itself moves perpetually and untouched (it is
 kept exactly as-is) — but UI gestures breathe once and stop.
@@ -307,47 +311,46 @@ rest. No spinners anywhere; loading is the hairline **ProgressHair**. No toasts;
 
 ## 8 — Mark Usage Law
 
-The **Sounding mark**: concentric depth-rings crossed by one warm surface-line — sounding the deep.
-Never a glowing node, a filament web, or a literal cartoon droplet. Master geometry (viewBox
-`0 0 192 192`):
+There is one mark. It is an amber dot with three bone rings around it, and the rings are bent the
+way a voice bends water: a loud syllable pushes a ring out, a pause leaves it round.
 
-- **Ground:** solid `deep #070d14`, full bleed (master). Transparent variant permitted for overlay.
-- **Five concentric rings**, centred `(96, 96)`, in `bone #f2e6d0`, round-cap stroke 3px, at radii
-  `r = 18, 34, 50, 66, 80`. Alpha **descends outward** — innermost ring ~0.92, then ~0.72, ~0.50,
-  ~0.32, ~0.18 — so the well visibly fades into depth.
-- **One horizontal surface-line** across the full mark at `y = 96`, `x = 16 → 176`, in
-  `surface #e0a062`, round-cap stroke 4px, with a 1.5px `surface-bright #f0c074` core. The line
-  passes **over** every ring. This is the **only** warm colour and the **only** emphasis in the
-  mark — the single living present laid across the kept depth.
+**How it is made.** `node brand/mark/make.mjs` cuts it. The mark is drawn the way the product
+draws a voice: the script holds 64 loudness levels and draws the rings from them with the same
+reading the product uses for every answer (`cloudflare/frontend/src/lib/voiceShape.ts`). The
+levels are not a recording. They were written to follow the word "Heirloom": a sharp first
+syllable, then a longer second. The mark will be recut from a real recording, made with the
+product's own recorder, when the owner supplies one; until then nobody may say the mark is a
+voice saying "Heirloom". It writes every file in
+`brand/identity/`. `node brand/render.mjs` then copies those into the website and renders the
+icons and the two link cards. Nothing draws the mark by hand, and a file that is not made by these
+two scripts is not the mark.
 
-**Favicon** (viewBox `0 0 48 48`): simplified so it reads at 16px — three rings (`r = 6, 12, 18`,
-stroke 1.6px, bone, descending alpha) and the gold surface-line at `y = 24` (`x = 4 → 44`, stroke
-2px) passing over them. Reads as a sounding into water, never a generic target or `◎`.
+**The small cut.** At 24px and under three rings close up, so the small cut has the dot and two
+heavier rings (`mark-small.svg`). The favicon is the small cut on the ground. The app icons carry
+the small cut too, at every size, because a phone also shows them at 29px
+(`node brand/mark/make.mjs --icon=full` puts the three rings back).
 
-**Maskable tile:** `deep` bleeds to the edge; the rings + surface-line live inside the inner 80%
-safe circle, geometrically centred so the gold line crosses tile centre and survives the iOS
-squircle and Android circle masks.
+**One colour.** In print and for a blind stamp, the whole mark is ink `#070d14`, dot included
+(`mark-ink.svg`, `mark-small-ink.svg`). On paper shown on a screen (the answer page, the book
+preview, the link card) the rings are ink and the dot is the voice brown `#8a4f1c`.
 
-**Reversed** (on shallows): rings in `indigo #3a5582`, surface-line gold unchanged — for the light
-theme and the Book cover deboss.
+**Clear space.** Keep one ring's width, a sixth of the mark's diameter, clear on every side. The
+app icon holds the mark at 62% of a full-bleed ground tile; the maskable icon at 50%, so every
+launcher's cut leaves it whole.
 
-**Lockup:** *Heirloom* in Fraunces (`opsz` ~110, weight ~360, lowercase but capital `H`, tracking
-−0.01em). Horizontal lockup = mark tile at left, mark height = cap-height of the `H`, optical gap
-≈ 0.6× cap-height between mark and wordmark.
+**With the wordmark.** Mark on the left, 1.25 times the cap height of the H across, half a cap
+height from the word (§6.2).
 
 ### Mark do-not list
-- No glowing radial node, converging filament web, "cosmic loom," or sci-fi mark.
-- No literal cartoon water droplet, splash, or wave clip-art.
-- Never recolour the rings to a dye, or the surface-line to anything but gold. The mark is
-  bone-on-deep (or indigo-on-shallows) + the one gold line, always.
-- Never add a second warm element, gradient mesh, bevel, or drop shadow. The descending ring-alpha
-  is the only depth cue.
-- Never stretch, rotate, or outline the mark.
-- Never substitute the bare `∞` or any icon-library glyph.
+- The rings are never amber. Amber is the dot, and only the dot.
+- Never recolour the rings to a dye, tint them, dim them or fade the outer ones.
+- Never redraw, round off, stretch, rotate or outline it. Cut it again from the script instead.
+- Never use the full cut at 24px or under, or the small cut above it, except on the app icons.
+- No second mark for any surface. The marks before this one are retired and their files are gone.
+- Never substitute `∞` or any icon-library glyph.
 
-Shipped assets: `brand/mark/heirloom-sounding-192.svg`, `brand/mark/heirloom-sounding-favicon-48.svg`,
-`brand/mark/heirloom-sounding-maskable-512.svg`, `brand/mark/heirloom-sounding-lockup-shallows.svg`,
-`brand/mark/heirloom-sounding-og.svg`.
+Files, all in `brand/identity/`: `mark.svg`, `mark-small.svg`, `mark-ink.svg`,
+`mark-small-ink.svg`, `favicon.svg`, `icon.svg`, `icon-maskable.svg`.
 
 ---
 
@@ -385,7 +388,7 @@ drown / sink-as-failure / abyss-as-doom (the deep is safe, never threatening).
 
 ## 10 — Sensitive Surfaces (handle with dignity)
 
-- **Sealing** is rendered as a note **lowered into still water** with a mono date label — the
+- **Sealing** is rendered as a note **lowered into still water** with its date beside it — the
   surface closing quietly over it. Never a padlock, hourglass, or countdown. The ceremony is the
   press-and-hold gesture; the dignity is the fixed reverent copy.
 - **The dead-man's-switch / verification** speaks as calm caretaking, is infrequent, and is always
@@ -414,7 +417,7 @@ drown / sink-as-failure / abyss-as-doom (the deep is safe, never threatening).
 5. No Cormorant Garamond; never set running body in the display serif or drop it below ~24px.
 6. No dye colours as fills, buttons, or solid backgrounds — signal only (3px margin-thread + name
    text + water tint).
-7. No icon libraries or decorative emoji; the mark and the mono stamp carry recognition.
+7. No icon libraries or decorative emoji; the mark and the voice shape carry recognition.
 8. No avatar circles / `rounded-full` chips, no loading spinners (use ProgressHair), no toasts
    (inline status only).
 9. No gamification of memory — no badges, points, completion %, leaderboards, or read-receipts

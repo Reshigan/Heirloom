@@ -1,13 +1,12 @@
 import { countVisit } from '../lib/attribution';
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { captureWater } from '../loom/water/capture';
 import { Helmet } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
 import qrcode from 'qrcode-generator';
 import { askApi } from '../services/api';
 import { askKeyFor, askLink, openText } from '../lib/askCrypto';
-import { RINGS, STILL, decodeShape, ringPath } from '../lib/voiceShape';
+import { RINGS, decodeShape, ringPath } from '../lib/voiceShape';
+import small from '../loom/mark/mark-small.svg?raw';
 
 /**
  * AskBook — /ask/book, the family's answers as a book (docs/ASK_LOOP_SPEC.md).
@@ -20,8 +19,14 @@ import { RINGS, STILL, decodeShape, ringPath } from '../lib/voiceShape';
  * end-to-end encrypted and no server could assemble it. That is also why it
  * costs nothing to make.
  *
- * This is paper, so it leaves the dark house surface on purpose: black on
- * white, serif, generous margins, and nothing that needs a screen.
+ * This is paper, so it leaves the dark house surface on purpose: ink on the
+ * paper ground, the page the size it prints at (156 x 234 mm, a 2:3 portrait),
+ * and nothing that needs a screen. The cover is the shape of the first voice
+ * in the book, the name under it, and the mark at the foot. Each answer starts
+ * its own page, and the last page says what the book is and when it was made.
+ *
+ * Printed, everything is solid ink: a tinted hairline prints as dots. On the
+ * screen the dot is the voice brown, as on the relative's page.
  */
 
 interface Page {
@@ -38,15 +43,31 @@ interface Page {
   replies: { name: string; body: string | null }[];
 }
 
-/** The same ripples as on screen, in ink. */
-function InkShape({ levels, size }: { levels: number[] | null; size: number }) {
+/**
+ * The same ripples as on screen, in solid ink. `cover` is drawn large, so its
+ * lines are finer; an entry's shape is small and never under 0.45pt in print.
+ * A voice with no levels is the dot alone: no rings are drawn for it.
+ */
+function InkShape({ levels, size, cover = false }: { levels: number[] | null; size: number; cover?: boolean }) {
+  const rings = levels?.some((v) => v > 0) ? RINGS : 0;
   return (
     <svg width={size} height={size} viewBox="-100 -100 200 200" aria-hidden="true">
-      {Array.from({ length: RINGS }, (_, k) => (
-        <path key={k} d={ringPath(levels ?? STILL, k)} fill="none" stroke="#111" strokeWidth={0.9 - k * 0.05} strokeOpacity={0.95 - k * 0.07} />
+      {Array.from({ length: rings }, (_, k) => (
+        <path key={k} d={ringPath(levels!, k)} fill="none" stroke="#070d14" strokeWidth={cover ? 1 - k * 0.04 : 1.3 - k * 0.05} />
       ))}
-      <circle r={3} fill="#111" />
+      <circle r={cover ? 3 : 4} className="ask-book-dot" />
     </svg>
+  );
+}
+
+// The small cut of the mark in ink (as brand/identity/mark-small-ink.svg), its dot brown on the screen.
+const MARK = small.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '').replace(/#f2e6d0/g, '#070d14').replace(/<circle([^>]*) fill="[^"]*"/, '<circle$1 class="ask-book-dot"');
+function Imprint() {
+  return (
+    <p className="ask-book-imprint">
+      <svg viewBox="0 0 48 48" width={22} height={22} aria-hidden="true" dangerouslySetInnerHTML={{ __html: MARK }} />
+      Heirloom
+    </p>
   );
 }
 
@@ -62,8 +83,7 @@ function Qr({ value, size = 132 }: { value: string; size?: number }) {
   }
   return (
     <svg width={size} height={size} viewBox={`-2 -2 ${n + 4} ${n + 4}`} role="img" aria-label="Code that opens the recording" shapeRendering="crispEdges">
-      <rect x={-2} y={-2} width={n + 4} height={n + 4} fill="#fff" />
-      <path d={d} fill="#000" />
+      <path d={d} fill="#070d14" />
     </svg>
   );
 }
@@ -106,37 +126,60 @@ async function loadPages(): Promise<{ pages: Page[]; locked: number; between: nu
   return { pages, locked, between };
 }
 
+// Paper #f4ecdc, ink #070d14 (16.6:1), second ink #3d382f (9.9:1).
 const CSS = `
-.ask-book { background: #fff; color: #111; min-height: 100vh; font-family: var(--serif, Georgia, serif); }
-.ask-book-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 16px 24px; border-bottom: 1px solid #ddd; font-size: 16px; }
-.ask-book-bar a, .ask-book-bar button { font: inherit; color: #111; background: #fff; border: 1px solid #111; padding: 12px 20px; min-height: 48px; cursor: pointer; text-decoration: none; }
-.ask-book-bar button { background: #111; color: #fff; }
-.ask-book h1, .ask-book h2 { text-shadow: none; color: #111; }
-.ask-book-sheet { max-width: 38rem; margin: 0 auto; padding: 48px 24px 96px; }
-.ask-book h1 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: 2.6rem; line-height: 1.1; margin: 2.5rem 0 1rem; }
-.ask-book-title { padding-top: 6vh; }
-.ask-book-plate { margin: 0; }
-.ask-book-plate img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; margin-bottom: 0.75rem; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-.ask-book-title svg { display: block; margin: 0 auto; max-width: 100%; }
-.ask-book-entry { padding-top: 3rem; break-inside: avoid; }
-.ask-book h2 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
-.ask-book-by { font-style: italic; color: #444; margin: 0 0 1.25rem; font-size: 1rem; }
-.ask-book-text { font-size: 1.1rem; line-height: 1.7; white-space: pre-wrap; margin: 0; }
-.ask-book-listen { display: flex; gap: 20px; align-items: center; font-size: 1rem; color: #333; }
-.ask-book-reply { font-size: 1rem; line-height: 1.6; margin: 0.75rem 0 0; padding-left: 1rem; border-left: 2px solid #bbb; }
-.ask-book-note { color: #444; font-size: 1rem; line-height: 1.6; }
+.ask-book { background: #f4ecdc; color: #070d14; min-height: 100vh; font-family: var(--serif, Georgia, serif); font-size: 1.1875rem; line-height: 1.6; }
+.ask-book-bar { display: flex; gap: 8px 24px; flex-wrap: wrap; align-items: center; padding: 16px 24px; border-bottom: 1px solid rgba(7, 13, 20, 0.28); font-size: 1.125rem; }
+.ask-book-bar a, .ask-book-bar button { display: inline-flex; align-items: center; font: inherit; min-height: 48px; cursor: pointer; border-radius: 0; }
+.loom .ask-book-bar a { color: #070d14 !important; text-decoration: underline !important; text-underline-offset: 4px; }
+.ask-book-bar button { font-weight: 600; color: #f4ecdc; background: #070d14; border: 2px solid #070d14; padding: 10px 24px; }
+.loom .ask-book-bar a:focus-visible, .loom .ask-book-bar button:focus-visible { outline: 3px solid #070d14; outline-offset: 3px; }
+.ask-book h1, .ask-book h2 { text-shadow: none; color: #070d14; font-family: var(--font-display, Georgia, serif); font-weight: 400; text-wrap: balance; overflow-wrap: anywhere; }
+.ask-book-sheet { max-width: 38rem; margin: 0 auto; padding: 40px 24px 96px; }
+/* The cover: one printed page, 2:3, and on screen drawn at that shape. No frame: the paper is its own edge. */
+.ask-book-cover { aspect-ratio: 2 / 3; width: 100%; max-width: 24rem; margin: 0 auto 3rem; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; text-align: center; }
+.ask-book-face { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; width: 100%; }
+.ask-book-face > svg { display: block; width: 72%; height: auto; }
+.ask-book-dot { fill: #8a4f1c; }
+.ask-book-imprint { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: 24px; line-height: 1; letter-spacing: -0.01em; color: #070d14; }
+.ask-book-imprint svg { flex: none; }
+.ask-book-colophon { padding-top: 3rem; }
+.ask-book-colophon .ask-book-imprint { margin-top: 2rem; }
+.ask-book h1 { font-size: clamp(2rem, 9vw, 2.75rem); line-height: 1.08; letter-spacing: -0.015em; margin: 0; }
+.ask-book-entry { padding-top: 3rem; }
+.ask-book h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
+.ask-book-by { font-style: italic; color: #3d382f; margin: 0 0 1.25rem; font-size: 1.125rem; }
+.ask-book-text { white-space: pre-wrap; margin: 0; }
+.ask-book-listen { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; font-size: 1.125rem; color: #3d382f; }
+.ask-book-reply { font-size: 1.125rem; line-height: 1.6; margin: 0.75rem 0 0; padding-left: 1rem; border-left: 2px solid #070d14; }
+.ask-book-note { color: #3d382f; font-size: 1.125rem; line-height: 1.6; margin: 0 0 0.75rem; }
 @media print {
   /* Print only the book: the app's ambient layers and chrome stay off paper. */
   body * { visibility: hidden !important; }
   .ask-book, .ask-book * { visibility: visible !important; }
   html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
-  .ask-book { position: absolute; left: 0; top: 0; width: 100%; }
+  /* The page as the printer cuts it. Text 12 on 17pt, captions 12 on 16pt, and nothing under 12pt but the page number. */
+  @page { size: 156mm 234mm; margin: 18mm 17mm 20mm; @bottom-center { content: counter(page); font-family: Georgia, serif; font-size: 9pt; color: #070d14; } }
+  @page :first { @bottom-center { content: none; } }
+  .ask-book { position: absolute; left: 0; top: 0; width: 100%; background: none; font-size: 12pt; line-height: 17pt; }
   .ask-book-bar { display: none !important; }
   /* The app hides decoration on paper. Here the shape is the voice. */
   .ask-book svg[aria-hidden="true"] { display: block !important; }
+  /* Solid ink only. */
+  .ask-book-dot { fill: #070d14; }
   .ask-book-sheet { max-width: none; padding: 0; }
-  .ask-book-title { break-after: page; }
-  @page { margin: 22mm 20mm; }
+  .ask-book-cover { aspect-ratio: auto; max-width: none; height: 195mm; margin: 0; }
+  .ask-book-face { gap: 12mm; }
+  .ask-book-face > svg { width: 78mm; }
+  .ask-book h1 { font-size: 34pt; line-height: 38pt; }
+  .ask-book-imprint { font-size: 18pt; }
+  /* One answer to a page, its question at the top. */
+  .ask-book-entry, .ask-book-colophon { padding-top: 0; break-before: page; }
+  .ask-book h2 { font-size: 18pt; line-height: 22pt; margin-bottom: 4pt; }
+  .ask-book-by, .ask-book-note, .ask-book-listen, .ask-book-reply { font-size: 12pt; line-height: 16pt; }
+  .ask-book-by { margin-bottom: 10pt; }
+  .ask-book-listen { break-inside: avoid; }
 }
 `;
 
@@ -146,9 +189,6 @@ export function AskBook() {
   const names = [...new Set(pages.map((p) => p.toName))];
   // The cover wears the first voice in the book.
   const cover = pages.find((p) => p.levels)?.levels ?? null;
-  // The family's water as it is today, kept still for the cover. No other book has it.
-  const [plate, setPlate] = useState('');
-  useEffect(() => { if (pages.length) setPlate(captureWater()); }, [pages.length]);
 
   return (
     <div className="ask-book">
@@ -176,36 +216,12 @@ export function AskBook() {
           </p>
         ) : (
           <>
-            <section className="ask-book-title">
-              {plate ? (
-                <figure className="ask-book-plate">
-                  <img src={plate} alt="" />
-                  <figcaption className="ask-book-by">Your water on {new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}. It is made from these answers, and no other book has it.</figcaption>
-                </figure>
-              ) : <InkShape levels={cover} size={360} />}
-              <h1>{names.length === 1 ? `${names[0]}, in their own words` : 'In their own words'}</h1>
-              {names.length > 1 && <p className="ask-book-by">
-                {names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} and others`}
-              </p>}
-              <p className="ask-book-note">
-                {pages.length} {pages.length === 1 ? 'answer' : 'answers'}, collected up to {day(pages[pages.length - 1].answeredAt)}.
-              </p>
-              {pages.some((p) => p.listenUrl) && (
-                <p className="ask-book-note">
-                  Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it.
-                  Anyone with this book can listen, so mind who you give it to.
-                </p>
-              )}
-              {data?.between ? (
-                <p className="ask-book-note">
-                  {data.between} {data.between === 1 ? 'answer was' : 'answers were'} left out, because the person asked to keep {data.between === 1 ? 'it' : 'them'} between you.
-                </p>
-              ) : null}
-              {data?.locked ? (
-                <p className="ask-book-note">
-                  {data.locked} more {data.locked === 1 ? 'answer is' : 'answers are'} not included: this device does not hold the key.
-                </p>
-              ) : null}
+            <section className="ask-book-cover">
+              <div className="ask-book-face">
+                <InkShape levels={cover} size={360} cover />
+                <h1 dir="auto">{names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} and others`}</h1>
+              </div>
+              <Imprint />
             </section>
 
             {pages.map((p) => (
@@ -226,6 +242,29 @@ export function AskBook() {
                 ))}
               </section>
             ))}
+
+            <section className="ask-book-colophon">
+              <p className="ask-book-note">
+                {pages.length} {pages.length === 1 ? 'answer' : 'answers'}, collected up to {day(pages[pages.length - 1].answeredAt)}.
+              </p>
+              {pages.some((p) => p.listenUrl) && (
+                <p className="ask-book-note">
+                  Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it.
+                  Anyone with this book can listen, so mind who you give it to.
+                </p>
+              )}
+              {data?.between ? (
+                <p className="ask-book-note">
+                  {data.between} {data.between === 1 ? 'answer was' : 'answers were'} left out, because the person asked to keep {data.between === 1 ? 'it' : 'them'} between you.
+                </p>
+              ) : null}
+              {data?.locked ? (
+                <p className="ask-book-note">
+                  {data.locked} more {data.locked === 1 ? 'answer is' : 'answers are'} not included: this device does not hold the key.
+                </p>
+              ) : null}
+              <Imprint />
+            </section>
           </>
         )}
       </div>

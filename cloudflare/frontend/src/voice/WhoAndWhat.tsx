@@ -5,12 +5,31 @@ import { personOf, setPerson } from '../lib/people';
 /**
  * Who you are asking, and a question about them. The questions change with the
  * person: a word like "Mom" or "Opa" says enough, and otherwise the asker is
- * asked once. Used on the home page and on /ask/new.
+ * asked once. Used on the home page and on /ask/new, so the first screen is
+ * written once: two fields, the page's main button (`children`), then two
+ * questions to start from and the way to more.
  */
-export function WhoAndWhat({ toName, question, onName, onQuestion, known = [], error }: {
+export interface Missing { field: 'name' | 'question'; say: string }
+/**
+ * The main button is never greyed out. Tapped too soon, it puts the cursor in
+ * the first empty field and says in words what is missing. Null when nothing is.
+ */
+export function missing(toName: string, question: string): Missing | null {
+  const m: Missing | null = !toName.trim() ? { field: 'name', say: 'Write who you would like to ask.' }
+    : !question.trim() ? { field: 'question', say: 'Write your question, or tap one of the questions below.' } : null;
+  if (m) document.getElementById(m.field === 'name' ? 'ask-to' : 'ask-q')?.focus();
+  return m;
+}
+
+export function WhoAndWhat({ toName, question, onName, onQuestion, known = [], missing: miss, children }: {
   toName: string; question: string; onName: (v: string) => void; onQuestion: (v: string) => void;
-  known?: string[]; error?: string | null;
+  known?: string[]; missing?: Missing | null;
+  /** What sits between the fields and the questions to start from: the main button. */
+  children?: React.ReactNode;
 }) {
+  const [more, setMore] = useState(false);
+  const nameError = miss?.field === 'name' && !toName.trim() ? miss.say : null;
+  const error = miss?.field === 'question' && !question.trim() ? miss.say : null;
   const [picked, setPicked] = useState<{ name: string; id: RelationId } | null>(null);
   const [changing, setChanging] = useState(false);
   const name = toName.trim();
@@ -22,8 +41,10 @@ export function WhoAndWhat({ toName, question, onName, onQuestion, known = [], e
     <>
       <div>
         <label htmlFor="ask-to" className="qa-label">Who would you like to ask?</label>
-        <input id="ask-to" dir="auto" className="qa-field" placeholder="Their name, or what you call them" autoComplete="off"
-          value={toName} maxLength={60} onChange={(e) => onName(e.target.value)} />
+        <input id="ask-to" dir="auto" className="qa-field" placeholder="Their name" autoComplete="off"
+          value={toName} maxLength={60} onChange={(e) => onName(e.target.value)}
+          aria-invalid={nameError ? 'true' : undefined} aria-describedby={nameError ? 'ask-to-err' : undefined} />
+        {nameError && <p id="ask-to-err" role="alert" className="qa-warn" style={{ marginTop: 8 }}>{nameError}</p>}
         {!name && known.length > 0 && (
           <div className="qa-choices" style={{ marginTop: 10 }}>
             {known.map((n) => <button key={n} type="button" dir="auto" className="qa-choice" aria-pressed="false" onClick={() => onName(n)}>{n}</button>)}
@@ -54,12 +75,16 @@ export function WhoAndWhat({ toName, question, onName, onQuestion, known = [], e
           value={question} maxLength={300} onChange={(e) => onQuestion(e.target.value)}
           aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'ask-q-err' : undefined} />
         {error && <p id="ask-q-err" role="alert" className="qa-warn" style={{ marginTop: 8 }}>{error}</p>}
-        {!question && (
-          <div role="group" aria-label={name ? `Questions for ${name}` : 'Questions to start with'} style={{ marginTop: 6 }}>
-            {starters.slice(0, 4).map((q) => <button key={q} type="button" className="qa-line" onClick={() => onQuestion(q)}>{q}</button>)}
-          </div>
-        )}
       </div>
+
+      {children}
+
+      {!question && (
+        <div role="group" aria-label={name ? `Questions for ${name}` : 'Questions to start with'}>
+          {starters.slice(0, more ? 6 : 2).map((q) => <button key={q} type="button" className="qa-line" onClick={() => onQuestion(q)}>{q}</button>)}
+          {!more && starters.length > 2 && <button type="button" className="qa-btn plain" onClick={() => setMore(true)}>More questions</button>}
+        </div>
+      )}
     </>
   );
 }

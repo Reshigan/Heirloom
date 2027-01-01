@@ -1,5 +1,5 @@
 import { askStep } from '../lib/attribution';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import { canRecord, useRecorder, type RecordProblem, type Take } from '../lib/us
 import { dropDraft, findDraft, keepDraft } from '../lib/voiceDraft';
 import { marked, personOf, setMark } from '../lib/people';
 import { savedCode } from '../lib/askBackup';
+import { opensOnPaper } from '../lib/paper';
 import { nextQuestion } from '../lib/questions';
 import { useAuthStore } from '../stores/authStore';
 import { Live, SayIt, takeItem } from '../voice/Recorder';
@@ -148,6 +149,8 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
   // The microphone will not work in this window: offer the way to one where it does.
   const [noMic, setNoMic] = useState(() => !canRecord());
   const [denied, setDenied] = useState(false);
+  // Refused the microphone: the way back to it comes first, and the text field opens only when asked for.
+  const [typeOpen, setTypeOpen] = useState(false);
   const [linkNote, setLinkNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState(''); // spoken once to screen readers; the clock is not
@@ -219,7 +222,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
   useEffect(() => {
     if (firstStep.current) { firstStep.current = false; return; }
     root.current?.querySelector<HTMLElement>('[data-step-focus]')?.focus();
-  }, [mode, redo]);
+  }, [mode, redo, typeOpen]);
 
   const start = () => {
     setError(null);
@@ -312,7 +315,6 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
   );
   const before = (
     <>
-      {sending && <ProgressHair />}
       {slow && <p role="alert" className="qa-warn">{words.slow}</p>}
       {error && <p role="alert" className="qa-warn">{error}</p>}
       {beaten && (
@@ -344,40 +346,45 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
 
   return (
     <div ref={root}>
-      <p>{say('asked')}</p>
+      <p className="qa-asked">{say('asked')}</p>
       {/* Stays in view at every step, for anyone who cannot hear the voice. */}
       <h1 dir="auto" className="qa-question" style={{ margin: '6px 0 20px' }}>{ask.question}</h1>
       {ask.why && <p dir="auto" style={{ marginBottom: 24 }}>{ask.why}</p>}
       <p role="status" className="qa-sr">{said}</p>
 
       {rec.recording ? <Live rec={rec} maxSeconds={MAX_ANSWER} words={words} /> : mode === 'idle' ? (
-        <div className="qa-stack">
-          {noticeLine}
-          {ask.outcome === 'declined' && <p>{words.saidNo}</p>}
-          {ask.hasQuestionAudio && (
-            <VoicePlayer items={[voiceAt(room, `q-${token}`, '/question', ask.questionAudioType, ask.questionLevels)]}
-              small primary={!heardAsk} play={say('hearAsk')} halt={words.stop} {...playerWords(words)} onEnded={() => setHeardAsk(true)} onPaused={() => setHeardAsk(true)} onStuck={() => setHeardAsk(true)} />
-          )}
-          {ask.hasQuestionAudio && heardAsk && <p role="status">{words.yourTurn}</p>}
-          <p className="qa-quiet">{words.allowMic}</p>
-          <button type="button" className={`qa-btn${ask.outcome !== 'declined' && (!ask.hasQuestionAudio || heardAsk) ? ' primary' : ''}`} data-step-focus={notice ? undefined : true} onClick={start}>{words.record}</button>
-          <p className="qa-quiet">{say('noAccount')}</p>
-          <p className="qa-quiet">{words.justTalk}</p>
-          <button type="button" className="qa-btn" style={{ marginTop: 8 }} onClick={() => { setNotice(null); setMode('typing'); }}>{words.type}</button>
-          <button type="button" className="qa-btn plain" onClick={() => setMode('decline')}>{words.notThisOne}</button>
-          <p className="qa-quiet" style={{ borderTop: '1px solid var(--rule)', paddingTop: 20, marginTop: 8 }}>
-            {say('whoHears')} {words.sentThrough}
-          </p>
-        </div>
+        <>
+          <div className="qa-stack">
+            {noticeLine}
+            {ask.outcome === 'declined' && <p>{words.saidNo}</p>}
+            {ask.hasQuestionAudio && (
+              <VoicePlayer items={[voiceAt(room, `q-${token}`, '/question', ask.questionAudioType, ask.questionLevels)]}
+                small primary={!heardAsk} play={say('hearAsk')} halt={words.stop} {...playerWords(words)} onEnded={() => setHeardAsk(true)} onPaused={() => setHeardAsk(true)} onStuck={() => setHeardAsk(true)} />
+            )}
+            {ask.hasQuestionAudio && heardAsk && <p role="status">{words.yourTurn}</p>}
+          </div>
+          {/* Never off the first screen, however long the question or large the text. It is
+              a child of the block that holds the question, so it can stay in view over it. */}
+          <div className="qa-pin">
+            <button type="button" className={`qa-btn big${ask.outcome !== 'declined' && (!ask.hasQuestionAudio || heardAsk) ? ' primary' : ''}`} data-step-focus={notice ? undefined : true} onClick={start}>{words.record}</button>
+          </div>
+          <div className="qa-stack">
+            <p className="qa-quiet">{words.allowMic}</p>
+            <p className="qa-quiet">{words.noAccount}</p>
+            <button type="button" className="qa-btn plain" onClick={() => { setNotice(null); setMode('typing'); }}>{words.type}</button>
+            <button type="button" className="qa-btn plain" onClick={() => setMode('decline')}>{words.notThisOne}</button>
+            <p className="qa-quiet" style={{ borderTop: '1px solid var(--rule)', paddingTop: 20, marginTop: 8 }}>{say('whoHears')}</p>
+          </div>
+        </>
       ) : mode === 'review' && take ? (
         <div className="qa-stack">
           {noticeLine}
           {!notice && <p tabIndex={-1} data-step-focus className="qa-focus">{say('notSent')}</p>}
           <VoicePlayer small items={[takeItem(take)]} total={take.seconds} play={words.listenIt} halt={words.pause} {...playerWords(words)}
             save={beaten ? { name: ask.toName, label: words.save } : undefined} />
-          {before}
-          {!beaten && <button type="button" className="qa-btn primary" disabled={busy} onClick={send}>{sendLabel}</button>}
           {!beaten && between}
+          {before}
+          {!beaten && <button type="button" className={`qa-btn primary${busy ? ' busy' : ''}`} disabled={busy} onClick={send}>{sendLabel}</button>}
           <p className="qa-quiet">{kept ? words.kept : words.keepOpen}</p>
           {redo ? (
             <>
@@ -393,23 +400,23 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
                 void dropDraft(token); setMode('idle');
               }}>{words.yesAgain}</button>
             </>
-          ) : <button type="button" className="qa-btn" style={{ marginTop: 16 }} disabled={busy} onClick={() => setRedo(true)}>{words.again}</button>}
+          ) : <button type="button" className="qa-btn plain" disabled={busy} onClick={() => setRedo(true)}>{words.again}</button>}
+        </div>
+      ) : denied && !take && !beaten && !typeOpen && !text ? (
+        // The microphone was refused: what happened, the way to try again, then the way round it.
+        <div className="qa-stack">
+          {noticeLine}
+          <button type="button" className="qa-btn primary" style={{ marginTop: 8 }} onClick={start}>{words.micAgain}</button>
+          <p className="qa-quiet">{/iPhone|iPad|iPod/.test(navigator.userAgent) ? words.deniedHelpIphone : /Android/.test(navigator.userAgent) ? words.deniedHelpAndroid : words.deniedHelpOther}</p>
+          <button type="button" className="qa-btn" onClick={() => setTypeOpen(true)}>{words.typeInstead}</button>
+          <button type="button" className="qa-btn plain" onClick={() => setMode('decline')}>{words.notThisOne}</button>
+          <p className="qa-quiet">{say('whoHears')}</p>
         </div>
       ) : (
         <div className="qa-stack">
           {!beaten && noticeLine}
-          {denied && !take && !beaten && (
-            <>
-              <button type="button" className="qa-btn primary" disabled={busy} onClick={start}>{words.micAgain}</button>
-              <p className="qa-quiet">{words.deniedHelp}</p>
-            </>
-          )}
-          <div>
-            <label htmlFor="ask-answer" className="qa-label">{words.yourAnswer}</label>
-            <textarea id="ask-answer" dir="auto" className="qa-field" rows={5} maxLength={5000} value={text}
-              readOnly={sending} onChange={(e) => setText(e.target.value)} style={{ resize: 'vertical' }} data-step-focus={notice ? undefined : true} />
-          </div>
-          {noMic && !beaten && (
+          {/* Only under the sentence that explains it: this window cannot record, another browser can. */}
+          {noMic && !denied && !beaten && notice && (
             <>
               <button type="button" className="qa-btn plain" onClick={async () => {
                 try { await navigator.clipboard.writeText(askLink(token, askKey)); setLinkNote(words.linkCopied); } catch { setLinkNote(words.copyFailed); }
@@ -418,15 +425,20 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
               {linkNote === words.copyFailed && <input aria-label={words.copyLink} className="qa-field" readOnly value={askLink(token, askKey)} onFocus={(e) => e.currentTarget.select()} />}
             </>
           )}
-          {before}
-          {!beaten && <button type="button" className="qa-btn primary" disabled={busy || !text.trim()} onClick={send}>{sendLabel}</button>}
+          <div>
+            <label htmlFor="ask-answer" className="qa-label">{words.yourAnswer}</label>
+            <textarea id="ask-answer" dir="auto" className="qa-field" rows={5} maxLength={5000} value={text}
+              readOnly={sending} onChange={(e) => setText(e.target.value)} style={{ resize: 'vertical' }} data-step-focus={notice && !typeOpen ? undefined : true} />
+          </div>
           {!beaten && between}
-          {canRecord() && !beaten && !(denied && !take) && (
+          {before}
+          {!beaten && <button type="button" className={`qa-btn primary${busy ? ' busy' : ''}`} disabled={busy || !text.trim()} onClick={send}>{sendLabel}</button>}
+          {canRecord() && !beaten && (
             <button type="button" className="qa-btn" style={{ marginTop: 16 }} disabled={sending}
               onClick={() => (take ? setMode('review') : notice ? start() : setMode('idle'))}>{take ? words.stillHereBack : notice ? words.micAgain : words.ratherRecord}</button>
           )}
           <button type="button" className="qa-btn plain" onClick={() => setMode('decline')}>{words.notThisOne}</button>
-          <p className="qa-quiet">{say('whoHears')} {words.sentThrough}</p>
+          <p className="qa-quiet">{say('whoHears')}</p>
         </div>
       )}
     </div>
@@ -775,10 +787,24 @@ export function AskAnswer() {
     token: token!, askKey, ask: data, words,
     say: (k, extra) => fill(words[k], { from: data.fromName, to: data.toName, ...extra }),
   } : null, [data, token, askKey, words]);
-  const lone: React.CSSProperties = { paddingTop: '16vh', textAlign: 'center', fontSize: 20 };
+  // Paper for everyone but the person who asked (voice.css .qa-paper). No water
+  // behind it (ClothBackdrop listens), and the browser's own bar matches.
+  const paper = data ? !data.asker : opensOnPaper();
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+    root.toggleAttribute('data-paper', paper);
+    metas.forEach((m) => { m.content = paper ? '#f4ecdc' : '#070d14'; });
+    window.dispatchEvent(new Event('hl:paper'));
+    return () => {
+      root.removeAttribute('data-paper');
+      metas.forEach((m) => { m.content = '#070d14'; });
+      window.dispatchEvent(new Event('hl:paper'));
+    };
+  }, [paper]);
 
   return (
-    <ClothShell topbarCenter={<HLogo size={22} />}
+    <ClothShell noTopbar={paper} className={paper ? 'qa-paper' : undefined} topbarCenter={<HLogo size={22} />}
       topbarLeft={room?.ask.asker ? <Link to="/ask" className="qa-back">People</Link> : undefined}>
       <Helmet>
         {/* The title stays generic: titles reach browser history and sync. */}
@@ -789,19 +815,25 @@ export function AskAnswer() {
       {/* In the shell's own scroller, below its topbar: no second offset, so
           the record button is on the first screen of a small phone. */}
       <div className="qa qa-page">
-        {!hasKey ? <p style={lone}>{words.noKey}</p>
+        {/* A link that cannot be opened reads where a question would, at a question's size. */}
+        {!hasKey ? <h1 className="qa-question qa-lone">{words.noKey}</h1>
           : isLoading ? (
-            <div style={{ paddingTop: '16vh' }}>
+            <div className="qa-lone">
               <ProgressHair />
-              <p style={{ marginTop: 16, fontSize: 20 }}>{words.opening}</p>
+              <p style={{ marginTop: 16 }}>{words.opening}</p>
             </div>
           ) : !room && isError && (error as { response?: { status?: number } })?.response?.status !== 404 ? (
             // Not a dead link: no signal, or the server is busy. Say so, and let them try again.
-            <div style={lone}>
-              <p role="alert">{words.noSignalOpen}</p>
+            <div className="qa-lone">
+              <h1 role="alert" className="qa-question">{words.noSignalOpen}</h1>
               <button type="button" className="qa-btn primary" style={{ marginTop: 24 }} onClick={() => refetch()}>{words.tryAgain}</button>
             </div>
-          ) : !room ? <p style={lone}>{words.dead}</p>
+          ) : !room ? (
+            <div className="qa-lone">
+              <h1 className="qa-question">{words.dead}</h1>
+              <p style={{ marginTop: 16 }}>{words.deadNext}</p>
+            </div>
+          )
             : end === 'sent' ? (
               <Ending title={room.say('thanks')} lines={[words.thanksKept, room.say('thanksBack')]}>
                 <p className="qa-quiet">{words.close}</p>
@@ -814,6 +846,7 @@ export function AskAnswer() {
                   <Answerer room={room} onDeclined={() => setEnd('declined')} onDone={(ours) => { setMine(ours); setEnd(ours ? 'sent' : null); refresh(); }} />
                 ) : mine && !room.ask.asker ? <Mine room={room} onNotMe={() => { setMark('mine', token!, false); setMine(false); }} onChanged={refresh} onGone={() => { setMine(false); setEnd('gone'); refresh(); }} />
                   : <Answered room={room} onChanged={refresh} onMine={() => { setMark('mine', token!); setMine(true); }} />}
+        {paper && <footer className="qa-foot"><HLogo size="md" /></footer>}
       </div>
     </ClothShell>
   );

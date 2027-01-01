@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -100,6 +99,9 @@ fun ringPath(levels: List<Double>, ring: Int): String = buildString {
 
 private class Water { var flow = 0.0; var swell = 0.0; var before = 0L }
 
+/** A saved voice with no levels, or only silence, has no shape: it is drawn as its dot alone, never as plain circles. */
+fun shaped(levels: List<Double>?): List<Double>? = levels?.takeIf { l -> l.any { it > 0 } }
+
 /**
  * A voice as ripples. Still when nobody is speaking. While a voice is live or
  * [moving], rings leave the centre and open outwards, and the part already
@@ -112,18 +114,21 @@ private class Water { var flow = 0.0; var swell = 0.0; var before = 0L }
 fun VoiceShape(
     levels: List<Double>?, modifier: Modifier = Modifier, small: Boolean = false,
     moving: Boolean = false, progress: () -> Double? = { null }, live: List<Double>? = null,
+    ink: Boolean = false, // on the book's paper: every line and the dot in ink
 ) {
     val still = reducedMotion()
     val water = remember { Water() }
     var now by remember { mutableLongStateOf(0L) }
     val awake = moving || live != null
+    // Only a recording under way rests as still rings. A saved voice that left no levels is its dot and nothing else.
+    val bare = live == null && shaped(levels) == null
     LaunchedEffect(awake, still) {
         if (!awake) return@LaunchedEffect
         // With animations removed nothing flows, but the lit part still keeps up.
         while (true) if (still) { delay(500); now++ } else withInfiniteAnimationFrameMillis { now = it }
     }
     Canvas(
-        modifier.then(if (small) Modifier.size(84.dp) else Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f))
+        modifier.then(if (small) Modifier.size(84.dp) else if (bare) Modifier.size(48.dp) else Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f))
             .clearAndSetSemantics {},
     ) {
         val dt = (now - water.before).coerceIn(0, 64)
@@ -139,11 +144,13 @@ fun VoiceShape(
         water.swell += (loud - water.swell) * min(1.0, dt / 120.0)
         // Louder speech sends the ripples out faster, as a heavier drop would.
         water.flow = if (flows) (water.flow + dt / 1000.0 * (0.35 + water.swell * 0.5)) % 1 else 0.0
-        ripples(shown, water.flow, at, if (flows) water.swell else 0.0, small)
+        if (!bare) ripples(shown, water.flow, at, if (flows) water.swell else 0.0, small, ink)
+        // The dot is the same size with its rings and without them.
+        drawCircle(if (ink) Ground else Warm, if (small) 3.dp.toPx() else (6 + (if (bare || !flows) 0.0 else water.swell) * 4).dp.toPx(), center)
     }
 }
 
-private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, swell: Double, small: Boolean) {
+private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, swell: Double, small: Boolean, ink: Boolean) {
     val mid = size.minDimension / 2.0
     val reach = mid * 0.98 * (0.94 + swell * 0.06)
     val steps = if (small) 72 else 180
@@ -154,8 +161,10 @@ private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, s
         val out = ring / (RINGS - 1)
         if (out > 1) continue
         val edge = if (flow > 0) min(1.0, out * 5) * min(1.0, (1 - out) * 4) else 1.0
-        val base = (0.92 - out * 0.62) * edge
-        val stroke = Stroke(((if (small) 1.0 else 1.7 - out * 0.7) * size.minDimension / (if (small) 84 else 340)).toFloat(), join = StrokeJoin.Round)
+        // Still, the outermost ring is 0.62. Nothing that moves goes under 0.46: 3 to 1 on the ground and on paper.
+        val base = if (flow > 0) max(0.46, (0.92 - out * 0.30) * edge) else 0.92 - out * 0.30
+        // Never thinner than 1.5dp, whatever the size it is drawn at.
+        val stroke = Stroke((if (small) 1.5 else 2.0 - out * 0.5).dp.toPx(), join = StrokeJoin.Round)
         fun outline(to: Double) = Path().apply {
             for (i in 0..ceil(to * steps).toInt()) {
                 val turn = min(to, i.toDouble() / steps)
@@ -166,8 +175,8 @@ private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, s
                 if (i == 0) moveTo(x, y) else lineTo(x, y)
             }
         }
-        drawPath(outline(1.0), (if (out < 0.34) Warm else Bone).copy(alpha = (if (at == null) base else base * 0.42).toFloat()), style = stroke)
-        if (at != null && at > 0) drawPath(outline(min(1.0, at)), Warm.copy(alpha = min(1.0, base * 1.25).toFloat()), style = stroke)
+        // Every line is bone (ink on paper). Amber is only what has been heard, and the dot.
+        drawPath(outline(1.0), (if (ink) Ground else Bone).copy(alpha = (if (at == null) base else 0.46).toFloat()), style = stroke)
+        if (at != null && at > 0) drawPath(outline(min(1.0, at)), Warm, style = stroke)
     }
-    drawCircle(Warm, (size.minDimension * (if (small) 0.035 else 0.018 + swell * 0.012)).toFloat(), Offset(mid.toFloat(), mid.toFloat()))
 }

@@ -11,7 +11,11 @@ import android.net.Uri
 import androidx.compose.ui.autofill.ContentType
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -20,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +43,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.Row
 
 fun view(context: Context, url: String) {
     try {
@@ -90,6 +98,8 @@ fun App(vm: AppViewModel) {
 
 // ── signing in ──────────────────────────────────────────────────────────────
 
+private const val TERMS = "I accept the terms and the privacy notice."
+
 // 0 the question, 1 the account that keeps it, 2 signing in.
 @Composable
 private fun AuthScreen(vm: AppViewModel) {
@@ -103,31 +113,46 @@ private fun AuthScreen(vm: AppViewModel) {
     var terms by rememberSaveable { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
     val creating = step == 1
+    val needs = remember { Needs() }
     val to = { next: Int -> step = next; vm.authError = null }
     BackHandler(enabled = step != 0 && vm.tempToken == null && !vm.authBusy) { to(0) }
 
     // The question comes first, and is sent nowhere until there is an account to keep it.
-    if (step == 0) return Page {
+    if (step == 0) return Page(foot = {
+        vm.notice?.let { Status(it); Gap(12) }
+        Btn("Ask this question", Modifier.fillMaxWidth()) { if (needs.met(Triple(vm.toName.isNotBlank(), WHO, "Write who you would like to ask."), Triple(vm.question.isNotBlank(), WHAT, "Write your question, or choose one of the questions under the box."))) to(1) }
+    }) {
         Rise {
             Wordmark()
             Heading("Ask someone you love one question.")
             Gap(12)
             BasicText("They tap a link and talk. They need no app and no account.", style = Quiet)
-            Gap(32)
+            Gap(24)
         }
-        Rise(1) {
-            AskFields(vm)
-            Gap(28)
-            Btn("Ask this question", Modifier.fillMaxWidth(), enabled = vm.toName.isNotBlank() && vm.question.isNotBlank()) { to(1) }
-            vm.notice?.let { Status(it) }
+        Rise {
+            AskFields(vm, needs)
         }
-        Rise(2) {
+        Rise {
             Gap(16)
             Btn("I already have an account", kind = Kind.Plain) { to(2) }
         }
     }
 
-    Page {
+    val create = {
+        if (needs.met(
+                Triple(firstName.isNotBlank(), "Your first name", "Write your first name."),
+                Triple(lastName.isNotBlank(), "Your last name", "Write your last name."),
+                Triple(email.isNotBlank(), "Email", "Write your email address."),
+                Triple(password.length >= 8, "Password", "Your password needs at least 8 characters."),
+                Triple(terms, TERMS, "Tick this box to accept the terms and the privacy notice."),
+            )) vm.signUp(email, password, firstName, lastName)
+    }
+    // Making the account: its one button stays at the bottom edge, as the first screen's does.
+    Page(foot = if (!creating || vm.tempToken != null) null else ({
+        vm.authError?.let { Status(it); Gap(12) }
+        Btn(if (vm.authBusy) "Creating…" else "Keep my question and go on", Modifier.fillMaxWidth(), enabled = !vm.authBusy, onClick = create)
+        if (vm.authBusy) ProgressLine()
+    })) {
         Rise {
             if (vm.tempToken != null) {
                 Wordmark()
@@ -146,45 +171,47 @@ private fun AuthScreen(vm: AppViewModel) {
             }
             Gap(32)
         }
-        Rise(1) {
+        Rise {
         if (vm.tempToken != null) {
-            Field("Your code", code, { code = it }, max = 12, keyboard = KeyboardType.Number)
+            Field("Your code", code, { code = it }, max = 12, keyboard = KeyboardType.Number, needs = needs)
             Gap(24)
-            Btn(if (vm.authBusy) "Checking…" else "Continue", Modifier.fillMaxWidth(), enabled = !vm.authBusy && code.isNotBlank()) { vm.verifyCode(code) }
+            Btn(if (vm.authBusy) "Checking…" else "Continue", Modifier.fillMaxWidth(), enabled = !vm.authBusy) {
+                if (needs.met(Triple(code.isNotBlank(), "Your code", "Type the code from your authenticator app."))) vm.verifyCode(code)
+            }
             Btn("Start again", kind = Kind.Plain, enabled = !vm.authBusy) { vm.tempToken = null; vm.authError = null; code = "" }
         } else {
             if (creating) {
-                Field("Your first name", firstName, { firstName = it }, max = 60, capitalize = KeyboardCapitalization.Words, autofill = ContentType.PersonFirstName)
+                Field("Your first name", firstName, { firstName = it }, max = 60, capitalize = KeyboardCapitalization.Words, autofill = ContentType.PersonFirstName, needs = needs)
                 Gap(20)
-                Field("Your last name", lastName, { lastName = it }, max = 60, capitalize = KeyboardCapitalization.Words, autofill = ContentType.PersonLastName)
+                Field("Your last name", lastName, { lastName = it }, max = 60, capitalize = KeyboardCapitalization.Words, autofill = ContentType.PersonLastName, needs = needs)
                 Gap(20)
             }
-            Field("Email", email, { email = it }, keyboard = KeyboardType.Email, autofill = ContentType.Username + ContentType.EmailAddress)
+            Field("Email", email, { email = it }, keyboard = KeyboardType.Email, autofill = ContentType.Username + ContentType.EmailAddress, needs = needs)
             Gap(20)
-            Field("Password", password, { password = it }, password = true, autofill = if (creating) ContentType.NewPassword else ContentType.Password)
+            Field("Password", password, { password = it }, password = true, autofill = if (creating) ContentType.NewPassword else ContentType.Password, needs = needs)
             if (creating) {
                 BasicText("At least 8 characters.", style = Quiet)
                 Gap(20)
-                Check(terms, "I accept the terms and the privacy notice.") { terms = it }
+                Check(terms, TERMS, needs) { terms = it }
                 Btn("Read the terms", kind = Kind.Plain) { view(context, "https://heirloom.blue/terms") }
                 Btn("Read the privacy notice", kind = Kind.Plain) { view(context, "https://heirloom.blue/privacy") }
             }
-            Gap(16)
-            if (creating) {
-                val ready = firstName.isNotBlank() && lastName.isNotBlank() && email.isNotBlank() && password.length >= 8 && terms
-                Btn(if (vm.authBusy) "Creating…" else "Keep my question and go on", Modifier.fillMaxWidth(), enabled = !vm.authBusy && ready) {
-                    vm.signUp(email, password, firstName, lastName)
-                }
-            } else {
-                Btn(if (vm.authBusy) "Signing in…" else "Sign in", Modifier.fillMaxWidth(), enabled = !vm.authBusy && email.isNotBlank() && password.isNotEmpty()) {
-                    vm.signIn(email, password)
+            if (!creating) {
+                Gap(16)
+                Btn(if (vm.authBusy) "Signing in…" else "Sign in", Modifier.fillMaxWidth(), enabled = !vm.authBusy) {
+                    if (needs.met(
+                            Triple(email.isNotBlank(), "Email", "Write your email address."),
+                            Triple(password.isNotEmpty(), "Password", "Type your password."),
+                        )) vm.signIn(email, password)
                 }
             }
         }
-        if (vm.authBusy) ProgressLine()
-        vm.authError?.let { Status(it) }
+        if (!creating || vm.tempToken != null) {
+            if (vm.authBusy) ProgressLine()
+            vm.authError?.let { Status(it) }
         }
-        if (vm.tempToken == null && !creating) Rise(2) {
+        }
+        if (vm.tempToken == null && !creating) Rise {
             Gap(16)
             Btn("I forgot my password", kind = Kind.Plain) { view(context, "https://heirloom.blue/forgot-password") }
             Btn("I am new here", kind = Kind.Plain, enabled = !vm.authBusy) { to(0) }
@@ -220,7 +247,7 @@ private fun DeleteScreen(vm: AppViewModel) {
             Gap(16)
             BasicText("The links you sent stop working. This cannot be undone, and we cannot bring any of it back.", style = Prose)
         }
-        Rise(1) {
+        Rise {
             // Said above the field it is about: the keyboard rises from below and never covers it.
             vm.deleteError?.let { Status(it) }
             Gap(24)
@@ -282,25 +309,27 @@ private fun BookScreen(vm: AppViewModel) {
                 style = Prose,
             )
             else -> {
-                // The cover wears the member's water as it is today, or the first voice in the book.
-                var plate by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-                LaunchedEffect(Unit) { theWater.get()?.picture { plate = it } }
-                Column(Modifier.fillMaxWidth().border(2.dp, Hairline).padding(horizontal = 24.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val water = plate
-                    if (water != null) {
-                        androidx.compose.foundation.Image(water.asImageBitmap(), null, Modifier.fillMaxWidth(), contentScale = androidx.compose.ui.layout.ContentScale.FillWidth)
-                        Gap(12)
-                        BasicText("Your water today. No other book has it.", style = Quiet)
-                    } else VoiceShape(bookVoice(pages))
-                    Gap(28)
-                    Heading(bookTitle(pages), Title)
-                    Gap(12)
-                    BasicText(bookNames(pages), style = Prose.copy(fontStyle = Italic, color = BoneDim))
+                // The cover: paper, two wide by three tall, no frame. The first voice in the book in ink, the name under it, and whose book it is at the foot.
+                Column(
+                    Modifier.align(Alignment.CenterHorizontally).widthIn(max = 320.dp).fillMaxWidth().aspectRatio(2f / 3f).background(Paper).padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
+                        VoiceShape(bookVoice(pages), Modifier.weight(1f, fill = false), ink = true)
+                        Gap(16)
+                        Heading(bookNames(pages), Title.copy(color = Ground, textAlign = TextAlign.Center))
+                    }
+                    Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically) {
+                        Image(painterResource(R.drawable.mark_small), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(Ground))
+                        BasicText("Heirloom", Modifier.padding(start = 8.dp), Subtitle.copy(fontSize = 18.sp, lineHeight = 22.sp, color = Ground, letterSpacing = (-0.01).em))
+                    }
                 }
                 Gap(24)
-                Btn("Print, or save as PDF", Modifier.fillMaxWidth()) { printing.value = printBook(context, bookTitle(pages), bookHtml(pages, vm.bookLocked, vm.bookBetween, plate?.let(::jpegDataUri), ::qrDataUri)) }
+                val notes = bookNotes(pages, vm.bookLocked, vm.bookBetween)
+                BasicText(notes.first(), Modifier.padding(bottom = 12.dp), Quiet) // how many, and up to when
+                Btn("Print, or save as PDF", Modifier.fillMaxWidth()) { printing.value = printBook(context, bookTitle(pages), bookHtml(pages, vm.bookLocked, vm.bookBetween, ::qrDataUri)) }
                 Gap(16)
-                bookNotes(pages, vm.bookLocked, vm.bookBetween).forEach { BasicText(it, Modifier.padding(bottom = 12.dp), Quiet) }
+                notes.drop(1).forEach { BasicText(it, Modifier.padding(bottom = 12.dp), Quiet) }
 
                 pages.forEach { p ->
                     Rule()
@@ -345,6 +374,7 @@ private fun KeepScreen(vm: AppViewModel) {
     BackHandler(onBack = back)
     var typed by remember { mutableStateOf("") }
     var lost by rememberSaveable { mutableStateOf(false) }
+    val needs = remember { Needs() }
     val code = vm.code
 
     Page {
@@ -356,9 +386,10 @@ private fun KeepScreen(vm: AppViewModel) {
             code != null -> {
                 Heading("Your recovery code", Subtitle)
                 Gap(12)
+                // Two lines of three groups on solid ground, no hyphens to copy out by hand (the copied code keeps them).
                 // Broken between its groups, never inside one, and read out letter by letter.
-                FlowRow(Modifier.clearAndSetSemantics { contentDescription = code.toList().joinToString(" ") }) {
-                    code.split('-').let { g -> g.forEachIndexed { i, part -> BasicText(if (i < g.lastIndex) "$part-" else part, style = Code) } }
+                Column(Modifier.fillMaxWidth().background(Ground).padding(16.dp).clearAndSetSemantics { contentDescription = code.toList().joinToString(" ") }) {
+                    code.split('-').chunked(3).forEach { BasicText(it.joinToString(" "), style = Code) }
                 }
                 Gap(12)
                 BasicText("Write it down, or save a picture of it, somewhere that is not this phone. On a new phone, sign in and type it here, and every voice comes back.", style = Prose)
@@ -377,9 +408,11 @@ private fun KeepScreen(vm: AppViewModel) {
                 Gap(12)
                 BasicText("You made a recovery code on another phone or computer. Type it here.", style = Prose)
                 Gap(20)
-                Field("Recovery code", typed, { typed = it }, max = 60, keyboard = KeyboardType.Ascii, capitalize = KeyboardCapitalization.Characters)
+                Field("Recovery code", typed, { typed = it }, max = 60, keyboard = KeyboardType.Ascii, capitalize = KeyboardCapitalization.Characters, needs = needs)
                 Gap(20)
-                Btn("Open my voices", Modifier.fillMaxWidth(), enabled = !vm.codeBusy && typed.trim().length >= 24) { vm.openWith(typed) }
+                Btn("Open my voices", Modifier.fillMaxWidth(), enabled = !vm.codeBusy) {
+                    if (needs.met(Triple(typed.trim().length >= 24, "Recovery code", "Type the whole recovery code, every group of it."))) vm.openWith(typed)
+                }
                 Gap(16)
                 BasicText("No code? The phone or computer you asked from can still open them.", style = Quiet)
                 if (lost) {
