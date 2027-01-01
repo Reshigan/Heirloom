@@ -186,7 +186,7 @@ fun <T> Swap(state: T, modifier: Modifier = Modifier, content: @Composable (T) -
  */
 @Composable
 fun Page(
-    scroll: ScrollState = rememberScrollState(), max: Int = 600,
+    scroll: ScrollState = rememberScrollState(), max: Int = 600, top: Int = 28,
     foot: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
     // Insets outside the scroll: content never slides under the status bar.
@@ -198,7 +198,7 @@ fun Page(
         }
         Box(Modifier.weight(1f).fillMaxWidth().then(under).verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
             // Over a pinned bar the page ends $UNDER_BAR lower: the fade's own height and 16 more, so the last thing on it comes whole above the bar.
-            Column(Modifier.widthIn(max = max.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = if (foot == null) 28.dp else UNDER_BAR.dp), content = content)
+            Column(Modifier.widthIn(max = max.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = top.dp, bottom = if (foot == null) 28.dp else UNDER_BAR.dp), content = content)
         }
         if (foot != null) {
             Line()

@@ -33,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -120,16 +122,19 @@ private fun AuthScreen(vm: AppViewModel) {
     BackHandler(enabled = step != 0 && vm.tempToken == null && !vm.authBusy) { to(0) }
 
     // The question comes first, and is sent nowhere until there is an account to keep it.
-    if (step == 0) return Page(foot = {
+    // On the smallest phone (640dp tall or less) it is set closer, as the web sets a short phone (voice.css, max-height 700px): less ground over
+    // the header, the headline at 28sp in two lines, and 8 and 14 where there were 12 and 24. Both fields are then whole above the button.
+    val short = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } <= 640.dp
+    if (step == 0) return Page(top = if (short) 16 else 28, foot = {
         vm.notice?.let { Status(it); Gap(12) }
         Btn("Ask this question", Modifier.fillMaxWidth()) { if (needs.met(Triple(vm.toName.isNotBlank(), WHO, "Write who you would like to ask."), Triple(vm.question.isNotBlank(), WHAT, "Write your question, or choose one of the questions under the box."))) to(1) }
     }) {
         Rise {
             Wordmark()
-            Heading(HEADLINE)
-            Gap(12)
+            if (short) Heading(HEADLINE, Title.copy(fontSize = 28.sp, lineHeight = 33.sp)) else Heading(HEADLINE)
+            Gap(if (short) 8 else 12)
             BasicText("They tap a link and talk. They need no app and no account.", style = Quiet)
-            Gap(24)
+            Gap(if (short) 14 else 24)
         }
         Rise {
             AskFields(vm, needs)

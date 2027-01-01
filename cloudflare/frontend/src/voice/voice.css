@@ -108,6 +108,8 @@
 .qa-paper .qa-pin.stuck::before { content: ''; position: absolute; top: 0; left: -100vmax; right: -100vmax; border-top: 1px solid var(--rule); }
 .qa-pin.edge { padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px)); }
 .qa-pin.over-nav { bottom: -20px; padding-bottom: 16px; }
+/* A field marked as missing, and the line that says so, are scrolled clear of the band (WhoAndWhat.tsx): its 92px and 16px of ground. */
+.qa-field[aria-invalid], .qa-field[aria-invalid] + .qa-warn { scroll-margin-bottom: 108px; }
 /* Wide landing: the form is one of two columns, so a band the width of the window would cut across the headline. */
 @media (min-width: 900px) { .fa-hero .qa-pin { position: static; background: none; box-shadow: none; clip-path: none; } }
 .loom.qa-paper > main { padding-bottom: 0 !important; }

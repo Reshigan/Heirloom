@@ -47,12 +47,13 @@ fun AnswerScreen(vm: AppViewModel) {
             if (!ask.answered) return@Page
             Gap(20)
             Rise {
+                val voice = listOf(vm.voiceOf(mine.copy(levels = ask.levels)))
                 if (ask.hasAudio) Player(
-                    vm.deck, listOf(vm.voiceOf(mine.copy(levels = ask.levels))), "Listen",
+                    vm.deck, voice, "Listen",
                     primary = !vm.released, save = Save("${ask.toName} ${ask.question}", ask.audioType),
                 )
                 if (!vm.released) Btn("Go on without listening", kind = Kind.Plain) { vm.released = true }
-                else if (ask.hasAudio && vm.code == null) BasicText("Save a copy to be safe. If you lose this phone and the link, we cannot open it for you.", style = Quiet)
+                else if (ask.hasAudio && vm.code == null && !(vm.deck.has(voice) && vm.deck.sound == Sound.Failed)) BasicText("Save a copy to be safe. If you lose this phone and the link, we cannot open it for you.", style = Quiet)
                 ask.answerText?.let { BasicText(it, style = Prose.copy(fontSize = 21.sp, lineHeight = 35.sp)) }
             }
             // Kept words belong beside the voice. The offer to write them down waits at the end.

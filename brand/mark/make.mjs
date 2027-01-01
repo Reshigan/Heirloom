@@ -1,8 +1,8 @@
 // The Heirloom mark: an amber dot and three rings, bent by a voice.
 //
 // The mark is drawn the way the product draws a voice: from 64 loudness levels,
-// read with the product's own interpolation (voiceShape.ts levelAt); the radius law and
-// three smoothing passes are the mark's own (cloudflare/frontend/src/lib/voiceShape.ts). A loud word pushes the water out,
+// read with the product's own interpolation (cloudflare/frontend/src/lib/voiceShape.ts, levelAt);
+// the radius law and three smoothing passes are the mark's own. A loud word pushes the water out,
 // a pause leaves it calm. The levels below are NOT a recording. They were written
 // by hand to follow the word "Heirloom": a sharp first syllable, a longer, softer
 // second, then quiet. The mark will be recut from a real recording, made with the

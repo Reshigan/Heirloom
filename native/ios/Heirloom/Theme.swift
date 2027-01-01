@@ -220,12 +220,16 @@ struct Wordmark: View {
 
 /// The top of the first screen, the same words wherever a question is begun.
 struct AskHead: View {
+    @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         // Held together: "you love" and "one question." never break apart.
         Text("Ask someone you\u{00A0}love one\u{00A0}question.")
-            .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility2).foregroundStyle(Deep.bone).heading().rise()
-        Text("They tap a link and talk. They need no app and no account.")
-            .font(Deep.body()).foregroundStyle(Deep.boneDim)
+            .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility2).lineLimit(3).minimumScaleFactor(0.75).foregroundStyle(Deep.bone).heading().rise()
+        // On a short phone at the largest text it would push the first field under the button: left out, as on the web.
+        if !(type.isAccessibilitySize && UIScreen.main.bounds.height <= 667) {
+            Text("They tap a link and talk. They need no app and no account.")
+                .font(Deep.body()).foregroundStyle(Deep.boneDim)
+        }
     }
 }
 

@@ -320,10 +320,10 @@ There is one mark. It is an amber dot with three bone rings around it, and the r
 way a voice bends water: a loud syllable pushes a ring out, a pause leaves it round.
 
 **How it is made.** `node brand/mark/make.mjs` cuts it. The mark is drawn the way the product
-draws a voice: the script holds 64 loudness levels and draws the rings from them with the same
-reading the product uses for every answer (`cloudflare/frontend/src/lib/voiceShape.ts`). The
-levels are not a recording. They were written to follow the word "Heirloom": a sharp first
-syllable, then a longer second. The mark will be recut from a real recording, made with the
+draws a voice: the script holds 64 loudness levels and reads them with the product's own
+interpolation (`cloudflare/frontend/src/lib/voiceShape.ts`, levelAt); the radius law and three
+smoothing passes are the mark's own, so it holds at 16 pixels. The levels are not a recording.
+They were written to follow the word "Heirloom": a sharp first syllable, then a longer second. The mark will be recut from a real recording, made with the
 product's own recorder, when the owner supplies one; until then nobody may say the mark is a
 voice saying "Heirloom". It writes every file in
 `brand/identity/`. `node brand/render.mjs` then copies those into the website and renders the

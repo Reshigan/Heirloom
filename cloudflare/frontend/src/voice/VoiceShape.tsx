@@ -51,14 +51,27 @@ function draw(ctx: CanvasRenderingContext2D, size: number, levels: number[] | nu
     const path = (from: number, to: number) => {
       // A whole ring is a closed path: no seam at the top. A part of one (the part heard) ends in a round cap.
       const whole = from <= 0 && to >= 1;
-      ctx.beginPath();
+      // Joined by curves through the middle of each step, as VoiceShape.swift does, so a crest is round at any size.
+      const p: number[][] = [];
       for (let i = Math.floor(from * steps); i <= Math.ceil(to * steps) - (whole ? 1 : 0); i++) {
         const turn = Math.min(to, Math.max(from, i / steps));
         const a = turn * Math.PI * 2 - Math.PI / 2;
         const r = ringRadius(levels!, ring, turn) * reach * (0.94 + swell * 0.06);
-        ctx.lineTo(mid + Math.cos(a) * r, mid + Math.sin(a) * r);
+        p.push([mid + Math.cos(a) * r, mid + Math.sin(a) * r]);
       }
-      if (whole) ctx.closePath();
+      const n = p.length;
+      const half = (i: number) => [(p[i % n][0] + p[(i + 1) % n][0]) / 2, (p[i % n][1] + p[(i + 1) % n][1]) / 2];
+      const curve = (i: number) => ctx.quadraticCurveTo(p[i][0], p[i][1], half(i)[0], half(i)[1]);
+      ctx.beginPath();
+      if (whole) {
+        ctx.moveTo(half(n - 1)[0], half(n - 1)[1]);
+        for (let i = 0; i < n; i++) curve(i);
+        ctx.closePath();
+      } else {
+        ctx.moveTo(p[0][0], p[0][1]);
+        for (let i = 1; i < n - 1; i++) curve(i);
+        ctx.lineTo(p[n - 1][0], p[n - 1][1]);
+      }
       ctx.stroke();
     };
     ctx.lineWidth = (small ? 1.5 : 2 - out * 0.5) * px;

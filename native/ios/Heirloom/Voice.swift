@@ -77,6 +77,8 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private var measured: [String: [Double]] = [:]
 
     var items: [VoiceItem] = []
+    /// The recording is here and this phone can play it.
+    var onReady: () -> Void = {}
     /// The voice was heard to its end.
     var onEnded: () -> Void = {}
     /// It was stopped, or cannot be played. Not heard, but nobody is ever left waiting.
@@ -115,6 +117,7 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 p.delegate = self
                 p.prepareToPlay()
                 player = p
+                onReady()
                 if item.levels == nil {
                     let found = await Task.detached { VoiceShape.samples(audio).flatMap(VoiceShape.levels) }.value
                     guard !Task.isCancelled else { return }
@@ -231,6 +234,7 @@ struct VoicePlayerView: View {
     var between = false
     /// Where a recording this phone cannot play can still be heard.
     var link: URL? = nil
+    var onReady: () -> Void = {}
     var onEnded: () -> Void = {}
     var onReleased: () -> Void = {}
     var onItem: (Int) -> Void = { _ in }
@@ -259,6 +263,7 @@ struct VoicePlayerView: View {
 
     private func attach() {
         player.items = items
+        player.onReady = onReady
         player.onEnded = onEnded
         player.onReleased = onReleased
         if eager { player.prepare() }

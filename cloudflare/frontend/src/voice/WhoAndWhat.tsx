@@ -20,7 +20,12 @@ export interface Missing { field: 'name' | 'question'; say: string }
 export function missing(toName: string, question: string): Missing | null {
   const m: Missing | null = !toName.trim() ? { field: 'name', say: 'Write who you would like to ask.' }
     : !question.trim() ? { field: 'question', say: 'Write your question, or tap one of the questions below.' } : null;
-  if (m) document.getElementById(m.field === 'name' ? 'ask-to' : 'ask-q')?.focus();
+  if (m) {
+    const id = m.field === 'name' ? 'ask-to' : 'ask-q';
+    document.getElementById(id)?.focus();
+    // Once the line that says what is missing is on the page, bring it clear of the pinned button (voice.css, scroll-margin-bottom).
+    requestAnimationFrame(() => (document.getElementById(id + '-err') ?? document.getElementById(id))?.scrollIntoView({ block: 'nearest' }));
+  }
   return m;
 }
 

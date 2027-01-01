@@ -48,7 +48,7 @@ fun bookLeftOut(between: Int): String =
 /** What the book says about itself: under the cover on screen, on the last page in print. The count comes first. Pages must not be empty. */
 fun bookNotes(pages: List<BookPage>, locked: Int, between: Int): List<String> = listOfNotNull(
     "${bookCount(pages)}, collected up to ${askedOn(pages.last().ask.answeredAt.orEmpty())}.",
-    if (pages.any { it.open.hasAudio }) "Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to." else null,
+    if (pages.any { it.open.hasAudio }) "Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can\u00A0listen, so mind who you give it to." else null,
     if (between > 0) bookLeftOut(between) else null,
     if (locked > 0) "$locked more ${if (locked == 1) "answer is" else "answers are"} not included: this device does not hold the key." else null,
 )
@@ -64,7 +64,7 @@ fun inkShape(levels: List<Double>?, side: Int, cover: Boolean = false): String =
         append("<path d=\"").append(ringPath(shape, k)).append("\" fill=\"none\" stroke=\"#070d14\" stroke-width=\"")
         append(String.format(Locale.ROOT, "%.2f\"/>", if (cover) 1.0 - k * 0.04 else 1.3 - k * 0.05))
     }
-    append("<circle r=\"3\" fill=\"#070d14\"/></svg>")
+    append("<circle r=\"").append(if (cover) 3 else 4).append("\" fill=\"#070d14\"/></svg>")
 }
 
 /** Answers, names and questions are whatever a relative typed: never trusted as markup. */
@@ -81,10 +81,12 @@ fun esc(s: String): String = buildString(s.length) {
 
 // The page as the printer cuts it, as AskBook.tsx sets it (the last page is 195mm, not the web's 196: at the full 196 this WebView spills an empty page after it): text 12 on 17pt, captions 12 on 16pt, and nothing
 // under 12pt but the page number. Every mark on it is solid ink: a grey prints as dots.
+// The measure is the web's to the pixel, 461px: Chrome lays the page out 589px wide less two margins of 64, and this WebView keeps the
+// page's fraction (461.44px), which let one more short word onto a line. A question is set as tight as the web sets its own (-0.008em).
 private const val CSS = """
 @page { size: 156mm 234mm; margin: 18mm 17mm 20mm; @bottom-center { content: counter(page); font: 9pt 'Source Serif 4', serif; font-variant-numeric: lining-nums; color: #070d14; } }
 @page :first { @bottom-center { content: none; } }
-html, body { background: #fff; color: #070d14; font-family: 'Source Serif 4', serif; font-size: 12pt; line-height: 17pt; margin: 0; }
+html, body { background: #fff; color: #070d14; font-family: 'Source Serif 4', serif; font-size: 12pt; line-height: 17pt; margin: 0; max-width: 461px; }
 h1, h2, .made { font-family: 'Fraunces', serif; font-weight: 400; }
 strong { font-weight: 600; }
 .title { height: 195mm; display: flex; flex-direction: column; align-items: center; text-align: center; break-after: page; page-break-after: always; }
@@ -95,10 +97,11 @@ h1 { font-size: 34pt; line-height: 38pt; letter-spacing: -0.015em; margin: 0; }
 .made { display: flex; align-items: center; gap: 8px; font-size: 18pt; line-height: 1; letter-spacing: -0.01em; margin: 0; }
 .made svg { flex: none; }
 .entry, .colophon { break-before: page; page-break-before: always; }
-h2 { font-size: 18pt; line-height: 22pt; margin: 0 0 4pt; }
+h2 { font-size: 18pt; line-height: 22pt; letter-spacing: -0.008em; margin: 0 0 4pt; }
 .by { font-style: italic; font-size: 12pt; line-height: 16pt; margin: 0 0 10pt; }
 .text { white-space: pre-wrap; margin: 0; orphans: 4; widows: 4; }
-.listen { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; font-size: 12pt; line-height: 16pt; margin-top: 12pt; break-inside: avoid; page-break-inside: avoid; }
+.said { margin-bottom: 15pt; }
+.listen { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; font-size: 12pt; line-height: 16pt; break-inside: avoid; page-break-inside: avoid; }
 .listen span { flex-basis: 100%; }
 .reply { font-size: 12pt; line-height: 16pt; margin: 9pt 0 0; padding-left: 12pt; border-left: 2px solid #070d14; }
 .note { font-size: 12pt; line-height: 16pt; margin: 0 0 9pt; }
@@ -131,7 +134,9 @@ fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, fonts: String = "
         append("<section class=\"entry\"><h2 dir=\"auto\">").append(esc(p.open.question)).append("</h2>")
         append("<p class=\"by\">").append(esc(bookBy(p))).append("</p>")
         // A spoken answer that was written down prints its words, and keeps its code beside them.
-        listOfNotNull(p.open.answerText, p.open.transcript).forEach { append("<p class=\"text\" dir=\"auto\">").append(esc(it)).append("</p>") }
+        // As the web: 15pt under the spoken words, and no gap over the code where none were written down.
+        p.open.answerText?.let { append("<p class=\"text\" dir=\"auto\">").append(esc(it)).append("</p>") }
+        p.open.transcript?.let { append("<p class=\"text said\" dir=\"auto\">").append(esc(it)).append("</p>") }
         val key = p.ask.key
         if (p.open.hasAudio && key != null) {
             append("<div class=\"listen\">").append(inkShape(p.open.levels, 132)).append("<img width=\"132\" height=\"132\" alt=\"Code that opens the recording\" src=\"")
@@ -153,12 +158,13 @@ fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, fonts: String = "
 
 /** Made on the device: the link holds the key, so it must not go to a QR service. */
 fun qrBitmap(value: String): Bitmap {
-    val side = 480 // the writer uses the largest whole number of pixels per module that fits
+    // Asked for no size, the writer gives the bare matrix: one cell a module, two of white all round, as the web's code has.
     val m = QRCodeWriter().encode(
-        value, BarcodeFormat.QR_CODE, side, side,
+        value, BarcodeFormat.QR_CODE, 0, 0,
         mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 2),
     )
-    val pixels = IntArray(side * side) { if (m[it % side, it / side]) Color.BLACK else Color.WHITE }
+    val side = m.width * 12 // 12px a module: nothing is padded, so the code fills its 132px as the web's does
+    val pixels = IntArray(side * side) { if (m[it % side / 12, it / side / 12]) Color.BLACK else Color.WHITE }
     return Bitmap.createBitmap(pixels, side, side, Bitmap.Config.ARGB_8888)
 }
 

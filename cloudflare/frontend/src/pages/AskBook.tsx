@@ -130,11 +130,12 @@ async function loadPages(): Promise<{ pages: Page[]; locked: number; between: nu
 // Paper #f4ecdc, ink #070d14 (16.6:1), second ink #3d382f (9.9:1).
 // The printed body is set in the static Source Serif 4 files the Android app embeds (public/fonts, copied from
 // native/android/app/src/main/res/font), so the web and the phone break a line at the same word. Used in print only.
-const BOOK_FACES = ['12pt "Heirloom Book"', 'italic 12pt "Heirloom Book"', '600 12pt "Heirloom Book"'];
+const BOOK_FACES = ['12pt "Heirloom Book"', 'italic 12pt "Heirloom Book"', '600 12pt "Heirloom Book"', '18pt "Heirloom Book Display"'];
 const CSS = `
 @font-face { font-family: 'Heirloom Book'; src: url('/fonts/source_serif_4.ttf') format('truetype'); font-weight: 400; font-style: normal; }
 @font-face { font-family: 'Heirloom Book'; src: url('/fonts/source_serif_4_it.ttf') format('truetype'); font-weight: 400; font-style: italic; }
 @font-face { font-family: 'Heirloom Book'; src: url('/fonts/source_serif_4_semibold.ttf') format('truetype'); font-weight: 600 700; font-style: normal; }
+@font-face { font-family: 'Heirloom Book Display'; src: url('/fonts/fraunces.ttf') format('truetype'); font-weight: 400; }
 .ask-book { background: #f4ecdc; color: #070d14; min-height: 100vh; font-family: var(--serif, Georgia, serif); font-size: 1.1875rem; line-height: 1.6; }
 .ask-book-bar { display: flex; gap: 8px 24px; flex-wrap: wrap; align-items: center; padding: 16px 24px; border-bottom: 1px solid rgba(7, 13, 20, 0.28); font-size: 1.125rem; }
 .ask-book-bar a, .ask-book-bar button { display: inline-flex; align-items: center; font: inherit; min-height: 48px; cursor: pointer; border-radius: 0; }
@@ -170,6 +171,9 @@ const CSS = `
   @page { size: 156mm 234mm; margin: 18mm 17mm 20mm; @bottom-center { content: counter(page); font-family: 'Source Serif 4 Variable', 'Source Serif 4', serif; font-variant-numeric: lining-nums; font-size: 9pt; color: #070d14; } }
   @page :first { @bottom-center { content: none; } }
   .ask-book { position: absolute; left: 0; top: 0; width: 100%; background: none; font-family: 'Heirloom Book', var(--serif, Georgia, serif); font-size: 12pt; line-height: 17pt; }
+  /* Headings in the static Fraunces file both phones embed, so all three books set a heading to the same width.
+     !important because the app's own heading rule (.loom h1) is. */
+  .loom .ask-book h1, .loom .ask-book h2, .ask-book-imprint { font-family: 'Heirloom Book Display', var(--font-display, Georgia, serif) !important; font-variation-settings: normal; }
   .ask-book-bar { display: none !important; }
   /* The app hides decoration on paper. Here the shape is the voice. */
   .ask-book svg[aria-hidden="true"] { display: block !important; }
@@ -269,7 +273,7 @@ export function AskBook() {
               {pages.some((p) => p.listenUrl) && (
                 <p className="ask-book-note">
                   Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it.
-                  Anyone with this book can listen, so mind who you give it to.
+                  Anyone with this book can{'\u00a0'}listen, so mind who you give it to.
                 </p>
               )}
               {data?.between ? (

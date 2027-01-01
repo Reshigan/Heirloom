@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -173,17 +174,26 @@ private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, s
         val width = if (ink) max(1.dp.toPx(), ((1.0 - k * 0.04) * size.minDimension / 200).toFloat()) else (if (small) 1.5 else 2.0 - out * 0.5).dp.toPx()
         val stroke = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
         // A whole ring is a closed path: no seam where it starts, at the top. A part of one, the arc already heard, ends round.
+        // The points are joined by curves through the middle of each step, as VoiceShape.swift joins them: a crest is round at any size.
         fun outline(to: Double) = Path().apply {
             val whole = to >= 1
-            for (i in 0..(if (whole) steps - 1 else ceil(to * steps).toInt())) {
+            val p = List(if (whole) steps else ceil(to * steps).toInt() + 1) { i ->
                 val turn = min(to, i.toDouble() / steps)
                 val a = turn * PI * 2 - PI / 2
                 val r = ringRadius(levels, ring, turn) * reach
-                val x = (mid + cos(a) * r).toFloat()
-                val y = (mid + sin(a) * r).toFloat()
-                if (i == 0) moveTo(x, y) else lineTo(x, y)
+                Offset((mid + cos(a) * r).toFloat(), (mid + sin(a) * r).toFloat())
             }
-            if (whole) close()
+            fun curve(i: Int) = ((p[i] + p[(i + 1) % p.size]) / 2f).let { quadraticTo(p[i].x, p[i].y, it.x, it.y) }
+            if (p.size <= 2) return@apply p.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }
+            if (whole) {
+                ((p.last() + p[0]) / 2f).let { moveTo(it.x, it.y) }
+                for (i in p.indices) curve(i)
+                close()
+            } else {
+                moveTo(p[0].x, p[0].y)
+                for (i in 1 until p.size - 1) curve(i)
+                lineTo(p.last().x, p.last().y)
+            }
         }
         // Every line is bone (ink on paper). Amber is only what has been heard, and the dot.
         // On paper every ring is solid ink: a tinted hairline reads as grey.

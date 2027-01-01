@@ -41,7 +41,7 @@ class BookTest {
 
     @Test fun aSpokenAnswerWrittenDownPrintsItsWordsBesideItsCode() {
         val html = bookHtml(listOf(page("Q", "Rose", null, audio = true, transcript = "Rice & <beans>")), locked = 0, between = 0) { "data:x" }
-        assertTrue(html.contains("<p class=\"text\" dir=\"auto\">Rice &amp; &lt;beans&gt;</p><div class=\"listen\"><svg "))
+        assertTrue(html.contains("<p class=\"text said\" dir=\"auto\">Rice &amp; &lt;beans&gt;</p><div class=\"listen\"><svg "))
         assertTrue(html.contains("Scan to listen."))
     }
 

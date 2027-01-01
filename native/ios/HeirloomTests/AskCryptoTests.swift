@@ -36,7 +36,7 @@ final class AskCryptoTests: XCTestCase {
                             answeredAt: "2026-12-28 10:00:00", answerText: "<script>alert(1)</script>",
                             listenLink: URL(string: "https://heirloom.blue/q/t#k"),
                             levels: (0..<64).map { 0.5 + 0.49 * sin(Double($0) / 3) * cos(Double($0) / 11) },
-                            replies: [("Maya", "\"Thank you\""), ("Sam", nil)])
+                            replies: [("Maya", "\"Thank you\"")])
         // A second answer, typed, so the book has more than one page to turn.
         let typed = BookPage(id: "2", question: "What was your first job?", toName: "Rose & Co", answeredAt: "2026-12-30 10:00:00",
                              answerText: String(repeating: "I swept the floor of a bakery before school. ", count: 12), listenLink: nil, replies: [])
@@ -45,7 +45,6 @@ final class AskCryptoTests: XCTestCase {
         XCTAssertTrue(text.contains("<script>alert(1)</script>"))
         XCTAssertTrue(text.contains("Rose & Co"))
         XCTAssertTrue(text.contains("Maya: \"Thank you\""))
-        XCTAssertTrue(text.contains("Sam answered back out loud."))
         XCTAssertEqual(Book.title([page]), "Rose & Co", "one person's book is titled with their name alone")
         XCTAssertTrue(text.hasPrefix("Rose & Co\nHeirloom\n"), "the cover is the name and the imprint")
         XCTAssertTrue(text.contains("The shape on the cover is Rose & Co’s voice, answering the first question in this book."))
@@ -62,7 +61,7 @@ final class AskCryptoTests: XCTestCase {
         XCTAssertEqual(doc.page(at: 1)?.getBoxRect(.mediaBox).size, CGSize(width: 442, height: 663), "156 x 234 mm, as the web and Android print it")
         if let out = ProcessInfo.processInfo.environment["BOOK_PDF_OUT"] { try pdf.write(to: URL(fileURLWithPath: out)) }
 
-        // The twelve answers the web and Android print too (book.json), so the three books can be laid on each other.
+        // The thirteen answers the web and Android print too (book.json), so the three books can be laid on each other.
         struct Shared: Decodable {
             struct Answer: Decodable {
                 struct Reply: Decodable { let name: String; let body: String? }
@@ -74,18 +73,31 @@ final class AskCryptoTests: XCTestCase {
             let answers: [Answer]
         }
         let shared = try JSONDecoder().decode(Shared.self, from: Data(contentsOf: try XCTUnwrap(Bundle(for: Self.self).url(forResource: "book", withExtension: "json"))))
-        let twelve = shared.answers.map { a in
+        let twelve = shared.answers.map { a in // the app's own reading: BookView.load
             BookPage(id: "b\(a.index)", question: a.question, toName: a.to, answeredAt: a.answeredAt, answerText: a.text, transcript: a.transcript,
                      listenLink: a.text == nil ? URL(string: "https://heirloom.blue/q/token\(a.index)#k7Jd0aVb3mQx9LpR2sTu5w") : nil,
-                     levels: VoiceShape.decode(a.levels), replies: a.replies.map { ($0.name, $0.body) })
+                     levels: VoiceShape.decode(a.levels), replies: a.replies.compactMap { r in r.body.map { (r.name, $0) } })
         }
-        XCTAssertEqual(twelve.count, 12)
+        XCTAssertEqual(twelve.count, 13)
         let book = Book.pdf(twelve)
         let read = try XCTUnwrap(PDFDocument(data: book))
         XCTAssertGreaterThanOrEqual(read.pageCount, 14)
         // The words can be read back off the page whole.
         XCTAssertTrue(read.string?.contains("Rose, Pieter") ?? false)
         XCTAssertTrue(read.string?.contains("floor polish") ?? false)
+        // A reply that was spoken has no words: it is not in the book.
+        XCTAssertTrue(shared.answers[4].replies.contains { $0.body == nil })
+        XCTAssertFalse(read.string?.contains("Sam") ?? true)
+        // The second long answer turns the page with four lines or more on each side.
+        func holds(_ i: Int, _ words: String) -> Bool { read.page(at: i)?.string?.replacingOccurrences(of: "\n", with: " ").contains(words) ?? false }
+        let from = try XCTUnwrap((0..<read.pageCount).first { holds($0, "grandfather turned eighty") })
+        let to = try XCTUnwrap((0..<read.pageCount).first { holds($0, "with the window open.") })
+        XCTAssertGreaterThan(to, from, "the long answer does not turn the page")
+        for i in from...to {
+            // Its first sheet also carries the question and the name.
+            let lines = (read.page(at: i)?.string ?? "").split(separator: "\n").filter { $0.count > 3 }.count
+            XCTAssertGreaterThanOrEqual(lines, i == from ? 6 : 4, "sheet \(i + 1) holds \(lines) lines of the long answer")
+        }
         // Every face in the file carries the map from its glyphs to letters.
         let raw = try XCTUnwrap(String(data: book, encoding: .isoLatin1))
         let roman = raw.components(separatedBy: "/Encoding /MacRomanEncoding").count - 1

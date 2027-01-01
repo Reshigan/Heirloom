@@ -261,7 +261,8 @@ fun Player(
                 val whole = if (at.second > 0) at.second / 1000 else seconds
                 BasicText(clock(at.first / 1000) + if (whole > 0) " / ${clock(whole)}" else "", Modifier.padding(top = 10.dp), Quiet.copy(fontFeatureSettings = "tnum"))
             }
-            if (save != null) SaveFile(deck, track, save)
+            // A recording that did not open offers nothing but the button above, which tries again.
+            if (save != null && !(on && deck.sound == Sound.Failed)) SaveFile(deck, track, save)
         }
     }
     if (small) Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

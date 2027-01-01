@@ -414,7 +414,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
         <div className="qa-stack">
           {noticeLine}
           {/* On its way: "not sent yet" is no longer true, and nothing that would undo it is offered. All three come back if it fails. */}
-          {busy ? <p role="status">{say('sendingTo')}</p> : !notice && <p tabIndex={-1} data-step-focus className="qa-focus">{say('notSent')}</p>}
+          {busy ? <p role="status">{say('sendingTo')}</p> : !notice && !error && <p tabIndex={-1} data-step-focus className="qa-focus">{say('notSent')}</p>}
           <VoicePlayer small disabled={busy} items={[takeItem(take)]} total={take.seconds} play={words.listenIt} halt={words.pause} {...playerWords(words)}
             save={beaten ? { name: ask.toName, label: words.save } : undefined} />
           {!beaten && between}

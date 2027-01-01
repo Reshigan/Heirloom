@@ -9,6 +9,8 @@ struct AnswerView: View {
     @State private var open: OpenAsk?
     @State private var error: String?
     @State private var released = false
+    /// The recording has been loaded and decoded on this phone: only then can it be written down.
+    @State private var ready = false
     /// Heard on an earlier visit: only then is another question offered before answering back.
     @State private var before = false
     @State private var said: Kind?
@@ -53,9 +55,10 @@ struct AnswerView: View {
         if open.hasAudio {
             VoicePlayerView(items: [VoiceItem(id: ask.id, levels: open.levels, water: ask.token, load: ask.voice.load)], filled: !released, eager: true,
                             saveAs: "\(ask.toName) \(ask.question)",
-                            // The keys are in this device's keychain alone, so without a recovery code a lost phone is a lost voice.
-                            saveNote: released && model.code == nil ? "Save a copy to be safe. If you lose \(Deep.device), only a recovery code can open this again." : nil,
+                            // The keys are in this device's keychain and in the link, nowhere else.
+                            saveNote: released && model.code == nil ? "Save a copy to be safe. If you lose \(Deep.device) and the link, we cannot open it for you." : nil,
                             between: open.justUs, link: ask.link,
+                            onReady: { ready = true },
                             onEnded: { released = true; model.markHeard(ask) },
                             // Nobody has to sit through it to go on. It is only not called heard:
                             // home still leads with it, and so does another device.
@@ -167,7 +170,7 @@ struct AnswerView: View {
         } else if let words {
             prose(words)
             Button("Correct the words") { draft = words }.buttonStyle(QuietButton(color: Deep.boneDim))
-        } else {
+        } else if ready {
             VStack(alignment: .leading, spacing: 0) {
                 Button("Write down what they said") { Task { await writeDown() } }.buttonStyle(QuietButton()).disabled(writing)
                 Text("Done on \(Deep.device). The recording is not sent anywhere.").font(Deep.body()).foregroundStyle(Deep.boneDim)

@@ -12,11 +12,8 @@ struct BookPage: Identifiable {
     var transcript: String? = nil
     let listenLink: URL?
     var levels: [Double]? = nil
-    /// `body` is nil when it was spoken.
-    let replies: [(name: String, body: String?)]
-
-    /// Paper cannot play a voice, but it can say that there was one.
-    static func line(_ r: (name: String, body: String?)) -> String { r.body.map { ": \($0)" } ?? " answered back out loud." }
+    /// The typed ones only: a spoken reply has no words for paper, as on the web and Android.
+    let replies: [(name: String, body: String)]
 }
 
 enum Book {
@@ -217,7 +214,7 @@ enum Book {
             }
             for r in p.replies {
                 let who = r.name.fenced
-                flow(set(who + BookPage.line(r), 12, strong: r.body == nil ? 0 : who.utf16.count + 1), line: 16, before: max(gap, 9), indent: 13.5)
+                flow(set("\(who): \(r.body)", 12, strong: who.utf16.count + 1), line: 16, before: max(gap, 9), indent: 13.5)
                 gap = 0
             }
         }
@@ -228,7 +225,7 @@ enum Book {
         if let first { notes.append("The shape on the cover is \(first.toName.fenced)’s voice, answering the first question in this book.") }
         notes.append("\(count(pages)), collected up to \(day(pages.last?.answeredAt ?? "")).")
         if pages.contains(where: { $0.listenLink != nil }) {
-            notes.append("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to.")
+            notes.append("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can\u{00A0}listen, so mind who you give it to.")
         }
         let laid = notes.map { (words: set($0, 12), lines: lines(set($0, 12), width: box.width)) }
         y = foot - 18 - 24 - laid.reduce(0) { $0 + CGFloat($1.lines.count) * 16 + 9 }
@@ -364,7 +361,7 @@ struct BookView: View {
                     .rise()
                     Text("\(Book.count(pages)), collected up to \(Book.day(pages.last?.answeredAt ?? "")).").font(Deep.body()).foregroundStyle(Deep.boneDim)
                     Button("Print, or save as PDF") { printBook() }.buttonStyle(BigButton(filled: true))
-                    Text("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to.")
+                    Text("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can\u{00A0}listen, so mind who you give it to.")
                         .font(Deep.body()).foregroundStyle(Deep.boneDim)
                 }
                 if between > 0 {
@@ -387,7 +384,7 @@ struct BookView: View {
                         }
                     }
                     ForEach(Array(p.replies.enumerated()), id: \.offset) { _, r in
-                        Text(r.name.fenced + BookPage.line(r)).font(Deep.body()).foregroundStyle(Deep.bone).padding(.leading, 14)
+                        Text("\(r.name.fenced): \(r.body)").font(Deep.body()).foregroundStyle(Deep.bone).padding(.leading, 14)
                     }
                 }
             }
@@ -413,7 +410,7 @@ struct BookView: View {
                 found.append(BookPage(
                     id: ask.id, question: ask.question, toName: ask.toName, answeredAt: when, answerText: s.answerText,
                     transcript: s.transcript, listenLink: s.hasAudio ? ask.link : nil, levels: s.levels,
-                    replies: s.replies.map { ($0.name, $0.body) }))
+                    replies: s.replies.compactMap { r in r.body.map { (r.name, $0) } }))
             } catch let e as APIError where e.status == 404 {
                 continue // removed since the list was loaded
             } catch is AskCrypto.Failure {

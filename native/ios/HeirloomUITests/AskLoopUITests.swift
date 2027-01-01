@@ -95,6 +95,7 @@ final class AskLoopUITests: XCTestCase {
         button("Pause").tap()
         XCTAssertTrue(button("Answer with my voice").waitForExistence(timeout: 5), "stopping did not release the next step")
         XCTAssertTrue(button("Type my reply").exists)
+        XCTAssertTrue(button("Write down what they said").exists, "a recording this phone has open cannot be written down")
         XCTAssertTrue(button("This was a hard one to hear").exists)
         XCTAssertFalse(app.staticTexts["When you are ready, you could ask"].exists, "another question is offered before a reply")
         button("Save this recording").tap()
@@ -129,10 +130,10 @@ final class AskLoopUITests: XCTestCase {
         snap("13-home-heard")
         button("I told them myself").tap()
 
-        // The book has the shape, and says that a voice answered back.
+        // The book has the shape. A reply that was spoken has no words for paper: it is left out.
         button("Make a book of the answers").tap()
         XCTAssertTrue(app.staticTexts["Rose"].waitForExistence(timeout: 10), "the cover is not titled with the name")
-        XCTAssertTrue(app.staticTexts["Maya answered back out loud."].exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Maya'")).firstMatch.exists, "a spoken reply is in the book")
         sleep(1)
         snap("14-book")
         button("Back").tap()
@@ -322,6 +323,9 @@ final class AskLoopUITests: XCTestCase {
         button("Listen").tap()
         // It is WebM, which an iPhone does not play: said in words, with the browser as the way on.
         XCTAssertTrue(button("Open it in the browser").waitForExistence(timeout: 10))
+        // Still to be had as a file; not to be written down by a phone that cannot read it.
+        XCTAssertTrue(button("Save this recording").exists)
+        XCTAssertFalse(button("Write down what they said").exists, "writing down is offered for a recording this phone cannot play")
         sleep(1)
         snap("17-answer-cannot-play")
         button("Back").tap()
@@ -343,12 +347,12 @@ final class AskLoopUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
         XCTAssertTrue(button("Listen").exists)
         sleep(1)
-        snap("16b-home-no-levels-playable")
+        snap("16b-no-levels")
         button("Listen").tap()
         XCTAssertTrue(button("Go on without listening").waitForExistence(timeout: 10))
         XCTAssertTrue(button("Listen").exists)
         sleep(2)
-        snap("17b-answer-no-levels-playable")
+        snap("17b-no-levels-measured")
         button("Back").tap()
         try deleteAccount(password)
     }
@@ -363,6 +367,9 @@ final class AskLoopUITests: XCTestCase {
         button("Listen").tap()
         XCTAssertTrue(app.staticTexts["The recording could not be opened. Check your connection and try again."].waitForExistence(timeout: 10))
         XCTAssertTrue(button("Listen").exists)
+        // Nothing is offered on a recording that is not here.
+        XCTAssertFalse(button("Write down what they said").exists)
+        XCTAssertFalse(button("Save this recording").exists)
         sleep(1)
         snap("19-answer-could-not-open")
         button("Back").tap()

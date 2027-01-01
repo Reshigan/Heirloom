@@ -33,8 +33,12 @@ import java.net.URLEncoder
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -379,7 +383,7 @@ class AskLoopTest {
         shot("home-no-levels")
         openAnswer()
         rule.waitUntil(20_000) { var n = 0; app.onActivity { n = ViewModelProvider(it)[AppViewModel::class.java].deck.measured.size }; n > 0 } // measured, and still no shape
-        shot("answer-no-levels")
+        shot("answer-silent")
         tap("Listen")
         see("Say something back to Rose") // it played to its end
         see("The recording could not be opened.", part = true, gone = true)
@@ -571,7 +575,20 @@ class AskLoopTest {
         val m4a = InstrumentationRegistry.getInstrumentation().context.assets.open("spoken.m4a").use { it.readBytes() }
         assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4", "application/octet-stream", AskCrypto.sealBytes(key, m4a)))
         app.close(); app = launch()
-        openAnswer()
+        // It came with no shape: its dot alone until this phone has measured it, and then its rings.
+        // For the first picture the measuring is kept waiting: every thread it could run on is held.
+        val hold = CountDownLatch(1)
+        repeat(Runtime.getRuntime().availableProcessors().coerceAtLeast(2)) { CoroutineScope(Dispatchers.Default).launch { hold.await() } }
+        fun shapes(): List<Measured> { var m = emptyList<Measured>(); app.onActivity { m = ViewModelProvider(it)[AppViewModel::class.java].deck.measured.values.toList() }; return m }
+        try {
+            openAnswer()
+            shot("answer-no-levels")
+            assertTrue(shapes().isEmpty())
+        } finally {
+            hold.countDown()
+        }
+        rule.waitUntil(30_000) { shapes().any { shaped(it.levels) != null } }
+        shot("answer-no-levels-measured")
         tap("Listen")
         see("Pause")
         tap("Pause")
