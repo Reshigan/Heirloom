@@ -18,7 +18,7 @@ export interface Missing { field: 'name' | 'question'; say: string }
  * the first empty field and says in words what is missing. Null when nothing is.
  */
 export function missing(toName: string, question: string): Missing | null {
-  const m: Missing | null = !toName.trim() ? { field: 'name', say: 'Write who you would like to ask.' }
+  const m: Missing | null = !toName.trim() ? { field: 'name', say: 'Write who you would like to\u00a0ask.' }
     : !question.trim() ? { field: 'question', say: 'Write your question, or tap one of the questions below.' } : null;
   if (m) {
     const id = m.field === 'name' ? 'ask-to' : 'ask-q';

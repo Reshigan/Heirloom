@@ -22,6 +22,8 @@ interface Props {
   small?: boolean;
   /** Slow ripples with nobody speaking: open water, for the home page only. */
   drift?: boolean;
+  /** Still being measured: keep the full box, so nothing under it moves when the rings arrive. */
+  pending?: boolean;
 }
 
 const WARM = [224, 160, 98];
@@ -68,7 +70,11 @@ function draw(ctx: CanvasRenderingContext2D, size: number, levels: number[] | nu
         for (let i = 0; i < n; i++) curve(i);
         ctx.closePath();
       } else {
-        ctx.moveTo(p[0][0], p[0][1]);
+        // Starts where the whole ring starts, so the part heard lies on the ring under it at the top.
+        const qa = ((steps - 1) / steps) * Math.PI * 2 - Math.PI / 2;
+        const qr = ringRadius(levels!, ring, (steps - 1) / steps) * reach * (0.94 + swell * 0.06);
+        ctx.moveTo((mid + Math.cos(qa) * qr + p[0][0]) / 2, (mid + Math.sin(qa) * qr + p[0][1]) / 2);
+        curve(0);
         for (let i = 1; i < n - 1; i++) curve(i);
         ctx.lineTo(p[n - 1][0], p[n - 1][1]);
       }
@@ -89,7 +95,7 @@ function draw(ctx: CanvasRenderingContext2D, size: number, levels: number[] | nu
   ctx.fill();
 }
 
-export function VoiceShape({ levels, progress, live, small = false, drift = false }: Props) {
+export function VoiceShape({ levels, progress, live, small = false, drift = false, pending = false }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -127,7 +133,7 @@ export function VoiceShape({ levels, progress, live, small = false, drift = fals
       swell += (loud - swell) * Math.min(1, dt / 120);
       // Louder speech sends the ripples out faster, as a heavier drop would.
       flow = moving ? (flow + (dt / 1000) * (drift ? 0.12 : 0.35 + swell * 0.5)) % 1 : held ? flow : 0;
-      el.classList.toggle('bare', !shown);
+      el.classList.toggle('bare', !shown && !pending);
       draw(ctx, el.width, shown, { flow, at, swell: moving ? swell : 0, small, paper, px: el.width / (el.clientWidth || el.width) });
     };
     const size = () => {
@@ -143,7 +149,7 @@ export function VoiceShape({ levels, progress, live, small = false, drift = fals
       else { const loop = (t: number) => { paint(t); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop); }
     }
     return () => { watch.disconnect(); cancelAnimationFrame(raf); clearInterval(timer); };
-  }, [levels, live, progress, small, drift]);
+  }, [levels, live, progress, small, drift, pending]);
 
   return <canvas ref={canvas} className={`qa-shape${small ? ' small' : ''}`} aria-hidden="true" />;
 }

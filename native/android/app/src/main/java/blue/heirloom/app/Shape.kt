@@ -120,6 +120,7 @@ fun VoiceShape(
     levels: List<Double>?, modifier: Modifier = Modifier, small: Boolean = false,
     moving: Boolean = false, progress: () -> Double? = { null }, live: List<Double>? = null,
     ink: Boolean = false, // on the book's paper: every line in solid ink, the dot brown
+    pending: Boolean = false, // its levels are still being measured: the dot keeps the whole box until that is over, so nothing under it moves twice
 ) {
     val still = reducedMotion()
     val water = remember { Water() }
@@ -133,7 +134,7 @@ fun VoiceShape(
         while (true) if (still) { delay(500); now++ } else withInfiniteAnimationFrameMillis { now = it }
     }
     Canvas(
-        modifier.then(if (small) Modifier.size(84.dp) else if (bare) Modifier.size(48.dp) else Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f))
+        modifier.then(if (small) Modifier.size(84.dp) else if (bare && !pending) Modifier.size(48.dp) else Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f))
             .clearAndSetSemantics {},
     ) {
         val dt = (now - water.before).coerceIn(0, 64)
@@ -177,12 +178,12 @@ private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, s
         // The points are joined by curves through the middle of each step, as VoiceShape.swift joins them: a crest is round at any size.
         fun outline(to: Double) = Path().apply {
             val whole = to >= 1
-            val p = List(if (whole) steps else ceil(to * steps).toInt() + 1) { i ->
-                val turn = min(to, i.toDouble() / steps)
+            fun point(turn: Double): Offset {
                 val a = turn * PI * 2 - PI / 2
                 val r = ringRadius(levels, ring, turn) * reach
-                Offset((mid + cos(a) * r).toFloat(), (mid + sin(a) * r).toFloat())
+                return Offset((mid + cos(a) * r).toFloat(), (mid + sin(a) * r).toFloat())
             }
+            val p = List(if (whole) steps else ceil(to * steps).toInt() + 1) { i -> point(min(to, i.toDouble() / steps)) }
             fun curve(i: Int) = ((p[i] + p[(i + 1) % p.size]) / 2f).let { quadraticTo(p[i].x, p[i].y, it.x, it.y) }
             if (p.size <= 2) return@apply p.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }
             if (whole) {
@@ -190,8 +191,9 @@ private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, s
                 for (i in p.indices) curve(i)
                 close()
             } else {
-                moveTo(p[0].x, p[0].y)
-                for (i in 1 until p.size - 1) curve(i)
+                // It starts where the whole ring starts, half a step before the top, so the heard part lies on the ring under it.
+                ((point((steps - 1.0) / steps) + p[0]) / 2f).let { moveTo(it.x, it.y) }
+                for (i in 0 until p.size - 1) curve(i)
                 lineTo(p.last().x, p.last().y)
             }
         }

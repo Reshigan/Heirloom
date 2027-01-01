@@ -31,8 +31,8 @@ struct AuthView: View {
     /// The first thing still to fill in, top to bottom. Nil when the button can do its work.
     private var lacking: Missing? {
         if step == .question {
-            if name.isEmpty { return Missing(label: "Who would you like to ask?", words: "Write who you would like to ask.") }
-            if asked.isEmpty { return Missing(label: "Your question", words: "Write your question, or choose one below.") }
+            if name.isEmpty { return Missing(label: "Who would you like to ask?", words: "Write who you would like to\u{00A0}ask.") }
+            if asked.isEmpty { return Missing(label: "Your question", words: "Write your question, or tap one of the questions below.") }
             return nil
         }
         if tempToken != nil { return code.count >= 6 ? nil : Missing(label: codeLabel, words: "Write the 6-digit code.") }

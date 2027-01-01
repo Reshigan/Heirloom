@@ -353,6 +353,8 @@ launcher's cut leaves it whole.
 **With the wordmark.** Mark on the left, 1.25 times the cap height of the H across, half a cap
 height from the word (§6.2).
 
+The pinned band is flat ground #070d14 with no rule and no fade on every platform.
+
 ### Mark do-not list
 - The rings are never amber. Amber is the dot, and only the dot.
 - Never recolour the rings to a dye, tint them, dim them or fade the outer ones.

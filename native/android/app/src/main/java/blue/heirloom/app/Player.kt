@@ -134,7 +134,9 @@ class Deck(private val scope: CoroutineScope, private val onOver: (id: String, h
             sound = Sound.Ready
             if (wanted) toggle()
             if (track.id !in measured && (track.levels == null || mp.duration <= 0)) {
-                withContext(Dispatchers.Default) { measure(Recorded(bytes)) { isActive && mine == turn } }?.let { measured[track.id] = it }
+                withContext(Dispatchers.Default) { measure(Recorded(bytes)) { isActive && mine == turn } }
+                    // One that cannot be measured is known too: it is its dot, and is not tried again.
+                    .let { if (isActive && mine == turn) measured[track.id] = it ?: Measured(null, 0) }
             }
         }
     }
@@ -238,7 +240,10 @@ fun Player(
     val moving = on && deck.playing
     val haptic = LocalHapticFeedback.current
     val shape = @Composable {
-        VoiceShape(track.levels ?: deck.measured[track.id]?.levels, small = small, moving = moving, progress = { if (on) deck.progress() else null })
+        VoiceShape(
+            track.levels ?: deck.measured[track.id]?.levels, small = small, moving = moving, progress = { if (on) deck.progress() else null },
+            pending = on && track.levels == null && track.id !in deck.measured && deck.sound != Sound.Failed,
+        )
     }
     val controls: @Composable (Modifier) -> Unit = { m ->
         Column(m) {

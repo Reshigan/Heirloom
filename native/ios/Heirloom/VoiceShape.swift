@@ -61,12 +61,12 @@ enum VoiceShape {
     /// lines, so a crest is round at any size.
     static func path(_ levels: [Double], ring: Double, size: Double, steps: Int = 180, to: Double = 1, scale: Double = 1) -> Path {
         let whole = to >= 1
-        let points = (0...(whole ? steps - 1 : Int((to * Double(steps)).rounded(.up)))).map { i -> CGPoint in
-            let turn = min(to, Double(i) / Double(steps))
+        func point(_ turn: Double) -> CGPoint {
             let a = turn * 2 * .pi - .pi / 2
             let r = radius(levels, ring: ring, turn: turn) * size / 2 * scale
             return CGPoint(x: size / 2 + cos(a) * r, y: size / 2 + sin(a) * r)
         }
+        let points = (0...(whole ? steps - 1 : Int((to * Double(steps)).rounded(.up)))).map { point(min(to, Double($0) / Double(steps))) }
         func mid(_ i: Int) -> CGPoint {
             let a = points[i % points.count], b = points[(i + 1) % points.count]
             return CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
@@ -78,8 +78,10 @@ enum VoiceShape {
                 for i in points.indices { p.addQuadCurve(to: mid(i), control: points[i]) }
                 p.closeSubpath()
             } else {
-                p.move(to: points[0])
-                for i in 1..<points.count - 1 { p.addQuadCurve(to: mid(i), control: points[i]) }
+                // From where the whole ring starts, so the part heard lies on it at the top.
+                let q = point(Double(steps - 1) / Double(steps))
+                p.move(to: CGPoint(x: (q.x + points[0].x) / 2, y: (q.y + points[0].y) / 2))
+                for i in 0..<points.count - 1 { p.addQuadCurve(to: mid(i), control: points[i]) }
                 p.addLine(to: points[points.count - 1])
             }
         }
@@ -186,6 +188,8 @@ struct VoiceShapeView: View {
     /// Samples growing from a live microphone. Read each frame.
     var live: (() -> [Double])? = nil
     var small = false
+    /// Being measured: the full box is held, so what is under it does not move when the rings arrive.
+    var pending = false
     /// Whether anything is moving. Still water costs no frames.
     var running = false
 
@@ -210,8 +214,8 @@ struct VoiceShapeView: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: small || bare ? 84 : 340)
-        .frame(maxWidth: small || bare ? 84 : .infinity)
+        .frame(maxWidth: small || bare && !pending ? 84 : 340)
+        .frame(maxWidth: small || bare && !pending ? 84 : .infinity)
         .accessibilityHidden(true)
     }
 

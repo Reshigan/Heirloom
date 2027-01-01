@@ -222,8 +222,8 @@ struct ComposeView<Foot: View>: View {
             .pageProxy()
             if made == nil {
                 PinnedButton(title: sending ? "Saving…" : "Ask this question", busy: sending, note: error) {
-                    missing = name.isEmpty ? Missing(label: "Who would you like to ask?", words: "Write who you would like to ask.")
-                        : asked.isEmpty ? Missing(label: "Your question", words: "Write your question, or choose one below.") : nil
+                    missing = name.isEmpty ? Missing(label: "Who would you like to ask?", words: "Write who you would like to\u{00A0}ask.")
+                        : asked.isEmpty ? Missing(label: "Your question", words: "Write your question, or tap one of the questions below.") : nil
                     if missing == nil { Task { await send() } }
                 }
             }
@@ -374,6 +374,8 @@ struct QuestionField: View {
                 TextField("", text: $question, prompt: hint("Write it as you would say it"), axis: .vertical).lineLimit((type.isAccessibilitySize ? 3 : 2)...8)
                     .onChange(of: question) { _, v in if v.utf16.count > 300 { question = v.capped(300) } }
             }
+            // Under the headline at ordinary sizes: see AskHead.
+            if type.isAccessibilitySize { AskHead.help.padding(.top, 10) }
             if question.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(all.prefix(more ? all.count : 2), id: \.self) { q in

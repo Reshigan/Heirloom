@@ -74,7 +74,7 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var elapsed = 0.0
     @Published private(set) var audio: Data?
     /// Shapes measured here, for recordings that came without one.
-    @Published private var measured: [String: [Double]] = [:]
+    @Published private var measured: [String: [Double]?] = [:]
 
     var items: [VoiceItem] = []
     /// The recording is here and this phone can play it.
@@ -90,7 +90,9 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var ticker: Timer?
 
     var item: VoiceItem? { items.indices.contains(index) ? items[index] : nil }
-    var levels: [Double]? { item.flatMap { $0.levels ?? measured[$0.id] } }
+    var levels: [Double]? { item.flatMap { $0.levels ?? measured[$0.id] ?? nil } }
+    /// No shape came with it and it has not been measured yet. Over once it is measured, or did not open.
+    var pending: Bool { item.map { $0.levels == nil && measured[$0.id] == nil } ?? false && failed == nil }
     var duration: Double { player?.duration ?? item?.seconds ?? 0 }
     var progress: Double? {
         guard let player, playing || player.currentTime > 0, player.duration > 0 else { return nil }
@@ -121,7 +123,7 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 if item.levels == nil {
                     let found = await Task.detached { VoiceShape.samples(audio).flatMap(VoiceShape.levels) }.value
                     guard !Task.isCancelled else { return }
-                    measured[item.id] = found
+                    measured[item.id] = .some(found)
                 }
                 if thenPlay || wanted { wanted = false; play() }
             } catch {
@@ -270,7 +272,9 @@ struct VoicePlayerView: View {
     }
 
     private var shape: some View {
-        VoiceShapeView(levels: player.levels ?? items.first?.levels, progress: { player.progress }, small: small, running: player.playing)
+        VoiceShapeView(levels: player.levels ?? items.first?.levels, progress: { player.progress }, small: small,
+                       // Only the one voice a screen is about: it is fetched and measured without a tap.
+                       pending: eager && player.pending, running: player.playing)
     }
 
     private func trouble(_ f: VoicePlayer.Failure) -> String {

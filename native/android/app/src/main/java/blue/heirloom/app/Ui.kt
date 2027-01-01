@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,11 +58,7 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -190,27 +188,25 @@ fun Page(
     foot: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
     // Insets outside the scroll: content never slides under the status bar.
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
-        // Over a pinned bar the page ends in a short fade, so a line part way under it is never cut in half.
-        val under = if (foot == null) Modifier else Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-            drawContent()
-            if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - FADE.dp.toPx(), size.height), blendMode = BlendMode.DstIn)
-        }
-        Box(Modifier.weight(1f).fillMaxWidth().then(under).verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
-            // Over a pinned bar the page ends $UNDER_BAR lower: the fade's own height and 16 more, so the last thing on it comes whole above the bar.
+    // Under a pinned bar the bottom inset is the bar's own, so its ground runs to the edge of the screen.
+    Column(Modifier.fillMaxSize().windowInsetsPadding(if (foot == null) WindowInsets.safeDrawing else WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = max.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = top.dp, bottom = if (foot == null) 28.dp else UNDER_BAR.dp), content = content)
         }
         if (foot != null) {
-            Line()
-            // Scrolls by itself only when the largest type makes it taller than the room left.
-            Column(Modifier.widthIn(max = max.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), content = foot)
+            // The pinned band: flat ground, no rule and no fade (BRAND.md section 8), as the web and the iPhone draw it.
+            Box(Modifier.fillMaxWidth().background(Ground).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)), contentAlignment = Alignment.TopCenter) {
+                // Scrolls by itself only when the largest type makes it taller than the room left.
+                Column(Modifier.widthIn(max = max.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), content = foot)
+            }
         }
     }
 }
 
-/** The fade over a pinned bar, and the room a page leaves under its last line because of it. */
-private const val FADE = 40
-private const val UNDER_BAR = FADE + 16
+/** The room a page leaves under its last line over a pinned bar. */
+private const val UNDER_BAR = 16
+/** The room kept under a field as it comes into view: the button after it shows above the keyboard. */
+private const val CLEAR = 56
 
 @Composable fun Gap(height: Int) = Spacer(Modifier.height(height.dp))
 
@@ -254,7 +250,7 @@ class Needs {
     val here = remember { BringIntoViewRequester() }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    val clear = with(LocalDensity.current) { UNDER_BAR.dp.toPx() } // past the fade over a pinned button
+    val clear = with(LocalDensity.current) { CLEAR.dp.toPx() }
     LaunchedEffect(words, keyboard, size) { here.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + clear)) }
     BasicText(words, Modifier.padding(top = 8.dp).onSizeChanged { size = it }.bringIntoViewRequester(here).semantics { liveRegion = LiveRegionMode.Polite }, Prose.copy(fontWeight = FontWeight.SemiBold))
 }
@@ -321,11 +317,11 @@ fun Field(
     var shown by remember { mutableStateOf(false) }
     val touch = remember { MutableInteractionSource() }
     val focused by touch.collectIsFocusedAsState()
-    // The field under the cursor comes whole into view, clear of the fade over a pinned bar, and stays there as the keyboard rises.
+    // The field under the cursor comes whole into view, with room under it, and stays there as the keyboard rises.
     val here = remember { BringIntoViewRequester() }
     var box by remember { mutableStateOf(IntSize.Zero) }
     val ime = WindowInsets.ime.getBottom(LocalDensity.current)
-    val clear = with(LocalDensity.current) { UNDER_BAR.dp.toPx() }
+    val clear = with(LocalDensity.current) { CLEAR.dp.toPx() }
     // Not while it says what is missing: those words sit under it and bring themselves into view, and two requests would pull against each other.
     LaunchedEffect(focused, ime, box, missing) { if (focused && missing == null) here.bringIntoView(Rect(0f, 0f, box.width.toFloat(), box.height + clear)) }
     BasicText(label, Modifier.padding(bottom = 8.dp).clearAndSetSemantics {}, Quiet) // the field itself says it

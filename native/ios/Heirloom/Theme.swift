@@ -204,8 +204,10 @@ extension EnvironmentValues { @Entry var page: ScrollViewProxy? = nil }
 /// The name: Fraunces 400, capital H, tracked in a hundredth, always bone. The mark beside it is 1.25
 /// cap heights across and half a cap height away.
 struct Wordmark: View {
-    @ScaledMetric(relativeTo: .title2) private var size: CGFloat = 24
+    @ScaledMetric(relativeTo: .title2) private var scaled: CGFloat = 24
     var body: some View {
+        // It grows to what the largest ordinary text size gives it and stops there: the room above that is for the form.
+        let size = min(scaled, 31)
         let cap = (UIFont(name: "Fraunces", size: size) ?? .systemFont(ofSize: size)).capHeight
         HStack(alignment: .firstTextBaseline, spacing: cap * 0.5) {
             // The cut for small sizes; its foot sits just under the baseline, centred on the capitals.
@@ -225,11 +227,12 @@ struct AskHead: View {
         // Held together: "you love" and "one question." never break apart.
         Text("Ask someone you\u{00A0}love one\u{00A0}question.")
             .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility2).lineLimit(3).minimumScaleFactor(0.75).foregroundStyle(Deep.bone).heading().rise()
-        // On a short phone at the largest text it would push the first field under the button: left out, as on the web.
-        if !(type.isAccessibilitySize && UIScreen.main.bounds.height <= 667) {
-            Text("They tap a link and talk. They need no app and no account.")
-                .font(Deep.body()).foregroundStyle(Deep.boneDim)
-        }
+        // At the accessibility sizes it would push the first field under the button: there the form says it after the question field.
+        if !type.isAccessibilitySize { Self.help }
+    }
+
+    static var help: some View {
+        Text("They tap a link and talk. They need no app and no account.").font(Deep.body()).foregroundStyle(Deep.boneDim)
     }
 }
 
@@ -241,11 +244,14 @@ struct PinnedButton: View {
     /// What went wrong, said where the button is.
     var note: String? = nil
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         VStack(spacing: 0) {
             if busy { ProgressHair() }
             if let note { Text(note).font(Deep.body()).foregroundStyle(Deep.bone).frame(maxWidth: .infinity, alignment: .leading).deepPage().padding(.top, 12) }
             Button(title, action: action).buttonStyle(BigButton(filled: true)).disabled(busy)
+                // One line at the accessibility sizes: a second would take a line of the form above.
+                .lineLimit(type.isAccessibilitySize ? 1 : nil).minimumScaleFactor(type.isAccessibilitySize ? 0.8 : 1)
                 // Larger than this and the button alone would fill a small screen.
                 .dynamicTypeSize(...DynamicTypeSize.accessibility3)
                 .deepPage().padding(.vertical, 16)

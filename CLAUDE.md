@@ -46,8 +46,7 @@ surface. Everything else (Composer, Rooms, Letters, Voice, Settings) sits on top
 **The wordmark** is "Heirloom" in Fraunces 400, capital H then lowercase, tracking -0.01em, bone on dark and `#070d14` on paper, never amber or dimmed. `HLogo` draws the mark (small cut at 24px and under) and the wordmark; use it and nothing else. Fields and buttons are square with 2px lines; targets are at least 48px. Full rules: `brand/BRAND.md` sections 6 and 8.
 
 **The 10-stop natural-dye palette** (`src/loom/dye.ts`) is the family's identity system — each member
-owns a dye that travels as signal: left-margin thread (3px left-border), name color (`DYE_TEXT`
-variants). Dyes are signal only — no dye backgrounds, buttons, or fills.
+owns a dye that travels as signal: left-margin thread (3px left-border). Dyes are signal only — no dye backgrounds, buttons, or fills.
 Held for the owner's decision. Until then the only place a dye shows is the 3px stripe beside a person. Its dye
 is hashed off the person's name, the same on web, iPhone and Android (`personDye` in `src/loom/dye.ts`).
 
@@ -68,7 +67,7 @@ is hashed off the person's name, the same on web, iPhone and Android (`personDye
 > `WaterCanvas` renders the Deep (deep water, seeded by member dyes). `Filament` is the quiet
 > token-woven ambient ground (no glow). `ClothShell` is the app
 > chrome. `ClothBackdrop` is the global ambient surface layer. When building new screens, extend
-> these — never add a global nav bar, tab bar, or dashboard grid on top of the Deep.
+> these — the web member pages have one four-word bottom bar (`BottomNav`); add no other navigation.
 
 ## Commands
 
@@ -106,5 +105,5 @@ creds → that platform is skipped (graceful). `ANTHROPIC_API_KEY` (or `CLOUDFLA
 ## Conventions
 
 - TS strict throughout. Pages are lazy-loaded in `App.tsx` (Landing eager). Auth via `useAuthStore` (Zustand).
-- Match the surrounding file's idiom. Canonical user-facing vocabulary: **the Deep** (entries *settle* / are *lowered* in), the Wall, the Sealed Note, the Composer, the Bloodline. Capture verb is *"let it settle"*. Code/component names keep the `Cloth*`/`loom` lineage.
+- Match the surrounding file's idiom. Canonical user-facing vocabulary is the words the screens use: ask, answer, listen, your people, book, recovery code. Code/component names keep the `Cloth*`/`loom` lineage.
 - Extend the Deep system (`WaterCanvas`, `Filament`, `ClothShell`, `ClothBackdrop`, room components) rather than building outside it.

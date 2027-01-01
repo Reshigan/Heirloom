@@ -8,6 +8,8 @@ import XCTest
 final class AskLoopUITests: XCTestCase {
     let api = "http://localhost:8787/api"
     let app = XCUIApplication()
+    /// The app says "this device" on an iPad.
+    let device = UIDevice.current.userInterfaceIdiom == .pad ? "this device" : "this phone"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -239,7 +241,7 @@ final class AskLoopUITests: XCTestCase {
         try answerAloud(token, key)
         relaunch()
         XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
-        button("If you lose this phone, you lose these voices. Make a recovery code").tap()
+        button("If you lose \(device), you lose these voices. Make a recovery code").tap()
         button("Make my code").tap()
         XCTAssertTrue(app.staticTexts["Your recovery code"].waitForExistence(timeout: 10))
         let shown = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "([0-9A-Z-] ){28}[0-9A-Z]")).firstMatch
@@ -263,7 +265,7 @@ final class AskLoopUITests: XCTestCase {
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + code.lowercased().replacingOccurrences(of: "-", with: " "))
         button("Open my voices").tap()
-        XCTAssertTrue(app.staticTexts["Your voices are back on this phone."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Your voices are back on \(device)."].waitForExistence(timeout: 10))
         button("Back").tap()
         XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
         // Reading the code again shows the same one; then it is lost, on a third phone.
@@ -357,6 +359,35 @@ final class AskLoopUITests: XCTestCase {
         try deleteAccount(password)
     }
 
+    /// Listen is in one place whether the shape came with the recording or is measured here:
+    /// the shape's room is held while the phone measures, so nothing moves when the rings arrive.
+    func testListenDoesNotMoveWhenTheShapeIsMeasured() throws {
+        func listenTop(levels: Bool) throws -> [CGFloat] {
+            let password = try signUp()
+            let (token, key) = try ask("Mei", "What do you look forward to?")
+            if levels { try answerAloud(token, key) } else {
+                try post("/asks/public/\(token)/answer?type=audio/wav", "application/octet-stream", try AskCrypto.seal(wav(seconds: 6), key: key))
+            }
+            relaunch()
+            XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+            button("Listen").tap()
+            XCTAssertTrue(button("Go on without listening").waitForExistence(timeout: 10))
+            // Once it has risen into place, and again once any measuring is long over.
+            usleep(500_000)
+            let first = button("Listen").frame.minY
+            snap(levels ? "17c-listen-with-levels" : "17d-listen-no-levels")
+            sleep(2)
+            let settled = button("Listen").frame.minY
+            button("Back").tap()
+            try deleteAccount(password)
+            return [first, settled]
+        }
+        let with = try listenTop(levels: true), without = try listenTop(levels: false)
+        XCTAssertEqual(with[0], with[1], accuracy: 0.5)
+        XCTAssertEqual(without[0], with[1], accuracy: 0.5, "Listen is somewhere else while a recording with no levels is measured")
+        XCTAssertEqual(without[1], with[1], accuracy: 0.5, "Listen moved when the shape was measured")
+    }
+
     /// A recording that does not open (here, sealed with another key): said in words, and Listen stays to try again.
     func testARecordingThatCannotBeOpened() throws {
         let password = try signUp()
@@ -411,7 +442,7 @@ final class AskLoopUITests: XCTestCase {
         snap("0-question-empty")
         // Nothing written: the button stays as it is, and says what is missing.
         button("Ask this question").tap()
-        XCTAssertTrue(app.staticTexts["Write who you would like to ask."].waitForExistence(timeout: 5), "nothing written, and nothing said about it")
+        XCTAssertTrue(app.staticTexts["Write who you would like to\u{00A0}ask."].waitForExistence(timeout: 5), "nothing written, and nothing said about it")
         XCTAssertFalse(app.staticTexts["Now somewhere for the answer to come back to."].exists, "nothing written, yet it was asked")
         XCTAssertEqual(app.textFields["Who would you like to ask?"].value(forKey: "hasKeyboardFocus") as? Bool, true, "the empty field was not given the keyboard")
         snap("0b-question-missing")

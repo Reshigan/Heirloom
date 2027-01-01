@@ -102,6 +102,7 @@ fun App(vm: AppViewModel) {
 /** One string on the web and both phones. The no-break spaces keep "you love" and "one question." whole, so it breaks after "love" or, narrow, after "someone" too. */
 const val HEADLINE = "Ask someone you\u00A0love one\u00A0question."
 private const val TERMS = "I accept the terms and the privacy notice."
+private const val HELPER = "They tap a link and talk. They need no app and no account."
 const val NEW_PASSWORD = "Choose a password (8 characters or more)"
 
 // 0 the question, 1 the account that keeps it, 2 signing in.
@@ -125,19 +126,22 @@ private fun AuthScreen(vm: AppViewModel) {
     // On the smallest phone (640dp tall or less) it is set closer, as the web sets a short phone (voice.css, max-height 700px): less ground over
     // the header, the headline at 28sp in two lines, and 8 and 14 where there were 12 and 24. Both fields are then whole above the button.
     val short = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } <= 640.dp
+    val large = LocalDensity.current.fontScale >= 1.3f
     if (step == 0) return Page(top = if (short) 16 else 28, foot = {
         vm.notice?.let { Status(it); Gap(12) }
-        Btn("Ask this question", Modifier.fillMaxWidth()) { if (needs.met(Triple(vm.toName.isNotBlank(), WHO, "Write who you would like to ask."), Triple(vm.question.isNotBlank(), WHAT, "Write your question, or choose one of the questions under the box."))) to(1) }
+        Btn("Ask this question", Modifier.fillMaxWidth()) { if (needs.met(Triple(vm.toName.isNotBlank(), WHO, "Write who you would like to\u00A0ask."), Triple(vm.question.isNotBlank(), WHAT, "Write your question, or tap one of the questions below."))) to(1) }
     }) {
         Rise {
             Wordmark()
             if (short) Heading(HEADLINE, Title.copy(fontSize = 28.sp, lineHeight = 33.sp)) else Heading(HEADLINE)
             Gap(if (short) 8 else 12)
-            BasicText("They tap a link and talk. They need no app and no account.", style = Quiet)
-            Gap(if (short) 14 else 24)
+            if (!large) { BasicText(HELPER, style = Quiet); Gap(if (short) 14 else 24) }
         }
         Rise {
-            AskFields(vm, needs)
+            // On the short window the first question to start from ends whole above the pinned band, and its second line begins under it: no line is cut at rest.
+            AskFields(vm, needs, if (short && LocalDensity.current.fontScale == 1f) 12 else 0)
+            // At the largest type the fields come first, as on the iPhone: the name field is then whole above the button.
+            if (large) { Gap(16); BasicText(HELPER, style = Quiet) }
         }
         Rise {
             Gap(16)
@@ -155,7 +159,7 @@ private fun AuthScreen(vm: AppViewModel) {
             )) vm.signUp(email, password, firstName, lastName)
     }
     // Making the account: its one button stays at the bottom edge, as the first screen's does.
-    Page(foot = if (!creating || vm.tempToken != null) null else ({
+    Page(top = if (short && creating) 16 else 28, foot = if (!creating || vm.tempToken != null) null else ({
         vm.authError?.let { Status(it); Gap(12) }
         Btn(if (vm.authBusy) "Creating…" else "Keep my question", Modifier.fillMaxWidth(), enabled = !vm.authBusy, side = 12, onClick = create) // 12, not 20: at the largest type on a 360dp phone the words are 272dp wide, which is all the room 20 leaves, and they broke in two
         if (vm.authBusy) ProgressLine()
@@ -170,13 +174,14 @@ private fun AuthScreen(vm: AppViewModel) {
                 Back(enabled = !vm.authBusy) { to(0) }
                 Gap(12)
                 BasicText("“${vm.question.trim()}”", style = Prose)
-                Gap(20)
-                Heading("Now somewhere for the answer to come back to.")
+                Gap(if (short) 8 else 20)
+                // The short window sets it as it sets the first headline.
+                if (short) Heading("Now somewhere for the answer to come back to.", Title.copy(fontSize = 28.sp, lineHeight = 33.sp)) else Heading("Now somewhere for the answer to come back to.")
             } else {
                 Wordmark()
                 Heading("Welcome back.")
             }
-            Gap(32)
+            Gap(if (short && creating) 14 else 32)
         }
         Rise {
         if (vm.tempToken != null) {

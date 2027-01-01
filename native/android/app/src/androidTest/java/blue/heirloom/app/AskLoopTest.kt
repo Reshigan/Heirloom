@@ -93,10 +93,10 @@ class AskLoopTest {
         tap("I am new here")
         // The button is never dimmed: with nothing written it says what is missing, and why.
         tap("Ask this question")
-        see("Write who you would like to ask.")
+        see("Write who you would like to\u00A0ask.")
         see("Now somewhere for the answer to come back to.", gone = true)
         assertTrue(rule.onNode(field("Who would you like to ask?")).fetchSemanticsNode().config[SemanticsProperties.Focused])
-        assertEquals("Write who you would like to ask.", rule.onNode(field("Who would you like to ask?")).fetchSemanticsNode().config[SemanticsProperties.Error])
+        assertEquals("Write who you would like to\u00A0ask.", rule.onNode(field("Who would you like to ask?")).fetchSemanticsNode().config[SemanticsProperties.Error])
         see("More questions")
         shot("entry-missing")
         keyboardDown()
@@ -575,6 +575,8 @@ class AskLoopTest {
         val m4a = InstrumentationRegistry.getInstrumentation().context.assets.open("spoken.m4a").use { it.readBytes() }
         assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4", "application/octet-stream", AskCrypto.sealBytes(key, m4a)))
         app.close(); app = launch()
+        see("Rose answered")
+        shot("home-no-levels-alone") // her only answer has no levels: the row in the list is the dot, as on the iPhone
         // It came with no shape: its dot alone until this phone has measured it, and then its rings.
         // For the first picture the measuring is kept waiting: every thread it could run on is held.
         val hold = CountDownLatch(1)
@@ -757,6 +759,7 @@ class AskLoopTest {
         tap("Delete my account")
         see("This cannot be undone", part = true)
         type("Your password", password)
+        shot("delete-keyboard") // the button after the field shows above the keyboard
         tap("Delete my account and everything in it")
         tap("Yes, delete it all for good")
         see("Your account has been deleted.")

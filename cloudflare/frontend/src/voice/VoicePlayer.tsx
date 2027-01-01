@@ -127,7 +127,7 @@ export function VoicePlayer({ items, play, halt, total, primary, small, disabled
   const levels = item.levels ?? found[item.id] ?? null;
   return (
     <div className={small ? undefined : 'qa-stack'}>
-      {!small && <VoiceShape levels={levels} progress={progress} />}
+      {!small && <VoiceShape levels={levels} progress={progress} pending={!item.levels && found[item.id] === undefined && !failed} />}
       <audio
         ref={audio} src={url ?? undefined} preload="metadata"
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}

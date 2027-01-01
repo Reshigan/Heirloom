@@ -194,7 +194,7 @@ fun AskScreen(vm: AppViewModel) {
 
 /** Who, and what: the same two fields before there is an account and after. */
 @Composable
-fun ColumnScope.AskFields(vm: AppViewModel, needs: Needs) {
+fun ColumnScope.AskFields(vm: AppViewModel, needs: Needs, starters: Int = 0) { // [starters]: more room over the questions to start from
     val name = vm.toName.trim()
     Field(WHO, vm.toName, { vm.toName = it }, max = AppViewModel.MAX_NAME, hint = "Their name", capitalize = KeyboardCapitalization.Words, needs = needs)
     val known = vm.people.filter { it.rest == null }.map { it.name }.take(6)
@@ -227,6 +227,7 @@ fun ColumnScope.AskFields(vm: AppViewModel, needs: Needs) {
     // Two to start from, so the button under them stays near. The rest are one tap away.
     var more by rememberSaveable { mutableStateOf(false) }
     if (vm.question.isEmpty()) {
+        Gap(starters)
         val all = vm.questions.starters(relation)
         all.take(if (more) all.size else 2).forEach { q ->
             Btn(q, Modifier.fillMaxWidth(), Kind.Plain, style = Prose) { needs.clear(WHAT); vm.question = q }
@@ -260,7 +261,7 @@ private fun ColumnScope.Asking(vm: AppViewModel) {
     Gap(28)
     // Not while they are speaking: the one button then is the one that ends it.
     if (vm.recorder.into == null) Btn(if (vm.sending) "Saving…" else "Ask this question", Modifier.fillMaxWidth(), enabled = !vm.sending) {
-        if (needs.met(Triple(vm.toName.isNotBlank(), WHO, "Write who you would like to ask."), Triple(vm.question.isNotBlank(), WHAT, "Write your question, or choose one of the questions under the box."))) vm.create()
+        if (needs.met(Triple(vm.toName.isNotBlank(), WHO, "Write who you would like to\u00A0ask."), Triple(vm.question.isNotBlank(), WHAT, "Write your question, or tap one of the questions below."))) vm.create()
     }
     if (vm.sending) ProgressLine()
     vm.askError?.let { Status(it) }
