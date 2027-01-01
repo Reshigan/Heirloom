@@ -140,6 +140,8 @@ export interface Env {
 
   // Feature flags
   CRON_ENABLED?: string;
+  /** 'true' turns the older archive product's marketing mail and push back on. */
+  GROWTH_CRONS?: string;
   
   // Social Posting Engine (Postiz)
   POSTIZ_URL?: string;
@@ -1019,6 +1021,11 @@ export default {
       await checkMissedCheckIns(env);
       await sendUpcomingCheckInReminders(env);
 
+      // Mail and push for the older archive product: drip, re-engagement,
+      // creator outreach. Off unless GROWTH_CRONS is 'true'; the product is
+      // the ask loop now, and these speak of threads and family members.
+      const growth = env.GROWTH_CRONS === 'true';
+      if (growth) {
       // Adoption Engine jobs
       logger.info('Processing drip campaigns...');
       const dripResult = await processDripCampaigns(env);
@@ -1061,6 +1068,7 @@ export default {
       logger.info('Enriching placeholder emails from public bios…');
       const enrichResult = await enrichPlaceholderEmails(env);
       logger.info(`Bio enrichment: ${enrichResult.upgraded} upgraded, ${enrichResult.stillPlaceholder} still placeholder`);
+      }
 
       // Family-Thread time-lock resolution. Releases entries whose DATE,
       // AGE, or GENERATION conditions have matured. AUTHOR_DEATH and
@@ -1069,6 +1077,7 @@ export default {
       const lockResult = await resolveTimeLocks(env);
       logger.info(`Time-locks resolved — date:${lockResult.resolvedDate} age:${lockResult.resolvedAge} gen:${lockResult.resolvedGeneration} notifications:${lockResult.notifications}`);
 
+      if (growth) {
       // An anniversary nobody is told about is an anniversary nobody notices.
       logger.info('Resurfacing "on this day"…');
       try {
@@ -1093,6 +1102,7 @@ export default {
       logger.info('Sending voucher follow-ups...');
       const voucherFollowUpResult = await sendVoucherFollowUps(env);
       logger.info(`Voucher follow-ups sent: ${voucherFollowUpResult.sent}`);
+      }
 
       logger.info('Processing automated influencer payouts...');
       const payoutResult = await processAutomatedPayouts(env);
@@ -1152,8 +1162,10 @@ export default {
       // ========== DAILY 8 PM UTC — the Listener's evening prompt ==========
       // Enqueue one prompt per opted-in subscription; the 5-minute drain
       // (processPushNotificationQueue) delivers them. Best-effort.
+      // Old-product wording ("the listener asks…"), and it went to the native
+      // apps too. Off with the rest of the older mail and push.
+      if (env.GROWTH_CRONS === 'true') try {
       logger.info('Enqueuing daily evening prompt push…');
-      try {
         const promptResult = await sendPushToAllUsers(env, {
           title: 'Heirloom',
           body: 'the listener asks…\nWhat did you almost forget to write down today?',
@@ -1171,13 +1183,15 @@ export default {
       // Dead Man's Switch weekly reminders
       await sendReminderEmails(env);
 
-      // Weekly engagement nudges
-      await sendPostReminderEmails(env);
+      if (env.GROWTH_CRONS === 'true') {
+        // Weekly engagement nudges
+        await sendPostReminderEmails(env);
 
-      // Weekly content prompts for active users
-      logger.info('Sending weekly content prompts...');
-      const promptResult = await sendContentPrompts(env);
-      logger.info(`Content prompts sent: ${promptResult.sent}`);
+        // Weekly content prompts for active users
+        logger.info('Sending weekly content prompts...');
+        const promptResult = await sendContentPrompts(env);
+        logger.info(`Content prompts sent: ${promptResult.sent}`);
+      }
 
       // Family-Thread continuity guarantee: weekly snapshot pinning to IPFS
       // via Web3.Storage + Pinata. No-op for any provider whose token isn't
@@ -1210,10 +1224,12 @@ export default {
       await generateAndCachePrompts(env, 50);
       logger.info('AI prompts cache regenerated');
 
-      // Process any pending drip campaigns (catch-up for missed daily run)
-      logger.info('Processing drip campaigns (catch-up)...');
-      const dripResult = await processDripCampaigns(env);
-      logger.info(`Drip campaigns processed: ${dripResult.processed}`);
+      if (env.GROWTH_CRONS === 'true') {
+        // Process any pending drip campaigns (catch-up for missed daily run)
+        logger.info('Processing drip campaigns (catch-up)...');
+        const dripResult = await processDripCampaigns(env);
+        logger.info(`Drip campaigns processed: ${dripResult.processed}`);
+      }
 
       // Cleanup old push notifications
       logger.info('Cleaning up old push notifications...');

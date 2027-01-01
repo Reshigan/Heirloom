@@ -1,3 +1,4 @@
+import { countVisit } from '../lib/attribution';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { captureWater } from '../loom/water/capture';
@@ -159,7 +160,7 @@ export function AskBook() {
 
       <div className="ask-book-bar">
         <Link to="/ask">Back to your people</Link>
-        {pages.length > 0 && <button type="button" onClick={() => window.print()}>Print, or save as PDF</button>}
+        {pages.length > 0 && <button type="button" onClick={() => { countVisit('/ask/book/print'); window.print(); }}>Print, or save as PDF</button>}
       </div>
 
       <div className="ask-book-sheet">

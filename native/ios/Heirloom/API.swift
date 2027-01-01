@@ -131,6 +131,18 @@ actor API {
         return data
     }
 
+    private var stepped = Set<String>()
+
+    /// A step of the loop happened (the link was sent on, the answer was heard).
+    /// The server keeps the first time only, and no content. `link` is an ask's
+    /// token, or any text holding its link; the key after the # is never sent.
+    func step(_ link: String, _ step: String) {
+        let found = link.range(of: #"/q/[A-Za-z0-9_-]+"#, options: .regularExpression).map { String(link[$0].dropFirst(3)) }
+        let token = found ?? (link.contains("/") || link.contains(" ") ? "" : link)
+        guard !token.isEmpty, stepped.insert("\(token):\(step)").inserted else { return }
+        Task { _ = try? await send("POST", "/asks/public/\(token)/step", json: ["step": step], auth: false) } // counting must never break the app
+    }
+
     /// The refresh token works once. Several calls can get a 401 together, so
     /// they all wait on the same refresh instead of each spending the token.
     private var refreshing: Task<Refreshed, Never>?

@@ -103,6 +103,7 @@ export function Keep() {
             {data!.locked.length > 0 && <p className="qa-warn">{data!.locked.length} more cannot be opened on this device, so {data!.locked.length === 1 ? 'it is' : 'they are'} not in the file.</p>}
           </section>
         )}
+        <p className="qa-quiet">Made memories or letters here before? <Link to="/archive">Open the older archive</Link>. Nothing in it was removed.</p>
       </div>
     </ClothShell>
   );

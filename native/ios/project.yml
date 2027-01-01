@@ -47,6 +47,7 @@ targets:
         UIAppFonts: [Fraunces.ttf, Fraunces-Italic.ttf, SourceSerif4.ttf, SourceSerif4-It.ttf, JetBrainsMono.ttf]
         UILaunchScreen:
           UIColorName: Ground
+          UIImageName: Mark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIUserInterfaceStyle: Dark

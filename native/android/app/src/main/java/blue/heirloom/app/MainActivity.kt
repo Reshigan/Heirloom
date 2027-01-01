@@ -16,6 +16,7 @@ class MainActivity : ComponentActivity() {
     private val water by lazy { WaterView(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.AppTheme) // the launch window's mark is not kept behind the screens
         // Dark only: light system-bar icons whatever the device theme.
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
@@ -28,7 +29,7 @@ class MainActivity : ComponentActivity() {
             }
             // The water listens too: an answer's current moves with the voice.
             LaunchedEffect(vm.deck.playing) {
-                while (vm.deck.playing) { water.speaking = vm.deck.speaking(); delay(100) }
+                while (vm.deck.playing) { water.speaking = vm.deck.speaking(); vm.step(water.speaking.first, "heard"); delay(100) }
                 water.speaking = water.speaking.first to 0.0
             }
             App(vm)

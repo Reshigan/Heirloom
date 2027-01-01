@@ -49,6 +49,7 @@ import org.junit.Test
 class AskLoopTest {
     @get:Rule val rule = createEmptyComposeRule()
     private val api = "http://10.0.2.2:8787/api"
+    private val first = "What did the house you grew up in smell of?"
 
     @Before fun setUp() {
         assumeTrue("no local worker on :8787", runCatching { status("GET", "/asks") }.getOrNull() == 401)
@@ -65,6 +66,39 @@ class AskLoopTest {
         (if (intent == null) ActivityScenario.launch(MainActivity::class.java) else ActivityScenario.launch<MainActivity>(intent)).also { opened += it }
 
     @After fun tearDown() = opened.forEach { runCatching { it.close() } }
+
+    /** Signed out, the first screen is the question. It is kept through making the account, and is there to send. */
+    @Test fun theQuestionComesBeforeTheAccount() {
+        val app = launch()
+        see("Ask someone you love one question.")
+        see("They tap a link and talk. They need no app and no account.")
+        rule.waitUntil(10_000) { rule.onAllNodes(field("Your question")).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(0, rule.onAllNodes(field("Password")).fetchSemanticsNodes().size)
+        assertTrue(!enabled("Ask this question"))
+        shot("entry-question")
+        // The other way in has fields only, and comes back.
+        tap("I already have an account")
+        see("Welcome back.")
+        shot("entry-sign-in")
+        tap("I am new here")
+        type("Who would you like to ask?", "Rose")
+        type("Your question", first)
+        tap("Ask this question")
+        see("Now somewhere for the answer to come back to.")
+        shot("entry-account")
+        // Back keeps the words.
+        tap("Back")
+        assertEquals(first, typed("Your question"))
+        tap("Ask this question")
+        val (_, password) = signUp(keep = true, written = true)
+        assertEquals("Rose", typed("Who would you like to ask?"))
+        assertEquals(first, typed("Your question"))
+        tap("Get the link")
+        see("Ready for Rose")
+        tap("Your people")
+        deleteAccount(password)
+        app.close()
+    }
 
     @Test fun askAnswerReplyRemoveBookDelete() {
         var app = launch()
@@ -162,7 +196,7 @@ class AskLoopTest {
         tap("Delete my account and everything in it")
         tap("Yes, delete it all for good")
         see("Your account has been deleted.")
-        see("Sign in")
+        see("Ask this question")
         see("Hide password", gone = true) // the deleted member's password field is not carried over
         val login = JSONObject().put("email", email).put("password", password).toString().toByteArray()
         assertEquals(401, status("POST", "/auth/login", "application/json", login))
@@ -576,6 +610,8 @@ class AskLoopTest {
     }
 
     private fun signIn(email: String, password: String) {
+        tap("I already have an account")
+        see("Welcome back.")
         type("Email", email)
         type("Password", password)
         tap("Sign in")
@@ -595,9 +631,14 @@ class AskLoopTest {
         shell("screencap -p /sdcard/Download/heirloom-$name.png")
     }
 
-    /** Signs up a new member and returns their email and password. */
-    private fun signUp(): Pair<String, String> {
-        tap("I am new here. Create an account")
+    /** Signs up a new member, question first, and returns their email and password. The ask form is left empty unless [keep]. */
+    private fun signUp(keep: Boolean = false, written: Boolean = false): Pair<String, String> {
+        if (!written) {
+            type("Who would you like to ask?", "Rose")
+            type("Your question", first)
+            tap("Ask this question")
+        }
+        see("“$first”")
         type("Your first name", "Maya")
         type("Your last name", "Tester")
         val email = "ui-${UUID.randomUUID().toString().take(8)}@example.test"
@@ -611,8 +652,9 @@ class AskLoopTest {
         assertEquals(password, drawn())
         tap("Hide password")
         rule.onNode(isToggleable()).performScrollTo().performClick()
-        tap("Create my account")
+        tap("Keep my question and go on")
         see("Ask someone a question")
+        if (!keep) listOf("Who would you like to ask?", "Your question").forEach { rule.onNode(field(it)).performTextReplacement("") }
         return email to password
     }
 
@@ -623,7 +665,7 @@ class AskLoopTest {
         tap("Delete my account and everything in it")
         tap("Yes, delete it all for good")
         see("Your account has been deleted.")
-        see("Sign in")
+        see("Ask this question")
     }
 
     /** Whether this device can write a recording down by itself, once the open answer has found out. */

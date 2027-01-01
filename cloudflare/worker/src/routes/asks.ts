@@ -462,6 +462,19 @@ asksRoutes.post('/public/:token/answer', async (c) => {
   return c.json({ success: true }, 201);
 });
 
+// POST /api/asks/public/:token/step { step } — a step of the loop happened.
+// Kept so the funnel can be counted; first time only, and no content.
+const STEPS: Record<string, string> = { opened: 'opened_at', started: 'started_at', heard: 'heard_at', shared: 'shared_at' };
+asksRoutes.post('/public/:token/step', async (c) => {
+  const col = STEPS[String(((await c.req.json().catch(() => ({}))) as { step?: unknown }).step)];
+  if (!col) return c.json({ error: 'Unknown step' }, 400);
+  const ask = await liveAsk(c, c.req.param('token'));
+  if (!ask) return c.json({ error: 'Not found' }, 404);
+  // col comes from the fixed map above, never from the request.
+  await c.env.DB.prepare(`UPDATE asks SET ${col} = datetime('now') WHERE id = ? AND ${col} IS NULL`).bind(ask.id).run();
+  return c.json({ success: true });
+});
+
 // POST /api/asks/public/:token/decline — they would rather not answer this
 // one. No reason is asked for, and the link still works if they change their mind.
 asksRoutes.post('/public/:token/decline', async (c) => {

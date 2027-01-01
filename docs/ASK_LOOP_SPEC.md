@@ -205,6 +205,16 @@ therefore opens its own recordings, and should be treated as the family's.
 
 ## Measure
 
-`asks` created, share of asks answered, median time to answer, replies per
-answered ask, signups arriving from `/q/*`. Until these are tracked, the loop
-cannot be judged.
+Each ask records the first time each step happens: the link was sent on
+(`shared_at`), the relative opened it (`opened_at`), began to record
+(`started_at`), answered (`answered_at`), and someone played the answer
+(`heard_at`). The website and both apps report the steps through
+`POST /api/asks/public/:token/step`, which accepts only those step names and
+keeps no content. Book prints are counted by the visit counter under
+`/ask/book/print`. The admin ask-loop numbers and the daily scoreboard mail show
+the funnel, beside asks created, answered within seven days, replies, a second
+ask within fourteen days, and signups arriving from `/q/*`.
+
+Not yet counted: a reply reaching the relative, the weekly suggestion being
+shown or taken, and which platform a step came from. A typed answer sets no
+`started_at`, and a relative replaying their own answer counts as heard.

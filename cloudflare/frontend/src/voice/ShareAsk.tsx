@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { askStep } from '../lib/attribution';
 import { enableWebPush, notificationPermission, webPushEnabled } from '../lib/webPush';
 
 /**
@@ -18,9 +19,11 @@ export function ShareAsk({ message, url, compact = false }: { message: string; u
   useEffect(() => setText(message), [message]);
   const id = url.slice(-8);
   const canShare = typeof navigator.share === 'function';
+  // The link is /q/<token>#key; only the token is named, never the key.
+  const sent = () => askStep(url.split('#')[0].split('/').pop() ?? '', 'shared');
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(`${text} ${url}`); setCopied(true); setTimeout(() => setCopied(false), 4000); }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); sent(); setCopied(true); setTimeout(() => setCopied(false), 4000); }
     catch { setByHand(true); } // clipboard refused: show the link to copy by hand
   };
   return (
@@ -31,11 +34,11 @@ export function ShareAsk({ message, url, compact = false }: { message: string; u
           <textarea id={`msg-${id}`} dir="auto" className="qa-field" rows={6} style={{ resize: 'vertical' }} value={text} onChange={(e) => setText(e.target.value)} />
         </div>
       )}
-      {canShare && <button type="button" className="qa-btn primary" onClick={() => navigator.share({ text, url }).catch(() => { /* cancelled */ })}>Send the link</button>}
+      {canShare && <button type="button" className="qa-btn primary" onClick={() => navigator.share({ text, url }).then(sent, () => { /* cancelled */ })}>Send the link</button>}
       {/* The app scheme, never wa.me: a web address would carry the link's key
           to WhatsApp's server whenever the app is not installed. Phones only. */}
       {!canShare && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && (
-        <a className="qa-btn" href={`whatsapp://send?text=${encodeURIComponent(`${text} ${url}`)}`}>Send on WhatsApp</a>
+        <a className="qa-btn" onClick={sent} href={`whatsapp://send?text=${encodeURIComponent(`${text} ${url}`)}`}>Send on WhatsApp</a>
       )}
       <button type="button" className={`qa-btn${canShare ? '' : ' primary'}`} onClick={copy}>{copied ? 'Copied. Paste it into a message.' : 'Copy the message and link'}</button>
       {byHand && (

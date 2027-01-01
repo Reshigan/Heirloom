@@ -17,7 +17,7 @@ const META_TITLE = 'Security';
 const META_DESCRIPTION = 'How Heirloom holds your family’s archive — and what we have not built yet.';
 const OG_IMAGE = 'https://heirloom.blue/og-image.png?v=20260615b';
 const CANONICAL = 'https://heirloom.blue/security';
-const LAST_UPDATED = '10 jul 2026';
+const LAST_UPDATED = '30 dec 2026';
 
 const SECTIONS = [
   {
@@ -28,7 +28,7 @@ const SECTIONS = [
   {
     n: 'two',
     h: 'What our encryption is, and what it is not.',
-    b: 'Everything moves over TLS, and the disks underneath us are encrypted at rest by our infrastructure provider. Above that, the body of every entry you write is sealed a second time, with AES-256-GCM, under a master key held outside the database — so a stolen copy of the database, on its own, does not read as prose. That is the honest extent of it. Heirloom is not end-to-end encrypted and it is not zero-knowledge: we run the servers and we hold that key, which is what makes search, sealed-note release, and account recovery possible at all. Anyone who tells you a product does all three of those and holds no keys is selling something. We would rather you know exactly who can read what.',
+    b: 'Questions, answers, replies and recordings are end-to-end encrypted. The key is made on the phone that asks and travels only inside the link, after the # sign, which browsers never send to a server. We store what arrives already sealed with AES-256-GCM and we cannot open it: not to read it, not to transcribe it, not to hand it to anyone. The cost is real and we would rather you know it. If you lose your phone, your recovery code and the links you sent, we cannot bring those voices back, and anyone you give a link to can open that one question. What we can see is that a question exists, when it was answered, and your account email and first name. One part of Heirloom is not built this way: the older archive of written memories and letters, which some members made before. There the body of each entry is sealed under a key we hold, so we could read it, and that is what makes its timed release possible. Everything moves over TLS, and the disks underneath are encrypted at rest by our infrastructure provider.',
   },
   {
     n: 'three',

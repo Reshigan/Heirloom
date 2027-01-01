@@ -33,3 +33,23 @@ export function captureRef(): void {
 export function signupSource(): string | undefined {
   try { return localStorage.getItem(KEY) ?? undefined; } catch { return undefined; }
 }
+
+const apiBase = () => import.meta.env.VITE_API_URL || 'https://api.heirloom.blue/api';
+const beacon = (path: string, body: unknown) => {
+  try { navigator.sendBeacon?.(`${apiBase()}${path}`, new Blob([JSON.stringify(body)], { type: 'application/json' })); } catch { /* counting must never break the app */ }
+};
+const stepped = new Set<string>();
+
+/**
+ * A step of the loop happened: the link was sent on, opened, a recording was
+ * begun, the answer was heard. The server keeps the first time only, and no
+ * content, so the funnel can be counted.
+ */
+export function askStep(token: string, step: 'shared' | 'opened' | 'started' | 'heard'): void {
+  if (!token || stepped.has(`${token}:${step}`)) return;
+  stepped.add(`${token}:${step}`);
+  beacon(`/asks/public/${encodeURIComponent(token)}/step`, { step });
+}
+
+/** A page-level count with no ask behind it, such as the book being printed. */
+export const countVisit = (path: string): void => beacon('/metrics/visit', { ref: '', path });

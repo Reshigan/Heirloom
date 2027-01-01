@@ -26,7 +26,8 @@ struct HeirloomApp: App {
                     }
                 } else {
                     Water().ignoresSafeArea()
-                    AuthView()
+                    // Only once the stored session is known to be absent: a member never sees this.
+                    if model.ready { AuthView() }
                 }
             }
             .environmentObject(model)
