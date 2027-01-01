@@ -68,13 +68,16 @@ private val SHAPE = Regex("^[0-9a-f]{64}$")
 fun decodeShape(s: String?): List<Double>? =
     if (s != null && SHAPE.matches(s)) s.map { it.digitToInt(16) / 15.0 } else null
 
-/** The level at a turn of the circle (0 to 1), eased between neighbours, with no seam at the top. */
+/**
+ * The level at a turn of the circle (0 to 1), with no seam at the top. Catmull-Rom through four
+ * neighbours, so there is no corner at each level. The same line as voiceShape.ts, VoiceShape.swift and brand/mark/make.mjs.
+ */
 private fun levelAt(levels: List<Double>, turn: Double): Double {
     val x = ((turn % 1) + 1) % 1 * LEVELS
     val i = floor(x).toInt()
     val f = x - i
-    val t = f * f * (3 - 2 * f)
-    return levels[i % LEVELS] * (1 - t) + levels[(i + 1) % LEVELS] * t
+    val p0 = levels[(i + LEVELS - 1) % LEVELS]; val p1 = levels[i % LEVELS]; val p2 = levels[(i + 1) % LEVELS]; val p3 = levels[(i + 2) % LEVELS]
+    return max(0.0, 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f))
 }
 
 /** The radius of one ring at one turn, where 1 is the edge of the drawing. */
@@ -114,7 +117,7 @@ fun shaped(levels: List<Double>?): List<Double>? = levels?.takeIf { l -> l.any {
 fun VoiceShape(
     levels: List<Double>?, modifier: Modifier = Modifier, small: Boolean = false,
     moving: Boolean = false, progress: () -> Double? = { null }, live: List<Double>? = null,
-    ink: Boolean = false, // on the book's paper: every line and the dot in ink
+    ink: Boolean = false, // on the book's paper: every line in solid ink, the dot brown
 ) {
     val still = reducedMotion()
     val water = remember { Water() }
@@ -145,8 +148,8 @@ fun VoiceShape(
         // Louder speech sends the ripples out faster, as a heavier drop would.
         water.flow = if (flows) (water.flow + dt / 1000.0 * (0.35 + water.swell * 0.5)) % 1 else 0.0
         if (!bare) ripples(shown, water.flow, at, if (flows) water.swell else 0.0, small, ink)
-        // The dot is the same size with its rings and without them.
-        drawCircle(if (ink) Ground else Warm, if (small) 3.dp.toPx() else (6 + (if (bare || !flows) 0.0 else water.swell) * 4).dp.toPx(), center)
+        // On the book's paper the dot is brown (ink only in print). Alone, with no rings, it is 10dp across.
+        drawCircle(if (ink) Brown else Warm, if (small) 3.dp.toPx() else if (bare) 5.dp.toPx() else (6 + (if (!flows) 0.0 else water.swell) * 4).dp.toPx(), center)
     }
 }
 
@@ -164,7 +167,8 @@ private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, s
         // Still, the outermost ring is 0.62. Nothing that moves goes under 0.46: 3 to 1 on the ground and on paper.
         val base = if (flow > 0) max(0.46, (0.92 - out * 0.30) * edge) else 0.92 - out * 0.30
         // Never thinner than 1.5dp, whatever the size it is drawn at.
-        val stroke = Stroke((if (small) 1.5 else 2.0 - out * 0.5).dp.toPx(), join = StrokeJoin.Round)
+        // On the cover: the print's own weights, 1.0 - k * 0.04 of a 200 box, and never under 1dp.
+        val stroke = Stroke(if (ink) max(1.dp.toPx(), ((1.0 - k * 0.04) * size.minDimension / 200).toFloat()) else (if (small) 1.5 else 2.0 - out * 0.5).dp.toPx(), join = StrokeJoin.Round)
         fun outline(to: Double) = Path().apply {
             for (i in 0..ceil(to * steps).toInt()) {
                 val turn = min(to, i.toDouble() / steps)
@@ -176,7 +180,9 @@ private fun DrawScope.ripples(levels: List<Double>, flow: Double, at: Double?, s
             }
         }
         // Every line is bone (ink on paper). Amber is only what has been heard, and the dot.
-        drawPath(outline(1.0), (if (ink) Ground else Bone).copy(alpha = (if (at == null) base else 0.46).toFloat()), style = stroke)
+        // On paper every ring is solid ink: a tinted hairline reads as grey.
+        if (ink) drawPath(outline(1.0), Ground, style = stroke)
+        else drawPath(outline(1.0), Bone.copy(alpha = (if (at == null) base else 0.46).toFloat()), style = stroke)
         if (at != null && at > 0) drawPath(outline(min(1.0, at)), Warm, style = stroke)
     }
 }

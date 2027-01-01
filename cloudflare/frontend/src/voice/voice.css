@@ -107,7 +107,21 @@
 @media (min-width: 900px) { .fa-hero .qa-pin { position: static; background: none; box-shadow: none; clip-path: none; } }
 .loom.qa-paper > main { padding-bottom: 0 !important; }
 /* A short phone with both bars: the signed-in ask form gives its room to the two fields. */
-@media (max-height: 700px) { .qa-asktop .qa-question { font-size: 1.5rem; } .qa-asktop .qa-quiet { display: none; } }
+/* The line under the headline is body size, as on the landing. */
+.qa-asktop .qa-quiet { font-size: inherit; margin-top: 14px; }
+/* A short phone with both bars: closer set, so both fields stay whole above the button. When a field
+   is marked as missing there is no room for the second line as well, and the fields win. */
+@media (max-height: 700px) {
+  .qa-asktop .qa-question { font-size: 1.75rem; }
+  .qa-asktop .qa-quiet { margin-top: 8px; }
+  form:has(> .qa-asktop) { gap: 14px !important; }
+  form:has(.qa-field[aria-invalid]) .qa-asktop .qa-quiet { display: none; }
+}
+/* A short phone: the band rests on the bottom edge (or on the bar) with nothing sliced under it, and the
+   questions to start from are reached by scrolling. Sticky does the exact placing; this only makes sure
+   the band's own place in the page is at or below that edge.
+   ponytail: 540px is the least the first screen measures on a phone; a flex column from the top of the page would be exact. */
+@media (max-height: 700px) and (max-width: 899px) { .qa-pin.edge { margin-top: max(0px, calc(100dvh - 540px)); } }
 /* One filled button a step: while a voice is being recorded, that is the way to stop. */
 form:has(.qa-live) .qa-pin { display: none; }
 .qa-mark { width: 14px; height: 14px; border-radius: 50%; background: var(--warm); flex: none; }
@@ -141,3 +155,6 @@ form:has(.qa-live) .qa-pin { display: none; }
   .qa-paper .qa-btn.primary:not(:disabled):hover { background: var(--bone-dim); border-color: var(--bone-dim); }
 }
 .loom.qa-paper h1, .loom.qa-paper h2 { text-shadow: none; }
+/* Fraunces draws hairlines for its largest sizes. On a cheap screen at arm's length they vanish, so the
+   relative's page holds the 30pt cut whatever the text size. */
+.qa-paper .qa-question, .qa-paper .qa-name, .qa-paper .qa-live { font-variation-settings: 'opsz' 30; }

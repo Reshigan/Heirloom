@@ -24,12 +24,13 @@ struct HomeView: View {
                     if space.size.width >= 840, !people.isEmpty {
                         // Tablets and unfolded phones: what is new on the left, the people on the right.
                         HStack(alignment: .top, spacing: 56) {
-                            VStack(alignment: .leading, spacing: 20) { news(people); told; next(people); foot }.frame(maxWidth: 480, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 20) { Wordmark(); news(people); told; next(people); foot }.frame(maxWidth: 480, alignment: .leading)
                             VStack(alignment: .leading, spacing: 20) { list(people); elsewhere(people) }.frame(maxWidth: 480, alignment: .leading)
                         }
                         .padding(32).frame(maxWidth: .infinity)
                     } else {
                         VStack(alignment: .leading, spacing: 20) {
+                            Wordmark()
                             news(people)
                             told
                             list(people)
@@ -95,10 +96,9 @@ struct HomeView: View {
             ForEach(people) { p in
                 NavigationLink(value: Route.person(p.id)) {
                     HStack(spacing: 18) {
-                        // Their colour in the water, as a thread beside the name.
-                        if !p.answered.isEmpty, let link = p.asks.last?.token {
-                            let c = MemoryWater.colour(link: link)
-                            Rectangle().fill(Color(red: c.x, green: c.y, blue: c.z)).frame(width: 3).padding(.trailing, -4).accessibilityHidden(true)
+                        // Their dye, as a thread beside the name.
+                        if !p.answered.isEmpty {
+                            Rectangle().fill(Deep.dye(p.name)).frame(width: 3).padding(.trailing, -4).accessibilityHidden(true)
                         }
                         VoiceShapeView(levels: p.latest.levels, small: true)
                         VStack(alignment: .leading, spacing: 2) {
@@ -219,6 +219,7 @@ struct ComposeView<Foot: View>: View {
                 .deepPage().padding(.top, back ? 0 : 16).padding(.bottom, 48)
                 .animation(Deep.swap, value: made)
             }
+            .pageProxy()
             if made == nil {
                 PinnedButton(title: sending ? "Saving…" : "Ask this question", busy: sending, note: error) {
                     missing = name.isEmpty ? Missing(label: "Who would you like to ask?", words: "Write who you would like to ask.")

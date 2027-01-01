@@ -45,7 +45,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Row
 
@@ -99,6 +98,7 @@ fun App(vm: AppViewModel) {
 // ── signing in ──────────────────────────────────────────────────────────────
 
 private const val TERMS = "I accept the terms and the privacy notice."
+const val NEW_PASSWORD = "Choose a password (8 characters or more)"
 
 // 0 the question, 1 the account that keeps it, 2 signing in.
 @Composable
@@ -143,7 +143,7 @@ private fun AuthScreen(vm: AppViewModel) {
                 Triple(firstName.isNotBlank(), "Your first name", "Write your first name."),
                 Triple(lastName.isNotBlank(), "Your last name", "Write your last name."),
                 Triple(email.isNotBlank(), "Email", "Write your email address."),
-                Triple(password.length >= 8, "Password", "Your password needs at least 8 characters."),
+                Triple(password.length >= 8, NEW_PASSWORD, "Your password needs at least 8 characters."),
                 Triple(terms, TERMS, "Tick this box to accept the terms and the privacy notice."),
             )) vm.signUp(email, password, firstName, lastName)
     }
@@ -188,9 +188,8 @@ private fun AuthScreen(vm: AppViewModel) {
             }
             Field("Email", email, { email = it }, keyboard = KeyboardType.Email, autofill = ContentType.Username + ContentType.EmailAddress, needs = needs)
             Gap(20)
-            Field("Password", password, { password = it }, password = true, autofill = if (creating) ContentType.NewPassword else ContentType.Password, needs = needs)
+            Field(if (creating) NEW_PASSWORD else "Password", password, { password = it }, password = true, autofill = if (creating) ContentType.NewPassword else ContentType.Password, needs = needs)
             if (creating) {
-                BasicText("At least 8 characters.", style = Quiet)
                 Gap(20)
                 Check(terms, TERMS, needs) { terms = it }
                 Btn("Read the terms", kind = Kind.Plain) { view(context, "https://heirloom.blue/terms") }
@@ -320,14 +319,15 @@ private fun BookScreen(vm: AppViewModel) {
                         Heading(bookNames(pages), Title.copy(color = Ground, textAlign = TextAlign.Center))
                     }
                     Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(R.drawable.mark_small), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(Ground))
-                        BasicText("Heirloom", Modifier.padding(start = 8.dp), Subtitle.copy(fontSize = 18.sp, lineHeight = 22.sp, color = Ground, letterSpacing = (-0.01).em))
+                        // As the web's cover and the iPhone's: the 22dp mark with its brown dot, and the name at 24.
+                        Image(painterResource(R.drawable.mark_small_paper), null, Modifier.size(22.dp))
+                        BasicText("Heirloom", Modifier.padding(start = 8.dp), Subtitle.copy(fontSize = 24.sp, lineHeight = 24.sp, color = Ground, letterSpacing = (-0.01).em))
                     }
                 }
                 Gap(24)
                 val notes = bookNotes(pages, vm.bookLocked, vm.bookBetween)
                 BasicText(notes.first(), Modifier.padding(bottom = 12.dp), Quiet) // how many, and up to when
-                Btn("Print, or save as PDF", Modifier.fillMaxWidth()) { printing.value = printBook(context, bookTitle(pages), bookHtml(pages, vm.bookLocked, vm.bookBetween, ::qrDataUri)) }
+                Btn("Print, or save as PDF", Modifier.fillMaxWidth()) { printing.value = printBook(context, bookTitle(pages), bookDocument(context, pages, vm.bookLocked, vm.bookBetween)) }
                 Gap(16)
                 notes.drop(1).forEach { BasicText(it, Modifier.padding(bottom = 12.dp), Quiet) }
 

@@ -160,7 +160,7 @@ const CSS = `
   .ask-book, .ask-book * { visibility: visible !important; }
   html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
   /* The page as the printer cuts it. Text 12 on 17pt, captions 12 on 16pt, and nothing under 12pt but the page number. */
-  @page { size: 156mm 234mm; margin: 18mm 17mm 20mm; @bottom-center { content: counter(page); font-family: Georgia, serif; font-size: 9pt; color: #070d14; } }
+  @page { size: 156mm 234mm; margin: 18mm 17mm 20mm; @bottom-center { content: counter(page); font-family: 'Source Serif 4 Variable', 'Source Serif 4', serif; font-variant-numeric: lining-nums; font-size: 9pt; color: #070d14; } }
   @page :first { @bottom-center { content: none; } }
   .ask-book { position: absolute; left: 0; top: 0; width: 100%; background: none; font-size: 12pt; line-height: 17pt; }
   .ask-book-bar { display: none !important; }
@@ -179,6 +179,10 @@ const CSS = `
   .ask-book h2 { font-size: 18pt; line-height: 22pt; margin-bottom: 4pt; }
   .ask-book-by, .ask-book-note, .ask-book-listen, .ask-book-reply { font-size: 12pt; line-height: 16pt; }
   .ask-book-by { margin-bottom: 10pt; }
+  .ask-book-by, .ask-book-note, .ask-book-listen { color: #070d14; }
+  .ask-book-text { orphans: 4; widows: 4; }
+  /* The last page: what the book is, set at the foot. 195mm, as the cover: at the full 196mm Chrome adds an empty page. */
+  .ask-book-colophon { height: 195mm; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
   .ask-book-listen { break-inside: avoid; }
 }
 `;
@@ -188,7 +192,8 @@ export function AskBook() {
   const pages = data?.pages ?? [];
   const names = [...new Set(pages.map((p) => p.toName))];
   // The cover wears the first voice in the book.
-  const cover = pages.find((p) => p.levels)?.levels ?? null;
+  const coverPage = pages.find((p) => p.levels);
+  const cover = coverPage?.levels ?? null;
 
   return (
     <div className="ask-book">
@@ -244,6 +249,11 @@ export function AskBook() {
             ))}
 
             <section className="ask-book-colophon">
+              {coverPage && (
+                <p className="ask-book-note">
+                  The shape on the cover is <bdi>{coverPage.toName}</bdi>'s voice, answering the first question {coverPage === pages[0] ? '' : 'answered aloud '}in this book.
+                </p>
+              )}
               <p className="ask-book-note">
                 {pages.length} {pages.length === 1 ? 'answer' : 'answers'}, collected up to {day(pages[pages.length - 1].answeredAt)}.
               </p>

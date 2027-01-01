@@ -34,7 +34,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 import org.json.JSONObject
 import org.junit.After
@@ -55,6 +54,8 @@ class AskLoopTest {
     @get:Rule val rule = createEmptyComposeRule()
     private val api = "http://10.0.2.2:8787/api"
     private val first = "What did the house you grew up in smell of?"
+    /** The one level string the web's and the iPhone's fixtures use, so the three draw the same voice. */
+    private val shared = "850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740"
 
     @Before fun setUp() {
         assumeTrue("no local worker on :8787", runCatching { status("GET", "/asks") }.getOrNull() == 401)
@@ -78,7 +79,7 @@ class AskLoopTest {
         see("Ask someone you love one question.")
         see("They tap a link and talk. They need no app and no account.")
         rule.waitUntil(10_000) { rule.onAllNodes(field("Your question")).fetchSemanticsNodes().isNotEmpty() }
-        assertEquals(0, rule.onAllNodes(field("Password")).fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodes(field(NEW_PASSWORD)).fetchSemanticsNodes().size)
         assertTrue(enabled("Ask this question"))
         shot("entry-question")
         // The other way in has fields only, and comes back.
@@ -123,9 +124,7 @@ class AskLoopTest {
         var (token, key) = ask("What did your mother cook on Sundays?")
         tap("Your people")
         see("Asked ", part = true)
-        // With the shape the iPhone's walk sends, so both phones draw the same voice.
-        val shape = (0 until 64).joinToString("") { (7.5 + 7.4 * sin(it / 3.0) * cos(it / 11.0)).toInt().toString(16) }
-        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav&shape=" + enc(AskCrypto.sealText(key, shape)), "application/octet-stream", AskCrypto.sealBytes(key, wav(2))))
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav&shape=" + enc(AskCrypto.sealText(key, shared)), "application/octet-stream", AskCrypto.sealBytes(key, wav(2))))
         app.close(); app = launch()
         see("Rose answered") // unheard: it leads the screen
         see("A new answer to hear")
@@ -192,7 +191,7 @@ class AskLoopTest {
         see("Where were you born?", gone = true)
         assertEquals(404, status("GET", "/asks/public/$token"))
         see("What did your mother cook on Sundays?") // the other one stays, and so does the screen
-        shot("person")
+        shot("person-one-answer")
         tap("Ask Rose another question")
         rule.waitUntil(10_000) { rule.onAllNodes(field("Who would you like to ask?")).fetchSemanticsNodes().isNotEmpty() }
         assertEquals("Rose", typed("Who would you like to ask?"))
@@ -266,15 +265,15 @@ class AskLoopTest {
         heardIn(key, "/asks/public/$token/audio/question", sent.str("questionShape"))
 
         // Answered, as the web page does: sealed, with its shape, and asked to stay between them.
-        val shape = "013653772440266499478313539a59b645128a5ad96961585aea7da44348db8f"
-        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4&justUs=1&shape=" + enc(AskCrypto.sealText(key, shape)), "application/octet-stream", AskCrypto.sealBytes(key, asset("spoken.m4a"))))
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4&justUs=1&shape=" + enc(AskCrypto.sealText(key, shared)), "application/octet-stream", AskCrypto.sealBytes(key, asset("spoken.m4a"))))
         app.close(); app = launch()
         see("Rose answered")
         shot("voice-home")
         openAnswer()
         tap("Listen")
         see("Pause")
-        Thread.sleep(1500)
+        // A third of the way through, so the part already heard is there to see in amber.
+        rule.waitUntil(30_000) { var at = 0.0; app.onActivity { at = ViewModelProvider(it)[AppViewModel::class.java].deck.progress() ?: 0.0 }; at >= 0.31 }
         shot("voice-playing")
         tap("Pause") // stopping always opens the next step
         see("Say something back to Rose")
@@ -327,12 +326,51 @@ class AskLoopTest {
         app.close(); app = launch()
         openAnswer()
         see("Mei: Lovely")
-        see("The recording could not be opened.", part = true)
+        see("The recording could not be opened. Check your connection and try again.")
         see("Say something back to Rose") // nobody is left waiting
-        shot("answer-no-levels") // no shape came with it and none can be measured: the dot alone, no rings
+        shot("answer-not-opened") // no shape came with it and none can be measured: the dot alone, no rings
         tap("Back")
         see("Rose answered") // and it still leads, because nobody has heard it
+        deleteAccount(password)
+    }
+
+    /**
+     * One person's page, as the iPhone draws it: the name, their voices together under one filled button, then each answer,
+     * with asking again outlined. And a recording that left no shape is its dot alone, and plays all the same.
+     */
+    @Test fun aPersonsVoicesTogetherAndAVoiceWithNoShape() {
+        var app = launch()
+        val (_, password) = signUp()
+        listOf("Where did you grow up?", "What do you look forward to?").forEach { q ->
+            val (token, key) = ask(q)
+            assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav&shape=" + enc(AskCrypto.sealText(key, shared)), "application/octet-stream", AskCrypto.sealBytes(key, wav(2))))
+            tap("Your people")
+        }
+        app.close(); app = launch()
+        see("Rose answered")
+        tap("Rose")
+        see("Hear all 2")
+        see("Ask Rose another question")
+        shot("person")
+        tap("Hear all 2")
+        see("Pause")
+        tap("Pause")
+        tap("Back")
+
+        // Silence: it opens and plays, and there is nothing to draw but the dot.
+        val (token, key) = ask("Where were you born?")
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav", "application/octet-stream", AskCrypto.sealBytes(key, wav(2, loud = 0))))
+        app.close(); app = launch()
+        see("Rose answered")
+        see("Where were you born?")
         shot("home-no-levels")
+        openAnswer()
+        rule.waitUntil(20_000) { var n = 0; app.onActivity { n = ViewModelProvider(it)[AppViewModel::class.java].deck.measured.size }; n > 0 } // measured, and still no shape
+        shot("answer-no-levels")
+        tap("Listen")
+        see("Say something back to Rose") // it played to its end
+        see("The recording could not be opened.", part = true, gone = true)
+        tap("Back")
         deleteAccount(password)
     }
 
@@ -661,8 +699,8 @@ class AskLoopTest {
         val email = "ui-${UUID.randomUUID().toString().take(8)}@example.test"
         val password = UUID.randomUUID().toString()
         type("Email", email)
-        type("Password", password)
-        val drawn = { typed("Password") }
+        type(NEW_PASSWORD, password)
+        val drawn = { typed(NEW_PASSWORD) }
         assertTrue(password != drawn()) // dots
         tap("Show password")
         see("Hide password")
@@ -743,7 +781,9 @@ class AskLoopTest {
         // The first question is asked from home. Later ones are a tap away.
         rule.waitUntil(30_000) { rule.onAllNodes(field("Who would you like to ask?") or text("Ask a question")).fetchSemanticsNodes().isNotEmpty() }
         if (rule.onAllNodes(text("Ask a question")).fetchSemanticsNodes().isNotEmpty()) tap("Ask a question")
-        type("Who would you like to ask?", "Rose")
+        // Replaced, not added to: asking twice without leaving keeps the last name in the box.
+        rule.waitUntil(10_000) { rule.onAllNodes(field("Who would you like to ask?")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(field("Who would you like to ask?")).performScrollTo().performTextReplacement("Rose")
         type("Your question", question)
         tap("Ask this question")
         val made = link()
@@ -783,14 +823,14 @@ class AskLoopTest {
         inputStream.use { it.readBytes().decodeToString() }
     }
 
-    /** A quiet 440 Hz tone: 8 kHz, 16-bit mono PCM. */
-    private fun wav(seconds: Int): ByteArray {
+    /** A quiet 440 Hz tone: 8 kHz, 16-bit mono PCM. With [loud] at 0 it is silence. */
+    private fun wav(seconds: Int, loud: Int = 3000): ByteArray {
         val rate = 8000; val n = rate * seconds
         val b = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray()).putInt(36 + n * 2).put("WAVEfmt ".toByteArray())
         b.putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
         b.put("data".toByteArray()).putInt(n * 2)
-        for (i in 0 until n) b.putShort((3000 * sin(i * 2 * PI * 440 / rate)).toInt().toShort())
+        for (i in 0 until n) b.putShort((loud * sin(i * 2 * PI * 440 / rate)).toInt().toShort())
         return ByteArrayOutputStream().apply { write(b.array()) }.toByteArray()
     }
 }

@@ -8,7 +8,7 @@
  * appears. It describes one recording. It does not identify a person.
  *
  * Stored as 64 hex digits, sealed like every other field. Swift and Kotlin
- * carry the same geometry; voiceShape.test.ts pins the numbers they share.
+ * carry the same geometry; scripts/check-voice-shape.mjs pins the numbers they share.
  */
 export const LEVELS = 64;
 export const RINGS = 9;
@@ -37,13 +37,17 @@ export const encodeShape = (levels: number[]): string =>
 export const decodeShape = (s: string | null | undefined): number[] | null =>
   s && /^[0-9a-f]{64}$/.test(s) ? [...s].map((c) => parseInt(c, 16) / 15) : null;
 
-/** The level at a turn of the circle (0 to 1), eased between neighbours, with no seam at the top. */
+/**
+ * The level at a turn of the circle (0 to 1), with no seam at the top. Catmull-Rom through four
+ * neighbours, so there is no corner at each level. brand/mark/make.mjs, VoiceShape.swift and Shape.kt
+ * carry this same line; scripts/check-voice-shape.mjs pins the radii they share.
+ */
 function levelAt(levels: number[], turn: number): number {
   const x = (((turn % 1) + 1) % 1) * LEVELS;
   const i = Math.floor(x);
   const f = x - i;
-  const t = f * f * (3 - 2 * f);
-  return levels[i % LEVELS] * (1 - t) + levels[(i + 1) % LEVELS] * t;
+  const p0 = levels[(i + LEVELS - 1) % LEVELS], p1 = levels[i % LEVELS], p2 = levels[(i + 1) % LEVELS], p3 = levels[(i + 2) % LEVELS];
+  return Math.max(0, 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f));
 }
 
 /**

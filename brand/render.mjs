@@ -1,7 +1,7 @@
-// Puts the mark where the website needs it, and draws the two link cards.
+// Puts the mark where the website needs it, draws the two link cards, and prints the mark's proof sheet.
 //
 //   node brand/mark/make.mjs    cuts the mark into brand/identity (run that first if the mark changed)
-//   node brand/render.mjs       copies it into the site, renders the icons and the cards
+//   node brand/render.mjs       copies it into the site, renders the icons, the cards and brand/identity/proof.png
 //
 // Everything here is made from brand/identity and the site's own fonts, with the
 // Chrome that Playwright launches. Nothing is drawn by hand.
@@ -9,6 +9,7 @@ import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mark } from './mark/make.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const id = (f) => join(here, 'identity', f);
@@ -51,7 +52,7 @@ const cards = {
     `body { background: ${PAPER}; color: ${INK}; }
      main { height: 630px; padding: 64px 90px; display: flex; flex-direction: column; }
      svg { width: 120px; height: 120px; margin-left: -5px; }
-     h1 { font-size: 76px; line-height: 1.06; margin-top: 44px; max-width: 900px; }
+     h1 { font-size: 76px; line-height: 1.06; margin-top: 44px; max-width: 900px; font-variation-settings: 'opsz' 30; }
      p { font-family: 'Source Serif 4'; font-size: 40px; line-height: 1.2; color: ${INK2}; margin-top: 22px; }
      b { font-family: Fraunces; font-weight: 400; font-size: 40px; letter-spacing: -0.01em; color: ${INK}; margin-top: auto; }`),
   'og-image.png': page(
@@ -87,4 +88,57 @@ for (const [out, svg, size] of icons) {
   await tab.screenshot({ path: pub(out) });
   console.log(out);
 }
+
+// 4. The proof sheet: every cut at the sizes it has to hold, on the grounds it meets, at one pixel to the
+//    pixel. Bone cuts are shown on the dark ground and ink cuts on paper and white, where each is used;
+//    the tiles are shown on all three. Two candidates that are NOT shipped stand beside them, to be
+//    shown to people who have not been told what the mark is.
+const SIZES = [16, 20, 24, 32, 48, 180];
+const wrap = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${inner}</svg>`;
+const tile = (inner) => wrap(`<rect width="48" height="48" fill="${GROUND}"/><g transform="translate(24 24) scale(.62) translate(-24 -24)">${inner}</g>`);
+const at = (svg, n) => svg.replace('<svg ', `<svg width="${n}" height="${n}" `);
+const shipped = (f) => [f, inline(f)];
+const DARK_CUTS = [shipped('mark.svg'), shipped('mark-small.svg')];
+const INK_CUTS = [shipped('mark-ink.svg'), shipped('mark-small-ink.svg')];
+const TILES = [shipped('favicon.svg'), shipped('icon.svg'), shipped('icon-maskable.svg')];
+const CAND_DOT = 'Candidate, not shipped: small cut, dot r 2.8';
+const CAND_TILE = ['Candidate, not shipped: three-ring cut on the icon tile', tile(mark({ pad: 0 }))];
+const grounds = [
+  [GROUND, BONE, [...DARK_CUTS, ...TILES, [CAND_DOT, wrap(mark({ small: true, dotR: 2.8 }))], CAND_TILE]],
+  [PAPER, INK, [...INK_CUTS, ...TILES, [CAND_DOT, wrap(mark({ small: true, dotR: 2.8, line: INK, dot: INK }))], CAND_TILE]],
+  ['#ffffff', INK, [...INK_CUTS, ...TILES, [CAND_DOT, wrap(mark({ small: true, dotR: 2.8, line: INK, dot: INK }))], CAND_TILE]],
+];
+// One colour, no greys: what a laser printer or a stamp maker is given. 300 dots to the inch.
+const BITS = [['mark-ink.svg', inline('mark-ink.svg'), [[12, 142], [9, 106]]], ['mark-small-ink.svg', inline('mark-small-ink.svg'), [[12, 142], [4.5, 53]]],
+  [CAND_DOT, wrap(mark({ small: true, dotR: 2.8, line: INK, dot: INK })), [[12, 142], [4.5, 53]]]];
+const proof = `<!doctype html><meta charset="utf-8"><style>
+@font-face { font-family: 'Source Serif 4'; src: url(${font('source-serif-4', 'source-serif-4-latin-wght-normal.woff2')}); font-weight: 200 900; }
+* { margin: 0; box-sizing: border-box; } body { width: 1000px; font: 16px/1.3 'Source Serif 4'; }
+section { padding: 28px 32px; } h2 { font-weight: 400; font-size: 20px; margin-bottom: 12px; }
+.row { display: flex; align-items: flex-end; gap: 24px; padding: 14px 0; border-top: 1px solid currentColor; }
+.row > p { width: 250px; flex: none; } figure { display: grid; gap: 6px; justify-items: start; } figcaption { font-size: 13px; }
+svg, canvas { display: block; }
+</style>
+${grounds.map(([bg, fg, cuts]) => `<section style="background:${bg};color:${fg}"><h2>On ${bg}</h2>${cuts.map(([name, svg]) =>
+    `<div class="row"><p>${name}</p>${SIZES.map((n) => `<figure>${at(svg, n)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`).join('')}</section>`).join('')}
+<section style="background:#fff;color:${INK}"><h2>One bit, 300 dots to the inch, shown one dot to the pixel</h2>${BITS.map(([name, svg, sizes]) =>
+    `<div class="row"><p>${name}</p>${sizes.map(([mm, px]) => `<figure><canvas width="${px}" height="${px}" data-svg="${encodeURIComponent(svg)}"></canvas><figcaption>${mm}mm, ${px} dots</figcaption></figure>`).join('')}</div>`).join('')}</section>`;
+await tab.setViewportSize({ width: 1000, height: 800 });
+await tab.setContent(proof);
+await tab.evaluate(async () => {
+  await document.fonts.ready;
+  for (const c of document.querySelectorAll('canvas')) {
+    const img = new Image();
+    img.src = 'data:image/svg+xml,' + c.dataset.svg;
+    await img.decode();
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height);
+    for (let i = 0; i < d.data.length; i += 4) d.data[i] = d.data[i + 1] = d.data[i + 2] = d.data[i] + d.data[i + 1] + d.data[i + 2] < 384 ? 0 : 255;
+    g.putImageData(d, 0, 0);
+  }
+});
+await tab.screenshot({ path: id('proof.png'), fullPage: true });
+console.log('identity/proof.png');
 await browser.close();

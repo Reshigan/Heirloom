@@ -14,7 +14,7 @@ export const en = {
   deadNext: 'Ask the person who sent it for a new one.',
 
   asked: '{from} asked you:',
-  noAccount: 'No app, no account. Only your family can hear it.',
+  noAccount: 'No app, no account.',
   hearAsk: 'Hear {from} ask',
   stop: 'Stop',
   saidNo: 'You said you would rather not answer this one, and that is fine. If you have changed your mind, you still can.',
@@ -63,10 +63,11 @@ export const en = {
 
   cannot: 'This window cannot record. Tap the three dots or the share button and choose “Open in Chrome” or “Open in Safari”. Or type your answer here.',
   denied: 'Your phone is not letting this page hear you. Tap the button below. If it asks, tap Allow.',
-  deniedHelpAndroid: 'If it does not ask, tap the three dots at the top, then “Open in Chrome”.',
+  deniedHelpAndroid: 'If it does not ask, tap the three dots at the top, then “Open in Chrome”. If you do not see that, use “Type my answer instead”.',
   deniedHelpIphone: 'If it does not ask, tap “aA” beside the address and allow the microphone.',
   deniedHelpOther: 'If it does not ask, tap the lock beside the address at the top and allow the microphone.',
   typeInstead: 'Type my answer instead',
+  typeHere: 'Type your answer here. {from} will read it.',
   nomic: 'No microphone was found on this phone. You can type your answer instead.',
   failed: 'The microphone could not be started. Please try again, or type your answer instead.',
   otherWindow: 'This window may not allow the microphone. You can type here, or copy the link and open it in the browser you normally use.',

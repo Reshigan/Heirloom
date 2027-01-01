@@ -57,16 +57,28 @@ struct AuthView: View {
                     }
                 }
                 .deepPage()
-                .padding(.top, step == .question ? 16 : 48)
+                .padding(.top, creating ? 0 : step == .question ? 16 : 48)
                 .padding(.bottom, 48)
             }
             // Each step starts at its top, not where the last one was scrolled to.
             .id(step)
             .scrollDismissesKeyboard(.interactively)
+            .pageProxy()
             if step == .question {
                 PinnedButton(title: "Ask this question") {
                     missing = lacking
                     if missing == nil { go(.account) }
+                }
+            } else {
+                PinnedButton(title: tempToken != nil ? "Continue" : creating ? "Keep my question and go on" : "Sign in", busy: busy, note: error) {
+                    missing = lacking
+                    if missing != nil { return }
+                    // The tick box cannot take the keyboard, so this one is said from here.
+                    if creating, tempToken == nil, !accepted {
+                        error = "Accept the terms and the privacy notice to go on."
+                        return
+                    }
+                    Task { await submit() }
                 }
             }
         }
@@ -101,6 +113,8 @@ struct AuthView: View {
 
     @ViewBuilder private var account: some View {
         if creating {
+            // The way back is where it is on every other screen: top left.
+            Button("Back") { go(.question) }.buttonStyle(QuietButton(color: Deep.boneDim)).padding(.bottom, -4)
             Text("“\(asked)”").font(Deep.body(20)).foregroundStyle(Deep.bone)
                 .accessibilityLabel("Your question for \(name): \(asked)")
         }
@@ -134,7 +148,7 @@ struct AuthView: View {
                 .buttonStyle(QuietButton(color: Deep.boneDim))
             if creating {
                 HStack(alignment: .center, spacing: 14) {
-                    Button { accepted.toggle() } label: { TickBox(on: accepted).frame(width: 28, height: 48).contentShape(Rectangle()) }
+                    Button { tick() } label: { TickBox(on: accepted).frame(width: 28, height: 48).contentShape(Rectangle()) }
                         .buttonStyle(.plain)
                         .accessibilityLabel("I accept the terms and the privacy notice")
                         .accessibilityValue(accepted ? "Ticked" : "Not ticked")
@@ -142,30 +156,12 @@ struct AuthView: View {
                     Text(Deep.linked("I accept the [terms](https://heirloom.blue/terms) and the [privacy notice](https://heirloom.blue/privacy)."))
                         .font(Deep.body()).foregroundStyle(Deep.boneDim)
                         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
-                        .onTapGesture { accepted.toggle() }
+                        .onTapGesture { tick() }
                 }
             }
         }
 
-        if let error {
-            Text(error).font(Deep.body()).foregroundStyle(Deep.bone).accessibilityAddTraits(.isStaticText)
-        }
-        if busy { ProgressHair() }
-
-        Button(tempToken != nil ? "Continue" : creating ? "Keep my question and go on" : "Sign in") {
-            missing = lacking
-            if missing != nil { return }
-            // The tick box cannot take the keyboard, so this one is said from here.
-            if creating, tempToken == nil, !accepted {
-                error = "Accept the terms and the privacy notice to go on."
-                Deep.announce(error)
-                return
-            }
-            Task { await submit() }
-        }
-        .buttonStyle(BigButton(filled: true))
-        .disabled(busy)
-
+        // The main button, and anything that went wrong, are pinned under the page: see `body`.
         if tempToken != nil {
             // The code step must have a way back: wrong account, or the code ran out.
             Button("Start again") {
@@ -174,14 +170,15 @@ struct AuthView: View {
                 error = nil
             }
             .buttonStyle(QuietButton(color: Deep.boneDim))
-        } else if creating {
-            Button("Back") { go(.question) }.buttonStyle(QuietButton(color: Deep.boneDim))
-        } else {
+        } else if !creating {
             Link("I forgot my password", destination: URL(string: "https://heirloom.blue/forgot-password")!)
                 .buttonStyle(QuietButton(color: Deep.boneDim))
             Button("I am new here") { go(.question) }.buttonStyle(QuietButton(color: Deep.boneDim))
         }
     }
+
+    /// The last thing on the form: the keyboard goes, so the whole of it and the button are in view.
+    private func tick() { accepted.toggle(); Deep.dropKeyboard() }
 
     private func submit() async {
         busy = true

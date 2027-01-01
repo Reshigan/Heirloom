@@ -124,7 +124,9 @@ struct PersonView: View {
 
         Divide()
         if p.rest == nil {
-            NavigationLink("Ask \(p.name.fenced) another question", value: Route.compose(name: p.name, question: "")).buttonStyle(BigButton(filled: true))
+            NavigationLink("Ask \(p.name.fenced) another question", value: Route.compose(name: p.name, question: ""))
+                // Second to "Hear all" when that is there: a screen has one filled button.
+                .buttonStyle(BigButton(filled: spoken.count <= 1 || p.died))
         }
         peace(p)
         if !answered.isEmpty {

@@ -414,7 +414,8 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
         </div>
       ) : (
         <div className="qa-stack">
-          {!beaten && noticeLine}
+          {/* Typing after a refused microphone: the warning told them to tap a button that is no longer the next one. */}
+          {!beaten && (denied && typeOpen ? <p style={{ color: 'var(--bone-dim)' }}>{say('typeHere')}</p> : noticeLine)}
           {/* Only under the sentence that explains it: this window cannot record, another browser can. */}
           {noMic && !denied && !beaten && notice && (
             <>

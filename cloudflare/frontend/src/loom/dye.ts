@@ -58,6 +58,15 @@ export function dyeForId(id: string): Dye {
   return DYES[Math.abs(h) % DYES.length];
 }
 
+/**
+ * The 3px stripe beside a person in "Your people": the one place a dye shows until the owner decides.
+ * Hashed off the person's name as the people list keys it (trimmed, lower case), so the same person
+ * is the same colour on the web, on iPhone and on Android. HomeView.swift and PeopleScreens.kt carry
+ * this rule: h = 0; for each UTF-16 unit c, h = (h * 31 + c) wrapped to a signed 32 bits;
+ * the dye is DYES[|h| mod 10]. "rose" is cochineal, "pieter" is woad, "maya" is weld.
+ */
+export const personDye = (name: string): Dye => dyeForId(name.trim().toLocaleLowerCase());
+
 /** The CSS variable reference for a dye — the only sanctioned colour value.
  *  This is the VIVID thread token (3px left-margin identity signal). Do NOT use
  *  it to render NAME TEXT — at small sizes several hues fail WCAG AA (4.5:1).

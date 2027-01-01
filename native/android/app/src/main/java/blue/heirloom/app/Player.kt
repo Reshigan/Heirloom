@@ -246,7 +246,7 @@ fun Player(
                 haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                 deck.tap(tracks)
             }
-            if (on && deck.sound == Sound.Failed) Status("The recording could not be opened. Please check your connection and try again.")
+            if (on && deck.sound == Sound.Failed) Status("The recording could not be opened. Check your connection and try again.")
             else if (on && deck.wanted) {
                 ProgressLine()
                 BasicText("Getting the recording…", style = Quiet)

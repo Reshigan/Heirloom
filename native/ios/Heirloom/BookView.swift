@@ -49,25 +49,32 @@ enum Book {
         return all
     }
 
+    /// The page as the printer cuts it: 156 x 234 mm, the same as the web and Android.
+    static let paper = CGRect(x: 0, y: 0, width: 442, height: 663)
+    static let insets = UIEdgeInsets(top: 51, left: 48, bottom: 57, right: 48)
+    /// Voice brown: the dot on a screen. In print everything is ink.
+    static let brown = UIColor(red: 0x8A / 255, green: 0x4F / 255, blue: 0x1C / 255, alpha: 1)
+
     /// The same, a piece at a time: the cover, each answer, the last page.
-    /// Each piece starts a new sheet of paper.
+    /// Each piece starts a new sheet of paper. All of it is solid ink.
     static func sheets(_ pages: [BookPage]) -> [NSAttributedString] {
         var out = NSMutableAttributedString()
         var done: [NSAttributedString] = []
-        func add(_ s: String, _ size: CGFloat, italic: Bool = false, bold: Bool = false, grey: Bool = false,
+        func font(_ size: CGFloat, italic: Bool = false) -> UIFont {
+            UIFont(name: size >= 17 ? "Fraunces" : italic ? "SourceSerif4-It" : "SourceSerif4-Regular", size: size) ?? .systemFont(ofSize: size)
+        }
+        func add(_ s: String, _ size: CGFloat, on line: CGFloat, italic: Bool = false,
                  before: CGFloat = 0, indent: CGFloat = 0, centred: Bool = false) {
             let para = NSMutableParagraphStyle()
             para.alignment = centred ? .center : .natural
             para.paragraphSpacingBefore = before
             para.paragraphSpacing = 6
-            para.lineSpacing = 3
+            para.minimumLineHeight = line
+            para.maximumLineHeight = line
             para.firstLineHeadIndent = indent
             para.headIndent = indent
-            let name = size >= 17 ? "Fraunces" : italic ? "SourceSerif4-It" : "SourceSerif4-Regular"
             out.append(NSAttributedString(string: s + "\n", attributes: [
-                .font: UIFont(name: name, size: size) ?? .systemFont(ofSize: size),
-                .foregroundColor: grey ? UIColor(white: 0.33, alpha: 1) : VoiceShape.inkColour,
-                .paragraphStyle: para,
+                .font: font(size, italic: italic), .foregroundColor: VoiceShape.inkColour, .paragraphStyle: para,
             ]))
         }
         func picture(_ images: [UIImage], _ size: CGFloat, centred: Bool = false) {
@@ -82,69 +89,107 @@ enum Book {
             line.append(NSAttributedString(string: "\n"))
             let para = NSMutableParagraphStyle()
             para.alignment = centred ? .center : .natural
-            line.addAttribute(.paragraphStyle, value: para, range: NSRange(location: 0, length: line.length))
+            // A face on the whole line, or the spaces and the line end are set in the system's.
+            line.addAttributes([.paragraphStyle: para, .font: font(12), .foregroundColor: VoiceShape.inkColour],
+                               range: NSRange(location: 0, length: line.length))
             out.append(line)
         }
         /// What follows starts a new sheet.
         func turn() { done.append(out); out = NSMutableAttributedString() }
-        // The cover: the first voice in the book, centred, and the name under it.
+        // The cover: the first voice in the book, centred, and the names under it.
         // `BookRenderer` sets the mark and "Heirloom" at its foot. Nothing is under 12 points.
-        add("", 12, before: 60)
-        picture([VoiceShape.ink(pages.lazy.compactMap(\.levels).first(where: { VoiceShape.has($0) }), size: 300, cover: true)], 300, centred: true)
-        add(title(pages), 30, before: 28, centred: true)
-        if names(pages) != title(pages) { add(names(pages), 13, italic: true, grey: true, centred: true) }
+        let first = pages.first(where: { VoiceShape.has($0.levels) })
+        add("", 1, on: 104) // room above: a first paragraph takes no space before it
+        picture([VoiceShape.ink(first?.levels, size: 221, cover: true)], 221, centred: true)
+        add(title(pages), 34, on: 38, before: 30, centred: true)
         // One answer to a page, the question at its top.
         for p in pages {
             turn()
-            add(p.question, 20)
-            add("\(p.toName.fenced), \(day(p.answeredAt))", 13, italic: true, grey: true)
-            if let t = p.answerText { add(t, 13, before: 10) }
-            if let t = p.transcript { add(t, 13, before: 10) }
+            add(p.question, 18, on: 22)
+            add("\(p.toName.fenced), \(day(p.answeredAt))", 12, on: 16, italic: true)
+            if let t = p.answerText { add(t, 12, on: 17, before: 4) }
+            if let t = p.transcript { add(t, 12, on: 17, before: 4) }
             if let link = p.listenLink, let png = qrPNG(link.absoluteString), let code = UIImage(data: png) {
-                add("", 12, before: 6)
+                add("", 12, on: 16)
                 // A recording that came with no levels is drawn as the dot alone.
-                picture([VoiceShape.ink(p.levels, size: 110), code], 110)
-                add(p.transcript == nil ? "\(p.toName.fenced) answered this out loud. Scan to listen." : "These are \(p.toName.fenced)’s spoken words. Scan to listen.", 12, grey: true)
+                picture([VoiceShape.ink(p.levels, size: 99), code], 99)
+                add(p.transcript == nil ? "\(p.toName.fenced) answered this out loud. Scan to listen." : "These are \(p.toName.fenced)’s spoken words. Scan to listen.", 12, on: 16)
             }
-            for r in p.replies { add(r.name.fenced + BookPage.line(r), 12, before: 6, indent: 14) }
+            for r in p.replies { add(r.name.fenced + BookPage.line(r), 12, on: 16, before: 6, indent: 14) }
         }
-        // The last page says what the book is.
+        // The last page says what the book is, at its foot.
         turn()
-        add("\(count(pages)), collected up to \(day(pages.last?.answeredAt ?? "")).", 12, grey: true)
+        if let first { add("The shape on the cover is \(first.toName.fenced)’s voice, answering the first question in this book.", 12, on: 16) }
+        add("\(count(pages)), collected up to \(day(pages.last?.answeredAt ?? "")).", 12, on: 16)
         if pages.contains(where: { $0.listenLink != nil }) {
-            add("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to.", 12, grey: true, before: 6)
+            add("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to.", 12, on: 16)
         }
-        add("Heirloom", 24, before: 18)
+        // The mark at 22 points, then the name.
+        let imprint = NSMutableAttributedString()
+        if let image = mark(dot: VoiceShape.inkColour) {
+            let a = NSTextAttachment()
+            a.image = image
+            a.bounds = CGRect(x: 0, y: -5, width: 22, height: 22)
+            imprint.append(NSAttributedString(attachment: a))
+        }
+        let para = NSMutableParagraphStyle()
+        para.paragraphSpacingBefore = 18
+        imprint.append(NSAttributedString(string: " Heirloom\n"))
+        imprint.addAttributes([.font: font(18), .kern: -0.18, .foregroundColor: VoiceShape.inkColour, .paragraphStyle: para],
+                              range: NSRange(location: 0, length: imprint.length))
+        if imprint.length > 10 { imprint.addAttribute(.kern, value: 4, range: NSRange(location: 1, length: 1)) }
+        out.append(imprint)
+        // Pushed down to the foot of the sheet by however much room is left over.
+        let room = CGSize(width: paper.width - insets.left - insets.right, height: paper.height - insets.top - insets.bottom)
+        let tall = out.boundingRect(with: CGSize(width: room.width, height: .greatestFiniteMagnitude),
+                                    options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height
+        let foot = out
+        out = NSMutableAttributedString()
+        add("", 1, on: max(1, room.height - tall - 16)) // 16 spare, or a rounding sends the name to a sheet of its own
+        out.append(foot)
         return done + [out]
     }
 
-    private static func everyone(_ pages: [BookPage]) -> [String] {
+    /// Who is in the book, as the web titles it: "Rose", "Rose, Daniel", "Rose, Daniel, Mei and others".
+    static func title(_ pages: [BookPage]) -> String {
         var names: [String] = []
         for p in pages where !names.contains(p.toName.fenced) { names.append(p.toName.fenced) }
-        return names
-    }
-    /// One person's book is titled with their name and nothing else.
-    static func title(_ pages: [BookPage]) -> String {
-        let names = everyone(pages)
-        return names.count == 1 ? names[0] : "In their own words"
-    }
-    /// Who is in the book: "Rose, Daniel, Mei and others".
-    static func names(_ pages: [BookPage]) -> String {
-        let names = everyone(pages)
         return names.count <= 3 ? names.joined(separator: ", ") : names.prefix(3).joined(separator: ", ") + " and others"
     }
 
     static func count(_ pages: [BookPage]) -> String { "\(pages.count) \(pages.count == 1 ? "answer" : "answers")" }
 
 
-    /// The mark in one colour, for paper.
+    /// The small cut of the mark in ink, for paper, with its dot in the colour given.
     /// Filled through its own outline here: a tinted image prints as a solid square.
-    static let inkMark = UIImage(named: "MarkSmall").map { mark in
-        UIGraphicsImageRenderer(size: mark.size).image { c in
-            mark.draw(at: .zero)
-            VoiceShape.inkColour.setFill()
-            c.fill(CGRect(origin: .zero, size: mark.size), blendMode: .sourceIn)
+    static func mark(dot: UIColor) -> UIImage? {
+        UIImage(named: "MarkSmall").map { mark in
+            UIGraphicsImageRenderer(size: mark.size).image { c in
+                mark.draw(at: .zero)
+                VoiceShape.inkColour.setFill()
+                c.fill(CGRect(origin: .zero, size: mark.size), blendMode: .sourceIn)
+                // The dot, where brand/identity/mark-small.svg has it in its box of 48.
+                let u = mark.size.width / 48
+                dot.setFill()
+                UIBezierPath(ovalIn: CGRect(x: (21.53 - 4.56) * u, y: (21.51 - 4.56) * u, width: 9.12 * u, height: 9.12 * u)).fill()
+            }
         }
+    }
+
+    /// The whole book as a PDF at the book's own page size, whatever paper the printer holds.
+    static func pdf(_ pages: [BookPage]) -> Data {
+        let renderer = BookRenderer(pages)
+        // ponytail: the page size is set by key, as there is no public way to lay a renderer out off a printer.
+        renderer.setValue(paper, forKey: "paperRect")
+        renderer.setValue(paper, forKey: "printableRect")
+        let pdf = NSMutableData()
+        UIGraphicsBeginPDFContextToData(pdf, paper, nil)
+        for i in 0..<renderer.numberOfPages {
+            UIGraphicsBeginPDFPage()
+            renderer.drawPage(at: i, in: UIGraphicsGetPDFContextBounds())
+        }
+        UIGraphicsEndPDFContext()
+        return pdf as Data
     }
 }
 
@@ -153,10 +198,10 @@ enum Book {
 final class BookRenderer: UIPrintPageRenderer {
     init(_ pages: [BookPage]) {
         super.init()
-        footerHeight = 54
+        footerHeight = Book.insets.bottom
         for sheet in Book.sheets(pages) {
             let f = UISimpleTextPrintFormatter(attributedText: sheet)
-            f.perPageContentInsets = UIEdgeInsets(top: 54, left: 54, bottom: 18, right: 54)
+            f.perPageContentInsets = UIEdgeInsets(top: Book.insets.top, left: Book.insets.left, bottom: 0, right: Book.insets.right)
             addPrintFormatter(f, startingAtPageAt: 0)
         }
     }
@@ -171,15 +216,16 @@ final class BookRenderer: UIPrintPageRenderer {
     override func drawFooterForPage(at page: Int, in rect: CGRect) {
         func font(_ name: String, _ size: CGFloat) -> UIFont { UIFont(name: name, size: size) ?? .systemFont(ofSize: size) }
         guard page > 0 else {
-            let name = NSAttributedString(string: "Heirloom", attributes: [.font: font("Fraunces", 24), .kern: -0.24, .foregroundColor: VoiceShape.inkColour])
-            let mark: CGFloat = 21, gap: CGFloat = 8, size = name.size()
-            let x = rect.midX - (mark + gap + size.width) / 2, y = rect.minY + 8
-            Book.inkMark?.draw(in: CGRect(x: x, y: y + (size.height - mark) / 2, width: mark, height: mark))
+            // The cover's foot: the mark at 22 points and the name, standing on the bottom margin.
+            let name = NSAttributedString(string: "Heirloom", attributes: [.font: font("Fraunces", 18), .kern: -0.18, .foregroundColor: VoiceShape.inkColour])
+            let mark: CGFloat = 22, gap: CGFloat = 8, size = name.size()
+            let x = rect.midX - (mark + gap + size.width) / 2, y = rect.minY - size.height
+            Book.mark(dot: VoiceShape.inkColour)?.draw(in: CGRect(x: x, y: y + (size.height - mark) / 2, width: mark, height: mark))
             name.draw(at: CGPoint(x: x + mark + gap, y: y))
             return
         }
         let number = NSAttributedString(string: "\(page + 1)", attributes: [.font: font("SourceSerif4-Regular", 9), .foregroundColor: VoiceShape.inkColour])
-        number.draw(at: CGPoint(x: rect.midX - number.size().width / 2, y: rect.minY + 14))
+        number.draw(at: CGPoint(x: rect.midX - number.size().width / 2, y: rect.midY - number.size().height / 2))
     }
 }
 
@@ -210,13 +256,13 @@ struct BookView: View {
                     // name under it, and at the foot the mark in one colour and "Heirloom".
                     VStack(spacing: 20) {
                         Spacer(minLength: 0)
-                        Image(uiImage: VoiceShape.ink(pages.lazy.compactMap(\.levels).first(where: { VoiceShape.has($0) }), size: 200, cover: true))
+                        Image(uiImage: VoiceShape.ink(pages.lazy.compactMap(\.levels).first(where: { VoiceShape.has($0) }), size: 200, cover: true, dot: Book.brown))
                             .resizable().scaledToFit().accessibilityHidden(true)
                         Text(Book.title(pages)).font(Deep.display(30)).foregroundStyle(Deep.ground)
                             .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.4).heading()
                         Spacer(minLength: 0)
-                        HStack(spacing: 6) {
-                            Image("MarkSmall").renderingMode(.template).resizable().interpolation(.high).frame(width: 21, height: 21)
+                        HStack(spacing: 8) {
+                            if let mark = Book.mark(dot: Book.brown) { Image(uiImage: mark).resizable().interpolation(.high).frame(width: 22, height: 22) }
                             Text("Heirloom").font(.custom("Fraunces", fixedSize: 24)).tracking(-0.24)
                         }
                         .foregroundStyle(Deep.ground).accessibilityHidden(true)
@@ -228,12 +274,9 @@ struct BookView: View {
                     .frame(maxWidth: 300)
                     .frame(maxWidth: .infinity)
                     .rise()
-                    if Book.names(pages) != Book.title(pages) {
-                        Text(Book.names(pages)).font(Deep.italic(19)).foregroundStyle(Deep.bone)
-                    }
                     Text("\(Book.count(pages)), collected up to \(Book.day(pages.last?.answeredAt ?? "")).").font(Deep.body()).foregroundStyle(Deep.boneDim)
                     Button("Print, or save as PDF") { printBook() }.buttonStyle(BigButton(filled: true))
-                    Text("Where an answer was spoken, a code beside it plays the recording. Anyone with this book can listen, so mind who you give it to.")
+                    Text("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can listen, so mind who you give it to.")
                         .font(Deep.body()).foregroundStyle(Deep.boneDim)
                 }
                 if between > 0 {
@@ -301,7 +344,8 @@ struct BookView: View {
         let c = UIPrintInteractionController.shared
         c.printInfo = UIPrintInfo(dictionary: nil)
         c.printInfo?.jobName = Book.title(pages)
-        c.printPageRenderer = BookRenderer(pages)
+        // The finished pages, so that what is printed or saved is 156 x 234 mm on any printer.
+        c.printingItem = Book.pdf(pages)
         c.present(animated: true)
     }
 }

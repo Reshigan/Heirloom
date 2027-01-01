@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -110,10 +111,8 @@ private fun Everybody(vm: AppViewModel, people: List<PersonAsks>, news: MyAsk?) 
     people.forEach { p ->
         // One thing to touch, and one thing to a screen reader.
         Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { vm.go(Place.One(p.name)) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Their colour in the water, as a thread beside the name.
-            if (p.answered.isNotEmpty()) colourOfLink(p.asks.last().token).let { (r, g, b) ->
-                Box(Modifier.padding(end = 14.dp).height(56.dp).width(3.dp).background(androidx.compose.ui.graphics.Color(r.toFloat(), g.toFloat(), b.toFloat())))
-            }
+            // Their dye, as a thread beside the name: the same colour for this person on every device.
+            if (p.answered.isNotEmpty()) Box(Modifier.padding(end = 14.dp).height(56.dp).width(3.dp).background(androidx.compose.ui.graphics.Color(personDye(p.name))))
             VoiceShape(p.latest.levels, small = true)
             Column(Modifier.weight(1f).padding(start = 18.dp)) {
                 BasicText(p.name, style = Subtitle.copy(fontSize = 28.sp, lineHeight = 33.sp))
@@ -365,14 +364,15 @@ private fun ColumnScope.Person(vm: AppViewModel, person: PersonAsks, big: TextSt
         if (vm.removeFailed == a.id) Status("That did not work. Please check your connection and try again.")
     }
 
-    Heading(name, big)
+    // As on the iPhone: the name in the middle, their voices under it, one filled button, then each answer.
+    BasicText(name, Modifier.fillMaxWidth().semantics { heading() }, big.copy(textAlign = TextAlign.Center))
     Gap(16)
     if (person.spoken.size > 1) Player(vm.deck, person.spoken.reversed().map(vm::voiceOf), "Hear all ${person.spoken.size}", primary = !died)
     else if (person.answered.isEmpty()) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { VoiceShape(null) }
 
     person.answered.forEachIndexed { i, a ->
         if (i > 0 || person.spoken.size > 1) Rule()
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.Top) {
             VoiceShape(a.levels, small = true)
             Column(Modifier.weight(1f).padding(start = 18.dp)) {
                 Heading(a.question.orEmpty(), Subtitle)
@@ -413,7 +413,8 @@ private fun ColumnScope.Person(vm: AppViewModel, person: PersonAsks, big: TextSt
     }
 
     Rule()
-    if (person.rest == null) Btn("Ask $name another question", Modifier.fillMaxWidth()) { vm.askAgain(name) }
+    // Outlined under a filled "Hear all": a screen has one filled button.
+    if (person.rest == null) Btn("Ask $name another question", Modifier.fillMaxWidth(), if (person.spoken.size > 1) Kind.Ghost else Kind.Solid) { vm.askAgain(name) }
     when {
         person.rest != null -> Btn(if (died) "Undo “$name has died”" else "Start asking $name again", kind = Kind.Plain) { vm.setPerson(name, vm.personOf(name).copy(rest = null)) }
         settling -> {

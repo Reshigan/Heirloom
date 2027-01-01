@@ -113,6 +113,8 @@ val Hairline = Bone.copy(alpha = 0.22f)
 val Warm = Color(0xFFE0A062)
 /** The book's cover. Ink on it is [Ground]. */
 val Paper = Color(0xFFF4ECDC)
+/** The voice's dot on paper, on screen only. In print it is ink. */
+val Brown = Color(0xFF8A4F1C)
 
 // The brand faces ship in the app (res/font, SIL OFL). Fraunces is one variable
 // file whose default weight is black, so the weight is always set.
@@ -192,10 +194,11 @@ fun Page(
         // Over a pinned bar the page ends in a short fade, so a line part way under it is never cut in half.
         val under = if (foot == null) Modifier else Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
             drawContent()
-            if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - 40.dp.toPx(), size.height), blendMode = BlendMode.DstIn)
+            if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - FADE.dp.toPx(), size.height), blendMode = BlendMode.DstIn)
         }
         Box(Modifier.weight(1f).fillMaxWidth().then(under).verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = max.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp), content = content)
+            // Over a pinned bar the page ends $UNDER_BAR lower: the fade's own height and 16 more, so the last thing on it comes whole above the bar.
+            Column(Modifier.widthIn(max = max.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = if (foot == null) 28.dp else UNDER_BAR.dp), content = content)
         }
         if (foot != null) {
             Line()
@@ -204,6 +207,10 @@ fun Page(
         }
     }
 }
+
+/** The fade over a pinned bar, and the room a page leaves under its last line because of it. */
+private const val FADE = 40
+private const val UNDER_BAR = FADE + 16
 
 @Composable fun Gap(height: Int) = Spacer(Modifier.height(height.dp))
 
@@ -247,7 +254,7 @@ class Needs {
     val here = remember { BringIntoViewRequester() }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    val clear = with(LocalDensity.current) { 48.dp.toPx() } // past the fade over a pinned button
+    val clear = with(LocalDensity.current) { UNDER_BAR.dp.toPx() } // past the fade over a pinned button
     LaunchedEffect(words, keyboard, size) { here.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + clear)) }
     BasicText(words, Modifier.padding(top = 8.dp).onSizeChanged { size = it }.bringIntoViewRequester(here).semantics { liveRegion = LiveRegionMode.Polite }, Prose)
 }
@@ -314,6 +321,12 @@ fun Field(
     var shown by remember { mutableStateOf(false) }
     val touch = remember { MutableInteractionSource() }
     val focused by touch.collectIsFocusedAsState()
+    // The field under the cursor comes whole into view, clear of the fade over a pinned bar, and stays there as the keyboard rises.
+    val here = remember { BringIntoViewRequester() }
+    var box by remember { mutableStateOf(IntSize.Zero) }
+    val ime = WindowInsets.ime.getBottom(LocalDensity.current)
+    val clear = with(LocalDensity.current) { UNDER_BAR.dp.toPx() }
+    LaunchedEffect(focused, ime, box) { if (focused) here.bringIntoView(Rect(0f, 0f, box.width.toFloat(), box.height + clear)) }
     BasicText(label, Modifier.padding(bottom = 8.dp).clearAndSetSemantics {}, Quiet) // the field itself says it
     BasicTextField(
         value = value,
@@ -337,7 +350,7 @@ fun Field(
         decorationBox = { inner ->
             Box(
                 // The border turns to full bone, and thicker, under the cursor.
-                Modifier.fillMaxWidth().heightIn(min = 60.dp).border(if (focused) 3.dp else 2.dp, if (focused) Bone else BoneDim)
+                Modifier.fillMaxWidth().heightIn(min = 60.dp).onSizeChanged { box = it }.bringIntoViewRequester(here).border(if (focused) 3.dp else 2.dp, if (focused) Bone else BoneDim)
                     .padding(horizontal = 14.dp, vertical = 14.dp),
                 contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
             ) {

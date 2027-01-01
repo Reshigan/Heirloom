@@ -455,7 +455,8 @@ final class AskLoopUITests: XCTestCase {
         let accept = button("I accept the terms and the privacy notice")
         accept.tap()
         XCTAssertEqual(accept.value as? String, "Ticked", "the tick box did not take the tap")
-        if stay { snap("2b-account-filled") }
+        // At rest: a shot taken mid-press shows the box grey.
+        if stay { usleep(500_000); snap("2b-account-filled") }
         button("Keep my question and go on").tap()
         let who = app.textFields["Who would you like to ask?"]
         if !who.waitForExistence(timeout: 10) { snap("x-signup-stuck") }
@@ -555,7 +556,8 @@ final class AskLoopUITests: XCTestCase {
     }
 
     private func answerAloud(_ token: String, _ key: String, _ flags: String = "") throws {
-        let levels = (0..<64).map { String(Int(7.5 + 7.4 * sin(Double($0) / 3) * cos(Double($0) / 11)), radix: 16) }.joined()
+        // The one level string the web, iPhone and Android fixtures share, so the shapes can be compared.
+        let levels = "850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740"
         let shape = try AskCrypto.sealText(levels, key: key).addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
         try post("/asks/public/\(token)/answer?type=audio/wav&shape=\(shape)\(flags)", "application/octet-stream",
                  try AskCrypto.seal(wav(seconds: 6), key: key))

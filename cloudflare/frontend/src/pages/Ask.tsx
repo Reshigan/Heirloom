@@ -7,7 +7,7 @@ import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
 import { askApi } from '../services/api';
 import { askLink, newAskKey, rememberAskKey, sealBytes, sealText } from '../lib/askCrypto';
-import { colourOfLink } from '../lib/memoryWater';
+import { dyeVar, personDye } from '../loom/dye';
 import { byPerson, day, daysSince, unheard, useAsks, type PersonAsks } from '../lib/asks';
 import { dropFirstAsk, leaveFirstAsk, readFirstAsk } from '../lib/firstAsk';
 import { marked, personOf, setMark } from '../lib/people';
@@ -113,8 +113,8 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
       <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 28px' }}>
         {people.map((p) => (
           <li key={p.id}>
-            {/* Their colour in the water, as a thread beside the name. */}
-            <Link to={`/ask/voices/${p.id}`} className="qa-person" style={p.answered.length ? { borderLeft: `3px solid rgb(${colourOfLink(p.asks[p.asks.length - 1].token).map((v) => Math.round(v * 255)).join(' ')})`, paddingLeft: 14 } : undefined}>
+            {/* Their dye, as a thread beside the name: the same colour for this person on every device. */}
+            <Link to={`/ask/voices/${p.id}`} className="qa-person" style={p.answered.length ? { borderLeft: `3px solid ${dyeVar(personDye(p.name))}`, paddingLeft: 14 } : undefined}>
               <VoiceShape levels={p.latest.levels} small />
               <span style={{ minWidth: 0 }}>
                 <span dir="auto" style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: 28, lineHeight: 1.15, overflowWrap: 'anywhere', textAlign: 'left' }}>{p.name}</span>
@@ -235,7 +235,7 @@ function Compose({ people }: { people: PersonAsks[] }) {
     <form onSubmit={create} className="qa-stack" style={{ gap: 20 }}>
       <div className="qa-asktop">
         <h1 className="qa-question">Ask someone you love one question.</h1>
-        <p className="qa-quiet" style={{ marginTop: 14 }}>They tap a link and talk. They need no app and no account.</p>
+        <p className="qa-quiet">They tap a link and talk. They need no app and no account.</p>
       </div>
       <WhoAndWhat toName={toName} question={question} onName={setToName} onQuestion={setQuestion}
         known={people.filter((p) => !p.rest).map((p) => p.name).slice(0, 6)} missing={miss}>

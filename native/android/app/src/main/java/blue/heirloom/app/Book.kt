@@ -25,7 +25,8 @@ import java.util.Locale
 
 private fun names(pages: List<BookPage>) = pages.map { it.open.toName }.distinct()
 
-fun bookTitle(pages: List<BookPage>): String = names(pages).singleOrNull()?.let { "${lead(it)}, in their own words" } ?: "In their own words"
+/** What the print job and its PDF are called. A book of several people is named by them, as its cover is. */
+fun bookTitle(pages: List<BookPage>): String = names(pages).singleOrNull()?.let { "${lead(it)}, in their own words" } ?: bookNames(pages)
 
 fun bookNames(pages: List<BookPage>): String {
     val names = names(pages)
@@ -78,34 +79,51 @@ fun esc(s: String): String = buildString(s.length) {
     }
 }
 
+// The page as the printer cuts it, as AskBook.tsx sets it (the last page is 195mm, not the web's 196: at the full 196 this WebView spills an empty page after it): text 12 on 17pt, captions 12 on 16pt, and nothing
+// under 12pt but the page number. Every mark on it is solid ink: a grey prints as dots.
 private const val CSS = """
-@page { margin: 22mm 20mm; }
-html, body { background: #fff; color: #070d14; font-family: Georgia, serif; margin: 0; }
-h1, h2 { font-weight: 400; }
-h1 { font-size: 2.6rem; line-height: 1.1; margin: 1.5rem 0 0; }
-.title { text-align: center; }
-.title svg { display: block; margin: 4vh auto 0; }
-.title .made { margin-top: 5rem; font-size: 1.1rem; }
-h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
-.title { break-after: page; page-break-after: always; }
-.entry { break-before: page; page-break-before: always; }
-.by { font-style: italic; color: #444; margin: 0 0 1.25rem; }
-.text { font-size: 1.1rem; line-height: 1.7; white-space: pre-wrap; margin: 0; }
-.listen { display: flex; gap: 20px; align-items: center; color: #333; margin-top: 1rem; }
-.reply { line-height: 1.6; margin: 0.75rem 0 0; padding-left: 1rem; border-left: 2px solid #bbb; }
-.note { color: #444; line-height: 1.6; }
+@page { size: 156mm 234mm; margin: 18mm 17mm 20mm; @bottom-center { content: counter(page); font: 9pt 'Source Serif 4', serif; font-variant-numeric: lining-nums; color: #070d14; } }
+@page :first { @bottom-center { content: none; } }
+html, body { background: #fff; color: #070d14; font-family: 'Source Serif 4', serif; font-size: 12pt; line-height: 17pt; margin: 0; }
+h1, h2, .made { font-family: 'Fraunces', serif; font-weight: 400; }
+strong { font-weight: 600; }
+.title { height: 195mm; display: flex; flex-direction: column; align-items: center; text-align: center; break-after: page; page-break-after: always; }
+.face { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12mm; width: 100%; }
+.face svg { display: block; width: 78mm; height: 78mm; }
+h1 { font-size: 34pt; line-height: 38pt; letter-spacing: -0.015em; margin: 0; }
+.made { display: flex; align-items: center; gap: 8px; font-size: 18pt; line-height: 1; letter-spacing: -0.01em; margin: 0; }
+.made svg { flex: none; }
+.entry, .colophon { break-before: page; page-break-before: always; }
+h2 { font-size: 18pt; line-height: 22pt; margin: 0 0 4pt; }
+.by { font-style: italic; font-size: 12pt; line-height: 16pt; margin: 0 0 10pt; }
+.text { white-space: pre-wrap; margin: 0; orphans: 4; widows: 4; }
+.listen { display: flex; gap: 20px; align-items: center; font-size: 12pt; line-height: 16pt; margin-top: 12pt; break-inside: avoid; page-break-inside: avoid; }
+.reply { font-size: 12pt; line-height: 16pt; margin: 9pt 0 0; padding-left: 12pt; border-left: 2px solid #070d14; }
+.note { font-size: 12pt; line-height: 16pt; margin: 0 0 9pt; }
+.colophon { height: 195mm; display: flex; flex-direction: column; justify-content: flex-end; }
+.colophon .made { margin-top: 24pt; }
 """
 
-/** The print document. [qr] turns an ask link into a data: image, so the page loads nothing. */
-fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, qr: (String) -> String): String = buildString {
+/** Whose voice the cover wears, said on the last page. Null when no voice in the book left a shape. */
+fun bookCoverNote(pages: List<BookPage>): String? =
+    pages.firstOrNull { shaped(it.open.levels) != null }?.let { "The shape on the cover is ${it.open.toName}'s voice, answering the first question in this book." }
+
+/**
+ * The print document. [qr] turns an ask link into a data: image, so the page loads nothing.
+ * [fonts] is the @font-face rules for Fraunces and Source Serif 4, and [mark] the small ink mark as SVG:
+ * both come from the app's own resources (see [printBook]), and the page still loads nothing.
+ */
+fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, fonts: String = "", mark: String = "", qr: (String) -> String): String = buildString {
+    // The small ink mark, 22px, before the name: on the cover's foot and on the last page.
+    val made = "<p class=\"made\">" + mark.replaceFirst("<svg ", "<svg width=\"22\" height=\"22\" aria-hidden=\"true\" ") + "Heirloom</p>"
     append("<!doctype html><html><head><meta charset=\"utf-8\">")
-    append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\">")
-    append("<title>").append(esc(bookTitle(pages))).append("</title><style>").append(CSS).append("</style></head><body>")
-    append("<section class=\"title\">")
+    append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'\">")
+    append("<title>").append(esc(bookTitle(pages))).append("</title><style>").append(fonts).append(CSS).append("</style></head><body>")
+    append("<section class=\"title\"><div class=\"face\">")
     // The cover: the voice, the name under it, and whose book it is at the foot. What else there is to say waits at the back.
     append(inkShape(bookVoice(pages), 360, cover = true))
-    append("<h1 dir=\"auto\">").append(esc(bookNames(pages))).append("</h1>")
-    append("<p class=\"made\">Heirloom</p>")
+    append("<h1 dir=\"auto\">").append(esc(bookNames(pages))).append("</h1></div>")
+    append(made)
     append("</section>")
     for (p in pages) {
         append("<section class=\"entry\"><h2 dir=\"auto\">").append(esc(p.open.question)).append("</h2>")
@@ -124,9 +142,10 @@ fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, qr: (String) -> S
         }
         append("</section>")
     }
-    append("<section class=\"entry\">")
-    bookNotes(pages, locked, between).forEach { append("<p class=\"note\">").append(esc(it)).append("</p>") }
-    append("<p class=\"note\">Heirloom</p></section>")
+    // The last page, set at its foot.
+    append("<section class=\"colophon\">")
+    (listOfNotNull(bookCoverNote(pages)) + bookNotes(pages, locked, between)).forEach { append("<p class=\"note\">").append(esc(it)).append("</p>") }
+    append(made).append("</section>")
     append("</body></html>")
 }
 
@@ -146,28 +165,57 @@ fun qrDataUri(value: String): String {
     return "data:image/png;base64," + Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP)
 }
 
+/** The book's own paper: 156 x 234mm, in thousandths of an inch. The page's own CSS sets it; BookPrintTest lays the book out on it. */
+val BOOK_PAPER = PrintAttributes.MediaSize("heirloom_book", "Book, 156 x 234 mm", 6142, 9213)
+
+private fun face(context: Context, family: String, file: Int, style: String, weight: String): String {
+    val ttf = context.resources.openRawResource(file).use { it.readBytes() }
+    return "@font-face { font-family: '$family'; font-style: $style; font-weight: $weight; src: url(data:font/ttf;base64,${Base64.encodeToString(ttf, Base64.NO_WRAP)}) format('truetype'); }\n"
+}
+
+/** Fraunces and Source Serif 4 from res/font, as @font-face rules the page carries in itself. Fraunces is one variable file. */
+fun bookFonts(context: Context): String =
+    face(context, "Fraunces", R.font.fraunces, "normal", "100 900") +
+        face(context, "Source Serif 4", R.font.source_serif_4, "normal", "400") +
+        face(context, "Source Serif 4", R.font.source_serif_4_it, "italic", "400") +
+        face(context, "Source Serif 4", R.font.source_serif_4_semibold, "normal", "600")
+
+/** The small ink mark, as brand/identity/mark-small-ink.svg (copied to res/raw by make_drawables.py). */
+fun bookMark(context: Context): String = context.resources.openRawResource(R.raw.mark_small_ink).use { it.readBytes().decodeToString() }
+
+/** The whole print document for this device, faces and mark included. */
+fun bookDocument(context: Context, pages: List<BookPage>, locked: Int, between: Int): String =
+    bookHtml(pages, locked, between, bookFonts(context), bookMark(context), ::qrDataUri)
+
 /**
  * Lays the book out in a page that is never shown and hands it to the system
  * print dialog, which also saves PDFs. Call on the main thread with an activity
  * context. Returns the page; keep hold of it until the dialog is done.
  */
-// ponytail: the whole book is one HTML string with every code inline, built on the main thread.
+// ponytail: the whole book is one HTML string with every code and four faces inline (about 1 MB), built on the main thread.
 // Fine for dozens of answers; build it off the main thread if books grow to hundreds.
 fun printBook(context: Context, title: String, html: String): WebView {
-    val web = WebView(context)
-    web.settings.apply {
+    val web = bookPage(context)
+    web.webViewClient = object : WebViewClient() {
+        override fun onPageFinished(view: WebView, url: String?) {
+            // The book's own paper is asked for. The print screen offers only the papers it knows (Letter, A4 and so on),
+            // so it sets the page whole, at its true size, in the middle of the sheet it chooses. Asked for nothing,
+            // its preview fails on a page that sets its own size ("Sorry, that didn't work"): BookPrintTest walks it.
+            (context.getSystemService(Context.PRINT_SERVICE) as PrintManager)
+                .print(title, view.createPrintDocumentAdapter(title), PrintAttributes.Builder().setMediaSize(BOOK_PAPER).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build())
+        }
+    }
+    web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+    return web
+}
+
+/** The page the book is laid out in: no scripts, no network, no files. */
+fun bookPage(context: Context): WebView = WebView(context).apply {
+    settings.apply {
         javaScriptEnabled = false
         blockNetworkLoads = true
         allowFileAccess = false
         allowContentAccess = false
         cacheMode = WebSettings.LOAD_NO_CACHE
     }
-    web.webViewClient = object : WebViewClient() {
-        override fun onPageFinished(view: WebView, url: String?) {
-            (context.getSystemService(Context.PRINT_SERVICE) as PrintManager)
-                .print(title, view.createPrintDocumentAdapter(title), PrintAttributes.Builder().build())
-        }
-    }
-    web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
-    return web
 }

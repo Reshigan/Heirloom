@@ -57,13 +57,13 @@ We are the water, not the voice.
 
 ## 3 — Positioning & Tagline
 
-**Master hero line — use this first, everywhere it counts:**
+**First line everywhere:**
 
-> ## Some things only get deeper.
+> ## Ask someone you love one question.
 
-It is the most emotional and the least boastful line we have. It assumes the reader already knows
-what those things are — a marriage, a grief, a family. It never says *forever*, never says
-*legacy*, never raises its voice. It is true of water and true of love.
+It is what the product does, said as an invitation. It is the first thing read on the website, in
+both apps and on the site's link card. It never says *forever*, never says *legacy*, never raises
+its voice.
 
 **Supporting line — used after the hero, never as the hero:**
 
@@ -121,7 +121,7 @@ it, and we never strain a sentence to force in *deep* or *sink*.
 
 | Surface | Say this | Never this |
 |---|---|---|
-| Hero | Some things only get deeper. | Secure your legacy before it's too late. |
+| Hero | Ask someone you love one question. | Secure your legacy before it's too late. |
 | The Listener (daily) | What did your mother always say in the car? | You haven't written in 5 days. |
 | Sealing a note | Held until Maya turns 30. | Locked. Releases in 4,015 days. ⏳ |
 | Release (after passing) | Someone left this for you. It opens when you're ready. | Deceased member's memorial vault is now unlocked. |
@@ -252,6 +252,11 @@ chrome on the dark ground. It is hidden on every paper route: the relative's pag
 
 ### 6.4 The ten dyes — signal only
 
+**Held for the owner's decision. Until then the only place a dye shows is the 3px stripe beside a person.** The stripe's dye comes from the
+person's name (trimmed, lower case) by one hash, the same on the web, iPhone and Android
+(`cloudflare/frontend/src/loom/dye.ts`, `personDye`), so one person is one colour everywhere. What
+follows in this section describes the fuller system and waits on that decision.
+
 Each dye is a member's identity. Each ships a paired `--dye` (the vivid 3px left margin-thread) and
 `--dye-text` (lightness-mordanted to clear **4.5:1 AA in both grounds** for name text). **Dyes
 appear ONLY as the 3px margin-thread + name colour, plus their tint in the family water.** Never
@@ -326,13 +331,20 @@ icons and the two link cards. Nothing draws the mark by hand, and a file that is
 two scripts is not the mark.
 
 **The small cut.** At 24px and under three rings close up, so the small cut has the dot and two
-heavier rings (`mark-small.svg`). The favicon is the small cut on the ground. The app icons carry
+heavier rings (`mark-small.svg`). The favicon is the small cut on the ground, with heavier rings
+still, because a tab is 16px. The app icons carry
 the small cut too, at every size, because a phone also shows them at 29px
 (`node brand/mark/make.mjs --icon=full` puts the three rings back).
 
 **One colour.** In print and for a blind stamp, the whole mark is ink `#070d14`, dot included
 (`mark-ink.svg`, `mark-small-ink.svg`). On paper shown on a screen (the answer page, the book
 preview, the link card) the rings are ink and the dot is the voice brown `#8a4f1c`.
+
+**Smallest sizes.** Printed in ink: small cut 4.5mm across, full cut 9mm. Blind stamp or foil: full cut only, 18mm or more. No line under 0.25mm.
+
+**The proof sheet.** `brand/identity/proof.png`, written by `node brand/render.mjs`, shows every cut
+at 16, 20, 24, 32, 48 and 180px on the ground, on paper and on white, and in one bit at 300 dots to
+the inch. Two candidates on it are not shipped.
 
 **Clear space.** Keep one ring's width, a sixth of the mark's diameter, clear on every side. The
 app icon holds the mark at 62% of a full-bleed ground tile; the maskable icon at 50%, so every
@@ -432,4 +444,4 @@ drown / sink-as-failure / abyss-as-doom (the deep is safe, never threatening).
 
 ---
 
-*Heirloom. Some things only get deeper.*
+*Heirloom.*

@@ -29,8 +29,10 @@ for (let pass = 0; pass < 3; pass++) L = L.map((v, i) => (L[(i + N - 1) % N] + 2
 const mean = L.reduce((a, b) => a + b) / N;
 
 const levelAt = (t) => {
-  const x = (((t % 1) + 1) % 1) * N, i = Math.floor(x), f = x - i, s = f * f * (3 - 2 * f);
-  return L[i % N] * (1 - s) + L[(i + 1) % N] * s;
+  // Catmull-Rom through four neighbours: the same reading the product uses, with no corner at each level.
+  const x = (((t % 1) + 1) % 1) * N, i = Math.floor(x), f = x - i;
+  const p0 = L[(i + N - 1) % N], p1 = L[i % N], p2 = L[(i + 1) % N], p3 = L[(i + 2) % N];
+  return Math.max(0, 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f));
 };
 const read = (t, w) => (levelAt(t - w) + 2 * levelAt(t) + levelAt(t + w)) / 4;
 
@@ -49,15 +51,17 @@ function fit(rings, pad) {
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const k = (48 - 2 * pad) / Math.max(x1 - x0, y1 - y0);
   const at = ([x, y]) => [24 + (x - (x0 + x1) / 2) * k, 24 + (y - (y0 + y1) / 2) * k];
-  return { k, dot: at([0, 0]), paths: rings.map((r) => r.map(at).map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join('') + 'Z') };
+  return { k, dot: at([0, 0]), paths: rings.map((r) => r.map(at).map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(3)} ${y.toFixed(3)}`).join('') + 'Z') };
 }
 
-/** The mark. `small` is the cut for 24px and under: the dot and two heavier rings. */
-export function mark({ small = false, line = '#f2e6d0', dot = '#e0a062', pad = 1.6 } = {}) {
+/**
+ * The mark. `small` is the cut for 24px and under: the dot and two heavier rings.
+ * `stroke` is for the favicon alone, and `dotR` for the proof sheet's candidate: no shipped cut sets it.
+ */
+export function mark({ small = false, line = '#f2e6d0', dot = '#e0a062', pad = 1.6, stroke = small ? 3 : 2.4, dotR = small ? 4 : 4.2 } = {}) {
   const rings = small ? [points(10.5, 0.26, 0.015, 0.03), points(18, 0.42, 0, 0.03)] : [points(9.5, 0.22, 0.02), points(15, 0.34, 0.01), points(20.5, 0.44, 0)];
-  const stroke = small ? 3 : 2.4;
   const f = fit(rings, pad + stroke / 2);
-  return `<circle cx="${f.dot[0].toFixed(2)}" cy="${f.dot[1].toFixed(2)}" r="${((small ? 4 : 4.2) * f.k).toFixed(2)}" fill="${dot}"/>`
+  return `<circle cx="${f.dot[0].toFixed(3)}" cy="${f.dot[1].toFixed(3)}" r="${(dotR * f.k).toFixed(3)}" fill="${dot}"/>`
     + f.paths.map((d) => `<path d="${d}" fill="none" stroke="${line}" stroke-width="${stroke}" stroke-linejoin="round"/>`).join('');
 }
 const svg = (inner, extra = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"${extra}>${inner}</svg>\n`;
@@ -71,7 +75,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     'mark-small.svg': svg(mark({ small: true })),
     'mark-ink.svg': svg(mark({ line: INK, dot: INK })),           // one colour: paper, print, blind stamp
     'mark-small-ink.svg': svg(mark({ small: true, line: INK, dot: INK })),
-    'favicon.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/>` + mark({ small: true, pad: 5 })),
+    'favicon.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/>` + mark({ small: true, pad: 2, stroke: 3.6 })), // heavier rings: a tab is 16px
     // App icon: the mark spans 62% of a full-bleed tile. Maskable: a launcher shows the middle 80% of the
     // tile, so 50% of the tile is the same 62% of what is seen, and stays inside every launcher's cut.
     'icon.svg': svg(`<rect width="48" height="48" fill="${GROUND}"/><g transform="translate(24 24) scale(.62) translate(-24 -24)">${mark({ small: ICON_SMALL, pad: 0 })}</g>`),
@@ -84,5 +88,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (+m[1] < 0 || +m[1] > 48 || +m[2] < 0 || +m[2] > 48) throw new Error('the mark leaves its box');
     }
   }
+  // And no corner: along any ring, the heading turns less than 6 degrees from one 1-degree point to the next.
+  let worst = 0;
+  for (const [name, body] of Object.entries(files)) {
+    let most = 0;
+    for (const [, d] of body.matchAll(/ d="([^"]+)"/g)) {
+      const p = [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [+m[1], +m[2]]);
+      for (let i = 0; i < p.length; i++) {
+        const [a, b, c] = [p[i], p[(i + 1) % p.length], p[(i + 2) % p.length]];
+        const t = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
+        most = Math.max(most, Math.abs(((t + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) * 180 / Math.PI);
+      }
+    }
+    console.log(`${name}: largest turn ${most.toFixed(2)} degrees`);
+    worst = Math.max(worst, most);
+  }
+  if (worst > 6) throw new Error(`a ring turns ${worst.toFixed(2)} degrees between two points: the mark has a corner`);
   console.log(`mark cut from ${hex}, icons in the ${ICON_SMALL ? 'small' : 'full'} cut: ${Object.keys(files).join(', ')}`);
 }

@@ -42,7 +42,7 @@ class ScreenReaderTest {
             type("Your last name", "Tester")
             type("Email", "ui-${UUID.randomUUID().toString().take(8)}@example.test")
             val password = UUID.randomUUID().toString()
-            type("Password", password)
+            type(NEW_PASSWORD, password)
             find { it.isCheckable }.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             tap("Keep my question and go on")
             find { said(it) == "Ask someone a question" }

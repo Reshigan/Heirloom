@@ -9,7 +9,22 @@ enum Deep {
     static let boneDim = Color(red: 0xCC / 255, green: 0xC3 / 255, blue: 0xB2 / 255)
     /// The book's paper. Ink on it is `ground`.
     static let paper = Color(red: 0xF4 / 255, green: 0xEC / 255, blue: 0xDC / 255)
-    static let rule = bone.opacity(0.11)
+    /// The line between rows: the same value on Android (Hairline).
+    static let rule = bone.opacity(0.22)
+    /// The ten natural dyes of cloudflare/frontend/src/loom/dye.ts, as they are on the dark ground.
+    static let dyes: [UInt32] = [0xd94f38, 0x8a5578, 0xc46a7a, 0xd4a32f, 0xc9941f, 0x7d5635, 0x6d8a56, 0x4f8a8a, 0x46679c, 0x56707a]
+    /// Which dye is a person's: the web's dyeForId over the name as the people list keys it,
+    /// so one person is one colour on the web and on both phones.
+    static func dyeIndex(_ name: String) -> Int {
+        var h: Int32 = 0
+        for u in Remembered.key(name).utf16 { h = h &* 31 &+ Int32(u) }
+        return Int(h.magnitude % 10)
+    }
+    /// The 3-point thread beside a person. The only place a dye shows.
+    static func dye(_ name: String) -> Color {
+        let v = dyes[dyeIndex(name)]
+        return Color(red: Double(v >> 16) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
+    }
     /// Amber: a voice (the dot, the rings already heard) and the one filled button. Never text.
     static let warm = Color(red: 0xE0 / 255, green: 0xA0 / 255, blue: 0x62 / 255)
 
@@ -149,6 +164,7 @@ struct Field<Content: View>: View {
     @ViewBuilder let content: Content
     @FocusState private var focused: Bool
     @State private var told: String?
+    @Environment(\.page) private var page
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(label).font(Deep.body()).foregroundStyle(Deep.boneDim).accessibilityHidden(true)
@@ -166,15 +182,24 @@ struct Field<Content: View>: View {
                 .onTapGesture { focused = true }
             if let told { Text(told).font(Deep.body()).foregroundStyle(Deep.bone) }
         }
+        .id(label)
         .onChange(of: missing) { _, now in
             guard let now, now.label == label else { told = nil; return }
             told = now.words
             focused = true
             Deep.announce(now.words)
+            // Once the keyboard is up: this field at the top, so the one after it is whole above the pinned button.
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                withAnimation(Deep.swap) { page?.scrollTo(label, anchor: .top) }
+            }
         }
         .onChange(of: focused) { _, on in if !on { told = nil } }
     }
 }
+
+/// The scroll view a screen is in, for the few things that must bring themselves into view.
+extension EnvironmentValues { @Entry var page: ScrollViewProxy? = nil }
 
 /// The name: Fraunces 400, capital H, tracked in a hundredth, always bone. The mark beside it is 1.25
 /// cap heights across and half a cap height away.
@@ -270,6 +295,9 @@ extension String {
 }
 
 extension View {
+    /// On a ScrollView: lets what is inside it scroll itself into view (`\.page`).
+    func pageProxy() -> some View { ScrollViewReader { proxy in environment(\.page, proxy) } }
+
     /// A title VoiceOver can jump to.
     func heading() -> some View { accessibilityAddTraits(.isHeader) }
 

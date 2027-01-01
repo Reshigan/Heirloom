@@ -235,6 +235,8 @@ struct VoicePlayerView: View {
 
     @StateObject private var player = VoicePlayer()
     @Environment(\.openURL) private var openURL
+    @Environment(\.page) private var page
+    @Namespace private var button
 
     var body: some View {
         Group {
@@ -248,6 +250,8 @@ struct VoicePlayerView: View {
         .onDisappear { player.close() }
         .onChange(of: items.map(\.id)) { _, _ in player.close(); attach() }
         .onChange(of: player.index) { _, now in onItem(now) }
+        // The control that is playing is whole on screen, never cut by the edge of the page.
+        .onChange(of: player.playing) { _, now in if now { withAnimation(Deep.swap) { page?.scrollTo(button) } } }
         .onChange(of: player.failed) { _, now in Deep.announce(now.map(trouble)) }
     }
 
@@ -263,7 +267,7 @@ struct VoicePlayerView: View {
     }
 
     private func trouble(_ f: VoicePlayer.Failure) -> String {
-        f == .fetch ? "The recording could not be opened. Please check your connection and try again."
+        f == .fetch ? "The recording could not be opened. Check your connection and try again."
             : "\(Deep.Device) cannot play the recording."
     }
 
@@ -289,6 +293,8 @@ struct VoicePlayerView: View {
             if let saveAs, let audio = player.audio { SaveButton(audio: audio, name: saveAs, between: between) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // The button and its clock together: what `page` brings into view while it plays.
+        .id(button)
     }
 }
 

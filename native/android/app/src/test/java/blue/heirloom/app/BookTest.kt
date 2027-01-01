@@ -50,7 +50,28 @@ class BookTest {
         assertFalse(html.contains("null"))
         assertFalse(html.contains("Sam"))
         assertTrue(html.contains("<strong>Mei:</strong> Lovely"))
-        assertTrue(html.contains("Rose, in their own words"))
+        assertTrue(html.contains("<title>Rose, in their own words</title>"))
+    }
+
+    /** The page the printer cuts, in ink and the two brand faces: what AskBook.tsx prints. */
+    @Test fun thePrintedPageIsTheBooksOwn() {
+        val shape = List(LEVELS) { it / 64.0 }
+        fun spoken(name: String) = page("Q", name, null, audio = true).let { it.copy(open = it.open.copy(levels = shape)) }
+        val html = bookHtml(listOf(page("Q", "Daniel", "Typed", audio = false), spoken("Rose")), locked = 0, between = 0, fonts = "@font-face{}", mark = "<svg viewBox=\"0 0 48 48\"></svg>") { "data:x" }
+        assertTrue(html.contains("@page { size: 156mm 234mm; margin: 18mm 17mm 20mm;"))
+        assertTrue(html.contains("@bottom-center { content: counter(page);"))
+        assertTrue(html.contains("<style>@font-face{}"))
+        listOf("Georgia", "#444", "#333", "#bbb").forEach { assertFalse(it, html.contains(it)) }
+        // Every colour named on the page is ink, or the paper's white.
+        assertEquals(setOf("#070d14", "#fff"), Regex("#[0-9a-fA-F]{3,6}\\b").findAll(html).map { it.value }.toSet())
+        // The mark before the name, on the cover's foot and on the last page.
+        assertEquals(2, Regex("<p class=\"made\"><svg width=\"22\" height=\"22\" aria-hidden=\"true\" viewBox=\"0 0 48 48\"></svg>Heirloom</p>").findAll(html).count())
+        // Several people: the names joined, on the cover and as the title.
+        assertTrue(html.contains("<title>Daniel, Rose</title>"))
+        assertTrue(html.contains("<h1 dir=\"auto\">Daniel, Rose</h1>"))
+        // Whose voice the cover wears: the first in the book that left a shape.
+        assertTrue(html.contains("<section class=\"colophon\"><p class=\"note\">The shape on the cover is Rose&#39;s voice, answering the first question in this book.</p><p class=\"note\">2 answers, collected up to"))
+        assertFalse(bookHtml(listOf(page("Q", "Daniel", "Typed", audio = false)), 0, 0) { "" }.contains("The shape on the cover"))
     }
 
     /** A voice that left no levels, or only silence, is printed as its dot: never as plain circles. */

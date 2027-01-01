@@ -2,7 +2,7 @@
 
 > Heirloom is **the Deep** — the deep water a family keeps the conversation in across
 > generations: a perpetual, append-only, multi-author, multi-generational archive owned by a
-> bloodline, not a single user. Hero line: *"Some things only get deeper."* The durability proof
+> bloodline, not a single user. First line everywhere: "Ask someone you love one question." The durability proof
 > *"Start your family's thousand-year thread"* stays true but is **demoted to a proof-point —
 > never the first thing anyone reads** (see brand/BRAND.md §3). Web at `heirloom.blue` +
 > installable PWA. The authoritative design constitution is [ART_DIRECTION.md](ART_DIRECTION.md)
@@ -48,6 +48,8 @@ surface. Everything else (Composer, Rooms, Letters, Voice, Settings) sits on top
 **The 10-stop natural-dye palette** (`src/loom/dye.ts`) is the family's identity system — each member
 owns a dye that travels as signal: left-margin thread (3px left-border), name color (`DYE_TEXT`
 variants). Dyes are signal only — no dye backgrounds, buttons, or fills.
+Held for the owner's decision. Until then the only place a dye shows is the 3px stripe beside a person. Its dye
+is hashed off the person's name, the same on web, iPhone and Android (`personDye` in `src/loom/dye.ts`).
 
 **Anti-patterns (kill on sight):**
 - Glassmorphism, frosted glass, blurred backgrounds
@@ -87,7 +89,7 @@ npm run typecheck
 
 ## Testing — current reality
 
-- **Live frontend (`cloudflare/frontend`):** `tsc --noEmit` / `npm run build` pass clean (0 errors). Component tests TBD.
+- **Live frontend (`cloudflare/frontend`):** `tsc --noEmit` / `npm run build` pass clean (0 errors). `node scripts/check-voice-shape.mjs` pins the ring radii the web and both phones share. Component tests TBD.
 - **Worker:** `cloudflare/worker/src/__tests__/utils.test.ts`; typecheck via `npx tsc --noEmit`.
 - Verify before claiming done: run the actual command and read the output. No "should pass."
 

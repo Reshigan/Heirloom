@@ -4,10 +4,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { HLogo } from '../loom/components/HLogo';
 import { useAuthStore } from '../stores/authStore';
 import { leaveFirstAsk } from '../lib/firstAsk';
-import { decodeShape } from '../lib/voiceShape';
 import type { Take } from '../lib/useRecorder';
 import { SayIt } from '../voice/Recorder';
-import { VoiceShape } from '../voice/VoiceShape';
 import { WhoAndWhat, missing, type Missing } from '../voice/WhoAndWhat';
 import '../voice/voice.css';
 
@@ -17,9 +15,6 @@ import '../voice/voice.css';
  * the question aloud right here and watch their own voice move the water; it
  * stays in this tab until they have an account to send it from.
  */
-
-// A drawing, not a recording: the water the visitor's own voice will bend.
-const WATER = decodeShape('58bdeca86543469ceffdb853234579bdca8642248bdfeb9753345798642358ac');
 
 const SECTIONS: [string, React.ReactNode][] = [
   ['Their own voice.',
@@ -64,7 +59,6 @@ export function Marketing() {
   return (
     <main className="fa-page qa">
       <div className={`fa-veil fa-water${!isAuthenticated && answers >= 2 ? ' fa-lit' : ''}`}>
-        <div className="fa-ripple" aria-hidden="true"><VoiceShape levels={WATER} drift /></div>
         <nav className="fa-wrap fa-nav" aria-label="Site">
           <HLogo size="md" wordmark href="/" />
           <Link className="fa-link" to={isAuthenticated ? '/ask' : '/login'}>

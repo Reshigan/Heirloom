@@ -36,11 +36,13 @@ enum VoiceShape {
         return s.map { Double($0.hexDigitValue!) / 15 }
     }
 
-    /// The level at a turn of the circle, eased between neighbours, with no seam at the top.
+    /// The level at a turn of the circle, a smooth curve through its neighbours, with no seam at the top.
     private static func level(_ levels: [Double], _ turn: Double) -> Double {
         let x = (turn - turn.rounded(.down)) * Double(count)
-        let i = Int(x), f = x - Double(i), t = f * f * (3 - 2 * f)
-        return levels[i % count] * (1 - t) + levels[(i + 1) % count] * t
+        // Catmull-Rom through four neighbours: no corner at each level.
+        let i = Int(x), f = x - Double(i)
+        let p0 = levels[(i + count - 1) % count], p1 = levels[i % count], p2 = levels[(i + 1) % count], p3 = levels[(i + 2) % count]
+        return max(0, 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f))
     }
 
     /// The radius of one ring at one turn, where 1 is the edge of the drawing.
@@ -74,8 +76,9 @@ enum VoiceShape {
 
     /// The same ripples for the printed book, in solid ink: a tinted hairline
     /// prints dotted. The cover's lines are a little finer than a page's, and
-    /// none is under 0.45 points at the sizes the book uses.
-    static func ink(_ levels: [Double]?, size: CGFloat, cover: Bool = false) -> UIImage {
+    /// none is under 0.45 points at the sizes the book uses. The dot is brown
+    /// on a screen and ink on paper.
+    static func ink(_ levels: [Double]?, size: CGFloat, cover: Bool = false, dot: UIColor = inkColour) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 4
         return UIGraphicsImageRenderer(size: CGSize(width: size, height: size), format: format).image { _ in
@@ -85,8 +88,10 @@ enum VoiceShape {
                 line.lineWidth = max(0.45, (cover ? 1.0 - Double(k) * 0.04 : 1.3 - Double(k) * 0.05) * size / 200)
                 line.stroke()
             }
-            inkColour.setFill()
-            UIBezierPath(ovalIn: CGRect(x: size * 0.485, y: size * 0.485, width: size * 0.03, height: size * 0.03)).fill()
+            // The web's dot: 3 of a box of 200 on the cover, 4 on a page.
+            let r = size * (cover ? 0.015 : 0.02)
+            dot.setFill()
+            UIBezierPath(ovalIn: CGRect(x: size / 2 - r, y: size / 2 - r, width: r * 2, height: r * 2)).fill()
         }
     }
 
@@ -230,7 +235,8 @@ struct VoiceShapeView: View {
             ctx.stroke(ripple(1), with: .color(Deep.bone.opacity(at == nil ? base : 0.46)), lineWidth: width)
             if let at, at > 0 { ctx.stroke(ripple(min(1, at)), with: .color(Deep.warm), lineWidth: width) }
         }
-        let r = size * (small ? 0.035 : 0.018 + swell * 0.012)
+        // With no levels the dot stands alone, 10 points across, as on the web and Android.
+        let r = bare && !self.small ? 5 : size * (small ? 0.035 : 0.018 + swell * 0.012)
         ctx.fill(Path(ellipseIn: CGRect(x: size / 2 - r, y: size / 2 - r, width: r * 2, height: r * 2)), with: .color(Deep.warm))
     }
 }
