@@ -1792,9 +1792,18 @@ adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
   // Relatives who answered or listened and then made their own account. Strangers
   // who came from a shared question carry 'question'; the older 'ask' mixed both.
   const fromLink = await one<{ n: number }>(`SELECT COUNT(*) AS n FROM users WHERE signup_source = 'answer'`);
-  const gift = await one<{ views: number }>(`SELECT COALESCE(SUM(hits), 0) AS views FROM site_visits WHERE path = '/gift/year/view'`);
+  const gift = await one<{ views: number }>(`SELECT COALESCE(SUM(hits), 0) AS views FROM site_visits WHERE path IN ('/gift/year/view', '/book-of-answers/view')`);
   const want = await one<{ n: number; emails: number }>(`SELECT COUNT(*) AS n, COUNT(email) AS emails FROM gift_interest`);
   const book = await one<{ n: number }>(`SELECT COALESCE(SUM(hits), 0) AS n FROM site_visits WHERE path = '/ask/book/print'`);
+  // The five numbers the book model is judged on (January 2027). Totals only: nobody is followed.
+  // 1 is loop.answered_in_7d above. 3 (buyers) and 5 (prepaid credits that became a printed book) have
+  // nothing to count yet: the first books are sold by hand and no order is recorded here.
+  const atTen = await one<{ n: number }>(`
+    SELECT COUNT(*) AS n FROM (SELECT user_id FROM asks WHERE answered_at IS NOT NULL AND revoked_at IS NULL
+      GROUP BY user_id HAVING COUNT(*) >= 10)`);
+  // A printed code opens the answer with ?ref=book; the page counts that once a visit and carries it into a sign-up.
+  const scans = await one<{ n: number }>(`SELECT COALESCE(SUM(hits), 0) AS n FROM site_visits WHERE ref = 'book'`);
+  const fromBook = await one<{ n: number }>(`SELECT COUNT(*) AS n FROM users WHERE signup_source = 'book'`);
   return c.json({
     loop: loop ?? {},
     asksWithReply: replies?.n ?? 0,
@@ -1803,6 +1812,9 @@ adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
     signupsFromLink: fromLink?.n ?? 0,
     gift: { views: gift?.views ?? 0, wanted: want?.n ?? 0, emails: want?.emails ?? 0 },
     bookPrints: book?.n ?? 0,
+    askersAtTen: atTen?.n ?? 0,
+    codeScans: scans?.n ?? 0,
+    signupsFromBook: fromBook?.n ?? 0,
   });
 });
 
