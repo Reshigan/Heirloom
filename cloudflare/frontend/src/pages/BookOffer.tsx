@@ -89,7 +89,7 @@ export function BookOffer() {
 
           <Part title="The book">
             <p>
-              A black-and-white hardcover, 156 × 234 mm. Each question has the left page to itself. On the right are her words,
+              A black-and-white hardcover, 156 × 234 mm. Each answer has a page of its own: the question, her words,
               and a code. Point a phone camera at the code and it plays her answering.
             </p>
             <p>
