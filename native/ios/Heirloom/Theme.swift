@@ -165,6 +165,7 @@ struct Field<Content: View>: View {
     @FocusState private var focused: Bool
     @State private var told: String?
     @Environment(\.page) private var page
+    @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(label).font(Deep.body()).foregroundStyle(Deep.boneDim).accessibilityHidden(true)
@@ -180,7 +181,8 @@ struct Field<Content: View>: View {
                 .overlay(Rectangle().strokeBorder(focused ? Deep.bone : Deep.boneDim, lineWidth: 2))
                 .contentShape(Rectangle())
                 .onTapGesture { focused = true }
-            if let told { Text(told).font(Deep.strong(18)).foregroundStyle(Deep.bone) }
+            // The button's cap: larger, and on the shortest iPhone the line being typed would leave the top with the keyboard up.
+            if let told { Text(told).font(Deep.strong(18)).foregroundStyle(Deep.bone).dynamicTypeSize(...DynamicTypeSize.accessibility3) }
         }
         .id(label)
         .onChange(of: missing) { _, now in
@@ -188,13 +190,21 @@ struct Field<Content: View>: View {
             told = now.words
             focused = true
             Deep.announce(now.words)
-            // Once the keyboard is up: this field at the top, so the one after it is whole above the pinned button.
+            // Once the keyboard is up: see `reveal`. It may be up already, so this does not wait to be told.
             Task {
                 try? await Task.sleep(for: .milliseconds(450))
-                withAnimation(Deep.swap) { page?.scrollTo(label, anchor: .top) }
+                reveal()
             }
         }
+        // On a slow phone the keyboard arrives after that, and the page then follows the typing line alone.
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in if told != nil { reveal() } }
         .onChange(of: focused) { _, on in if !on { told = nil } }
+    }
+
+    /// This field at the top, so the one after it is whole above the pinned button.
+    /// At the accessibility sizes there is room for one: its foot, so the words under it are whole.
+    private func reveal() {
+        withAnimation(Deep.swap) { page?.scrollTo(label, anchor: type.isAccessibilitySize ? .bottom : .top) }
     }
 }
 
@@ -226,7 +236,7 @@ struct AskHead: View {
     var body: some View {
         // Held together: "you love" and "one question." never break apart.
         Text("Ask someone you\u{00A0}love one\u{00A0}question.")
-            .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility2).lineLimit(3).minimumScaleFactor(0.75).foregroundStyle(Deep.bone).heading().rise()
+            .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility1).lineLimit(3).minimumScaleFactor(0.75).foregroundStyle(Deep.bone).heading().rise()
         // At the accessibility sizes it would push the first field under the button: there the form says it after the question field.
         if !type.isAccessibilitySize { Self.help }
     }

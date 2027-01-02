@@ -294,6 +294,7 @@ class AskLoopTest {
         shot("voice-playing")
         tap("Pause") // stopping always opens the next step
         see("Say something back to Rose")
+        shot("voice-paused") // stopped part of the way: the part heard stays amber on the rings
         see("Rose asked to keep this between you.")
         see("Share this answer", gone = true)
         tap("Answer with my voice")

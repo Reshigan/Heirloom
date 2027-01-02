@@ -354,8 +354,6 @@ launcher's cut leaves it whole.
 **With the wordmark.** Mark on the left, 1.25 times the cap height of the H across, half a cap
 height from the word (§6.2).
 
-The pinned band is flat ground #070d14 with no rule and no fade on every platform.
-
 ### Mark do-not list
 - The rings are never amber. Amber is the dot, and only the dot.
 - Never recolour the rings to a dye, tint them, dim them or fade the outer ones.
@@ -367,6 +365,12 @@ The pinned band is flat ground #070d14 with no rule and no fade on every platfor
 Files, all in `brand/identity/`: `mark.svg`, `mark-small.svg`, `mark-ink.svg`,
 `mark-small-ink.svg`, `favicon.svg`, `icon.svg`, `icon-maskable.svg`.
 
+### The pinned band
+The pinned band is flat ground #070d14 with no rule and no fade on every platform. No word is ever
+broken. At rest the headline, the first label, the message that says what is missing, and the
+button are whole. A field box, or a body line or link after the first label, may pass under the
+band as the cue to scroll.
+
 ---
 
 ## 9 — Vocabulary Lexicon
@@ -375,22 +379,17 @@ Files, all in `brand/identity/`: `mark.svg`, `mark-small.svg`, `mark-ink.svg`,
 
 | Term | Means |
 |---|---|
-| **the Deep** | the whole family archive, the home water plane |
-| **the Thread** | the family's continuous append-only record (the product truth) |
-| **your thread** | one member's own line within the family Thread, in their dye |
-| **the Wall** | a shared family surface of entries |
-| **the Sealed Note** | an entry held at depth until a date or a passing |
-| **the Composer** | where you write, speak, or record — where you lower something in |
-| **the Bloodline** | the family that owns the Thread |
-| **the Listener** | the one quiet daily prompt |
-| **the Founder** | the member who began the Thread (role kept; SKU withdrawn) |
-| **the Successor / keeper** | who carries the Thread forward; **keepership** is the act |
-| **choose your thread** | the onboarding dye-choosing ritual |
-| **the Family Spectrum** | the family's own dye colour-bar, and its water seed |
-| **held until / opens when** | the reverent seal labels |
-| **passed on to you by** | the release attribution |
-| **lowered in / surfaced** | an entry added / brought back up to the present |
-| **keep · pass on** | what the family does with their story |
+| **ask** | to send one person one question, by a link |
+| **answer** | what they say back: their voice, or their words |
+| **listen** | to play an answer |
+| **your people** | everyone you have asked |
+| **book** | one person's answers, set as pages to print |
+| **recovery code** | the words that bring every voice back on a new phone |
+
+Retired from user copy; they survive only in code names.
+the Deep, the Thread, your thread, the Wall, the Sealed Note, the Composer, the Bloodline, the
+Listener, the Founder, the Successor / keeper, choose your thread, the Family Spectrum, held until /
+opens when, passed on to you by, lowered in / surfaced, keep / pass on.
 
 ### Banished — never use
 

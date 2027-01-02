@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -224,6 +225,8 @@ fun ColumnScope.AskFields(vm: AppViewModel, needs: Needs, starters: Int = 0) { /
     }
     Gap(24)
     Field(WHAT, vm.question, { vm.question = it }, max = AppViewModel.MAX_QUESTION, lines = 2, hint = "Write it as you would say it", needs = needs)
+    // Under the headline at ordinary sizes: see the first screen.
+    if (LocalDensity.current.fontScale >= 1.3f) { Gap(10); BasicText(HELPER, style = Quiet) }
     // Two to start from, so the button under them stays near. The rest are one tap away.
     var more by rememberSaveable { mutableStateOf(false) }
     if (vm.question.isEmpty()) {

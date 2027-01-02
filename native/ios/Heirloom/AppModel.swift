@@ -196,6 +196,11 @@ final class AppModel: ObservableObject {
     func compose(_ name: String, _ question: String = "") { path = [.compose(name: name, question: question)] }
 
     func start() async {
+        #if DEBUG
+        // Hosting the unit tests: stay still. The host shares the keychain and the API with the
+        // tests, and with no HEIRLOOM_API it would call the live service with a test session.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
+        #endif
         Scratch.clear()
         #if DEBUG
         // The UI tests' new phone: the account is known here, its keys are not.

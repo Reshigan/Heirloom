@@ -102,7 +102,7 @@ fun App(vm: AppViewModel) {
 /** One string on the web and both phones. The no-break spaces keep "you love" and "one question." whole, so it breaks after "love" or, narrow, after "someone" too. */
 const val HEADLINE = "Ask someone you\u00A0love one\u00A0question."
 private const val TERMS = "I accept the terms and the privacy notice."
-private const val HELPER = "They tap a link and talk. They need no app and no account."
+const val HELPER = "They tap a link and talk. They need no app and no account."
 const val NEW_PASSWORD = "Choose a password (8 characters or more)"
 
 // 0 the question, 1 the account that keeps it, 2 signing in.
@@ -139,9 +139,8 @@ private fun AuthScreen(vm: AppViewModel) {
         }
         Rise {
             // On the short window the first question to start from ends whole above the pinned band, and its second line begins under it: no line is cut at rest.
+            // At large type the fields come first and the helper follows the question field, as on the iPhone: see AskFields.
             AskFields(vm, needs, if (short && LocalDensity.current.fontScale == 1f) 12 else 0)
-            // At the largest type the fields come first, as on the iPhone: the name field is then whole above the button.
-            if (large) { Gap(16); BasicText(HELPER, style = Quiet) }
         }
         Rise {
             Gap(16)
@@ -159,7 +158,9 @@ private fun AuthScreen(vm: AppViewModel) {
             )) vm.signUp(email, password, firstName, lastName)
     }
     // Making the account: its one button stays at the bottom edge, as the first screen's does.
-    Page(top = if (short && creating) 16 else 28, foot = if (!creating || vm.tempToken != null) null else ({
+    // Signing in at large type on the short window is set as closely: "Sign in" is then whole above the bottom edge.
+    val close = short && (creating || large)
+    Page(top = if (close) 16 else 28, foot = if (!creating || vm.tempToken != null) null else ({
         vm.authError?.let { Status(it); Gap(12) }
         Btn(if (vm.authBusy) "Creating…" else "Keep my question", Modifier.fillMaxWidth(), enabled = !vm.authBusy, side = 12, onClick = create) // 12, not 20: at the largest type on a 360dp phone the words are 272dp wide, which is all the room 20 leaves, and they broke in two
         if (vm.authBusy) ProgressLine()
@@ -181,7 +182,7 @@ private fun AuthScreen(vm: AppViewModel) {
                 Wordmark()
                 Heading("Welcome back.")
             }
-            Gap(if (short && creating) 14 else 32)
+            Gap(if (close) 14 else 32)
         }
         Rise {
         if (vm.tempToken != null) {

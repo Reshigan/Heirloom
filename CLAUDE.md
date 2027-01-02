@@ -9,7 +9,7 @@
 > — read it before touching UI.
 >
 > **Brand: The Deep.** The surface a member uses is deep water (ground `#070d14`), and the
-> user-facing word for the family archive is **the Deep**. The word "cloth" is retired from user
+> Deep is the internal name of the dark water surface; no screen says it. The word "cloth" is retired from user
 > copy. There is one mark: an amber dot and three bone rings, drawn the way the product draws a voice (its levels follow the word "Heirloom" and are not yet a recording), cut by
 > `node brand/mark/make.mjs` into `brand/identity/` and carried into the site by
 > `node brand/render.mjs`. Nothing draws it by hand. Internally the rendering subsystem keeps its
@@ -40,7 +40,7 @@ no checkout: the first books are sold by hand.
 
 The interface is built on **the Deep** — a living water surface (`WaterCanvas`, seeded by the
 family's member dyes) with a quiet token-woven ambient ground (`Filament`). The Deep is the home
-surface. Everything else (Composer, Rooms, Letters, Voice, Settings) sits on top of it via
+surface. Everything else (ask, answer, people, book, settings) sits on top of it via
 `ClothShell` + `ClothBackdrop`.
 
 **The five rules:**
