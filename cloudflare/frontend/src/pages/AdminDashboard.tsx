@@ -329,6 +329,7 @@ export function AdminDashboard() {
               <StatCard label="Book page: left an email" value={askLoop?.gift?.emails ?? 0} subtext={`${askLoop?.gift?.views ?? 0} visits to the book page (and the gift page before it)`} />
               <StatCard label="Askers with ten answers" value={pct(askLoop?.askersAtTen ?? 0, l.askers ?? 0)} subtext={`${askLoop?.askersAtTen ?? 0} of ${l.askers ?? 0} askers · under 1 in 5 at day 90: fix the loop first`} />
               <StatCard label="New askers from an answer or a book" value={(askLoop?.signupsFromLink ?? 0) + (askLoop?.signupsFromBook ?? 0)} subtext={`${askLoop?.signupsFromLink ?? 0} from an answer link · ${askLoop?.signupsFromBook ?? 0} from a printed code · ${askLoop?.codeScans ?? 0} code scans`} />
+              <StatCard label="Asked for the printed book" value={askLoop?.bookRequests?.n ?? 0} subtext={`${askLoop?.bookRequests?.members ?? 0} members · write to each by hand · the list is at /api/admin/book-requests`} />
               <StatCard label="Buyers" value="not counted yet" subtext="first books are sold by hand; no order is recorded here" />
               <StatCard label="Prepaid credits that became a book" value="not counted yet" subtext="no prepaid credit is sold" />
             </div>

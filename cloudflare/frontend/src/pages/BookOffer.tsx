@@ -5,7 +5,8 @@ import { HLogo } from '../loom/components/HLogo';
 import { askApi } from '../services/api';
 import { countVisit, signupSource } from '../lib/attribution';
 import { useAuthStore } from '../stores/authStore';
-import { BOOK_PRICES, FREE_FOR_EVER, IF_WE_CLOSE, MONEY_RULES, PRICES_PUBLISHED } from '../lib/bookOffer';
+import { askKeyFor, openText } from '../lib/askCrypto';
+import { ANSWERS_FOR_A_BOOK, BOOK_PRICES, FREE_FOR_EVER, IF_WE_CLOSE, MONEY_RULES, PRICES_PUBLISHED } from '../lib/bookOffer';
 
 /**
  * BookOffer — /book-of-answers. The one thing Heirloom sells: a printed book of
@@ -13,7 +14,10 @@ import { BOOK_PRICES, FREE_FOR_EVER, IF_WE_CLOSE, MONEY_RULES, PRICES_PUBLISHED 
  *
  * Nothing is charged on this page and there is no checkout: the first books are
  * sold by hand. Until the printer's costs are real it shows no number
- * (lib/bookOffer.ts) and takes an email address instead.
+ * (lib/bookOffer.ts) and takes an email address instead. A signed-in member
+ * with ten answers can ask for the book here: whose it is, how many copies and
+ * which country. That is a note to a person, who writes back by email about the
+ * price, the address and payment. No address and no card is taken on this page.
  *
  * Words this page never uses near a price: year, plan, membership, unlock,
  * upgrade. It names no rival, and it never calls the printed book private: the
@@ -26,6 +30,62 @@ export function BookOffer() {
 
   // Every visit, not only the first page of a session (lib/attribution counts that one).
   useEffect(() => { countVisit('/book-of-answers/view'); }, []);
+
+  // Asking for the book: open to a member with ten answers. The name is the person most of them came from.
+  const myEmail = useAuthStore((s) => s.user?.email);
+  const [answers, setAnswers] = useState(0);
+  const [want, setWant] = useState({ relative: '', copies: '1', country: '' });
+  const [asked, setAsked] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [problem, setProblem] = useState<{ field?: 'relative' | 'copies' | 'country'; text: string } | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let live = true;
+    void askApi.list().then(async ({ data }) => {
+      const answered = data.asks.filter((a) => a.answeredAt);
+      const tally = new Map<string, number>();
+      for (const a of answered) {
+        const key = askKeyFor(a.id);
+        const name = key && await openText(key, a.toName).catch(() => null);
+        if (name) tally.set(name, (tally.get(name) ?? 0) + 1);
+      }
+      if (!live) return;
+      setAnswers(answered.length);
+      const most = [...tally].sort((x, y) => y[1] - x[1])[0]?.[0];
+      if (most) setWant((w) => (w.relative ? w : { ...w, relative: most }));
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [isAuthenticated]);
+  const canAsk = isAuthenticated && answers >= ANSWERS_FOR_A_BOOK;
+
+  const askForBook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const copies = Number(want.copies);
+    const bad = !want.relative.trim() ? { field: 'relative' as const, text: 'Please say whose book it is.' }
+      : !Number.isInteger(copies) || copies < 1 || copies > 20 ? { field: 'copies' as const, text: 'Please choose between 1 and 20 copies.' }
+      : !want.country.trim() ? { field: 'country' as const, text: 'Please say which country the book would be posted to.' }
+      : null;
+    if (bad) { setProblem(bad); document.getElementById(`book-${bad.field}`)?.focus(); return; }
+    setProblem(null);
+    setAsked('sending');
+    try {
+      await askApi.bookRequest({ relative: want.relative.trim(), copies, country: want.country.trim() });
+      setAsked('done');
+    } catch (err) {
+      const said = (err as { response?: { data?: { error?: unknown } } }).response?.data?.error;
+      setProblem({ text: typeof said === 'string' ? said : 'That did not go through. Nothing was sent. Please check your connection and try again.' });
+      setAsked('idle');
+    }
+  };
+  const field = (name: 'relative' | 'copies' | 'country', label: string, extra: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <div>
+      <label className="fa-label" htmlFor={`book-${name}`}>{label}</label>
+      <input
+        id={`book-${name}`} className="fa-input" required value={want[name]} {...extra}
+        onChange={(e) => { setWant({ ...want, [name]: e.target.value }); if (problem) setProblem(null); }}
+        aria-invalid={problem?.field === name ? 'true' : undefined} aria-describedby={problem?.field === name ? 'book-ask-err' : undefined}
+      />
+    </div>
+  );
 
   const leaveEmail = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,12 +117,40 @@ export function BookOffer() {
             You ask on WhatsApp. She taps a link and talks. Asking is free. You pay once, only for the book.
           </p>
           <p className="fa-note" style={{ maxWidth: '44ch' }}>For your mother, your father, a grandparent, or anyone whose stories you want to keep.</p>
-          <div style={{ maxWidth: 460 }}>
-            <Link className="qa-btn primary" to={isAuthenticated ? '/ask/new' : '/signup?redirect=%2Fask%2Fnew'}>
-              Ask the first question
-            </Link>
-            <p className="fa-note" style={{ marginTop: 10 }}>It costs nothing to ask, and nothing for her to answer.</p>
-          </div>
+          {!canAsk ? (
+            <div style={{ maxWidth: 460 }}>
+              <Link className="qa-btn primary" to={isAuthenticated ? '/ask/new' : '/signup?redirect=%2Fask%2Fnew'}>
+                Ask the first question
+              </Link>
+              <p className="fa-note" style={{ marginTop: 10 }}>It costs nothing to ask, and nothing for her to answer.</p>
+            </div>
+          ) : asked === 'done' ? (
+            <div role="status" style={{ display: 'grid', gap: 10, maxWidth: 460 }}>
+              <p style={{ margin: 0, fontSize: 18, lineHeight: 1.45, fontWeight: 600, color: 'var(--bone)' }}>
+                We have your request for <bdi>{want.relative.trim()}</bdi>’s book.
+              </p>
+              <p className="fa-note" style={{ color: 'var(--bone)' }}>
+                A person will write to you{myEmail ? <> at <bdi>{myEmail}</bdi></> : ' by email'} about the price, the address and payment.
+                Nothing is charged now.
+              </p>
+              <Link className="fa-link" to="/ask/book">See the pages of the book</Link>
+            </div>
+          ) : (
+            <form onSubmit={askForBook} noValidate className="fa-form">
+              <p className="fa-note" style={{ color: 'var(--bone)' }}>You have {answers} answers. That is enough for a bound book.</p>
+              {field('relative', 'Whose book is it?', { type: 'text', maxLength: 60, autoComplete: 'off' })}
+              {field('copies', 'How many copies?', { type: 'number', min: 1, max: 20, inputMode: 'numeric' })}
+              {field('country', 'Which country would it be posted to?', { type: 'text', maxLength: 60, autoComplete: 'country-name' })}
+              {problem && <p id="book-ask-err" role="alert" className="fa-error" style={{ margin: 0 }}>{problem.text}</p>}
+              <button type="submit" className={`qa-btn primary${asked === 'sending' ? ' busy' : ''}`} disabled={asked === 'sending'}>
+                {asked === 'sending' ? 'Sending…' : 'Ask for this book'}
+              </button>
+              <p className="fa-note">
+                Nothing is charged now, and no card or address is asked for. A person will write to
+                you{myEmail ? <> at <bdi>{myEmail}</bdi></> : ' by email'} about the price, the address and payment.
+              </p>
+            </form>
+          )}
         </section>
       </div>
 
@@ -89,7 +177,7 @@ export function BookOffer() {
 
           <Part title="The book">
             <p>
-              A black-and-white hardcover, 156 × 234 mm. Each answer has a page of its own: the question, her words,
+              A black-and-white hardcover, 156 × 234 mm. Each question has the left page to itself. On the right are her words,
               and a code. Point a phone camera at the code and it plays her answering.
             </p>
             <p>
@@ -108,11 +196,13 @@ export function BookOffer() {
               </ul>
             ) : (
               <p>
-                The price is being confirmed with the printer, and we will not name one until it is certain.
-                Leave your email and we will write to you once, when the book can be ordered.
+                The price is being confirmed with the printer, and we will not name one until it is certain.{' '}
+                {canAsk
+                  ? 'Ask for the book at the top of this page and a person will write to you with it.'
+                  : 'Leave your email and we will write to you once, when the book can be ordered.'}
               </p>
             )}
-            {state === 'done' ? (
+            {canAsk ? null : state === 'done' ? (
               <p role="status" style={{ color: 'var(--bone)', fontWeight: 600 }}>We have your address. We will write once, when the book can be ordered.</p>
             ) : (
               <form onSubmit={leaveEmail} noValidate style={{ display: 'grid', gap: 12, maxWidth: 460 }}>

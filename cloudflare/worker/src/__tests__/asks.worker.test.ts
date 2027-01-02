@@ -569,9 +569,57 @@ describe('the gift demand test and the loop numbers', () => {
     expect(m.askersAtTen).toBe(1);
     expect(m.codeScans).toBe(2);
     expect(m.signupsFromBook).toBe(0);
+    expect(m.bookRequests).toEqual({ n: 0, members: 0 });
     expect(m.loop.asks).toBeGreaterThan(0);
     expect(m.loop.answered).toBeGreaterThan(0);
     expect(m.loop.answered).toBeLessThanOrEqual(m.loop.asks);
+  });
+});
+
+describe('asking for the printed book', () => {
+  it('takes a request from a member with ten answers, charges nothing, and counts it', async () => {
+    const want = (token: string | null, body: unknown) => SELF.fetch(`${API}/api/asks/book-request`, {
+      method: 'POST', headers: token ? authed(token) : json, body: JSON.stringify(body),
+    });
+    const good = { relative: '  Grandma   Rose ', copies: 2, country: 'South Africa' };
+    expect((await want(null, good)).status).toBe(401);
+
+    // Nine answers are not a book.
+    const member = await registerUser('192.0.2.70');
+    const userId = (await env.DB!.prepare(`SELECT user_id FROM asks WHERE id = ?`).bind((await createAsk(member)).id).first<{ user_id: string }>())!.user_id;
+    for (let i = 0; i < 8; i++) {
+      await env.DB!.prepare(`INSERT INTO asks (id, token, user_id, question, to_name) VALUES (?, ?, ?, '', '')`)
+        .bind(crypto.randomUUID(), crypto.randomUUID(), userId).run();
+    }
+    await env.DB!.prepare(`UPDATE asks SET answered_at = datetime('now') WHERE user_id = ?`).bind(userId).run();
+    expect((await want(member, good)).status).toBe(409);
+    await env.DB!.prepare(`INSERT INTO asks (id, token, user_id, question, to_name, answered_at) VALUES (?, ?, ?, '', '', datetime('now'))`)
+      .bind(crypto.randomUUID(), crypto.randomUUID(), userId).run();
+
+    for (const bad of [{ ...good, relative: ' ' }, { ...good, relative: 'x'.repeat(61) }, { ...good, copies: 0 }, { ...good, copies: 1.5 },
+      { ...good, copies: '2' }, { ...good, copies: 21 }, { ...good, country: '' }, {}]) {
+      expect((await want(member, bad)).status).toBe(400);
+    }
+    expect((await want(member, good)).status).toBe(201);
+    const row = await env.DB!.prepare(`SELECT * FROM book_requests WHERE user_id = ?`).bind(userId).first<Record<string, unknown>>();
+    expect(row).toMatchObject({ relative: 'Grandma Rose', copies: 2, country: 'South Africa' });
+    // Only what was asked: no address, no card, no amount.
+    expect(Object.keys(row!).sort()).toEqual(['copies', 'country', 'created_at', 'id', 'relative', 'user_id']);
+
+    // Three a day from one member, then a plain refusal.
+    expect((await want(member, good)).status).toBe(201);
+    expect((await want(member, good)).status).toBe(201);
+    expect((await want(member, good)).status).toBe(429);
+
+    await env.KV!.put('admin:session:test-admin', JSON.stringify({ adminId: 'a', role: 'ADMIN' }));
+    const admin = { Authorization: 'Bearer test-admin' };
+    const m = (await (await SELF.fetch(`${API}/api/admin/analytics/ask-loop`, { headers: admin })).json()) as any;
+    expect(m.bookRequests).toEqual({ n: 3, members: 1 });
+    expect((await SELF.fetch(`${API}/api/admin/book-requests`)).status).toBe(401);
+    const list = (await (await SELF.fetch(`${API}/api/admin/book-requests`, { headers: admin })).json()) as any;
+    expect(list.requests).toHaveLength(3);
+    expect(list.requests[0]).toMatchObject({ relative: 'Grandma Rose', copies: 2, country: 'South Africa' });
+    expect(list.requests[0].email).toMatch(/@heirloom\.test$/);
   });
 });
 

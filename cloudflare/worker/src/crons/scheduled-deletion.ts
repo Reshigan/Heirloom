@@ -50,6 +50,7 @@ export async function processScheduledDeletions(env: Env): Promise<{ deleted: nu
         env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id IN (SELECT id FROM asks WHERE user_id = ?)`).bind(userId),
         env.DB.prepare(`DELETE FROM ask_nudges WHERE user_id = ?`).bind(userId),
     env.DB.prepare(`DELETE FROM ask_backups WHERE user_id = ?`).bind(userId),
+    env.DB.prepare(`DELETE FROM book_requests WHERE user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM asks WHERE user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM thread_members WHERE user_id = ?`).bind(userId),
         env.DB.prepare(`DELETE FROM threads WHERE founder_user_id = ?`).bind(userId),

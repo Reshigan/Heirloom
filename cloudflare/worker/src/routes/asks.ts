@@ -37,6 +37,9 @@ const MAX_ANSWER_TEXT = 5000;
 const MAX_REPLY = 500;
 const MAX_REPLIES_PER_ASK = 50;
 const MAX_ASKS_PER_DAY = 20;
+const ANSWERS_FOR_A_BOOK = 10; // as frontend/src/lib/bookOffer.ts
+const MAX_BOOK_REQUESTS_PER_DAY = 3;
+const MAX_COPIES = 20;
 const GCM_OVERHEAD = 12 + 16; // iv + tag
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024 + GCM_OVERHEAD;
 // Every recording one account holds: spoken questions, answers and replies.
@@ -363,6 +366,36 @@ asksRoutes.post('/gift-interest', async (c) => {
   const ref = typeof b.ref === 'string' && /^[a-z0-9_-]{1,32}$/i.test(b.ref) ? b.ref : '';
   await c.env.DB.prepare(`INSERT INTO gift_interest (id, email, ref) VALUES (?, ?, ?)`)
     .bind(crypto.randomUUID(), email, ref).run();
+  return c.json({ success: true }, 201);
+});
+
+// POST /api/asks/book-request — a member with ten answers asks for the printed
+// book. Nothing is charged and nothing is ordered: the row is a note for the
+// person who writes back by email about the price, the address and payment.
+// The relative's name arrives readable on purpose, typed for that person to read.
+asksRoutes.post('/book-request', requireAuth, async (c) => {
+  const userId = c.get('userId');
+  const b = await c.req.json().catch(() => ({})) as { relative?: unknown; copies?: unknown; country?: unknown };
+  const short = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
+  const relative = short(b.relative);
+  const country = short(b.country);
+  if (!relative || relative.length > MAX_NAME) return c.json({ error: 'Please say whose book it is.' }, 400);
+  if (!country || country.length > MAX_NAME) return c.json({ error: 'Please say which country the book would be posted to.' }, 400);
+  if (!Number.isInteger(b.copies) || (b.copies as number) < 1 || (b.copies as number) > MAX_COPIES) {
+    return c.json({ error: `Please choose between 1 and ${MAX_COPIES} copies.` }, 400);
+  }
+
+  const have = await c.env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM asks WHERE user_id = ?1 AND answered_at IS NOT NULL AND revoked_at IS NULL) AS answers,
+            (SELECT COUNT(*) FROM book_requests WHERE user_id = ?1 AND created_at > datetime('now', '-1 day')) AS today`,
+  ).bind(userId).first<{ answers: number; today: number }>();
+  if ((have?.answers ?? 0) < ANSWERS_FOR_A_BOOK) return c.json({ error: 'A bound book needs ten answers.' }, 409);
+  if ((have?.today ?? 0) >= MAX_BOOK_REQUESTS_PER_DAY) {
+    return c.json({ error: 'We already have your request. Someone will write to you by email.' }, 429);
+  }
+
+  await c.env.DB.prepare(`INSERT INTO book_requests (id, user_id, relative, copies, country) VALUES (?, ?, ?, ?, ?)`)
+    .bind(crypto.randomUUID(), userId, relative, b.copies as number, country).run();
   return c.json({ success: true }, 201);
 });
 

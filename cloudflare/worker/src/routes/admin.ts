@@ -1804,6 +1804,8 @@ adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
   // A printed code opens the answer with ?ref=book; the page counts that once a visit and carries it into a sign-up.
   const scans = await one<{ n: number }>(`SELECT COALESCE(SUM(hits), 0) AS n FROM site_visits WHERE ref = 'book'`);
   const fromBook = await one<{ n: number }>(`SELECT COUNT(*) AS n FROM users WHERE signup_source = 'book'`);
+  // Members who asked for the printed book (POST /api/asks/book-request). Not buyers: nothing is paid here.
+  const asked = await one<{ n: number; members: number }>(`SELECT COUNT(*) AS n, COUNT(DISTINCT user_id) AS members FROM book_requests`);
   return c.json({
     loop: loop ?? {},
     asksWithReply: replies?.n ?? 0,
@@ -1815,7 +1817,18 @@ adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
     askersAtTen: atTen?.n ?? 0,
     codeScans: scans?.n ?? 0,
     signupsFromBook: fromBook?.n ?? 0,
+    bookRequests: { n: asked?.n ?? 0, members: asked?.members ?? 0 },
   });
+});
+
+// GET /api/admin/book-requests — who asked for the printed book, newest first, for the person
+// who writes to them by hand. This one is not a total: it names the member, and is read by an admin only.
+adminRoutes.get('/book-requests', adminAuth, async (c) => {
+  const rows = await c.env.DB.prepare(
+    `SELECT r.id, u.email, u.first_name AS firstName, r.relative, r.copies, r.country, r.created_at AS createdAt
+     FROM book_requests r LEFT JOIN users u ON u.id = r.user_id ORDER BY r.created_at DESC LIMIT 500`,
+  ).all();
+  return c.json({ requests: rows.results });
 });
 
 adminRoutes.get('/analytics/overview', adminAuth, async (c) => {
