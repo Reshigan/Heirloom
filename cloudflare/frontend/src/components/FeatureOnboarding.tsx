@@ -196,14 +196,14 @@ export function FeatureOnboarding({ featureKey, onComplete, onDismiss, isOpen }:
             {/* Header */}
             <div className="flex items-start justify-between mb-6 gap-6">
               <div>
-                <p className="loom-mono text-[0.7rem] tracking-[0.32em] uppercase mb-2" style={{ color: 'var(--copper-label)' }}>Walkthrough</p>
+                <p className="loom-mono text-base mb-2" style={{ color: 'var(--bone)' }}>Walkthrough</p>
                 <p id="feature-onboarding-title" role="heading" aria-level={2} className="hl-serif font-body font-light text-xl md:text-2xl tracking-[-0.014em]">{config.title}</p>
-                <p className="hl-serif text-sm mt-1" style={{ color: 'var(--bone-dim)', fontStyle: 'italic' }}>{config.subtitle}</p>
+                <p className="hl-serif text-sm mt-1" style={{ color: 'var(--bone-dim)' }}>{config.subtitle}</p>
               </div>
               <button
                 onClick={onDismiss}
                 className="transition-colors duration-fast ease-out text-sm shrink-0"
-                style={{ color: 'var(--bone-faint)' }}
+                style={{ color: 'var(--bone-dim)' }}
                 onMouseEnter={e => (e.currentTarget.style.color = 'var(--bone)')}
                 onMouseLeave={e => (e.currentTarget.style.color = 'var(--bone-faint)')}
                 aria-label="Close walkthrough"
@@ -256,12 +256,12 @@ export function FeatureOnboarding({ featureKey, onComplete, onDismiss, isOpen }:
                 </div>
 
                 <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 16 }}>
-                  <p className="loom-mono text-[0.65rem] uppercase tracking-[0.22em] mb-1.5" style={{ color: 'var(--copper-label)' }}>Why this matters</p>
+                  <p className="loom-mono text-base mb-1.5" style={{ color: 'var(--bone)' }}>Why this matters</p>
                   <p className="hl-serif leading-relaxed" style={{ color: 'var(--bone-dim)' }}>{step.whyItMatters}</p>
                 </div>
 
                 <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 16 }}>
-                  <p className="loom-mono text-[0.65rem] uppercase tracking-[0.22em] mb-1.5" style={{ color: 'var(--bone-faint)' }}>How to start</p>
+                  <p className="loom-mono text-base mb-1.5" style={{ color: 'var(--bone-dim)' }}>How to start</p>
                   <p className="hl-serif leading-relaxed" style={{ color: 'var(--bone-dim)' }}>{step.howToStart}</p>
                 </div>
               </motion.div>
@@ -272,19 +272,19 @@ export function FeatureOnboarding({ featureKey, onComplete, onDismiss, isOpen }:
               <button
                 onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
                 disabled={currentStep === 0}
-                style={{ background: 'transparent', border: 0, padding: '8px 0', minHeight: 44, cursor: currentStep === 0 ? 'not-allowed' : 'pointer', fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 15.5, color: 'var(--bone-faint)', opacity: currentStep === 0 ? 0.35 : 1 }}
+                style={{ background: 'transparent', border: 0, padding: '8px 0', minHeight: 44, cursor: currentStep === 0 ? 'not-allowed' : 'pointer', fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 16, color: 'var(--bone-dim)', opacity: currentStep === 0 ? 0.35 : 1 }}
               >
-                back
+                Back
               </button>
 
               {isLastStep ? (
-                <button onClick={onComplete} style={{ background: 'transparent', border: 0, padding: '8px 0', minHeight: 44, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 12, fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360, fontSize: 19, color: 'var(--warm)' }}>
+                <button onClick={onComplete} style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: '8px 0', minHeight: 44, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 12, fontFamily: 'var(--serif-display)', fontWeight: 360, fontSize: 19, color: 'var(--bone)' }}>
                   <span aria-hidden style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--warm)' }} />
                   begin
                 </button>
               ) : (
-                <button onClick={() => setCurrentStep(currentStep + 1)} style={{ background: 'transparent', border: 0, padding: '8px 0', minHeight: 44, cursor: 'pointer', fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360, fontSize: 19, color: 'var(--warm)' }}>
-                  next
+                <button onClick={() => setCurrentStep(currentStep + 1)} style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: '8px 0', minHeight: 44, cursor: 'pointer', fontFamily: 'var(--serif-display)', fontWeight: 360, fontSize: 19, color: 'var(--bone)' }}>
+                  Next
                 </button>
               )}
             </div>
@@ -340,8 +340,8 @@ export function OnboardingHelpButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="fixed bottom-20 md:bottom-6 right-6 z-40 px-4 py-2.5 rounded-none transition-colors duration-fast ease-out text-[0.7rem] loom-mono uppercase tracking-[0.22em]"
-      style={{ background: 'var(--ink-card)', border: '1px solid var(--rule)', color: 'var(--warm)' }}
+      className="fixed bottom-20 md:bottom-6 right-6 z-40 px-4 py-2.5 rounded-none transition-colors duration-fast ease-out text-base loom-mono "
+      style={{ background: 'var(--ink-card)', border: '1px solid var(--rule)', color: 'var(--bone)' }}
       onMouseEnter={e => (e.currentTarget.style.color = 'var(--warm-bright)')}
       onMouseLeave={e => (e.currentTarget.style.color = 'var(--warm)')}
       title="How does this work?"

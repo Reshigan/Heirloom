@@ -71,8 +71,7 @@ export function Profile() {
             className="hl-serif"
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
-              fontSize: 15,
+              fontSize: 16,
               color: 'var(--bone-dim)',
               lineHeight: 1.6,
               margin: '8px 0 0',
@@ -90,13 +89,13 @@ export function Profile() {
         <EntryRow
           title="Settings"
           sub="Account, notifications, appearance, privacy"
-          meta="OPEN →"
+          meta="Open"
           onClick={() => navigate('/settings')}
         />
         <EntryRow
           title="Account & billing"
           sub="Plan, payment, and invoices"
-          meta="MANAGE →"
+          meta="Manage"
           onClick={() => navigate('/billing')}
         />
         <SectionLabel>What you kept before</SectionLabel>
@@ -104,37 +103,37 @@ export function Profile() {
         <EntryRow
           title="The Deep"
           sub="Every entry you and your family have written"
-          meta="OPEN →"
+          meta="Open"
           onClick={() => navigate('/loom/pwa')}
         />
         <EntryRow
           title="Search the Deep"
           sub="Every entry, letter, and voice"
-          meta="OPEN →"
+          meta="Open"
           onClick={() => navigate('/search')}
         />
         <EntryRow
           title="Inbox"
           sub="What has surfaced for you"
-          meta="OPEN →"
+          meta="Open"
           onClick={() => navigate('/inbox')}
         />
         <EntryRow
           title="On this day"
           sub="What the family set down on today's date"
-          meta="OPEN →"
+          meta="Open"
           onClick={() => navigate('/on-this-day')}
         />
         <EntryRow
           title="The book"
           sub="The Deep, bound and printed"
-          meta="OPEN →"
+          meta="Open"
           onClick={() => navigate('/book')}
         />
         <EntryRow
           title="Wrapped"
           sub="The year, kept"
-          meta="OPEN →"
+          meta="Open"
           onClick={() => navigate('/wrapped')}
         />
 
@@ -144,13 +143,13 @@ export function Profile() {
         <EntryRow
           title="Your family"
           sub="The family who share your Deep"
-          meta="VIEW →"
+          meta="View"
           onClick={() => navigate('/family')}
         />
         <EntryRow
           title="Threads & successors"
           sub="Stewardship and who inherits the Deep"
-          meta="MANAGE →"
+          meta="Manage"
           onClick={() => navigate('/threads')}
         />
 
@@ -174,20 +173,20 @@ export function Profile() {
             <span style={{ fontFamily: 'var(--serif)', fontSize: 19, lineHeight: 1.3, color: 'var(--bone)', display: 'block' }}>
               Surface
             </span>
-            <span style={{ fontFamily: 'var(--serif)', fontSize: 13, color: 'var(--bone-dim)', display: 'block', marginTop: 4, lineHeight: 1.5 }}>
+            <span style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', display: 'block', marginTop: 4, lineHeight: 1.5 }}>
               the Deep is deep water — it only reads one way
             </span>
           </span>
-          <span className="hl-mono" style={{ flex: '0 0 auto', fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--bone-dim)' }}>
-            deep water
+          <span className="hl-mono" style={{ flex: '0 0 auto', fontSize: 15, color: 'var(--bone-dim)' }}>
+            Deep water
           </span>
         </div>
 
         {/* The full Settings page carries the deeper appearance levers
             (text size, contrast); keep this page quiet and point there. */}
-        <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: 'var(--bone-faint)', lineHeight: 1.6, margin: '12px 0 0', maxWidth: '52ch' }}>
+        <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', lineHeight: 1.6, margin: '12px 0 0', maxWidth: '52ch' }}>
           Text size and contrast live in{' '}
-          <Link to="/settings" style={{ color: 'var(--warm)', textDecoration: 'none' }}>Settings</Link>.
+          <Link to="/settings" style={{ color: 'var(--bone)', textDecoration: 'underline' }}>Settings</Link>.
         </p>
 
         {/* ── Sign out ─────────────────────────────────── */}
@@ -195,18 +194,16 @@ export function Profile() {
           type="button"
           onClick={() => { void logout().then(() => navigate('/', { replace: true })); }}
           style={{
-            display: 'block',
+            textDecoration: 'underline', display: 'block',
             margin: '56px auto 40px',
             background: 'transparent',
             border: 0,
             padding: '22px 0',
             cursor: 'pointer',
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
             fontWeight: 400,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--muted-3)',
+            color: 'var(--bone-dim)',
             transition: 'color 360ms var(--ease)',
           }}
         >

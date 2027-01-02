@@ -102,13 +102,13 @@ function MemoryRow({ m, index }: { m: Memory; index: number }) {
             {title}
           </span>
           {snippet && (
-            <span className="hl-serif" style={{ fontStyle: 'italic', fontWeight: 300, fontSize: 14, lineHeight: 1.5, color: 'var(--bone-dim)', display: 'block', marginTop: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span className="hl-serif" style={{ fontWeight: 300, fontSize: 16, lineHeight: 1.5, color: 'var(--bone-dim)', display: 'block', marginTop: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {snippet}
             </span>
           )}
         </span>
         {monthYear && (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.14em', flex: '0 0 auto', color: 'var(--bone-faint)' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', fontFamily: 'var(--serif)', fontSize: 15, flex: '0 0 auto', color: 'var(--bone-dim)' }}>
             {monthYear}
           </span>
         )}
@@ -169,10 +169,8 @@ function FilterBar({ memories, filters, setFilters }: {
     borderBottom: '1px solid var(--rule)',
     borderRadius: 0,
     color: 'var(--bone-dim)',
-    fontFamily: 'var(--mono)',
-    fontSize: 10,
-    letterSpacing: '0.14em',
-    textTransform: 'uppercase',
+    fontFamily: 'var(--serif)',
+    fontSize: 15,
     padding: '5px 2px',
     cursor: 'pointer',
     appearance: 'none' as const,
@@ -184,7 +182,7 @@ function FilterBar({ memories, filters, setFilters }: {
   const active = filters.year || filters.month || filters.type || filters.query || filters.emotion || filters.person;
 
   // A set filter lights its own underline copper — shows at a glance which are on.
-  const lit = (v: string) => (v ? { ...selectStyle, borderBottomColor: 'var(--warm)', color: 'var(--bone)' } : selectStyle);
+  const lit = (v: string) => (v ? { ...selectStyle, borderBottomColor: 'var(--bone)', color: 'var(--bone)' } : selectStyle);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 28 }}>
@@ -193,7 +191,7 @@ function FilterBar({ memories, filters, setFilters }: {
         <input
           type="text"
           aria-label="Search memories"
-          placeholder="search"
+          placeholder="Search"
           value={filters.query}
           onChange={e => setFilters({ ...filters, query: e.target.value })}
           style={{ ...lit(filters.query), minWidth: 130 }}
@@ -226,13 +224,13 @@ function FilterBar({ memories, filters, setFilters }: {
             onClick={() => setFilters(EMPTY_FILTERS)}
             className="hl-mono"
             style={{
-              background: 'transparent', border: 0, padding: 0,
+              textDecoration: 'underline', background: 'transparent', border: 0, padding: 0,
               cursor: 'pointer',
-              fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase',
-              color: 'var(--warm)', minHeight: 32,
+              fontSize: 15, 
+              color: 'var(--bone)', minHeight: 32,
             }}
           >
-            clear ×
+            Clear ×
           </button>
         )}
       </div>
@@ -240,11 +238,10 @@ function FilterBar({ memories, filters, setFilters }: {
       {/* Row 2: emotion chips */}
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
         <span style={{
-          fontFamily: 'var(--mono)', fontSize: 10,
-          letterSpacing: '0.2em', textTransform: 'uppercase',
-          color: 'var(--bone-faint)', marginRight: 2,
+          fontFamily: 'var(--serif)', fontSize: 15,
+          color: 'var(--bone-dim)', marginRight: 2,
         }}>
-          feel
+          Feel
         </span>
         {EMOTIONS.map(em => {
           const isOn = filters.emotion === em.value;
@@ -254,16 +251,14 @@ function FilterBar({ memories, filters, setFilters }: {
               type="button"
               onClick={() => setFilters({ ...filters, emotion: isOn ? '' : em.value })}
               style={{
-                background: 'transparent',
+                textDecoration: 'underline', background: 'transparent',
                 border: 0,
                 borderRadius: 0,
                 padding: '0 2px',
                 cursor: 'pointer',
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.16em',
-                textTransform: 'uppercase',
-                color: isOn ? dyeTextVar(em.dye) : 'var(--bone-faint)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: isOn ? dyeTextVar(em.dye) : 'var(--bone-dim)',
                 transition: 'color 180ms var(--ease)',
                 // 44px tap target for the mobile PWA without detaching the
                 // active underline from the label — the rule rides an inner
@@ -366,16 +361,16 @@ export function Memories() {
       topbarLeft={<Breadcrumbs trail={[{ label: 'today', to: '/loom/today' }, { label: 'memories' }]} />}
       topbarRight={
         <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-          <span className="hl-mono" style={{ fontSize: 12, color: 'var(--bone-dim)', letterSpacing: '0.1em' }}>
+          <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
             {memories.length}/{allMemories.length}
           </span>
-          <Link to="/capture" className="hl-link warm" style={{ fontSize: 12, letterSpacing: '0.08em' }}>speak something →</Link>
+          <Link to="/capture" className="hl-link warm" style={{ fontSize: 15 }}>Speak something</Link>
         </div>
       }
     >
       {isLoading && (
         <div style={{ padding: 'clamp(40px, 8vw, 72px) var(--page-pad-x) 0' }}>
-          <ProgressHair label="drawing it up…" />
+          <ProgressHair label="Drawing it up…" />
         </div>
       )}
 
@@ -398,11 +393,9 @@ export function Memories() {
             role="heading"
             aria-level={1}
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--bone-faint)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               textAlign: 'center',
               marginBottom: 'clamp(28px, 5vw, 44px)',
             }}
@@ -415,7 +408,7 @@ export function Memories() {
 
       {!isLoading && !isError && memories.length === 0 && allMemories.length > 0 && (
         <div style={{ padding: '0 var(--page-pad-x) 24px' }}>
-          <p className="hl-serif" style={{ fontSize: 'clamp(18px, 3vw, 22px)', fontStyle: 'italic', color: 'var(--bone-dim)', lineHeight: 1.6, margin: 0 }}>
+          <p className="hl-serif" style={{ fontSize: 'clamp(18px, 3vw, 22px)', color: 'var(--bone-dim)', lineHeight: 1.6, margin: 0 }}>
             {filters.query
               ? `Nothing here matches “${filters.query}.”`
               : filters.emotion
@@ -436,21 +429,20 @@ export function Memories() {
           </p>
           <p
             className="hl-serif"
-            style={{ fontSize: 16, fontStyle: 'italic', color: 'var(--bone-faint)', lineHeight: 1.75, maxWidth: '46ch', margin: '0 0 32px' }}
+            style={{ fontSize: 16, color: 'var(--bone-dim)', lineHeight: 1.75, maxWidth: '46ch', margin: '0 0 32px' }}
           >
             Every family starts with one thread.<br />
             Write what only you remember.
           </p>
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', marginBottom: 56 }}>
             <Link to="/capture" className="hl-btn" style={{ textDecoration: 'none', display: 'inline-block' }}>
-              Speak something →
-            </Link>
+              Speak something</Link>
           </div>
           <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 24, maxWidth: '46ch' }}>
-            <span className="hl-eyebrow" style={{ display: 'block', marginBottom: 10, color: 'var(--bone-faint)' }}>
+            <span className="hl-eyebrow" style={{ display: 'block', marginBottom: 10, color: 'var(--bone-dim)' }}>
               the listener
             </span>
-            <p className="hl-serif" style={{ fontSize: 16, fontStyle: 'italic', color: 'var(--bone-dim)', lineHeight: 1.7, margin: 0 }}>
+            <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', lineHeight: 1.7, margin: 0 }}>
               {listenerPrompt}
             </p>
           </div>
@@ -485,7 +477,7 @@ export function Memories() {
           everything on the pages fetched so far. */}
       {hasNextPage && (
         <div ref={sentinelRef} style={{ padding: '8px var(--page-pad-x) 24px' }} aria-hidden="true">
-          {isFetchingNextPage && <ProgressHair label="drawing more thread…" />}
+          {isFetchingNextPage && <ProgressHair label="Drawing more thread…" />}
         </div>
       )}
       </div>
@@ -498,12 +490,12 @@ export function Memories() {
         }}>
           <WaxSeal size={28} />
           <div style={{ textAlign: 'center', marginTop: 22 }}>
-            <span className="hl-eyebrow" style={{ display: 'inline', color: 'var(--bone-faint)', marginRight: 14 }}>
+            <span className="hl-eyebrow" style={{ display: 'inline', color: 'var(--bone-dim)', marginRight: 14 }}>
               the listener
             </span>
             <span
               className="hl-serif"
-              style={{ fontStyle: 'italic', color: 'var(--bone-faint)', fontSize: 14, lineHeight: 1.6 }}
+              style={{ color: 'var(--bone-dim)', fontSize: 16, lineHeight: 1.6 }}
             >
               {listenerPrompt}
             </span>

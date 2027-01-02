@@ -140,7 +140,7 @@ api.interceptors.response.use(
         const hadSession = !!localStorage.getItem('heirloom-auth');
         clearTokens();
         // An answer link works without an account: never send its reader to sign in.
-        if (window.location.pathname.startsWith('/q/')) return Promise.reject(refreshError);
+        if (/^\/[qp]\//.test(window.location.pathname)) return Promise.reject(refreshError);
         window.location.href = hadSession ? '/login?session_expired=true' : '/login';
         return Promise.reject(refreshError);
       }
@@ -259,8 +259,15 @@ export interface SealedAskSummary {
   outcome: AskOutcome;
   /** The person who answered asked for it to stay between the two of them. */
   justUs: boolean;
+  /** What any device may invite after it: 0 anything, 1 no more questions, 2 nothing. */
+  closed: number;
+  forName: string | null;    // sealed: the child whose question it is
+  /** Her say over the printed book. Null: not asked yet. */
+  printOk: boolean | null;
 }
 export interface SealedPublicAsk {
+  forName: string | null;    // sealed
+  closed: number;
   why: string | null;        // sealed
   question: string;          // sealed
   toName: string;            // sealed
@@ -289,11 +296,13 @@ const voiceBody = (v: SealedVoice, extra: Record<string, string | undefined> = {
   headers: { 'Content-Type': 'application/octet-stream' },
 });
 export const askApi = {
-  create: (sealed: { question: string; toName: string; why?: string }) =>
+  /** `from`: the link of the answer that led to this first question. Counted, never shown. */
+  create: (sealed: { question: string; toName: string; why?: string; forName?: string; from?: string }) =>
     api.post<{ ask: { id: string; token: string } }>('/asks', sealed),
   sayQuestion: (id: string, v: SealedVoice) => api.put(`/asks/${id}/question`, v.bytes, voiceBody(v)),
   list: () => api.get<{ asks: SealedAskSummary[] }>('/asks'),
   revoke: (id: string) => api.delete(`/asks/${id}`),
+  close: (ids: string[], closed: 0 | 1 | 2) => api.put('/asks/closed', { ids, closed }),
   /** The words of a spoken answer, sealed on this device (lib/askCrypto). Null takes them away. */
   saveTranscript: (id: string, sealed: string | null) => api.put(`/asks/${id}/transcript`, { text: sealed }),
   getBackup: () => api.get<{ blob: string | null; version: number }>('/asks/backup'),
@@ -319,6 +328,23 @@ export const askApi = {
       ? api.post(`/asks/public/${token}/replies`, { name, body: reply.body }, { params: { from } })
       : api.post(`/asks/public/${token}/replies`, reply.bytes, voiceBody(reply, { name, from }));
   },
+};
+
+/** Her page (worker/src/routes/ask-pages.ts). Every key and name is sealed. */
+export type PrintChoice = 'print' | 'between' | 'remove';
+export interface SealedPageAsk {
+  id: string; token: string; key: string; question: string; forName: string | null;
+  answeredAt: string | null; answerText: string | null; transcript: string | null;
+  hasAudio: boolean; audioType: string | null; shape: string | null; outcome: AskOutcome;
+  justUs: boolean; closed: number; printOk: boolean | null; /** The newest reply's id. */ lastReply: string | null;
+}
+export const askPagesApi = {
+  list: () => api.get<{ pages: { id: string; token: string; name: string; createdAt: string; asks: string[] }[] }>('/ask-pages'),
+  make: (page: { name: string; proofHash: string; asks: { id: string; key: string }[]; replaces?: string }) =>
+    api.post<{ page: { id: string; token: string } }>('/ask-pages', page),
+  add: (id: string, asks: { id: string; key: string }[]) => api.post(`/ask-pages/${id}/asks`, { asks }),
+  open: (token: string) => api.get<{ name: string; fromName: string; asks: SealedPageAsk[] }>(`/ask-pages/open/${token}`),
+  choose: (token: string, body: { askId: string; choice: PrintChoice; proof: string; seen: string }) => api.post(`/ask-pages/open/${token}/choice`, body),
 };
 
 export const shareApi = {

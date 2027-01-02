@@ -25,7 +25,7 @@ export function WeaveCeremony({
   entryDate: Date | string;
   /** Stable string used to seed the thread's position (usually the title). */
   seed: string;
-  eyebrow: string;
+  eyebrow?: string;
   headline: string;
   footer?: ReactNode;
 }) {
@@ -55,11 +55,9 @@ export function WeaveCeremony({
     >
       <p
         style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          letterSpacing: '0.32em',
-          textTransform: 'uppercase',
-          color: 'var(--warm)',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone)',
           margin: '0 0 20px',
           animation: 'hl-rise 720ms var(--ease) 180ms both',
         }}

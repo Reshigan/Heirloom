@@ -30,11 +30,10 @@ export function Verb({ children, onClick, to, drop, quiet, size, style, disabled
       )}
       <span style={{
         fontFamily: quiet ? 'var(--serif)' : 'var(--serif-display)',
-        fontStyle: 'italic',
         fontWeight: quiet ? 300 : 360,
         fontSize: fs,
         lineHeight: 1.2,
-        color: quiet ? 'var(--bone-faint)' : 'var(--warm)',
+        color: quiet ? 'var(--bone-dim)' : 'var(--bone)',
         transition: 'color 180ms var(--ease)',
       }}>
         {children}

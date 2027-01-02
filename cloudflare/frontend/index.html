@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261231ring" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Send someone you love one question in any messaging app. They tap the link and answer out loud. They need no app and no account." />
+    <meta name="description" content="You send a link. She taps it and talks. You keep what she says, in her own voice. She needs no app and no account." />
     <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#070d14" media="(prefers-color-scheme: dark)" />
-    <title>Heirloom: ask someone you love one question, hear the answer in their voice</title>
+    <title>Heirloom: ask your mother a question, hear her answer</title>
 
     <!-- Theme cold-boot — resolve the saved theme onto <html> BEFORE first
          paint so a light-mode visitor never sees the dark splash flash ("the
@@ -22,6 +22,8 @@
       html[data-theme="light"] { background: #eef2f6; }
       /* A question link opens on paper (theme-boot.js, src/lib/paper.ts). */
       html[data-paper] { background: #f4ecdc; }
+      /* The public site (theme-boot.js). */
+      html[data-site] { background: #f7b3c8; }
     </style>
 
     <!-- Installable PWA -->
@@ -43,9 +45,9 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://heirloom.blue/" />
-    <meta property="og:title" content="Heirloom: ask someone you love one question, hear the answer in their voice" />
-    <meta property="og:description" content="Send someone you love one question in any messaging app. They tap the link and answer out loud. They need no app and no account." />
-    <meta property="og:image" content="https://heirloom.blue/og-image.png?v=20261231ring" />
+    <meta property="og:title" content="Heirloom: ask your mother a question, hear her answer" />
+    <meta property="og:description" content="You send a link. She taps it and talks. You keep what she says, in her own voice. She needs no app and no account." />
+    <meta property="og:image" content="https://heirloom.blue/og-image.png?v=20270102disc" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:site_name" content="Heirloom" />
@@ -54,9 +56,9 @@
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://heirloom.blue/" />
-    <meta name="twitter:title" content="Heirloom: ask someone you love one question, hear the answer in their voice" />
-    <meta name="twitter:description" content="Send someone you love one question in any messaging app. They tap the link and answer out loud. They need no app and no account." />
-    <meta name="twitter:image" content="https://heirloom.blue/og-image.png?v=20261231ring" />
+    <meta name="twitter:title" content="Heirloom: ask your mother a question, hear her answer" />
+    <meta name="twitter:description" content="You send a link. She taps it and talks. You keep what she says, in her own voice. She needs no app and no account." />
+    <meta name="twitter:image" content="https://heirloom.blue/og-image.png?v=20270102disc" />
   </head>
   <body>
     <!-- Cold-boot splash — shown before React hydrates so a standalone
@@ -78,6 +80,10 @@
       html[data-paper] #hl-splash { background: #f4ecdc; }
       html[data-paper] #hl-splash .hl-splash-mark { background-image: url(/brand/mark-ink.svg); }
       html[data-paper] #hl-splash .hl-splash-word { color: #070d14; }
+      html[data-site] #hl-splash { background: #f7b3c8; }
+      html[data-site] #hl-splash .hl-splash-mark { background-image: url(/brand/mark-ink.svg); }
+      html[data-site] #hl-splash .hl-splash-word { color: #34091c; }
+      html[data-site] #hl-splash .hl-splash-fill { background: #bf2016; }
       html[data-paper] #hl-splash .hl-splash-track { background: rgba(7, 13, 20, 0.28); }
       html[data-paper] #hl-splash .hl-splash-fill { background: #8a4f1c; }
       #hl-splash .hl-splash-track { position: absolute; bottom: 96px; left: 20%; right: 20%; height: 1px; background: rgba(224, 160, 98, 0.18); overflow: hidden; }

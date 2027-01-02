@@ -161,15 +161,13 @@ function ToField({
           <span
             aria-hidden
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 12,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
               color: 'var(--bone-dim)',
               flexShrink: 0,
             }}
           >
-            to
+            To
           </span>
           <input
             ref={inputRef}
@@ -181,7 +179,7 @@ function ToField({
             onFocus={() => { setOpen(true); setFocused(true); }}
             onBlur={() => { setFocused(false); setTimeout(() => setOpen(false), 200); }}
             onKeyDown={handleKeyDown}
-            placeholder="e.g. Grandpa"
+            placeholder="E.g. Grandpa"
             aria-label="Recipient name"
             role="combobox"
             aria-expanded={listOpen}
@@ -194,9 +192,8 @@ function ToField({
               background: 'transparent',
               color: 'var(--bone)',
               caretColor: 'var(--warm)',
-              fontFamily: 'var(--mono)',
+              fontFamily: 'var(--serif)',
               fontSize: 16,
-              letterSpacing: '0.06em',
               padding: '6px 0 4px',
               outline: 'none',
               flex: 1,
@@ -206,10 +203,9 @@ function ToField({
           {selectedMember?.relationship && (
             <span
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                color: 'var(--bone-faint)',
-                letterSpacing: '0.12em',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 flexShrink: 0,
               }}
             >
@@ -225,9 +221,9 @@ function ToField({
                 background: 'none',
                 border: 'none',
                 cursor: 'pointer',
-                color: 'var(--bone-faint)',
-                fontFamily: 'var(--mono)',
-                fontSize: 14,
+                color: 'var(--bone-dim)',
+                fontFamily: 'var(--serif)',
+                fontSize: 16,
                 padding: '4px 2px',
                 lineHeight: 1,
                 flexShrink: 0,
@@ -289,10 +285,9 @@ function ToField({
               >
                 <span
                   style={{
-                    fontFamily: 'var(--mono)',
-                    fontSize: 13.5,
+                    fontFamily: 'var(--serif)',
+                    fontSize: 16,
                     color: dyeTextColor(m.id, m.dye),
-                    letterSpacing: '0.04em',
                   }}
                 >
                   {m.name}
@@ -300,10 +295,9 @@ function ToField({
                 {m.relationship && (
                   <span
                     style={{
-                      fontFamily: 'var(--mono)',
-                      fontSize: 10,
-                      color: 'var(--bone-faint)',
-                      letterSpacing: '0.12em',
+                      fontFamily: 'var(--serif)',
+                      fontSize: 15,
+                      color: 'var(--bone-dim)',
                     }}
                   >
                     {m.relationship}
@@ -312,15 +306,13 @@ function ToField({
                 <span
                   style={{
                     marginLeft: 'auto',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10,
-                    color: 'var(--bone-faint)',
-                    letterSpacing: '0.18em',
-                    textTransform: 'uppercase',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                     flexShrink: 0,
                   }}
                 >
-                  settled
+                  Settled
                 </span>
               </button>
             ))}
@@ -331,11 +323,9 @@ function ToField({
       <div
         style={{
           marginTop: 8,
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--bone-faint)',
-          letterSpacing: '0.04em',
-          fontStyle: 'italic',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone-dim)',
           display: 'flex',
           alignItems: 'baseline',
           gap: 8,
@@ -354,7 +344,7 @@ function ToField({
                 alignSelf: 'center',
               }}
             />
-            <span style={{ fontStyle: 'normal', letterSpacing: '0.06em' }}>
+            <span style={{ fontStyle: 'normal' }}>
               already settled into your bloodline ·{' '}
               <span className="hl-serif" style={{ color: dyeTextColor(selectedMember.id, selectedMember.dye) }}>
                 {selectedMember.name}
@@ -401,15 +391,13 @@ function DeliveryField({
     <div style={{ marginBottom: 32 }}>
       <div
         style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          letterSpacing: '0.2em',
-          textTransform: 'uppercase',
-          color: 'var(--bone-faint)',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone-dim)',
           marginBottom: 10,
         }}
       >
-        available
+        Available
       </div>
 
       {/* Stacked option rows — each a full-width tappable target */}
@@ -452,10 +440,9 @@ function DeliveryField({
               <span
                 style={{
                   display: 'block',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 14,
-                  letterSpacing: '0.10em',
-                  color: active ? 'var(--bone)' : 'var(--bone-faint)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 16,
+                  color: active ? 'var(--bone)' : 'var(--bone-dim)',
                   transition: 'color 180ms var(--ease)',
                   lineHeight: 1.3,
                 }}
@@ -469,11 +456,9 @@ function DeliveryField({
                   style={{
                     display: 'block',
                     marginTop: 3,
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10,
-                    letterSpacing: '0.08em',
-                    color: 'var(--bone-faint)',
-                    fontStyle: 'italic',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                     lineHeight: 1.5,
                   }}
                 >
@@ -493,9 +478,8 @@ function DeliveryField({
                       background: 'transparent',
                       border: '1px solid var(--rule)',
                       color: 'var(--bone)',
-                      fontFamily: 'var(--mono)',
-                      fontSize: 13,
-                      letterSpacing: '0.06em',
+                      fontFamily: 'var(--serif)',
+                      fontSize: 16,
                       padding: '8px 10px',
                       borderRadius: 0,
                       outline: 'none',
@@ -505,7 +489,7 @@ function DeliveryField({
                       touchAction: 'manipulation',
                       colorScheme: 'inherit',
                     }}
-                    onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--warm)')}
+                    onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--bone)')}
                     onBlur={(e) => (e.currentTarget.style.borderColor = 'var(--rule)')}
                   />
                 </div>
@@ -539,28 +523,25 @@ function EntryDateField({
     <div style={{ marginBottom: 32 }}>
       <div
         style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          letterSpacing: '0.2em',
-          textTransform: 'uppercase',
-          color: 'var(--bone-faint)',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone-dim)',
           marginBottom: 8,
         }}
       >
-        on
+        On
       </div>
       <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--rule)', paddingBottom: 2 }}>
         <span
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 13,
-            letterSpacing: '0.06em',
+            fontFamily: 'var(--serif)',
+            fontSize: 16,
             color: 'var(--bone-dim)',
           }}
         >
           {formatted}
         </span>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.18em', textTransform: 'uppercase' }}>edit</span>
+        <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>Edit</span>
         <input
           type="date"
           value={value}
@@ -584,11 +565,9 @@ function EntryDateField({
 
 /* ─── Shared field label ─────────────────────────────────────────────── */
 const fieldLabel: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: 'var(--bone-faint)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
   marginBottom: 10,
 };
 
@@ -597,9 +576,8 @@ const lineInput: React.CSSProperties = {
   background: 'transparent',
   color: 'var(--bone)',
   caretColor: 'var(--warm)',
-  fontFamily: 'var(--mono)',
-  fontSize: 15,
-  letterSpacing: '0.05em',
+  fontFamily: 'var(--serif)',
+  fontSize: 16,
   padding: '6px 0 4px',
   outline: 'none',
   borderBottom: '1px solid var(--rule)',
@@ -620,21 +598,21 @@ function AboutField({
 }) {
   return (
     <div style={{ marginBottom: 32 }}>
-      <div style={fieldLabel}>about</div>
+      <div style={fieldLabel}>About</div>
       <div style={{ display: 'flex', gap: 'clamp(16px, 4vw, 40px)', flexWrap: 'wrap' }}>
         <input
           value={about}
           onChange={(e) => onAboutChange(e.target.value)}
-          placeholder="a person, a place, a thing"
+          placeholder="A person, a place, a thing"
           aria-label="What this memory is about"
           style={{ ...lineInput, flex: '2 1 220px' }}
-          onFocus={(e) => (e.currentTarget.style.borderBottomColor = 'var(--warm)')}
+          onFocus={(e) => (e.currentTarget.style.borderBottomColor = 'var(--bone)')}
           onBlur={(e) => (e.currentTarget.style.borderBottomColor = 'var(--rule)')}
         />
         <input
           value={relation}
           onChange={(e) => onRelationChange(e.target.value)}
-          placeholder="relation — e.g. grandmother"
+          placeholder="Relation — e.g. grandmother"
           aria-label="Relation to the subject"
           disabled={!about.trim()}
           style={{
@@ -642,7 +620,7 @@ function AboutField({
             flex: '1 1 160px',
             opacity: about.trim() ? 1 : 0.4,
           }}
-          onFocus={(e) => (e.currentTarget.style.borderBottomColor = 'var(--warm)')}
+          onFocus={(e) => (e.currentTarget.style.borderBottomColor = 'var(--bone)')}
           onBlur={(e) => (e.currentTarget.style.borderBottomColor = 'var(--rule)')}
         />
       </div>
@@ -654,14 +632,14 @@ function AboutField({
 function RoomField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <div style={{ marginBottom: 32 }}>
-      <div style={fieldLabel}>room</div>
+      <div style={fieldLabel}>Room</div>
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="the kitchen table, the porch, the old house"
+        placeholder="The kitchen table, the porch, the old house"
         aria-label="The room or place this belongs to"
         style={{ ...lineInput, width: '100%', maxWidth: 480 }}
-        onFocus={(e) => (e.currentTarget.style.borderBottomColor = 'var(--warm)')}
+        onFocus={(e) => (e.currentTarget.style.borderBottomColor = 'var(--bone)')}
         onBlur={(e) => (e.currentTarget.style.borderBottomColor = 'var(--rule)')}
       />
     </div>
@@ -705,7 +683,7 @@ function EmotionField({
     <div style={{ marginBottom: 32 }}>
       <div style={{ ...fieldLabel, display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
         <span>the feeling</span>
-        <span style={{ letterSpacing: '0.06em', textTransform: 'none', fontStyle: 'italic', color: 'var(--bone-faint)' }}>
+        <span style={{ textTransform: 'none', color: 'var(--bone-dim)' }}>
           {value
             ? aiNamed ? 'named by the listener — change it freely' : 'your word'
             : 'optional · the listener will name one when you let it settle'}
@@ -745,10 +723,9 @@ function EmotionField({
                 padding: '2px 0 2px 8px',
                 cursor: 'pointer',
                 fontFamily: 'var(--serif)',
-                fontStyle: 'italic',
                 fontSize: 'clamp(16px, 2vw, 19px)',
                 fontWeight: 300,
-                color: active ? 'var(--warm)' : 'var(--bone-dim)',
+                color: active ? 'var(--bone)' : 'var(--bone-dim)',
                 opacity: value && !active ? 0.5 : 1,
                 transition: 'color 180ms var(--ease), opacity 180ms var(--ease), border-left-color 180ms var(--ease)',
               }}
@@ -765,21 +742,19 @@ function EmotionField({
         onClick={nameIt}
         disabled={loading || body.trim().length < 20}
         style={{
-          marginTop: 12,
+          textDecoration: 'underline', marginTop: 12,
           background: 'transparent',
           border: 0,
           padding: 0,
           cursor: body.trim().length < 20 ? 'default' : 'pointer',
-          fontFamily: 'var(--mono)',
-          fontSize: 10,
-          letterSpacing: '0.16em',
-          textTransform: 'uppercase',
-          color: loading ? 'var(--bone-faint)' : 'var(--warm)',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: loading ? 'var(--bone-dim)' : 'var(--bone)',
           opacity: body.trim().length < 20 ? 0.35 : 1,
           transition: 'color 180ms var(--ease), opacity 180ms var(--ease)',
         }}
       >
-        {loading ? 'listening…' : 'let the listener name it →'}
+        {loading ? 'Listening…' : 'Let the listener name it'}
       </button>
     </div>
   );
@@ -1361,7 +1336,7 @@ export function Compose() {
         dye={isLetter ? 'indigo' : dye}
         entryDate={entryDate}
         seed={title || recipientName || 'deep'}
-        eyebrow={isLetter ? 'settled into the Deep' : 'settled into the Deep'}
+        eyebrow={isLetter ? 'Settled into the Deep' : 'Settled into the Deep'}
         headline={
           isLetter
             ? recipientName.trim()
@@ -1373,28 +1348,24 @@ export function Compose() {
           <>
             <p
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 margin: '0 0 16px',
               }}
             >
-              threads grow richer with voices
+              Threads grow richer with voices
             </p>
             <Link
               to="/family"
               style={{
                 fontFamily: 'var(--serif)',
                 fontSize: 16,
-                color: 'var(--warm)',
-                textDecoration: 'none',
-                letterSpacing: '0.04em',
+                color: 'var(--bone)',
+                textDecoration: 'underline',
               }}
             >
-              Bring someone into the thread →
-            </Link>
+              Bring someone into the thread</Link>
           </>
         }
       />
@@ -1417,10 +1388,9 @@ export function Compose() {
           <HLogo size={18} wordmark mono color="var(--bone-dim)" wordColor="var(--bone-dim)" glow={false} />
           <span
             style={{
-              color: 'var(--bone-faint)',
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.08em',
+              color: 'var(--bone-dim)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
             }}
           >
             · {isLetter ? 'letter' : 'write'}
@@ -1428,15 +1398,15 @@ export function Compose() {
         </span>
 
         {save.isPending ? (
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', color: 'var(--warm)' }}>
+          <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)' }}>
             {isLetter ? 'sealing…' : 'settling…'}
           </span>
         ) : save.isSuccess ? (
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', color: 'var(--warm)' }}>
+          <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)' }}>
             {isLetter ? 'sealed' : 'woven'}
           </span>
         ) : (
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', color: 'var(--bone-faint)' }}>
+          <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
             draft
           </span>
         )}
@@ -1445,19 +1415,17 @@ export function Compose() {
           type="button"
           onClick={handleCancel}
           style={{
-            background: 'none',
+            textDecoration: 'underline', background: 'none',
             border: 'none',
             cursor: 'pointer',
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.08em',
-            color: 'var(--warm)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone)',
             padding: '8px 0',
             minHeight: 44,
           }}
         >
-          back →
-        </button>
+          Back</button>
       </div>
 
       {/* Scrollable content */}
@@ -1494,11 +1462,9 @@ export function Compose() {
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
               <p
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   margin: '0 0 12px',
                 }}
               >
@@ -1520,10 +1486,8 @@ export function Compose() {
             </div>
             <span
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
                 color: 'var(--bone-dim)',
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
@@ -1557,21 +1521,18 @@ export function Compose() {
             <div style={{ flex: '1 1 280px', minWidth: 0 }}>
               <p
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   margin: '0 0 8px',
                 }}
               >
-                for those not yet born
+                For those not yet born
               </p>
               <p
                 className="hl-serif"
                 style={{
                   fontFamily: 'var(--serif)',
-                  fontStyle: 'italic',
                   fontSize: 'clamp(15px, 2vw, 17px)',
                   lineHeight: 1.6,
                   color: 'var(--bone-dim)',
@@ -1585,7 +1546,7 @@ export function Compose() {
                     {witnesses.map((m, i) => (
                       <span key={m.id}>
                         {i > 0 && (
-                          <span style={{ color: 'var(--bone-faint)' }}>{' and '}</span>
+                          <span style={{ color: 'var(--bone-dim)' }}>{' and '}</span>
                         )}
                         <span
                           className="hl-serif"
@@ -1614,12 +1575,10 @@ export function Compose() {
             {familyError && (
               <p
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  color: 'var(--bone-faint)',
-                  fontStyle: 'italic',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   margin: '0 0 12px',
-                  letterSpacing: '0.04em',
                 }}
               >
                 Could not load family members.
@@ -1721,7 +1680,7 @@ export function Compose() {
             />
 
             {bodyError && (
-              <p id="compose-body-error" role="alert" className="hl-mono" style={{ fontSize: 10, color: 'var(--warm)', letterSpacing: '0.1em', marginTop: 6 }}>
+              <p id="compose-body-error" role="alert" className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', marginTop: 6 }}>
                 {bodyError}
               </p>
             )}
@@ -1798,15 +1757,13 @@ export function Compose() {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            fontSize: 9,
-                            letterSpacing: '0.12em',
-                            textTransform: 'uppercase',
-                            color: 'var(--warm)',
+                            fontSize: 15,
+                            color: 'var(--bone)',
                             textAlign: 'center',
                             padding: 4,
                           }}
                         >
-                          failed
+                          Failed
                         </span>
                       )}
                       <button
@@ -1825,8 +1782,8 @@ export function Compose() {
                           background: 'var(--ink-translucent)',
                           border: 0,
                           color: 'var(--bone)',
-                          fontFamily: 'var(--mono)',
-                          fontSize: 13,
+                          fontFamily: 'var(--serif)',
+                          fontSize: 16,
                           lineHeight: 1,
                           cursor: 'pointer',
                           padding: 0,
@@ -1847,10 +1804,8 @@ export function Compose() {
                   background: 'transparent',
                   border: '1px solid var(--rule)',
                   color: 'var(--bone-dim)',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.16em',
-                  textTransform: 'uppercase',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                   padding: '9px 16px',
                   cursor: 'pointer',
                   minHeight: 44,
@@ -1907,11 +1862,9 @@ export function Compose() {
               aria-atomic="true"
               style={{
                 marginTop: 20,
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
               }}
             >
               {error}
@@ -1926,7 +1879,7 @@ export function Compose() {
                 <DyeControl value={dye} onChange={setDye} />
                 <DyeSuggestButton body={body} onSuggest={setDye} />
               </span>
-              <span style={{ color: 'var(--bone-faint)' }}>
+              <span style={{ color: 'var(--bone-dim)' }}>
                 {save.isPending ? 'settling…' : 'once saved · immutable in 30 days'}
               </span>
             </ComposerRail>
@@ -1949,10 +1902,8 @@ export function Compose() {
               <span
                 className="hl-mono"
                 style={{
-                  fontSize: 10,
-                  letterSpacing: '0.18em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                 }}
               >
                 {`${wordCount} ${wordCount === 1 ? 'word' : 'words'}`}
@@ -1961,22 +1912,20 @@ export function Compose() {
                 type="button"
                 onClick={handleCancel}
                 style={{
-                  background: 'transparent',
+                  textDecoration: 'underline', background: 'transparent',
                   border: 0,
                   padding: '8px 0',
                   minHeight: 44,
                   cursor: 'pointer',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.18em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   transition: 'color 180ms var(--ease)',
                 }}
                 onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--bone-dim)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--bone-faint)'; }}
               >
-                cancel
+                Cancel
               </button>
             </div>
             {/* SEAL — press-and-hold commit. The square dye fill grows behind the
@@ -2016,15 +1965,13 @@ export function Compose() {
                   overflow: 'hidden',
                   isolation: 'isolate',
                   background: 'transparent',
-                  border: '1px solid var(--copper-border)',
+                  border: '1px solid var(--bone-dim)',
                   borderRadius: 0,
                   padding: '12px 32px',
                   minHeight: 44,
-                  fontFamily: 'var(--mono)',
-                  fontSize: 12,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--gold-text)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   cursor: submitDisabled ? 'default' : 'pointer',
                   opacity: submitDisabled ? 0.4 : 1,
                   touchAction: 'none',
@@ -2038,7 +1985,7 @@ export function Compose() {
                 }}
                 onMouseLeave={(e) => {
                   if (submitDisabled) return;
-                  e.currentTarget.style.borderColor = 'var(--copper-border)';
+                  e.currentTarget.style.borderColor = 'var(--bone)';
                 }}
               >
                 {/* Square progress fill — dye (or bone), flat, radius 0. */}
@@ -2083,17 +2030,15 @@ export function Compose() {
               <span
                 aria-hidden
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.16em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   textAlign: 'right',
                   maxWidth: 260,
                   lineHeight: 1.5,
                 }}
               >
-                press and hold to seal — this cannot be unwritten
+                Press and hold to seal — this cannot be unwritten
                 {isLetter && deliveryTrigger !== 'now' && (
                   <>
                     {' · '}

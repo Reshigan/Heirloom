@@ -41,8 +41,8 @@ export function InlineStatus({ status }: { status: InlineStatusApi }) {
         marginBottom: 20, padding: '8px 14px',
         background: 'var(--ink-card)',
         border: `1px solid ${warm ? 'var(--rule)' : 'var(--gold-40)'}`,
-        fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.04em',
-        color: warm ? 'var(--bone-dim)' : 'var(--warm)',
+        fontFamily: 'var(--serif)', fontSize: 15, 
+        color: warm ? 'var(--bone-dim)' : 'var(--bone)',
       }}
     >
       {status.state.msg}

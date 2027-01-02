@@ -89,10 +89,8 @@ export function VaultModal({ isOpen, onComplete }: VaultModalProps) {
   const labelStyle: React.CSSProperties = {
     display: 'block',
     marginBottom: 10,
-    fontFamily: 'var(--mono)',
-    fontSize: 10,
-    letterSpacing: '0.22em',
-    textTransform: 'uppercase',
+    fontFamily: 'var(--serif)',
+    fontSize: 15,
     color: 'var(--bone-dim)',
   };
 
@@ -152,7 +150,7 @@ export function VaultModal({ isOpen, onComplete }: VaultModalProps) {
               display: 'block',
               fontFamily: 'var(--serif-display)',
               fontSize: 40,
-              color: 'var(--warm)',
+              color: 'var(--bone)',
               marginBottom: 18,
             }}
           >
@@ -167,7 +165,7 @@ export function VaultModal({ isOpen, onComplete }: VaultModalProps) {
           </h2>
           <p
             className="loom-body"
-            style={{ fontSize: 14, color: 'var(--bone-dim)', lineHeight: 1.6, margin: 0 }}
+            style={{ fontSize: 16, color: 'var(--bone-dim)', lineHeight: 1.6, margin: 0 }}
           >
             Enter the passphrase you set when you sealed this thread, to read your encrypted entries.
           </p>
@@ -182,11 +180,10 @@ export function VaultModal({ isOpen, onComplete }: VaultModalProps) {
                 margin: 0,
                 padding: '12px 14px',
                 background: 'var(--ink)',
-                border: '1px solid var(--rule-warm)',
+                border: '1px solid var(--bone-dim)',
                 borderRadius: 0,
-                fontStyle: 'italic',
-                fontSize: 13.5,
-                color: 'var(--warm)',
+                fontSize: 16,
+                color: 'var(--bone)',
                 animation: 'none',
               }}
             >
@@ -204,7 +201,7 @@ export function VaultModal({ isOpen, onComplete }: VaultModalProps) {
                 type={showPassphrase ? 'text' : 'password'}
                 value={passphrase}
                 onChange={(e) => setPassphrase(e.target.value)}
-                placeholder="your passphrase"
+                placeholder="Your passphrase"
                 style={{ ...inputStyle, paddingRight: 64 }}
                 autoFocus
               />
@@ -213,26 +210,24 @@ export function VaultModal({ isOpen, onComplete }: VaultModalProps) {
                 onClick={() => setShowPassphrase(!showPassphrase)}
                 aria-label={showPassphrase ? 'Hide passphrase' : 'Show passphrase'}
                 style={{
-                  position: 'absolute',
+                  textDecoration: 'underline', position: 'absolute',
                   right: 12,
                   top: '50%',
                   transform: 'translateY(-50%)',
                   background: 'transparent',
                   border: 0,
                   cursor: 'pointer',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 9.5,
-                  letterSpacing: '0.18em',
-                  textTransform: 'uppercase',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                   color: 'var(--bone-dim)',
                 }}
               >
-                {showPassphrase ? 'hide' : 'show'}
+                {showPassphrase ? 'Hide' : 'Show'}
               </button>
             </div>
             <p
               className="loom-body"
-              style={{ margin: '12px 0 0', fontSize: 13, fontStyle: 'italic', color: 'var(--bone-dim)' }}
+              style={{ margin: '12px 0 0', fontSize: 16, color: 'var(--bone-dim)' }}
             >
               The three or four words you chose when you sealed the thread.
             </p>
@@ -248,7 +243,7 @@ export function VaultModal({ isOpen, onComplete }: VaultModalProps) {
               opacity: isLoading ? 0.5 : 1,
             }}
           >
-            {isLoading ? 'unlocking…' : 'unlock'}
+            {isLoading ? 'Unlocking…' : 'Unlock'}
           </button>
         </form>
       </div>

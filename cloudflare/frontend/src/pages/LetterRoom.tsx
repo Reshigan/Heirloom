@@ -83,11 +83,9 @@ function ShareLink({ letterId }: { letterId: string }) {
     border: 0,
     padding: 0,
     cursor: 'pointer',
-    fontFamily: 'var(--mono)',
-    fontSize: 10,
-    letterSpacing: '0.2em',
-    textTransform: 'uppercase',
-    color: 'var(--warm-dim)',
+    fontFamily: 'var(--serif)',
+    fontSize: 15,
+    color: 'var(--bone)',
   };
 
   const copy = async (url: string) => {
@@ -106,9 +104,9 @@ function ShareLink({ letterId }: { letterId: string }) {
         type="button"
         disabled={mint.isPending}
         onClick={() => mint.mutate()}
-        style={{ ...monoBtn, opacity: mint.isPending ? 0.5 : 1 }}
+        style={{ textDecoration: 'underline', ...monoBtn, opacity: mint.isPending ? 0.5 : 1 }}
       >
-        {mint.isPending ? 'making link…' : 'share this note →'}
+        {mint.isPending ? 'Making link…' : 'Share this note'}
       </button>
     );
   }
@@ -118,22 +116,22 @@ function ShareLink({ letterId }: { letterId: string }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
       <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
         <button type="button" onClick={() => copy(url)} style={monoBtn}>
-          {copied ? 'copied ✓' : 'copy link'}
+          {copied ? 'Copied ✓' : 'Copy link'}
         </button>
         <button
           type="button"
           disabled={revoke.isPending}
           onClick={() => revoke.mutate(active[0].id)}
-          style={{ ...monoBtn, color: 'var(--bone-faint)', opacity: revoke.isPending ? 0.5 : 1 }}
+          style={{ textDecoration: 'underline', ...monoBtn, color: 'var(--bone-dim)', opacity: revoke.isPending ? 0.5 : 1 }}
         >
-          {revoke.isPending ? 'revoking…' : 'revoke'}
+          {revoke.isPending ? 'Revoking…' : 'Revoke'}
         </button>
       </div>
       <code
         style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 10,
-          color: 'var(--bone-faint)',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone-dim)',
           wordBreak: 'break-all',
         }}
       >
@@ -243,10 +241,10 @@ export function LetterRoom() {
         {!isLoading && !featured && (
           <div style={{ textAlign: 'center', paddingTop: 'clamp(24px,8vh,72px)' }}>
             <div style={{
-              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.2em',
-              textTransform: 'uppercase', color: 'var(--bone-faint)', marginBottom: 16,
+              fontFamily: 'var(--serif)', fontSize: 15, 
+              color: 'var(--bone-dim)', marginBottom: 16,
             }}>
-              a letter to
+              A letter to
             </div>
             <h1 className="hl-serif" style={{
               fontFamily: 'var(--serif)', fontWeight: 380,
@@ -257,7 +255,7 @@ export function LetterRoom() {
               Someone who isn’t ready to read it yet.
             </h1>
             <p style={{
-              fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
+              fontFamily: 'var(--serif)', fontWeight: 300,
               fontSize: 18, color: 'var(--bone-dim)', lineHeight: 1.7,
               margin: '24px auto 0', maxWidth: '26em',
             }}>
@@ -278,10 +276,10 @@ export function LetterRoom() {
           return (
             <section style={{ textAlign: 'center', animation: `hl-fade 360ms ${EASE}` }}>
               <div style={{
-                fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.2em',
-                textTransform: 'uppercase', color: 'var(--copper-label)', marginBottom: 16,
+                fontFamily: 'var(--serif)', fontSize: 15, 
+                color: 'var(--bone)', marginBottom: 16,
               }}>
-                a letter to
+                A letter to
               </div>
               <h1 className="hl-serif" style={{
                 fontFamily: 'var(--serif)', fontWeight: 380,
@@ -303,7 +301,7 @@ export function LetterRoom() {
               }}>
                 {isSealed && !body ? (
                   <p style={{
-                    fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
+                    fontFamily: 'var(--serif)', fontWeight: 300,
                     fontSize: 18, color: 'var(--bone-dim)', lineHeight: 1.75,
                     margin: 0, textAlign: 'center',
                   }}>
@@ -321,7 +319,7 @@ export function LetterRoom() {
                     </p>
                     {featured.signature && (
                       <p style={{
-                        fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
+                        fontFamily: 'var(--serif)', fontWeight: 300,
                         fontSize: 18, color: 'var(--bone-dim)', lineHeight: 1.75,
                         margin: '24px 0 0',
                       }}>
@@ -343,14 +341,13 @@ export function LetterRoom() {
                     aria-disabled
                     onClick={(e) => e.preventDefault()}
                     style={{
-                      border: '1px solid var(--copper-border)', borderRadius: 0,
-                      color: 'var(--gold-text)', textDecoration: 'none',
-                      fontFamily: 'var(--mono)', fontSize: 11,
-                      letterSpacing: '0.2em', textTransform: 'uppercase',
+                      border: '1px solid var(--bone-dim)', borderRadius: 0,
+                      color: 'var(--bone)', textDecoration: 'none',
+                      fontFamily: 'var(--serif)', fontSize: 15,
                       padding: '12px 26px', cursor: 'default',
                     }}
                   >
-                    sealed
+                    Sealed
                   </Link>
                 ) : (
                   <button
@@ -359,18 +356,17 @@ export function LetterRoom() {
                     onClick={() => sealMutation.mutate(featured.id)}
                     style={{
                       background: 'transparent',
-                      border: '1px solid var(--copper-border)',
+                      border: '1px solid var(--bone-dim)',
                       borderRadius: 0,
-                      color: 'var(--gold-text)',
-                      fontFamily: 'var(--mono)', fontSize: 11,
-                      letterSpacing: '0.2em', textTransform: 'uppercase',
+                      color: 'var(--bone)',
+                      fontFamily: 'var(--serif)', fontSize: 15,
                       padding: '12px 26px',
                       cursor: sealMutation.isPending ? 'default' : 'pointer',
                       opacity: sealMutation.isPending ? 0.5 : 1,
                       transition: `opacity 180ms ${EASE}`,
                     }}
                   >
-                    {sealMutation.isPending ? 'sealing…' : 'seal this letter'}
+                    {sealMutation.isPending ? 'Sealing…' : 'Seal this letter'}
                   </button>
                 )}
               </div>
@@ -378,8 +374,8 @@ export function LetterRoom() {
               {/* The quiet open-condition line. */}
               <div style={{
                 marginTop: 16,
-                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                textTransform: 'uppercase', color: 'var(--bone-faint)',
+                fontFamily: 'var(--serif)', fontSize: 15, 
+                color: 'var(--bone-dim)',
               }}>
                 {opensCondition(featured)}
               </div>
@@ -390,12 +386,12 @@ export function LetterRoom() {
                   <Link
                     to={`/compose?id=${featured.id}`}
                     style={{
-                      fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                      textTransform: 'uppercase', color: 'var(--warm-dim)',
-                      textDecoration: 'none',
+                      fontFamily: 'var(--serif)', fontSize: 15, 
+                      color: 'var(--bone)',
+                      textDecoration: 'underline',
                     }}
                   >
-                    edit this letter
+                    Edit this letter
                   </Link>
                 </div>
               )}
@@ -450,20 +446,20 @@ export function LetterRoom() {
                         <div style={{
                           marginTop: 10, display: 'flex', alignItems: 'center', gap: 9,
                           flexWrap: 'wrap',
-                          fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                          textTransform: 'uppercase', color: 'var(--warm)',
+                          fontFamily: 'var(--serif)', fontSize: 15, 
+                          color: 'var(--bone)',
                         }}>
                           {isSealed ? (
                             <span>sealed{year ? ` · opens ${year}` : ''}</span>
                           ) : (
                             <>
                               <WarmDot color={dye} size={5} />
-                              <span style={{ color: 'var(--warm)' }}>
+                              <span style={{ color: 'var(--bone)' }}>
                                 a letter by {author}{year ? ` · ${year}` : ''}
                               </span>
                             </>
                           )}
-                          <span style={{ color: 'var(--bone-faint)', letterSpacing: '0.18em' }}>
+                          <span style={{ color: 'var(--bone-dim)' }}>
                             · {recipientName ? `to ${recipientName}` : 'no recipient'} · {status}
                           </span>
                         </div>
@@ -475,28 +471,28 @@ export function LetterRoom() {
                           aria-expanded={isExpanded}
                           onClick={() => setExpandedId(isExpanded ? null : letter.id)}
                           style={{
-                            background: 'transparent', border: 0,
+                            textDecoration: 'underline', background: 'transparent', border: 0,
                             padding: '12px 0', minHeight: 44,
                             display: 'inline-flex', alignItems: 'center',
                             cursor: 'pointer',
-                            fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                            textTransform: 'uppercase', color: 'var(--bone-dim)',
+                            fontFamily: 'var(--serif)', fontSize: 15, 
+                            color: 'var(--bone-dim)',
                           }}
                         >
-                          {isExpanded ? 'close' : 'read'}
+                          {isExpanded ? 'Close' : 'Read'}
                         </button>
                         {!isSealed && (
                           <Link
                             to={`/compose?id=${letter.id}`}
                             style={{
-                              fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                              textTransform: 'uppercase', color: 'var(--warm-dim)',
-                              textDecoration: 'none',
+                              fontFamily: 'var(--serif)', fontSize: 15, 
+                              color: 'var(--bone)',
+                              textDecoration: 'underline',
                               padding: '12px 0', minHeight: 44,
                               display: 'inline-flex', alignItems: 'center',
                             }}
                           >
-                            edit
+                            Edit
                           </Link>
                         )}
                       </div>
@@ -527,13 +523,13 @@ export function LetterRoom() {
                           </svg>
                           <div style={{
                             marginTop: 18,
-                            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.2em',
-                            textTransform: 'uppercase', color: 'var(--copper-label)',
+                            fontFamily: 'var(--serif)', fontSize: 15, 
+                            color: 'var(--bone)',
                           }}>
-                            sealed{year ? ` · opens ${year}` : ''}
+                            Sealed{year ? ` · opens ${year}` : ''}
                           </div>
                           <p style={{
-                            fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
+                            fontFamily: 'var(--serif)', fontWeight: 300,
                             fontSize: 17, color: 'var(--bone-dim)', lineHeight: 1.6,
                             margin: '14px auto 0', maxWidth: '28em',
                           }}>
@@ -551,11 +547,11 @@ export function LetterRoom() {
                           }}
                         >
                           <div style={{
-                            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.2em',
-                            textTransform: 'uppercase', color: 'var(--copper-label)',
+                            fontFamily: 'var(--serif)', fontSize: 15, 
+                            color: 'var(--bone)',
                             textAlign: 'center', marginBottom: 14,
                           }}>
-                            a letter to
+                            A letter to
                           </div>
                           <h3 className="hl-serif" style={{
                             fontFamily: 'var(--serif)', fontWeight: 380,
@@ -583,7 +579,7 @@ export function LetterRoom() {
                             </p>
                             {letter.signature && (
                               <p style={{
-                                fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
+                                fontFamily: 'var(--serif)', fontWeight: 300,
                                 fontSize: 18, color: 'var(--bone-dim)', lineHeight: 1.75,
                                 margin: '24px 0 0',
                               }}>
@@ -603,24 +599,23 @@ export function LetterRoom() {
                               onClick={() => sealMutation.mutate(letter.id)}
                               style={{
                                 background: 'transparent',
-                                border: '1px solid var(--copper-border)',
+                                border: '1px solid var(--bone-dim)',
                                 borderRadius: 0,
-                                color: 'var(--gold-text)',
-                                fontFamily: 'var(--mono)', fontSize: 11,
-                                letterSpacing: '0.2em', textTransform: 'uppercase',
+                                color: 'var(--bone)',
+                                fontFamily: 'var(--serif)', fontSize: 15,
                                 padding: '12px 26px',
                                 cursor: sealMutation.isPending ? 'default' : 'pointer',
                                 opacity: sealMutation.isPending ? 0.5 : 1,
                                 transition: `opacity 180ms ${EASE}`,
                               }}
                             >
-                              {sealMutation.isPending ? 'sealing…' : 'seal this letter'}
+                              {sealMutation.isPending ? 'Sealing…' : 'Seal this letter'}
                             </button>
                           </div>
                           <div style={{
                             marginTop: 16, textAlign: 'center',
-                            fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                            textTransform: 'uppercase', color: 'var(--bone-faint)',
+                            fontFamily: 'var(--serif)', fontSize: 15, 
+                            color: 'var(--bone-dim)',
                           }}>
                             {opensCondition(letter)}
                           </div>
@@ -641,13 +636,13 @@ export function LetterRoom() {
               to="/compose"
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 10,
-                textDecoration: 'none',
-                fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.2em',
-                textTransform: 'uppercase', color: 'var(--warm)',
+                textDecoration: 'underline',
+                fontFamily: 'var(--serif)', fontSize: 15, 
+                color: 'var(--bone)',
               }}
             >
-              seal a new letter
-              <span aria-hidden>→</span>
+              Seal a new letter
+              <span aria-hidden></span>
             </Link>
           </div>
         )}

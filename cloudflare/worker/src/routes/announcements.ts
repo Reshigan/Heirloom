@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { baseTemplate } from '../email-templates';
 import type { AppEnv } from '../index';
 import { sendEmail } from '../utils/email';
 
@@ -303,133 +304,65 @@ announcementsRoutes.post('/admin/send-influencer-vouchers', adminAuth, async (c)
 });
 
 function generateAnnouncementEmail(announcement: any, userName: string): string {
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    </head>
-    <body style="margin: 0; padding: 0; background-color: #030305; font-family: 'Georgia', serif;">
-      <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-        <div style="text-align: center; margin-bottom: 32px;">
-          <span style="font-size: 48px; color: #d4a853;">&#8734;</span>
-          <h1 style="color: #d4a853; font-size: 28px; margin: 8px 0;">Heirloom</h1>
-        </div>
-        
-        <div style="background: linear-gradient(135deg, rgba(242,230,208,0.05) 0%, #16213e 100%); border-radius: 16px; padding: 32px; border: 1px solid #d4a85333;">
-          <div style="text-align: center; margin-bottom: 24px;">
-            <span style="background: #d4a853; color: #030305; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: bold;">WHAT'S NEW</span>
-          </div>
-          
-          <h2 style="color: #ebe6dc; font-size: 24px; margin: 0 0 16px 0; text-align: center;">${announcement.title}</h2>
-          
-          <p style="color: #ebe6dc99; font-size: 16px; line-height: 1.6; margin: 0 0 24px 0;">
-            Hi ${userName || 'there'},
-          </p>
-          
-          <p style="color: #ebe6dc99; font-size: 16px; line-height: 1.6; margin: 0 0 24px 0;">
-            ${announcement.summary}
-          </p>
-          
-          <div style="color: #ebe6dc; font-size: 15px; line-height: 1.7;">
-            ${announcement.body}
-          </div>
-          
-          ${announcement.cta_text && announcement.cta_link ? `
-            <div style="text-align: center; margin-top: 32px;">
-              <a href="${announcement.cta_link}" style="display: inline-block; background: #d4a853; color: #030305; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px;">
-                ${announcement.cta_text}
-              </a>
-            </div>
-          ` : ''}
-        </div>
-        
-        <div style="text-align: center; margin-top: 32px; color: #ebe6dc66; font-size: 12px;">
-          <p>With love,<br>The Heirloom Team</p>
-          <p style="margin-top: 16px;">
-            <a href="https://heirloom.blue" style="color: #d4a853;">heirloom.blue</a>
-          </p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `;
+  return baseTemplate(`
+    <h2>${announcement.title}</h2>
+    <p>Hi ${userName || 'there'},</p>
+    <p>${announcement.summary}</p>
+    <div>${announcement.body}</div>
+    ${announcement.cta_text && announcement.cta_link ? `<p><a href="${announcement.cta_link}" class="button">${announcement.cta_text}</a></p>` : ''}
+  `);
 }
 
 function generateInfluencerEmail(name: string, voucherCode: string | null): string {
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    </head>
-    <body style="margin: 0; padding: 0; background-color: #030305; font-family: 'Georgia', serif;">
-      <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-        <div style="text-align: center; margin-bottom: 32px;">
-          <span style="font-size: 48px; color: #d4a853;">&#8734;</span>
-          <h1 style="color: #d4a853; font-size: 28px; margin: 8px 0;">Heirloom</h1>
-        </div>
-        
-        <div style="background: linear-gradient(135deg, rgba(242,230,208,0.05) 0%, #16213e 100%); border-radius: 16px; padding: 32px; border: 1px solid #d4a85333;">
-          <p style="color: #ebe6dc; font-size: 16px; line-height: 1.6; margin: 0 0 24px 0;">
+  return baseTemplate(`
+          <p>
             Hi ${name || 'there'},
           </p>
           
-          <p style="color: #ebe6dc99; font-size: 16px; line-height: 1.6; margin: 0 0 24px 0;">
+          <p>
             I'm reaching out because your work resonates deeply with what we're building at Heirloom - a platform that helps families preserve their most precious stories, voices, and memories for future generations.
           </p>
           
-          <p style="color: #ebe6dc99; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
+          <p>
             We've just launched three powerful new features that I think your audience would love:
           </p>
           
-          <ul style="color: #ebe6dc; font-size: 15px; line-height: 1.8; margin: 0 0 24px 0; padding-left: 20px;">
-            <li><strong style="color: #d4a853;">60-Second Message</strong> - Record a quick voice message for someone you love in under a minute</li>
-            <li><strong style="color: #d4a853;">Person Page</strong> - See everything you've left for each family member in one beautiful view</li>
-            <li><strong style="color: #d4a853;">Family Echo</strong> - Recipients can send heartfelt notes back after viewing your messages</li>
+          <ul>
+            <li><strong>60-Second Message</strong> - Record a quick voice message for someone you love in under a minute</li>
+            <li><strong>Person Page</strong> - See everything you've left for each family member in one beautiful view</li>
+            <li><strong>Family Echo</strong> - Recipients can send heartfelt notes back after viewing your messages</li>
           </ul>
           
           ${voucherCode ? `
-            <div style="background: #d4a85322; border: 1px solid #d4a853; border-radius: 12px; padding: 20px; margin: 24px 0; text-align: center;">
-              <p style="color: #d4a853; font-size: 14px; margin: 0 0 8px 0; font-weight: bold;">YOUR COMPLIMENTARY 1-YEAR FAMILY PLAN</p>
-              <p style="color: #ebe6dc; font-size: 24px; font-family: monospace; margin: 0; letter-spacing: 2px;">${voucherCode}</p>
-              <p style="color: #ebe6dc99; font-size: 12px; margin: 12px 0 0 0;">Redeem at heirloom.blue/gift/redeem</p>
+            <div class="code-box">
+              <p>Your free one-year family plan</p>
+              <p>${voucherCode}</p>
+              <p>Redeem at heirloom.blue/gift/redeem</p>
             </div>
           ` : ''}
           
-          <p style="color: #ebe6dc99; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
+          <p>
             We'd love to explore a partnership where you could share Heirloom with your community. We offer:
           </p>
           
-          <ul style="color: #ebe6dc; font-size: 15px; line-height: 1.8; margin: 0 0 24px 0; padding-left: 20px;">
+          <ul>
             <li>Free premium access for you and your family</li>
             <li>Exclusive discount codes for your audience</li>
             <li>Affiliate commission on referrals</li>
           </ul>
           
-          <p style="color: #ebe6dc99; font-size: 16px; line-height: 1.6; margin: 0 0 24px 0;">
+          <p>
             Would you be open to a quick chat about how we might work together?
           </p>
           
-          <div style="text-align: center; margin-top: 32px;">
-            <a href="https://heirloom.blue" style="display: inline-block; background: #d4a853; color: #030305; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px;">
+          <div>
+            <a href="https://heirloom.blue" class="button">
               Explore Heirloom
             </a>
           </div>
-        </div>
-        
-        <div style="text-align: center; margin-top: 32px; color: #ebe6dc66; font-size: 12px;">
+
           <p>Warm regards,<br>The Heirloom Team</p>
-          <p style="margin-top: 16px;">
-            <a href="https://heirloom.blue" style="color: #d4a853;">heirloom.blue</a>
-          </p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `;
+  `);
 }
 
 export { announcementsRoutes };

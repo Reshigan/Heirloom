@@ -83,9 +83,9 @@ export function Today() {
   // A centred recent line — small serif, a faint warm diamond mark before it.
   const RecentLine = ({ children, italic }: { children: ReactNode; italic?: boolean }) => (
     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 10, padding: '6px 0' }}>
-      <span aria-hidden style={{ color: 'var(--muted-2)', fontSize: 15, lineHeight: 1 }}>·</span>
+      <span aria-hidden style={{ color: 'var(--bone-dim)', fontSize: 16, lineHeight: 1 }}>·</span>
       <span style={{
-        fontFamily: 'var(--serif)', fontSize: 15, fontWeight: 300,
+        fontFamily: 'var(--serif)', fontSize: 16, fontWeight: 300,
         fontStyle: italic ? 'italic' : 'normal', color: 'var(--bone-dim)', lineHeight: 1.4,
       }}>
         {children}
@@ -122,7 +122,6 @@ export function Today() {
           {/* LEDGER header — entry no. 0001 eyebrow + serif title */}
           <CosmicHeader
             align="center"
-            eyebrow="entry no. 0001"
             title={<>There is someone who needs to read this.<br />Just not yet.</>}
             sub="Write a letter today. Seal it for a date, a milestone, a death — or the moment you choose. It holds safe and finds them exactly when you intended."
           />
@@ -135,14 +134,14 @@ export function Today() {
             marginBottom: 44, textAlign: 'left',
           }}>
             <div style={{
-              fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-              textTransform: 'uppercase', color: 'var(--bone-faint)',
+              fontFamily: 'var(--serif)', fontSize: 15, 
+              color: 'var(--bone-dim)',
             }}>
-              sealed · delivery: your choice
+              Sealed · delivery: your choice
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <SurfaceRing />
-              <span style={{ fontFamily: 'var(--serif)', fontSize: 13, fontWeight: 300, fontStyle: 'italic', color: 'var(--bone-dim)' }}>
+              <span style={{ fontFamily: 'var(--serif)', fontSize: 16, fontWeight: 300, color: 'var(--bone-dim)' }}>
                 your first letter — written today
               </span>
             </div>
@@ -155,13 +154,13 @@ export function Today() {
 
           {/* The Listener prompt */}
           <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 24 }}>
-            <SectionLabel>the listener</SectionLabel>
+            <SectionLabel>The listener</SectionLabel>
             <p style={{
-              fontFamily: 'var(--serif)', fontSize: 15, fontStyle: 'italic',
-              color: 'var(--bone-faint)', lineHeight: 1.7, margin: '8px auto 0', maxWidth: '44ch',
+              fontFamily: 'var(--serif)', fontSize: 16, 
+              color: 'var(--bone-dim)', lineHeight: 1.7, margin: '8px auto 0', maxWidth: '44ch',
             }}>
               {promptUnavailable ? (
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.14em', color: 'var(--bone-dim)' }}>
+                <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
                   prompt unavailable
                 </span>
               ) : prompt}
@@ -192,10 +191,10 @@ export function Today() {
             Fraunces listener-question scale — muted eyebrow, ~28–34px display. */}
         <header style={{ textAlign: 'center', marginBottom: 40 }}>
           <div style={{
-            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.2em',
-            textTransform: 'uppercase', color: 'var(--muted-2)', marginBottom: 18,
+            fontFamily: 'var(--serif)', fontSize: 15, 
+            color: 'var(--bone-dim)', marginBottom: 18,
           }}>
-            the listener asks
+            The listener asks
           </div>
           <h1 style={{
             fontFamily: 'var(--serif-display)',
@@ -207,7 +206,7 @@ export function Today() {
             fontWeight: 500,
           }}>
             {promptUnavailable ? (
-              <span style={{ color: 'var(--bone-dim)', fontStyle: 'italic' }}>prompt unavailable</span>
+              <span style={{ color: 'var(--bone-dim)' }}>prompt unavailable</span>
             ) : prompt}
           </h1>
         </header>
@@ -240,7 +239,7 @@ export function Today() {
           }}>
             {onThisDayError ? (
               <p style={{
-                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.14em',
+                fontFamily: 'var(--serif)', fontSize: 15, 
                 color: 'var(--bone-dim)', margin: '8px 0 0',
               }}>
                 unavailable
@@ -251,8 +250,8 @@ export function Today() {
                   {m.title ?? m.description ?? '—'}
                   {m.yearsAgo !== undefined && (
                     <span style={{
-                      fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.14em',
-                      color: 'var(--bone-faint)', marginLeft: 10,
+                      fontFamily: 'var(--serif)', fontSize: 15, 
+                      color: 'var(--bone-dim)', marginLeft: 10,
                     }}>
                       {m.yearsAgo} {m.yearsAgo === 1 ? 'yr' : 'yrs'} ago
                     </span>

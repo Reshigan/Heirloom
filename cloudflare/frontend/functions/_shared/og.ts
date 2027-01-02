@@ -32,7 +32,7 @@ export const OG_CARDS: Record<
   | 'story'
   | 'card'
   | 'memorial'
-  | 'ask',
+  | 'ask' | 'herPage',
   OgCard
 > = {
   // The Ask loop link (/q/:token). This is what a relative sees in WhatsApp
@@ -44,23 +44,28 @@ export const OG_CARDS: Record<
       'Open it, then answer by talking. Free, with no account and nothing to install.',
     image: '/og/ask.png',
   },
+  herPage: {
+    title: 'Your page',
+    description: 'Questions and messages from your family, in one place. Free, with no account and nothing to install.',
+    image: '/og/ask.png',
+  },
   inherit: {
     title: 'Someone has been writing to you.',
     description:
       'A thread was set aside for you to read when the time came. Open it when you are ready - it has been waiting.',
-    image: '/og/inherit.png',
+    image: '/og/inherit.png?v=20270102',
   },
   giftMemory: {
     title: 'Someone is giving you a memory.',
     description:
       'A memory from a family thread has been set aside as a gift for you. Open it when you are ready.',
-    image: '/og/inherit.png',
+    image: '/og/inherit.png?v=20270102',
   },
   wrapped: {
     title: 'A year, added to a family thread.',
     description:
       'Every entry is permanent and in order. The thread continues after this year, after us, after the company.',
-    image: '/og/wrapped.png',
+    image: '/og/wrapped.png?v=20270102',
   },
 
   // --- Marketing routes: richer brand copy (no private data, public pages). ---
@@ -95,25 +100,25 @@ export const OG_CARDS: Record<
     title: 'A room in a family thread has been opened for you.',
     description:
       'Someone shared a place where their family’s story is kept. Step inside when you are ready - it was set aside for you.',
-    image: '/og/entry.png',
+    image: '/og/entry.png?v=20270102',
   },
   story: {
     title: 'A family story has been shared with you.',
     description:
       'An entry from a perpetual family thread, kept in order and meant to last. Open the link to read it.',
-    image: '/og/entry.png',
+    image: '/og/entry.png?v=20270102',
   },
   card: {
     title: 'A keepsake from a family thread.',
     description:
       'Someone made you a card from their family’s archive - a single thread, set aside to be passed on.',
-    image: '/og/entry.png',
+    image: '/og/entry.png?v=20270102',
   },
   memorial: {
     title: 'A life is remembered here.',
     description:
       'A memorial kept inside a perpetual family thread - permanent, in order, and meant to be carried forward.',
-    image: '/og/milestone.png',
+    image: '/og/milestone.png?v=20270102',
   },
 };
 

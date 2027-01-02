@@ -37,14 +37,14 @@ function ThreadComposeBanner() {
       <div>
         <p
           className="hl-eyebrow"
-          style={{ color: 'var(--warm)', marginBottom: 6 }}
+          style={{ color: 'var(--bone)', marginBottom: 6 }}
         >
           Now part of your family thread
         </p>
         <p
           className="hl-prose"
           style={{
-            fontSize: 14,
+            fontSize: 16,
             color: 'var(--bone-dim)',
             margin: 0,
             maxWidth: 520,
@@ -110,7 +110,7 @@ function CapsuleRow({
         border: 0,
         borderLeft: `3px solid ${dyeVar(dye)}`,
         borderBottom: '1px solid var(--hairline)',
-        outline: isSelected ? '1px solid var(--warm)' : 'none',
+        outline: isSelected ? '1px solid var(--bone-dim)' : 'none',
         outlineOffset: -1,
         padding: '24px 0 24px 16px',
         cursor: 'pointer',
@@ -147,7 +147,7 @@ function CapsuleRow({
             borderRadius: 0,
             // DOT pattern: copper = 1px stroke + transparent fill (sealed/warn);
             // neutral = filled bone-dim square.
-            border: status === 'unlocked' ? 0 : '1px solid var(--warm)',
+            border: status === 'unlocked' ? 0 : '1px solid var(--bone-dim)',
             background: status === 'unlocked' ? 'var(--bone-dim)' : 'transparent',
             boxSizing: 'border-box',
             display: 'inline-block',
@@ -161,15 +161,13 @@ function CapsuleRow({
       <span
         className="hl-mono"
         style={{
-          fontSize: 10,
-          letterSpacing: '0.18em',
-          textTransform: 'uppercase',
+          fontSize: 15,
           whiteSpace: 'nowrap',
           textAlign: 'right',
-          color: status === 'unlocked' ? 'var(--bone-faint)' : 'var(--bone-dim)',
+          color: status === 'unlocked' ? 'var(--bone-dim)' : 'var(--bone-dim)',
         }}
       >
-        {status === 'unlocked' ? 'unlocked' : formatUnlockDate(capsule.unlock_date)}
+        {status === 'unlocked' ? 'Unlocked' : formatUnlockDate(capsule.unlock_date)}
       </span>
     </button>
   );
@@ -232,7 +230,7 @@ const inputStyle: React.CSSProperties = {
   padding: '10px 2px',
   color: 'var(--bone)',
   fontFamily: 'var(--serif)',
-  fontSize: 15,
+  fontSize: 16,
   lineHeight: 1.7,
   outline: 'none',
   boxSizing: 'border-box',
@@ -292,20 +290,18 @@ export function TimeCapsule() {
     <Link
       to="/loom/index"
       style={{
-        fontFamily: 'var(--mono)',
-        fontSize: 10,
-        letterSpacing: '0.16em',
-        color: 'var(--bone-faint)',
-        textDecoration: 'none',
-        textTransform: 'uppercase',
+        fontFamily: 'var(--serif)',
+        fontSize: 15,
+        color: 'var(--bone-dim)',
+        textDecoration: 'underline',
       }}
     >
-      ← heirloom
+      Heirloom
     </Link>
   );
 
   return (
-    <ClothShell topbarLeft={backLink} topbarCenter="sealed notes">
+    <ClothShell topbarLeft={backLink} topbarCenter="Sealed notes">
       <div
         style={{
           maxWidth: 'var(--page-max-prose)',
@@ -321,7 +317,7 @@ export function TimeCapsule() {
           <div aria-hidden style={{ marginBottom: 28 }}>
             <WaxSeal size={30} />
           </div>
-          <CosmicHeader eyebrow="sealed until" title="Sealed Notes" />
+          <CosmicHeader title="Sealed Notes" />
         </div>
 
         {/* Capsule list */}
@@ -360,26 +356,24 @@ export function TimeCapsule() {
               <p
                 className="hl-mono"
                 style={{
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   margin: 0,
                 }}
               >
-                preserve your legacy
+                Preserve your legacy
               </p>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(true)}
                 style={{
-                  fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360,
-                  fontSize: 19, color: 'var(--warm)',
+                  textDecoration: 'underline', fontFamily: 'var(--serif-display)', fontWeight: 360,
+                  fontSize: 19, color: 'var(--bone)',
                   background: 'none', border: 'none', cursor: 'pointer',
                   padding: '8px 0', minHeight: 44, flexShrink: 0,
                 }}
               >
-                seal a new capsule
+                Seal a new capsule
               </button>
             </div>
           </div>
@@ -407,7 +401,7 @@ export function TimeCapsule() {
                         <p
                           className="hl-serif hl-italic"
                           style={{
-                            fontSize: 14,
+                            fontSize: 16,
                             color: 'var(--bone-dim)',
                             margin: '0 0 14px',
                             lineHeight: 1.6,
@@ -419,16 +413,13 @@ export function TimeCapsule() {
                       <Link
                         to={`/compose?capsuleId=${capsule.id}`}
                         style={{
-                          fontFamily: 'var(--mono)',
-                          fontSize: 10,
-                          letterSpacing: '0.2em',
-                          textTransform: 'uppercase',
-                          color: 'var(--warm)',
-                          textDecoration: 'none',
+                          fontFamily: 'var(--serif)',
+                          fontSize: 15,
+                          color: 'var(--bone)',
+                          textDecoration: 'underline',
                         }}
                       >
-                        seal a note →
-                      </Link>
+                        Seal a note</Link>
                     </div>
                   )}
                 </li>
@@ -449,26 +440,24 @@ export function TimeCapsule() {
               <p
                 className="hl-mono"
                 style={{
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   margin: 0,
                 }}
               >
-                preserve your legacy
+                Preserve your legacy
               </p>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(true)}
                 style={{
-                  fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360,
-                  fontSize: 19, color: 'var(--warm)',
+                  textDecoration: 'underline', fontFamily: 'var(--serif-display)', fontWeight: 360,
+                  fontSize: 19, color: 'var(--bone)',
                   background: 'none', border: 'none', cursor: 'pointer',
                   padding: '8px 0', minHeight: 44, flexShrink: 0,
                 }}
               >
-                seal a new capsule
+                Seal a new capsule
               </button>
             </div>
           </>
@@ -512,14 +501,12 @@ export function TimeCapsule() {
               <div
                 className="hl-mono"
                 style={{
-                  fontSize: 11,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--copper-label)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   marginBottom: 18,
                 }}
               >
-                the sealed note
+                The sealed note
               </div>
               <h2
                 id="time-capsule-create-title"
@@ -540,14 +527,12 @@ export function TimeCapsule() {
                 <p
                   className="hl-mono"
                   style={{
-                    fontSize: 10,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: 'var(--bone-faint)',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                     margin: '16px 0 0',
                   }}
                 >
-                  sealed · opens {formatUnlockDate(resolvedUnlock)}
+                  Sealed · opens {formatUnlockDate(resolvedUnlock)}
                 </p>
               )}
             </header>
@@ -621,8 +606,8 @@ export function TimeCapsule() {
                           style={{
                             display: 'block',
                             marginTop: 6,
-                            fontSize: 12,
-                            color: 'var(--muted-2)',
+                            fontSize: 15,
+                            color: 'var(--bone-dim)',
                           }}
                         >
                           {lt.descriptor}
@@ -641,7 +626,7 @@ export function TimeCapsule() {
                             setNewCapsule((prev) => ({ ...prev, unlock_date: e.target.value }))
                           }
                           min={isoDaysFromNow(1)}
-                          style={{ ...inputStyle, fontFamily: 'var(--mono)', fontSize: 13 }}
+                          style={{ ...inputStyle, fontFamily: 'var(--serif)', fontSize: 16 }}
                         />
                       </div>
                     )}
@@ -655,7 +640,7 @@ export function TimeCapsule() {
                           value={turnAge}
                           onChange={(e) => setTurnAge(e.target.value)}
                           placeholder="Their age today"
-                          style={{ ...inputStyle, fontFamily: 'var(--mono)', fontSize: 13 }}
+                          style={{ ...inputStyle, fontFamily: 'var(--serif)', fontSize: 16 }}
                         />
                       </div>
                     )}
@@ -664,13 +649,11 @@ export function TimeCapsule() {
                         className="hl-mono"
                         style={{
                           margin: '0 0 22px 27px',
-                          fontSize: 10,
-                          letterSpacing: '0.14em',
-                          textTransform: 'uppercase',
-                          color: 'var(--bone-faint)',
+                          fontSize: 15,
+                          color: 'var(--bone-dim)',
                         }}
                       >
-                        opens {formatUnlockDate(resolvedUnlock)}
+                        Opens {formatUnlockDate(resolvedUnlock)}
                       </p>
                     )}
                   </div>
@@ -725,9 +708,9 @@ export function TimeCapsule() {
                       <span
                         className="hl-serif"
                         style={{
-                          fontSize: 14,
+                          fontSize: 16,
                           fontWeight: 300,
-                          color: active ? 'var(--warm)' : 'var(--bone)',
+                          color: active ? 'var(--bone)' : 'var(--bone)',
                         }}
                       >
                         {style.label}
@@ -743,10 +726,8 @@ export function TimeCapsule() {
                 role="alert"
                 className="hl-mono"
                 style={{
-                  fontSize: 10,
-                  color: 'var(--warm)',
-                  letterSpacing: '0.14em',
-                  textTransform: 'uppercase',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   margin: '20px 0 0',
                 }}
               >
@@ -773,17 +754,15 @@ export function TimeCapsule() {
                 type="button"
                 onClick={() => setShowCreateModal(false)}
                 style={{
-                  background: 'transparent',
+                  textDecoration: 'underline', background: 'transparent',
                   border: 0,
                   cursor: 'pointer',
-                  color: 'var(--bone-faint)',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.18em',
-                  textTransform: 'uppercase',
+                  color: 'var(--bone-dim)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                 }}
               >
-                cancel
+                Cancel
               </button>
             </div>
           </div>

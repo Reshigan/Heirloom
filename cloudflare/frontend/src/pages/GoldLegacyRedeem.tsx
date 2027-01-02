@@ -64,7 +64,7 @@ function BenefitLine({ children, size = 14 }: { children: React.ReactNode; size?
         color: 'var(--bone-dim)',
       }}
     >
-      <span style={{ color: 'var(--bone-faint)', flexShrink: 0 }}>·</span>
+      <span style={{ color: 'var(--bone-dim)', flexShrink: 0 }}>·</span>
       {children}
     </li>
   );
@@ -151,7 +151,7 @@ export function GoldLegacyRedeem() {
   };
 
   return (
-    <ClothShell topbarLeft={<HLogo href="/" />} topbarCenter="gold legacy">
+    <ClothShell topbarLeft={<HLogo href="/" />} topbarCenter="Gold legacy">
       {/* Content */}
       <div
         style={{
@@ -190,14 +190,12 @@ export function GoldLegacyRedeem() {
               <p
                 className="hl-mono"
                 style={{
-                  fontSize: 11,
-                  letterSpacing: '0.26em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   margin: '0 0 24px',
                 }}
               >
-                membership active
+                Membership active
               </p>
 
               {memberNumber && (
@@ -213,18 +211,16 @@ export function GoldLegacyRedeem() {
                   <p
                     className="hl-mono"
                     style={{
-                      fontSize: 10,
-                      letterSpacing: '0.32em',
-                      textTransform: 'uppercase',
+                      fontSize: 15,
                       color: 'var(--bone-dim)',
                       margin: '0 0 6px',
                     }}
                   >
-                    member number
+                    Member number
                   </p>
                   <p
                     className="hl-mono"
-                    style={{ fontSize: 18, letterSpacing: '0.14em', color: 'var(--bone)', margin: 0 }}
+                    style={{ fontSize: 18, color: 'var(--bone)', margin: 0 }}
                   >
                     {memberNumber}
                   </p>
@@ -250,19 +246,16 @@ export function GoldLegacyRedeem() {
                 onClick={() => navigate('/loom')}
                 className="hl-mono"
                 style={{
-                  background: 'transparent',
+                  textDecoration: 'underline', background: 'transparent',
                   border: 0,
                   padding: '12px 0',
                   minHeight: 44,
-                  fontSize: 11,
-                  letterSpacing: '0.26em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   cursor: 'pointer',
                 }}
               >
-                open the thread →
-              </button>
+                Open the thread</button>
             </div>
           ) : (
             /* ── Entry state ── */
@@ -277,14 +270,12 @@ export function GoldLegacyRedeem() {
               <p
                 className="hl-mono"
                 style={{
-                  fontSize: 11,
-                  letterSpacing: '0.26em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   margin: '0 0 28px',
                 }}
               >
-                {`gold legacy · ${PLAN_PRICE.FOUNDER.amount} lifetime`}
+                {`Gold legacy · ${PLAN_PRICE.FOUNDER.amount} lifetime`}
               </p>
 
               {/* Code input */}
@@ -304,10 +295,9 @@ export function GoldLegacyRedeem() {
                 spellCheck={false}
                 style={{
                   width: '100%',
-                  fontFamily: 'var(--mono)',
+                  fontFamily: 'var(--serif)',
                   fontSize: 22,
                   color: 'var(--bone)',
-                  letterSpacing: '0.14em',
                   background: 'transparent',
                   border: 'none',
                   borderBottom: '1px solid var(--rule)',
@@ -326,7 +316,7 @@ export function GoldLegacyRedeem() {
                 <p
                   role="alert"
                   className="hl-mono"
-                  style={{ fontSize: 10, color: 'var(--warm)', margin: '0 0 16px', letterSpacing: '0.04em' }}
+                  style={{ fontSize: 15, color: 'var(--bone)', margin: '0 0 16px' }}
                 >
                   {error}
                 </p>
@@ -351,14 +341,12 @@ export function GoldLegacyRedeem() {
                     <p
                       className="hl-mono"
                       style={{
-                        fontSize: 10,
-                        letterSpacing: '0.32em',
-                        textTransform: 'uppercase',
+                        fontSize: 15,
                         color: 'var(--bone-dim)',
                         margin: '0 0 8px',
                       }}
                     >
-                      certificate of membership
+                      Certificate of membership
                     </p>
                     <p
                       className="hl-serif hl-italic"
@@ -369,7 +357,7 @@ export function GoldLegacyRedeem() {
                     {memberNumber && (
                       <p
                         className="hl-mono"
-                        style={{ fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.1em', margin: 0 }}
+                        style={{ fontSize: 15, color: 'var(--bone-dim)', margin: 0 }}
                       >
                         member #{memberNumber}
                       </p>
@@ -378,11 +366,11 @@ export function GoldLegacyRedeem() {
 
                   {voucherInfo.recipientMessage && (
                     <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--rule)' }}>
-                      <SectionLabel>a note</SectionLabel>
+                      <SectionLabel>A note</SectionLabel>
                       <div style={{ borderLeft: '1px solid var(--rule)', paddingLeft: 16, marginTop: 4 }}>
                         <p
                           className="hl-serif hl-italic"
-                          style={{ fontSize: 14, color: 'var(--bone-dim)', lineHeight: 1.7, margin: 0 }}
+                          style={{ fontSize: 16, color: 'var(--bone-dim)', lineHeight: 1.7, margin: 0 }}
                         >
                           {voucherInfo.recipientMessage}
                         </p>
@@ -391,16 +379,16 @@ export function GoldLegacyRedeem() {
                   )}
 
                   <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--rule)' }}>
-                    <SectionLabel>lifetime benefits</SectionLabel>
+                    <SectionLabel>Lifetime benefits</SectionLabel>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 4 }}>
                       {['Lifetime Access', `${PLAN_STORAGE.FOUNDER} Storage`, 'Priority Support', 'Gold Designation'].map(
                         (b, i) => (
                           <div
                             key={i}
                             className="hl-serif"
-                            style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 13, color: 'var(--bone-dim)' }}
+                            style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 16, color: 'var(--bone-dim)' }}
                           >
-                            <span style={{ color: 'var(--bone-faint)', flexShrink: 0 }}>·</span>
+                            <span style={{ color: 'var(--bone-dim)', flexShrink: 0 }}>·</span>
                             {b}
                           </div>
                         )
@@ -415,29 +403,26 @@ export function GoldLegacyRedeem() {
                         disabled={isRedeeming}
                         className="hl-mono"
                         style={{
-                          background: 'transparent',
+                          textDecoration: 'underline', background: 'transparent',
                           border: 0,
                           padding: '12px 0',
                           minHeight: 44,
-                          fontSize: 11,
-                          letterSpacing: '0.26em',
-                          textTransform: 'uppercase',
-                          color: 'var(--warm)',
+                          fontSize: 15,
+                          color: 'var(--bone)',
                           opacity: isRedeeming ? 0.5 : 1,
                           cursor: isRedeeming ? 'default' : 'pointer',
                           transition: `opacity 180ms ${EASE}`,
                         }}
                       >
-                        {isRedeeming ? 'activating…' : 'activate →'}
+                        {isRedeeming ? 'Activating…' : 'Activate'}
                       </button>
                     ) : (
                       <div>
                         <p
                           className="hl-mono"
                           style={{
-                            fontSize: 10,
-                            letterSpacing: '0.04em',
-                            color: 'var(--bone-faint)',
+                            fontSize: 15,
+                            color: 'var(--bone-dim)',
                             textAlign: 'center',
                             marginBottom: 16,
                           }}
@@ -456,14 +441,14 @@ export function GoldLegacyRedeem() {
                               display: 'block',
                             }}
                           >
-                            sign in
+                            Sign in
                           </Link>
                           <Link
                             to={`/signup?redirect=${encodeURIComponent(`/gold/redeem?code=${code}`)}`}
                             className="hl-btn"
                             style={{ flex: 1, textAlign: 'center', textDecoration: 'none', display: 'block' }}
                           >
-                            begin a thread
+                            Begin a thread
                           </Link>
                         </div>
                       </div>
@@ -479,19 +464,17 @@ export function GoldLegacyRedeem() {
                   disabled={isValidating}
                   className="hl-mono"
                   style={{
-                    background: 'transparent',
+                    textDecoration: 'underline', background: 'transparent',
                     border: 0,
                     padding: 0,
-                    fontSize: 11,
-                    letterSpacing: '0.26em',
-                    textTransform: 'uppercase',
-                    color: 'var(--warm)',
+                    fontSize: 15,
+                    color: 'var(--bone)',
                     opacity: isValidating ? 0.5 : 1,
                     cursor: isValidating ? 'default' : 'pointer',
                     transition: `opacity 180ms ${EASE}`,
                   }}
                 >
-                  {isValidating ? 'checking…' : 'activate →'}
+                  {isValidating ? 'Checking…' : 'Activate'}
                 </button>
               )}
 
@@ -500,22 +483,19 @@ export function GoldLegacyRedeem() {
                   <button
                     className="hl-mono"
                     style={{
-                      background: 'transparent',
+                      textDecoration: 'underline', background: 'transparent',
                       border: 0,
                       padding: 0,
-                      fontSize: 11,
-                      letterSpacing: '0.26em',
-                      textTransform: 'uppercase',
-                      color: 'var(--warm)',
+                      fontSize: 15,
+                      color: 'var(--bone)',
                       opacity: 0.35,
                       pointerEvents: 'none',
                     }}
                   >
-                    activate →
-                  </button>
+                    Activate</button>
 
                   <div style={{ marginTop: 32 }}>
-                    <SectionLabel>gold legacy grants you</SectionLabel>
+                    <SectionLabel>Gold legacy grants you</SectionLabel>
                     <ul
                       style={{
                         listStyle: 'none',

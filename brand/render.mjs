@@ -1,4 +1,4 @@
-// Puts the mark where the website needs it, draws the two link cards, and prints the mark's proof sheet.
+// Puts the mark where the website needs it, draws the link cards, and prints the mark's proof sheet.
 //
 //   node brand/mark/make.mjs    cuts the mark into brand/identity (run that first if the mark changed)
 //   node brand/render.mjs       copies it into the site, renders the icons, the cards and brand/identity/proof.png
@@ -46,29 +46,40 @@ ${css}</style>${body}`;
 //    the wordmark at the foot. The question card is paper, as the page it opens
 //    is, with the mark's dot in the voice brown. It names nobody: the question
 //    and who asked stay behind the link.
+// The ink mark on a screen's paper: the dot is the voice brown.
+const onPaper = inline('mark-ink.svg').replace(/(<circle[^>]*fill=")#070d14/, '$1#8a4f1c');
 const cards = {
   'og/ask.png': page(
-    `<main>${inline('mark-ink.svg').replace(/(<circle[^>]*fill=")#070d14/, '$1#8a4f1c')}<h1>A question from your family.</h1><p>Tap to answer out loud. No app, no account.</p><b>Heirloom</b></main>`,
+    `<main>${onPaper}<h1>A question from your family.</h1><p>Tap to answer out loud. No app, no account.</p><b>Heirloom</b></main>`,
     `body { background: ${PAPER}; color: ${INK}; }
      main { height: 630px; padding: 64px 90px; display: flex; flex-direction: column; }
      svg { width: 120px; height: 120px; margin-left: -5px; }
      h1 { font-size: 76px; line-height: 1.06; margin-top: 44px; max-width: 900px; font-variation-settings: 'opsz' 30; }
      p { font-family: 'Source Serif 4'; font-size: 40px; line-height: 1.2; color: ${INK2}; margin-top: 22px; }
      b { font-family: Fraunces; font-weight: 400; font-size: 40px; letter-spacing: -0.01em; color: ${INK}; margin-top: auto; }`),
-  'og-image.png': page(
-    `<main>${inline('mark.svg')}<h1>Ask someone you&nbsp;love one&nbsp;question.</h1><p>Heirloom</p></main>`,
-    `body { background: ${GROUND}; color: ${BONE}; }
-     main { height: 630px; padding: 64px 90px; display: flex; flex-direction: column; }
-     svg { width: 120px; height: 120px; margin-left: -5px; }
-     h1 { font-size: 76px; line-height: 1.06; margin-top: 44px; max-width: 900px; font-variation-settings: 'opsz' 30; text-wrap: wrap; }
-     p { font-family: Fraunces; font-weight: 400; font-size: 40px; letter-spacing: -0.01em; margin-top: auto; }`),
 };
+
+// The same dark card for everything else a family shares, and for posts. None of them names anybody.
+const dark = (h1, w = 1200, h = 630) => page(
+  `<main>${inline('mark.svg')}<h1>${h1}</h1><p>Heirloom</p></main>`,
+  `body { width: ${w}px; height: ${h}px; background: ${GROUND}; color: ${BONE}; }
+   main { height: ${h}px; padding: ${h > 700 ? '110px 90px' : '64px 90px'}; display: flex; flex-direction: column; }
+   svg { width: ${h > 700 ? 190 : 120}px; height: ${h > 700 ? 190 : 120}px; margin-left: -5px; }
+   h1 { font-size: ${h > 700 ? 116 : 76}px; line-height: 1.06; margin-top: ${h > 700 ? 80 : 44}px; max-width: 900px; font-variation-settings: 'opsz' 30; }
+   p { font-family: Fraunces; font-weight: 400; font-size: ${h > 700 ? 52 : 40}px; letter-spacing: -0.01em; margin-top: auto; }`);
+Object.assign(cards, {
+  'og/entry.png': dark('A family story, shared with&nbsp;you.'),
+  'og/inherit.png': dark('Someone kept this for&nbsp;you.'),
+  'og/milestone.png': dark('Remembered by their&nbsp;family.'),
+  'og/wrapped.png': dark('A year of their&nbsp;stories.'),
+});
 
 // 3. The icons: the cut svg at each size a phone or a browser asks for.
 const icons = [
   ['icons/icon-192.png', 'icon.svg', 192], ['icons/icon-512.png', 'icon.svg', 512],
   ['icons/icon-maskable-192.png', 'icon-maskable.svg', 192], ['icons/icon-maskable-512.png', 'icon-maskable.svg', 512],
   ['icons/apple-touch-icon.png', 'icon.svg', 180], ['brand/mark.png', 'icon.svg', 1024],
+  ['../../../native/store/play-icon-512.png', 'icon.svg', 512],
 ];
 
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -89,6 +100,51 @@ for (const [out, svg, size] of icons) {
   await tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await tab.screenshot({ path: pub(out) });
   console.log(out);
+}
+
+// The mark at the head of an email, which is paper. Mail programs do not draw svg.
+await tab.setViewportSize({ width: 144, height: 144 });
+await tab.setContent(`<body style="margin:0;background:${PAPER}">${onPaper.replace('<svg ', '<svg width="144" height="144" style="display:block" ')}`);
+await tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+await tab.screenshot({ path: pub('brand/mark-paper.png') });
+
+// The pictures a browser shows when it offers to install the site, from the running site:
+//   SITE=http://localhost:3000 node brand/render.mjs
+// The site's own cards are made here too: its record and its headline, at the size of a link card and two posts.
+if (process.env.SITE) {
+  for (const [out, width, height, h1, disc, place] of [
+    ['og-image', 1200, 630, 'font-size:84px;left:64px;top:60px;width:620px', 'width:820px;left:640px;top:-60px', 'bottom:44px'],
+    ['social-square', 1080, 1080, 'font-size:98px;left:64px;top:170px;width:960px', 'width:1120px;left:190px;top:510px', 'top:56px'],
+    ['social-vertical', 1080, 1920, 'font-size:98px;left:64px;top:330px;width:960px', 'width:1400px;left:60px;top:760px', 'top:190px'],
+  ]) {
+    const card = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    await card.goto(process.env.SITE, { waitUntil: 'load' });
+    await card.waitForSelector('.site-disc.wide .disc-groove');
+    await card.evaluate(([h1, disc, place]) => {
+      const site = document.querySelector('main.site');
+      const say = site.querySelector('h1'), rec = site.querySelector('.site-disc.wide .disc'), logo = site.querySelector('.fa-nav a');
+      say.style.cssText = `position:absolute;${h1}`.replace(/font-size:(\w+)/, 'font-size:$1 !important');
+      rec.style.cssText = `position:absolute;${disc}`;
+      logo.style.cssText = `position:absolute;left:64px;${place};display:flex;align-items:center;gap:10px;transform:scale(1.5);transform-origin:left ${place.split(':')[0]}`;
+      const sheet = document.createElement('div');
+      sheet.dataset.sleeve = 'pink';
+      sheet.style.cssText = 'position:fixed;inset:0;z-index:99;overflow:hidden';
+      sheet.append(rec, say, logo);
+      site.append(sheet);
+    }, [h1, disc, place]);
+    await card.evaluate(() => document.fonts.ready);
+    await card.screenshot({ path: pub(`${out}.png`) });
+    await card.close();
+    console.log(`${out}.png`);
+  }
+  for (const [out, path, width, height, deviceScaleFactor] of [['screenshot-wide', '/', 1280, 800, 1], ['screenshot-narrow', '/', 390, 844, 2], ['screenshot-book', '/book-of-answers', 390, 844, 2]]) {
+    const shot = await browser.newPage({ viewport: { width, height }, deviceScaleFactor, reducedMotion: 'reduce' });
+    await shot.goto(process.env.SITE + path, { waitUntil: 'load' });
+    await shot.waitForTimeout(2500);
+    await shot.screenshot({ path: pub(`${out}.png`) });
+    await shot.close();
+    console.log(`${out}.png`);
+  }
 }
 
 // 4. The proof sheet: every cut at the sizes it has to hold, on the grounds it meets, at one pixel to the

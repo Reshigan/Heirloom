@@ -1,4 +1,4 @@
-import { askStep } from '../lib/attribution';
+import { askStep, setOrigin } from '../lib/attribution';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -12,6 +12,8 @@ import { decodeShape, encodeShape } from '../lib/voiceShape';
 import { canRecord, useRecorder, type RecordProblem, type Take } from '../lib/useRecorder';
 import { dropDraft, findDraft, keepDraft } from '../lib/voiceDraft';
 import { marked, personOf, setMark } from '../lib/people';
+import { setClosed } from '../lib/askPages';
+import { sawReplies } from '../lib/herPage';
 import { savedCode } from '../lib/askBackup';
 import { opensOnPaper } from '../lib/paper';
 import { nextQuestion } from '../lib/questions';
@@ -53,6 +55,7 @@ interface OpenAsk {
   hasAudio: boolean; audioType: string | null; transcript: string | null; levels: number[] | null;
   hasQuestionAudio: boolean; questionAudioType: string | null; questionLevels: number[] | null;
   outcome: AskOutcome; justUs: boolean;
+  closed: number; child: string | null;
   replies: Reply[];
 }
 interface Room { token: string; askKey: string; ask: OpenAsk; words: Words; say: (k: WordKey, extra?: Record<string, string>) => string }
@@ -380,7 +383,7 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
 
   return (
     <div ref={root}>
-      <p className="qa-asked">{say('asked')}</p>
+      <p dir="auto" className="qa-asked">{say(ask.child ? 'askedChild' : 'asked', { child: ask.child ?? '' })}</p>
       {/* Stays in view at every step, for anyone who cannot hear the voice. */}
       <h1 dir="auto" className="qa-question" style={{ margin: '6px 0 20px' }}>{ask.question}</h1>
       {ask.why && <p dir="auto" style={{ marginBottom: 24 }}>{ask.why}</p>}
@@ -481,6 +484,12 @@ function Answerer({ room, onDone, onDeclined }: { room: Room; onDone: (mine: boo
   );
 }
 
+/** She came here from the page she keeps (pages/HerPage.tsx). Its key is on this phone already. */
+function Return({ words }: { words: Words }) {
+  const [from] = useState(() => { try { return sessionStorage.getItem('from-page'); } catch { return null; } });
+  return from ? <a className="qa-btn plain" style={{ marginTop: 16 }} href={`/p/${from}`}>{words.herReturn}</a> : null;
+}
+
 /** A plain ending: a line to read, and nothing that has to be done. */
 function Ending({ title, lines, children }: { title: string; lines: string[]; children?: React.ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -490,6 +499,7 @@ function Ending({ title, lines, children }: { title: string; lines: string[]; ch
       <h1 ref={heading} tabIndex={-1} className="qa-focus qa-question">{title}</h1>
       {lines.map((l) => <p key={l}>{l}</p>)}
       {children}
+      <Return words={en} />
     </div>
   );
 }
@@ -601,6 +611,8 @@ function Mine({ room, onChanged, onGone, onNotMe }: { room: Room; onChanged: () 
   const { token, ask, words, say } = room;
   const [answering, setAnswering] = useState(false);
   const [sent, setSent] = useState(false);
+  // Everything here has now been on her screen, her own reply included: her page need not announce it.
+  useEffect(() => { sawReplies(token, ask.replies[ask.replies.length - 1]?.id); }, [token, ask.replies]);
   const last = [...ask.replies].reverse().find((r) => r.name && r.name !== ask.toName);
   return (
     <article>
@@ -625,6 +637,7 @@ function Mine({ room, onChanged, onGone, onNotMe }: { room: Room; onChanged: () 
         <TakeBack room={room} onGone={onGone} />
       </section>
       <button type="button" className="qa-btn plain" style={{ marginTop: 24 }} onClick={onNotMe}>{say('notThem')}</button>
+      <div><Return words={words} /></div>
     </article>
   );
 }
@@ -634,13 +647,14 @@ function Mine({ room, onChanged, onGone, onNotMe }: { room: Room; onChanged: () 
 function Answered({ room, onChanged, onMine }: { room: Room; onChanged: () => void; onMine: () => void }) {
   const { token, askKey, ask, words, say } = room;
   const { asker } = ask;
-  // Nothing here may invite an answer from someone who has died.
-  const died = asker && personOf(ask.toName).rest === 'died';
+  // Nothing here may invite an answer from someone who has died. The asker's phone knows; any other
+  // phone is told only that this one is closed.
+  const died = ask.closed === 2 || (asker && personOf(ask.toName).rest === 'died');
   // What comes next waits until the answer has been heard once. A later visit does not wait.
   const [heardBefore] = useState(() => !ask.hasAudio || marked('heard', token));
   const [heard, setHeard] = useState(heardBefore);
   const [said, setSaid] = useState<{ kind: 'voice' | 'text'; name: string } | null>(null);
-  const [hard, setHard] = useState(() => marked('hard', token));
+  const [hard, setHard] = useState(() => marked('hard', token) || ask.closed === 1);
   const isAuthenticated = useAuthStore((st) => st.isAuthenticated);
   const link = askLink(token, askKey);
   // The marker only chooses which page greets them. It opens nothing by itself.
@@ -698,21 +712,26 @@ function Answered({ room, onChanged, onMine }: { room: Room; onChanged: () => vo
             )}
           </section>}
 
-          {asker && !died && <Next ask={ask} hard={hard} ready={Boolean(said) || heardBefore} onHard={() => { setHard(true); setMark('hard', token); }} />}
+          {asker && !died && <Next ask={ask} hard={hard} ready={Boolean(said) || heardBefore} onHard={() => {
+            setHard(true); setMark('hard', token);
+            // The other phones stop suggesting more too. If this does not get through, the next visit to /ask sends it.
+            void askApi.list().then(({ data }) => { const a = data.asks.find((x) => x.token === token); return a && setClosed([a], 1); }).catch(() => {});
+          }} />}
 
           <section className="qa-section qa-stack">
             {ask.justUs ? <p>{say('askedJustUs')}</p> : (
               <button type="button" className="qa-btn" onClick={() => spread.share(say(ask.hasAudio ? 'shareText' : 'shareWritten', { question: ask.question }))}>{words.share}</button>
             )}
             {spread.note}
-            {!asker && (
+            {/* Not after something private, something hard, or a death. */}
+            {!asker && !ask.justUs && !ask.closed && (
               <>
                 <p style={{ marginTop: 24 }}>{words.whoElse}</p>
-                {isAuthenticated ? <Link to="/ask/new" className="qa-btn">{words.askThem}</Link> : (
+                {isAuthenticated ? <Link to="/ask/new" className="qa-btn" onClick={() => setOrigin(token)}>{words.askThem}</Link> : (
                   // A full page load on purpose: captureRef() reads ?ref= at boot, which
                   // is how a signup that started on this page gets counted.
                   // Someone who came by a printed code (?ref=book) is counted as that, not as 'answer'.
-                  <a href={`/signup?redirect=%2Fask%2Fnew&ref=${new URLSearchParams(window.location.search).get('ref') === 'book' ? 'book' : 'answer'}`} className="qa-btn">{words.askThem}</a>
+                  <a href={`/signup?redirect=%2Fask%2Fnew&ref=${new URLSearchParams(window.location.search).get('ref') === 'book' ? 'book' : 'answer'}`} className="qa-btn" onClick={() => setOrigin(token)}>{words.askThem}</a>
                 )}
               </>
             )}
@@ -807,6 +826,7 @@ export function AskAnswer() {
         hasAudio: s.hasAudio, audioType: s.audioType, transcript: await open(s.transcript), levels: await shape(s.shape),
         hasQuestionAudio: s.hasQuestionAudio, questionAudioType: s.questionAudioType, questionLevels: await shape(s.questionShape),
         outcome: s.outcome, justUs: s.justUs,
+        closed: s.closed ?? 0, child: await open(s.forName ?? null),
         // Anyone with the link can add a reply. A broken one must not hide the answer.
         replies: await Promise.all(s.replies.map(async (r) => {
           try {

@@ -74,6 +74,7 @@ const CardView = lazy(() => import('./pages/CardView').then(m => ({ default: m.C
 const MemoryCards = lazy(() => import('./pages/MemoryCards').then(m => ({ default: m.MemoryCards })));
 const NoteRead = lazy(() => import('./pages/NoteRead').then(m => ({ default: m.NoteRead })));
 const Ask = lazy(() => import('./pages/Ask').then(m => ({ default: m.Ask })));
+const HerPage = lazy(() => import('./pages/HerPage').then(m => ({ default: m.HerPage })));
 const AskAnswer = lazy(() => import('./pages/AskAnswer').then(m => ({ default: m.AskAnswer })));
 const BookOffer = lazy(() => import('./pages/BookOffer').then(m => ({ default: m.BookOffer })));
 const Voices = lazy(() => import('./pages/Voices').then(m => ({ default: m.Voices })));
@@ -362,6 +363,7 @@ export default function App() {
                                                             <Route path="/m/:token" element={<MemorialPublic />} />
                                                             <Route path="/note/:token" element={<NoteRead />} />
           <Route path="/q/:token" element={<AskAnswer />} />
+          <Route path="/p/:token" element={<HerPage />} />
           <Route path="/book-of-answers" element={<BookOffer />} />
           {/* Everything that used to sell something now lands on the one thing sold: the book. */}
           {['/pricing', '/gift', '/gift/year', '/gift/success', '/gift-subscriptions', '/founder', '/book-builder', '/book-builder/success'].map((p) => (

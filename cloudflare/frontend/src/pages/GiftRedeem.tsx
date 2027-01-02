@@ -2,9 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/authStore';
-import { ClothShell } from '../loom/components/ClothShell';
-import { HLogo } from '../loom/components/HLogo';
-import { SectionLabel, WaxSeal } from '../loom/cosmic/CosmicUI';
+import { Field, FormError, PublicPage } from '../components/PublicPage';
+import { usePageMeta } from '../lib/usePageMeta';
 import api from '../services/api';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -19,37 +18,9 @@ interface VoucherInfo {
   expiresAt: string;
 }
 
-import { EASE } from '../loom/motion';
-
-// The glowing warm ∞ — the ceremony mark at the top of the rite.
-function CeremonyMark() {
-  return (
-    <div aria-hidden style={{ display: 'flex', justifyContent: 'center', marginBottom: 30 }}>
-      <WaxSeal size={30} />
-    </div>
-  );
-}
-
-// Mono warm meta line — uppercase 0.26em, the ceremony's voice.
-function CeremonyMeta({ children }: { children: React.ReactNode }) {
-  return (
-    <p
-      className="hl-mono"
-      style={{
-        fontSize: 11,
-        letterSpacing: '0.2em',
-        textTransform: 'uppercase',
-        color: 'var(--warm)',
-        margin: '0 0 22px',
-      }}
-    >
-      {children}
-    </p>
-  );
-}
-
 // ── GiftRedeem ────────────────────────────────────────────────────────────────
 export function GiftRedeem() {
+  usePageMeta('Open your gift', 'Open a Heirloom gift with its code.');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -86,12 +57,12 @@ export function GiftRedeem() {
         if (data.valid) {
           setVoucherInfo(data.voucher);
         } else {
-          setError(data.error || 'Invalid voucher code.');
+          setError(data.error || 'We do not know that code. Please check it.');
         }
       }
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
-        setError('Failed to validate voucher code.');
+        setError('The code could not be checked. Please try again.');
       }
     } finally {
       if (!signal?.aborted) setIsValidating(false);
@@ -116,10 +87,10 @@ export function GiftRedeem() {
         queryClient.invalidateQueries({ queryKey: ['limits'] });
         setRedeemSuccess(true);
       } else {
-        setError(data.error || 'Failed to redeem voucher.');
+        setError(data.error || 'The gift could not be opened. Please try again.');
       }
     } catch {
-      setError('Failed to redeem voucher.');
+      setError('The gift could not be opened. Please try again.');
     } finally {
       setIsRedeeming(false);
     }
@@ -128,315 +99,42 @@ export function GiftRedeem() {
   const formatTier = (tier: string) =>
     tier.charAt(0).toUpperCase() + tier.slice(1).toLowerCase();
 
-  // the ceremony's primary verb — italic display serif, copper
-  const ctaStyle = (enabled: boolean): React.CSSProperties => ({
-    background: 'transparent',
-    border: 0,
-    padding: 0,
-    fontFamily: 'var(--serif-display)',
-    fontStyle: 'italic',
-    fontWeight: 360,
-    fontSize: 19,
-    color: 'var(--warm)',
-    opacity: enabled ? 1 : 0.45,
-    cursor: enabled ? 'pointer' : 'default',
-    minHeight: 44,
-    transition: `opacity 180ms ${EASE}`,
-  });
+  const months = (n: number) => `${n} month${n > 1 ? 's' : ''}`;
+  const here = encodeURIComponent(`/gift/redeem?code=${code}`);
 
+  if (redeemSuccess) {
+    return (
+      <PublicPage title="Your gift is open" sub={`Your ${formatTier(voucherInfo?.tier || '')} plan is active${voucherInfo?.durationMonths ? ` for ${months(voucherInfo.durationMonths)}` : ''}.`}>
+        <button type="button" className="fa-btn" onClick={() => navigate('/ask')}>Go to your people</button>
+      </PublicPage>
+    );
+  }
   return (
-    <ClothShell topbarLeft={<HLogo href="/" />} topbarCenter="redeem">
-      {/* centered ceremony field — vast air */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: 'calc(100% - 73px)',
-          padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)',
-        }}
-      >
-        <div
-          style={{
-            textAlign: 'center',
-            maxWidth: 'var(--page-max-focus)',
-            width: '100%',
-            border: '1px solid var(--rule)',
-            borderRadius: 0,
-            padding: 'clamp(32px, 6vw, 56px) clamp(24px, 5vw, 48px)',
-          }}
-        >
-
-          {redeemSuccess ? (
-            // ── Success state — the rite completed ─────────────────────────
-            <div role="status">
-              <CeremonyMark />
-              <CeremonyMeta>activated</CeremonyMeta>
-              <h1
-                className="hl-tight"
-                style={{
-                  fontFamily: 'var(--serif-display)',
-                  fontSize: 'clamp(24px, 5vw, 34px)',
-                  fontWeight: 500,
-                  color: 'var(--bone)',
-                  margin: '0 0 18px',
-                }}
-              >
-                Your thread is live.
-              </h1>
-              <p
-                className="hl-serif"
-                style={{
-                  fontStyle: 'italic',
-                  fontSize: 'var(--type-body)',
-                  color: 'var(--bone-dim)',
-                  margin: '0 0 36px',
-                  lineHeight: 1.7,
-                  fontWeight: 300,
-                }}
-              >
-                Your {formatTier(voucherInfo?.tier || '')} thread is now active.
-                {voucherInfo?.durationMonths
-                  ? ` ${voucherInfo.durationMonths} month${voucherInfo.durationMonths > 1 ? 's' : ''} to fill it.`
-                  : ''}
-              </p>
-              <button
-                onClick={() => navigate('/loom/today')}
-                style={ctaStyle(true)}
-              >
-                open the thread →
-              </button>
-            </div>
+    <PublicPage title={voucherInfo?.recipientName ? `A gift for ${voucherInfo.recipientName}` : 'Open your gift'}>
+      <form onSubmit={(e) => { e.preventDefault(); void validateCode(code); }} noValidate style={{ display: 'grid', gap: 16 }}>
+        <Field
+          id="g-code" label="The code on your gift" type="text" autoComplete="off" spellCheck={false} autoCapitalize="characters" placeholder="HRLM-XXXX-XXXX-XXXX"
+          value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(null); setVoucherInfo(null); }} onBlur={() => validateCode(code)}
+        />
+        <FormError>{error}</FormError>
+        {!voucherInfo ? <button type="submit" className="fa-btn" disabled={isValidating || code.length < 10}>{isValidating ? 'Checking…' : 'Check the code'}</button> : null}
+      </form>
+      {voucherInfo ? (
+        <>
+          {voucherInfo.fromName ? <p style={{ margin: 0 }}>From <bdi>{voucherInfo.fromName}</bdi></p> : null}
+          {voucherInfo.recipientMessage ? <p dir="auto" style={{ margin: 0 }}>“{voucherInfo.recipientMessage}”</p> : null}
+          <p className="fa-note">The {formatTier(voucherInfo.tier)} plan for {months(voucherInfo.durationMonths)}. Open it before {new Date(voucherInfo.expiresAt).toLocaleDateString()}.</p>
+          {isAuthenticated ? (
+            <button type="button" className="fa-btn" onClick={handleRedeem} disabled={isRedeeming}>{isRedeeming ? 'Opening…' : 'Open the gift'}</button>
           ) : (
-            // ── Redeem ceremony ────────────────────────────────────────────
             <>
-              <CeremonyMark />
-              <CeremonyMeta>
-                {voucherInfo?.recipientName
-                  ? `a gift for ${voucherInfo.recipientName}`
-                  : 'a gift for you'}
-              </CeremonyMeta>
-              <h1
-                className="hl-tight"
-                style={{
-                  fontFamily: 'var(--serif-display)',
-                  fontSize: 'clamp(24px, 5vw, 34px)',
-                  fontWeight: 500,
-                  color: 'var(--bone)',
-                  margin: '0 0 32px',
-                }}
-              >
-                Your gift is here.
-              </h1>
-
-              {/* Code input — underline-only, centered, warm caret */}
-              <input
-                type="text"
-                aria-label="Gift code"
-                value={code}
-                onChange={(e) => {
-                  setCode(e.target.value.toUpperCase());
-                  setError(null);
-                  setVoucherInfo(null);
-                }}
-                onBlur={() => validateCode(code)}
-                placeholder="HRLM-XXXX-XXXX-XXXX"
-                className="hl-mono"
-                style={{
-                  fontSize: 24,
-                  letterSpacing: '0.16em',
-                  textAlign: 'center',
-                  width: '100%',
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: '1px solid var(--rule)',
-                  outline: 'none',
-                  padding: '10px 0',
-                  marginBottom: 24,
-                  color: 'var(--bone)',
-                  caretColor: 'var(--warm)',
-                  fontFamily: 'var(--mono)',
-                }}
-                autoComplete="off"
-                spellCheck={false}
-              />
-
-              {/* Error — inline mono warm, never a toast */}
-              {error && (
-                <p
-                  role="alert"
-                  className="hl-mono"
-                  style={{
-                    fontSize: 11,
-                    letterSpacing: '0.14em',
-                    textTransform: 'uppercase',
-                    color: 'var(--warm)',
-                    margin: '0 0 20px',
-                    textAlign: 'center',
-                  }}
-                >
-                  {error}
-                </p>
-              )}
-
-              {/* Voucher detail — the gift's particulars */}
-              {voucherInfo && (
-                <div
-                  style={{
-                    textAlign: 'left',
-                    borderTop: '1px solid var(--rule)',
-                    paddingTop: 28,
-                    marginBottom: 28,
-                  }}
-                >
-                  <SectionLabel>the gift</SectionLabel>
-
-                  {voucherInfo.fromName && (
-                    <p
-                      style={{
-                        fontFamily: 'var(--serif)',
-                        fontSize: 15,
-                        color: 'var(--bone-dim)',
-                        margin: '8px 0 16px',
-                        fontWeight: 300,
-                      }}
-                    >
-                      from{' '}
-                      <span style={{ color: 'var(--bone)' }}>
-                        {voucherInfo.fromName}
-                      </span>
-                    </p>
-                  )}
-
-                  {voucherInfo.recipientMessage && (
-                    <div
-                      style={{
-                        borderLeft: '3px solid var(--warm)',
-                        paddingLeft: 16,
-                        marginBottom: 24,
-                      }}
-                    >
-                      <p
-                        style={{
-                          fontFamily: 'var(--serif)',
-                          fontStyle: 'italic',
-                          color: 'var(--bone-dim)',
-                          fontSize: 14,
-                          lineHeight: 1.7,
-                          margin: 0,
-                          fontWeight: 300,
-                        }}
-                      >
-                        &ldquo;{voucherInfo.recipientMessage}&rdquo;
-                      </p>
-                    </div>
-                  )}
-
-                  <div style={{ marginBottom: 28 }}>
-                    {[
-                      { label: 'plan',     value: formatTier(voucherInfo.tier) },
-                      { label: 'duration', value: `${voucherInfo.durationMonths} month${voucherInfo.durationMonths > 1 ? 's' : ''}` },
-                      { label: 'expires',  value: new Date(voucherInfo.expiresAt).toLocaleDateString() },
-                    ].map(({ label, value }) => (
-                      <div
-                        key={label}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          padding: '12px 0',
-                          borderBottom: '1px solid var(--rule)',
-                        }}
-                      >
-                        <span
-                          className="hl-mono"
-                          style={{
-                            fontSize: 10,
-                            letterSpacing: '0.14em',
-                            textTransform: 'uppercase',
-                            color: 'var(--bone-faint)',
-                          }}
-                        >
-                          {label}
-                        </span>
-                        <span
-                          style={{
-                            fontFamily: 'var(--serif)',
-                            fontSize: 14,
-                            color: 'var(--bone-dim)',
-                            fontWeight: 300,
-                          }}
-                        >
-                          {value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {isAuthenticated ? (
-                    <button
-                      onClick={handleRedeem}
-                      disabled={isRedeeming}
-                      style={ctaStyle(!isRedeeming)}
-                    >
-                      {isRedeeming ? 'activating…' : 'open the gift'}
-                    </button>
-                  ) : (
-                    <div>
-                      <p
-                        className="hl-mono"
-                        style={{
-                          textAlign: 'center',
-                          fontSize: 10,
-                          letterSpacing: '0.18em',
-                          textTransform: 'uppercase',
-                          color: 'var(--bone-faint)',
-                          marginBottom: 16,
-                        }}
-                      >
-                        sign in or create an account to open
-                      </p>
-                      <div style={{ display: 'flex', gap: 12 }}>
-                        <Link
-                          to={`/login?redirect=${encodeURIComponent(`/gift/redeem?code=${code}`)}`}
-                          className="hl-btn ghost"
-                          style={{
-                            flex: 1,
-                            textAlign: 'center',
-                            textDecoration: 'none',
-                            color: 'var(--bone)',
-                          }}
-                        >
-                          sign in
-                        </Link>
-                        <Link
-                          to={`/signup?redirect=${encodeURIComponent(`/gift/redeem?code=${code}`)}`}
-                          className="hl-btn"
-                          style={{ flex: 1, textAlign: 'center', textDecoration: 'none' }}
-                        >
-                          begin a thread
-                        </Link>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Validate CTA — shown before a gift resolves */}
-              {!voucherInfo && (
-                <button
-                  onClick={() => validateCode(code)}
-                  disabled={isValidating || code.length < 10}
-                  style={ctaStyle(!(isValidating || code.length < 10))}
-                >
-                  {isValidating ? 'checking…' : 'open →'}
-                </button>
-              )}
+              <Link className="fa-btn" to={`/signup?redirect=${here}`}>Create an account to open it</Link>
+              <Link className="fa-link" to={`/login?redirect=${here}`}>I have an account already</Link>
             </>
           )}
-        </div>
-      </div>
-    </ClothShell>
+        </>
+      ) : null}
+    </PublicPage>
   );
 }
 

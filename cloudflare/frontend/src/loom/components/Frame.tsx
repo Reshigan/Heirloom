@@ -59,7 +59,7 @@ export function SecurityDot({ size = 6 }: { size?: number }) {
         // ok: small filled neutral square. alert: WarmDot pattern — square,
         // 1px copper stroke, transparent fill (copper as signal stroke, never fill).
         background: isGreen ? 'var(--bone-dim)' : 'transparent',
-        border: isGreen ? 'none' : '1px solid var(--warm)',
+        border: isGreen ? 'none' : '1px solid var(--bone-dim)',
         borderRadius: 0,
         flexShrink: 0,
         verticalAlign: 'middle',
@@ -144,9 +144,8 @@ export function UserMenu() {
           border: '1px solid var(--rule)',
           borderRadius: 0,
           color: 'var(--bone-dim)',
-          fontFamily: 'var(--mono)',
-          fontSize: 10,
-          letterSpacing: '0.06em',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
@@ -180,23 +179,23 @@ export function UserMenu() {
         }}
       >
         <div style={{ padding: '14px 16px 12px', borderBottom: '1px solid var(--rule)' }}>
-          <p style={{ margin: 0, fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', fontWeight: 300, lineHeight: 1.3 }}>
+          <p style={{ margin: 0, fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)', fontWeight: 300, lineHeight: 1.3 }}>
             {user.firstName} {user.lastName}
           </p>
-          <p style={{ margin: '4px 0 0', fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.08em' }}>
+          <p style={{ margin: '4px 0 0', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
             {user.email}
           </p>
         </div>
         <div style={{ padding: '6px 0', borderBottom: '1px solid var(--rule)' }}>
-          <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/family"             className="hl-menu-item" onClick={() => setOpen(false)}>family</Link>
-          <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/settings"           className="hl-menu-item" onClick={() => setOpen(false)}>settings</Link>
-          <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/billing"            className="hl-menu-item" onClick={() => setOpen(false)}>billing</Link>
-          <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/help"               className="hl-menu-item" onClick={() => setOpen(false)}>help &amp; support</Link>
+          <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/family"             className="hl-menu-item" onClick={() => setOpen(false)}>Family</Link>
+          <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/settings"           className="hl-menu-item" onClick={() => setOpen(false)}>Settings</Link>
+          <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/billing"            className="hl-menu-item" onClick={() => setOpen(false)}>Billing</Link>
+          <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/help"               className="hl-menu-item" onClick={() => setOpen(false)}>Help &amp; support</Link>
         </div>
         <div style={{ padding: '6px 0' }}>
           <button ref={registerItem} role="menuitem" tabIndex={-1} type="button" className="hl-menu-item danger"
             onClick={() => { setOpen(false); logout(); }}>
-            sign out
+            Sign out
           </button>
         </div>
       </div>
@@ -329,14 +328,14 @@ export function Frame({ left, right, trial, showEdge = true, children }: FramePr
         style={{
           position: 'absolute', top: -100, left: 8, zIndex: 100,
           padding: '8px 16px', background: 'var(--ink)', color: 'var(--bone)',
-          fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.08em',
+          fontFamily: 'var(--serif)', fontSize: 15, 
           textDecoration: 'none', border: '1px solid var(--bone-dim)',
           transition: 'top 180ms var(--ease)',
         }}
         onFocus={e => (e.currentTarget.style.top = '8px')}
         onBlur={e => (e.currentTarget.style.top = '-100px')}
       >
-        skip to content
+        Skip to content
       </a>
       {/* Loom 3 absolute topbar — no nav links */}
       <div className="hl-topbar">
@@ -344,17 +343,17 @@ export function Frame({ left, right, trial, showEdge = true, children }: FramePr
           <HLogo size={18} wordmark href="/loom/pwa" />
           {label !== 'heirloom' && (
             <>
-              <span className="hl-topbar-label" style={{ color: 'var(--bone-low)' }}>·</span>
+              <span className="hl-topbar-label" style={{ color: 'var(--bone-dim)' }}>·</span>
               <span className="hl-topbar-label" style={{ color: 'var(--bone)' }}>{label}</span>
             </>
           )}
           {trial && (
             <>
-              <span className="hl-topbar-label" aria-hidden style={{ color: 'var(--bone-low)' }}>·</span>
+              <span className="hl-topbar-label" aria-hidden style={{ color: 'var(--bone-dim)' }}>·</span>
               {/* STATIC ambient line — no days-remaining, no color/size escalation.
                   Inherits the topbar's JetBrains Mono uppercase letterspacing; bone-faint. */}
-              <Link to="/billing" className="hl-topbar-label hl-topbar-action" style={{ color: 'var(--bone-faint)', textDecoration: 'none' }}>
-                free thread · keep it forever
+              <Link to="/billing" className="hl-topbar-label hl-topbar-action" style={{ color: 'var(--bone-dim)', textDecoration: 'none' }}>
+                Free thread · keep it forever
               </Link>
             </>
           )}
@@ -380,24 +379,21 @@ export function Frame({ left, right, trial, showEdge = true, children }: FramePr
               className="hl-topbar-action"
               style={{
                 background: 'transparent',
-                border: '1px solid var(--rule-warm)',
-                color: 'var(--warm)',
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
+                border: '1px solid var(--bone-dim)',
+                color: 'var(--bone)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
                 padding: '3px 10px',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
               }}
             >
-              update →
-            </button>
+              Update</button>
           )}
           {right ? (
             <span className="hl-link warm hl-topbar-action">{right}</span>
           ) : (
-            <Link to="/capture" className="hl-link warm hl-topbar-action">speak something →</Link>
+            <Link to="/capture" className="hl-link warm hl-topbar-action">Speak something</Link>
           )}
           <SecurityDot />
           {/* user-initial avatar retired from chrome — account + sign-out on the "you" tab */}

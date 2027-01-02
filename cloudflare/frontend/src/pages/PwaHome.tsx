@@ -80,15 +80,14 @@ export function PwaMenu() {
           border: '1px solid var(--rule)',
           borderRadius: 0,
           color: 'var(--bone)',
-          fontFamily: 'var(--mono)',
-          fontSize: 12,
-          letterSpacing: '0.04em',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
           cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           touchAction: 'manipulation',
           transition: 'border-color 180ms var(--ease)',
         }}
-        onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--warm)')}
+        onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--bone)')}
         onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--rule)')}
       >
         {initials}
@@ -116,10 +115,10 @@ export function PwaMenu() {
         }}
       >
         <div style={{ padding: '6px 8px 12px', borderBottom: '1px solid var(--rule)', marginBottom: 10 }}>
-          <p style={{ margin: 0, fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', fontWeight: 400 }}>
+          <p style={{ margin: 0, fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)', fontWeight: 400 }}>
             {user.firstName} {user.lastName}
           </p>
-          <p style={{ margin: '2px 0 0', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--bone-dim)', letterSpacing: '0.04em' }}>
+          <p style={{ margin: '2px 0 0', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
             {user.email}
           </p>
         </div>
@@ -145,19 +144,16 @@ export function PwaMenu() {
             style={{
               display: 'block',
               padding: '9px 8px',
-              fontFamily: 'var(--mono)',
-              fontSize: 12,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
               color: 'var(--bone-dim)',
-              textDecoration: 'none',
+              textDecoration: 'underline',
               transition: 'color 180ms var(--ease)',
             }}
             onMouseEnter={e => (e.currentTarget.style.color = 'var(--bone)')}
             onMouseLeave={e => (e.currentTarget.style.color = 'var(--bone-dim)')}
           >
-            {item.label} →
-          </Link>
+            {item.label}</Link>
         ))}
 
         <button
@@ -177,17 +173,15 @@ export function PwaMenu() {
             border: 'none',
             borderTop: '1px solid var(--rule)',
             cursor: 'pointer',
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             transition: 'color 180ms var(--ease)',
           }}
           onMouseEnter={e => (e.currentTarget.style.color = 'var(--warm)')}
           onMouseLeave={e => (e.currentTarget.style.color = 'var(--bone-faint)')}
         >
-          sign out
+          Sign out
         </button>
       </div>
     </div>
@@ -202,7 +196,7 @@ function FirstThreadPrompt({ prompt }: { prompt: string }) {
   const P = 'clamp(20px, 5vw, 28px)';
   return (
     <div style={{ padding: `clamp(40px, 9vw, 64px) ${P}`, maxWidth: 560, margin: '0 auto', paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}>
-      <div className="hl-eyebrow" style={{ marginBottom: 18, color: 'var(--warm)' }}>
+      <div className="hl-eyebrow" style={{ marginBottom: 18, color: 'var(--bone)' }}>
         entry no. 0001
       </div>
       <h2 className="loom-display hl-tight" style={{
@@ -227,27 +221,26 @@ function FirstThreadPrompt({ prompt }: { prompt: string }) {
         borderLeft: '1px solid var(--rule)',
         marginBottom: 28,
       }}>
-        <div className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>
-          sealed · delivery: your choice
+        <div className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
+          Sealed · delivery: your choice
         </div>
         {/* ponytail: dropped the ∞ glyph — BottomNav already renders the singular mark on this authed surface */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span className="hl-serif" style={{ fontSize: 13, fontWeight: 300, fontStyle: 'italic', color: 'var(--bone-dim)' }}>
+          <span className="hl-serif" style={{ fontSize: 16, fontWeight: 300, color: 'var(--bone-dim)' }}>
             your first letter — written today
           </span>
         </div>
       </div>
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 36 }}>
-        <Link to="/capture" className="hl-btn" style={{ fontSize: 13, padding: '11px 20px' }}>
-          Speak your first memory →
-        </Link>
+        <Link to="/capture" className="hl-btn" style={{ fontSize: 16, padding: '11px 20px' }}>
+          Speak your first memory</Link>
       </div>
 
       {prompt && (
         <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 16 }}>
-          <div className="hl-eyebrow" style={{ marginBottom: 8, color: 'var(--bone-faint)' }}>the listener</div>
-          <p className="hl-serif" style={{ fontSize: 14, fontStyle: 'italic', color: 'var(--bone-faint)', lineHeight: 1.7, margin: 0 }}>
+          <div className="hl-eyebrow" style={{ marginBottom: 8, color: 'var(--bone-dim)' }}>the listener</div>
+          <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', lineHeight: 1.7, margin: 0 }}>
             {prompt}
           </p>
         </div>
@@ -311,7 +304,7 @@ function AuthHome({
         <h2 className="loom-display hl-tight" style={{ fontSize: 'clamp(24px, 6vw, 30px)', fontWeight: 500, color: 'var(--bone)', margin: '0 0 24px', lineHeight: 1.15 }}>
           {greeting}
         </h2>
-        <Link to="/signup" className="hl-btn" style={{ fontSize: 13 }}>Begin free →</Link>
+        <Link to="/signup" className="hl-btn" style={{ fontSize: 16 }}>Begin free</Link>
       </div>
     );
   }
@@ -320,13 +313,13 @@ function AuthHome({
   if (count === 0 && (role === 'reader' || role === 'successor')) {
     return (
       <div style={{ padding: `clamp(40px, 9vw, 64px) ${P}`, maxWidth: 480, margin: '0 auto', paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}>
-        <span className="hl-eyebrow" style={{ display: 'block', marginBottom: 18, color: 'var(--warm)' }}>
+        <span className="hl-eyebrow" style={{ display: 'block', marginBottom: 18, color: 'var(--bone)' }}>
           {role === 'successor' ? 'heir' : 'reader'}
         </span>
         <h2 className="loom-display hl-tight" style={{ fontSize: 'clamp(24px, 6vw, 30px)', fontWeight: 500, lineHeight: 1.15, margin: '0 0 18px', color: 'var(--bone)' }}>
           This thread was kept for you.
         </h2>
-        <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', lineHeight: 1.75, margin: 0 }}>
+        <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', lineHeight: 1.75, margin: 0 }}>
           You are now one of its keepers.
         </p>
       </div>
@@ -400,20 +393,20 @@ function AuthHome({
           <Link to={echoRoute} className="hl-mono" style={{
             display: 'block',
             marginBottom: 12,
-            fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase',
-            color: 'var(--bone-faint)', textDecoration: 'none',
+            fontSize: 15, 
+            color: 'var(--bone-dim)', textDecoration: 'underline',
           }}>
-            one year ago today —
+            One year ago today —
           </Link>
         )}
 
         {/* Warm mono eyebrow — the Listener (or, on the first session, the author's own thread) */}
         <div className="hl-mono" style={{
           marginBottom: 18,
-          fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase',
-          color: ownFirstThread ? 'var(--bone-faint)' : 'var(--warm)',
+          fontSize: 15, 
+          color: ownFirstThread ? 'var(--bone-dim)' : 'var(--bone)',
         }}>
-          {ownFirstThread ? 'your first entry' : isReadOnly ? 'the deep' : 'the listener asks'}
+          {ownFirstThread ? 'Your first entry' : isReadOnly ? 'The deep' : 'The listener asks'}
         </div>
 
         {/* The hero line — the author's own first line on session one, else the rotating prompt */}
@@ -446,15 +439,15 @@ function AuthHome({
             style={{
               padding: '16px 28px', minHeight: 44,
               background: 'transparent',
-              border: '1px solid var(--warm)',
+              border: '1px solid var(--bone-dim)',
               borderRadius: 0,
-              color: 'var(--warm)',
-              fontFamily: 'var(--mono)',
-              fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase',
+              color: 'var(--bone)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15, 
               cursor: 'pointer',
             }}
           >
-            {isReadOnly ? 'open' : 'write'}
+            {isReadOnly ? 'Open' : 'Write'}
           </button>
           {!isReadOnly && (
             <button
@@ -464,15 +457,15 @@ function AuthHome({
               style={{
                 padding: '16px 28px', minHeight: 44,
                 background: 'transparent',
-                border: '1px solid var(--warm)',
+                border: '1px solid var(--bone-dim)',
                 borderRadius: 0,
-                color: 'var(--warm)',
-                fontFamily: 'var(--mono)',
-                fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase',
+                color: 'var(--bone)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15, 
                 cursor: 'pointer',
               }}
             >
-              speak
+              Speak
             </button>
           )}
         </div>
@@ -500,8 +493,8 @@ function AuthHome({
         {/* Quiet status foot — presence line (since · memories · hands weaving) */}
         <div className="hl-mono" style={{
           marginTop: 40,
-          fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase',
-          color: 'var(--bone-faint)',
+          fontSize: 15, 
+          color: 'var(--bone-dim)',
         }}>
           {status}
         </div>
@@ -510,7 +503,7 @@ function AuthHome({
         {!isReadOnly && memberCount === 1 && (
           <p className="hl-serif" style={{
             marginTop: 16,
-            fontSize: 13, fontWeight: 300, fontStyle: 'italic',
+            fontSize: 16, fontWeight: 300, 
             color: 'var(--bone-dim)', lineHeight: 1.6,
           }}>
             This thread is yours alone. A bloodline needs more than one hand.

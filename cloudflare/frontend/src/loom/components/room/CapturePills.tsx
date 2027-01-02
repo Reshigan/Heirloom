@@ -21,8 +21,8 @@ export function CapturePills({
   speakHref = '/record',
   onWrite,
   onSpeak,
-  writeLabel = 'write →',
-  speakLabel = 'speak →',
+  writeLabel = 'Write',
+  speakLabel = 'Speak',
   className,
 }: CapturePillsProps) {
   return (
@@ -31,20 +31,20 @@ export function CapturePills({
       style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}
     >
       {onWrite ? (
-        <button type="button" onClick={onWrite} className="hl-btn" style={{ fontSize: 13, padding: '11px 20px' }}>
+        <button type="button" onClick={onWrite} className="hl-btn" style={{ fontSize: 16, padding: '11px 20px' }}>
           {writeLabel}
         </button>
       ) : (
-        <Link to={writeHref} className="hl-btn" style={{ fontSize: 13, padding: '11px 20px' }}>
+        <Link to={writeHref} className="hl-btn" style={{ fontSize: 16, padding: '11px 20px' }}>
           {writeLabel}
         </Link>
       )}
       {onSpeak ? (
-        <button type="button" onClick={onSpeak} className="hl-btn text" style={{ fontSize: 13 }}>
+        <button type="button" onClick={onSpeak} className="hl-btn text" style={{ fontSize: 16 }}>
           {speakLabel}
         </button>
       ) : (
-        <Link to={speakHref} className="hl-btn text" style={{ fontSize: 13 }}>
+        <Link to={speakHref} className="hl-btn text" style={{ fontSize: 16 }}>
           {speakLabel}
         </Link>
       )}

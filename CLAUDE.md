@@ -2,7 +2,7 @@
 
 > Heirloom is **the Deep** — the deep water a family keeps the conversation in across
 > generations: a perpetual, append-only, multi-author, multi-generational archive owned by a
-> bloodline, not a single user. First line everywhere: "Ask someone you love one question." The durability proof
+> bloodline, not a single user. First line on the website: "Ask your mother a question. Hear her answer."; in the app: "Ask someone you love one question." The durability proof
 > *"Start your family's thousand-year thread"* stays true but is **demoted to a proof-point —
 > never the first thing anyone reads** (see brand/BRAND.md §3). Web at `heirloom.blue` +
 > installable PWA. The authoritative design constitution is [ART_DIRECTION.md](ART_DIRECTION.md)
@@ -28,6 +28,28 @@ no checkout: the first books are sold by hand. At ten answers a member asks for 
 (copies and country, no relative's name: `POST /api/asks/book-request`, table `book_requests`); a person writes back by email
 about price, address and payment, from the list at `GET /api/admin/book-requests`. The book is set in spreads: the
 question alone on the left page, the words and the play code on the right (`cloudflare/frontend/src/lib/bookSpread.ts`).
+
+## The public site (2 January 2027)
+
+The pages a visitor sees before they are a member have their own design, and the design constitution below does
+not apply to them: home, `/book-of-answers`, sign in, sign up, and every page made with `PublicPage` (contact, terms,
+privacy, security, password, email and invitation pages). Code: `cloudflare/frontend/src/site/` (`Site.tsx`, `site.css`).
+
+- **Idea:** the voice letter, the record people once cut in a booth and posted home. The question is on the label and
+  the voice is the groove (`Disc`, drawn with the app's own `ringRadius`). On the home page the label prints what the
+  visitor types, and the grooves become their voice if they say it aloud.
+- **Colour:** each band is a sleeve, `data-sleeve="pink | marigold | plum | green | white"`, which sets the tokens the
+  forms already read. One filled button a screen: red on light sleeves, marigold on dark ones.
+- **Type:** Besley 800 for headings, Hanken Grotesk for everything else. Nothing under 16px.
+- **Message:** "Ask your mother a question. Hear her answer." Say what happens in short plain sentences. Always say
+  that the asker makes an account and the person asked does not, and that they can say no. No guilt, no death, no
+  invented people unless labelled as an example, no price until `PRICES_PUBLISHED`.
+- **Ground:** `useSite()` and `public/theme-boot.js` set `data-site` on `<html>`, and no water runs. A new public
+  address must be added to the list in `theme-boot.js`, or its first paint is dark.
+- **Pictures:** `SITE=http://localhost:3000 node brand/render.mjs` cuts the home link card, the two post pictures and
+  the install screenshots from the running site.
+
+Member screens and the page a relative opens are unchanged and follow the rules below.
 
 ## Repository map
 

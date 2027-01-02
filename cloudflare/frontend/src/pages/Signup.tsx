@@ -3,8 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { usePageMeta } from '../lib/usePageMeta';
 import { safeRedirect } from '../lib/safeRedirect';
-import { HLogo } from '../loom/components/HLogo';
+import { SiteNav, useSite } from '../site/Site';
 import { ProgressHair } from '../loom/components/ProgressHair';
+import { readFirstAsk } from '../lib/firstAsk';
 import { signupSource } from '../lib/attribution';
 
 /**
@@ -16,6 +17,7 @@ import { signupSource } from '../lib/attribution';
 interface SignupErrors { firstName?: string; email?: string; password?: string; acceptedTerms?: string; submit?: string }
 
 export function Signup() {
+  useSite();
   usePageMeta('Create your account', 'Create your account, then ask someone you love a question.');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -80,14 +82,12 @@ export function Signup() {
   );
 
   return (
-    <main className="fa-page fa-veil fa-auth">
-      <nav className="fa-wrap fa-nav" aria-label="Site">
-        <HLogo size="md" wordmark href="/" />
-      </nav>
+    <main className="fa-page fa-auth site" data-sleeve="pink">
+      <SiteNav />
       <div className="fa-auth-col">
         <div>
           <h1 className="fa-auth-h1">Create your account</h1>
-          <p className="fa-lede" style={{ marginTop: 10 }}>Then your question is ready to send.</p>
+          <p className="fa-lede" style={{ marginTop: 10 }}>{readFirstAsk() ? 'Then your question is ready to send.' : 'Then you write your question.'}</p>
             <p className="fa-note">In a chat, an answer can get buried. Here you hear it beside your question, and you can save the recording.</p>
         </div>
         <form onSubmit={submit} noValidate style={{ display: 'grid', gap: 16 }}>

@@ -30,7 +30,7 @@ export const asksRoutes = new Hono<AppEnv>();
 // only bound the ciphertext, so each cap below is the largest sealed form a
 // plaintext of that many characters can produce.
 const MAX_QUESTION = 300;
-const MAX_NAME = 60;
+export const MAX_NAME = 60;
 const MAX_WHY = 200;
 const MAX_BACKUP = 400_000;
 const MAX_ANSWER_TEXT = 5000;
@@ -58,7 +58,7 @@ const SHAPE_LEVELS = 64;
  * ciphertext, but it does refuse the mistake that matters: a client sending
  * readable text to a server that promised never to hold any.
  */
-function sealedField(v: unknown, maxChars: number): string | null {
+export function sealedField(v: unknown, maxChars: number): string | null {
   if (typeof v !== 'string' || !v.startsWith(SEALED)) return null;
   const b64 = v.slice(SEALED.length);
   const maxB64 = Math.ceil(((maxChars * 4 + GCM_OVERHEAD) * 4) / 3) + 4;
@@ -159,17 +159,32 @@ interface AskRow {
   revoked_at: string | null;
   created_at: string;
   why: string | null;
+  closed: number;
+  for_name: string | null;
+  print_ok: number | null;
 }
 
-async function sha256(text: string): Promise<string> {
+export async function sha256(text: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /** 96 random bits, base64url — short enough to survive a chat message. */
-function newToken(): string {
+export function newToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(12));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+}
+
+/** An answer goes, with every reply to it, and the question is open again. */
+export async function takeBackAnswer(env: AppEnv['Bindings'], askId: string): Promise<void> {
+  await deleteAskAudio(env, { askId, keepQuestion: true });
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id = ?`).bind(askId),
+    env.DB.prepare(
+      `UPDATE asks SET outcome = 'taken_back', answered_at = NULL, answer_text = NULL, audio_key = NULL, audio_bytes = 0,
+              audio_type = NULL, transcript = NULL, shape = NULL, undo_hash = NULL, just_us = 0, together = 0, print_ok = NULL WHERE id = ?`,
+    ).bind(askId),
+  ]);
 }
 
 async function liveAsk(c: Context<AppEnv>, token: string): Promise<AskRow | null> {
@@ -181,7 +196,7 @@ async function liveAsk(c: Context<AppEnv>, token: string): Promise<AskRow | null
 
 // Per-IP limit on the unauthenticated writes. Fails open: a limiter outage
 // must not stop a grandmother answering, and the per-ask caps still hold.
-async function publicWriteLimit(c: Context<AppEnv>, next: Next) {
+export async function publicWriteLimit(c: Context<AppEnv>, next: Next) {
   if (c.req.method !== 'POST') return next();
   const ip = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || 'unknown';
   try {
@@ -219,6 +234,7 @@ asksRoutes.post('/', requireAuth, async (c) => {
   }
 
   const why = sealedField(body.why, MAX_WHY); // optional
+  const forName = sealedField(body.forName, MAX_NAME); // optional: a child whose question it is
 
   const today = await c.env.DB.prepare(
     `SELECT COUNT(*) AS n FROM asks WHERE user_id = ? AND created_at > datetime('now', '-1 day')`,
@@ -230,8 +246,17 @@ asksRoutes.post('/', requireAuth, async (c) => {
   const id = crypto.randomUUID();
   const token = newToken();
   await c.env.DB.prepare(
-    `INSERT INTO asks (id, token, user_id, question, to_name, why) VALUES (?, ?, ?, ?, ?, ?)`,
-  ).bind(id, token, userId, question, toName, why).run();
+    `INSERT INTO asks (id, token, user_id, question, to_name, why, for_name) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, token, userId, question, toName, why, forName).run();
+  // Their very first question, and it followed someone's answer: remember whose
+  // account that was, so spread between families can be counted. Never their own.
+  if (typeof body.from === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(body.from)) {
+    await c.env.DB.prepare(
+      `INSERT OR IGNORE INTO ask_origins (user_id, from_user_id)
+       SELECT ?1, a.user_id FROM asks a WHERE a.token = ?2 AND a.user_id <> ?1
+         AND (SELECT COUNT(*) FROM asks WHERE user_id = ?1) = 1`,
+    ).bind(userId, body.from).run().catch((err) => console.error('ask origin not counted:', err));
+  }
 
   return c.json({ ask: { id, token } }, 201);
 });
@@ -265,7 +290,7 @@ asksRoutes.put('/backup', requireAuth, async (c) => {
 asksRoutes.get('/', requireAuth, async (c) => {
   const rows = await c.env.DB.prepare(
     `SELECT a.id, a.token, a.question, a.to_name, a.answered_at, a.created_at,
-            a.transcript, a.shape, a.outcome, a.just_us, a.audio_key IS NOT NULL AS has_audio,
+            a.transcript, a.shape, a.outcome, a.just_us, a.closed, a.for_name, a.print_ok, a.audio_key IS NOT NULL AS has_audio,
             a.question_audio_key IS NOT NULL AS has_question_audio,
             (SELECT COUNT(*) FROM ask_replies r WHERE r.ask_id = a.id) AS replies
      FROM asks a
@@ -276,7 +301,7 @@ asksRoutes.get('/', requireAuth, async (c) => {
     id: string; token: string; question: string; to_name: string;
     answered_at: string | null; created_at: string; replies: number;
     transcript: string | null; shape: string | null; has_audio: number; has_question_audio: number;
-    outcome: string | null; just_us: number;
+    outcome: string | null; just_us: number; closed: number; for_name: string | null; print_ok: number | null;
   }>();
 
   return c.json({
@@ -294,6 +319,9 @@ asksRoutes.get('/', requireAuth, async (c) => {
       shape: r.shape,
       outcome: r.outcome,
       justUs: !!r.just_us,
+      closed: r.closed,
+      forName: r.for_name,
+      printOk: r.print_ok === null ? null : !!r.print_ok,
     })),
   });
 });
@@ -310,9 +338,10 @@ asksRoutes.delete('/:id', requireAuth, async (c) => {
   // hidden. The emptied row stays so the daily ask limit still counts it.
   await c.env.DB.batch([
     c.env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id = ?`).bind(ask.id),
+    c.env.DB.prepare(`DELETE FROM ask_page_items WHERE ask_id = ?`).bind(ask.id),
     c.env.DB.prepare(
       `UPDATE asks SET revoked_at = datetime('now'), question = '', to_name = '',
-              why = NULL, answer_text = NULL, audio_key = NULL, audio_type = NULL, transcript = NULL, shape = NULL,
+              why = NULL, for_name = NULL, print_ok = NULL, answer_text = NULL, audio_key = NULL, audio_type = NULL, transcript = NULL, shape = NULL,
               audio_bytes = 0, question_audio_bytes = 0, question_audio_key = NULL, question_audio_type = NULL, question_shape = NULL, undo_hash = NULL WHERE id = ?`,
     ).bind(ask.id),
   ]);
@@ -340,7 +369,8 @@ asksRoutes.put('/:id/question', requireAuth, async (c) => {
 });
 
 // PUT /api/asks/:id/transcript — the words of a spoken answer, written down on
-// the member's device and sealed there. Null clears it.
+// the member's device and sealed there. Null clears it. She said yes to the
+// words as they stood, so new words ask her again.
 asksRoutes.put('/:id/transcript', requireAuth, async (c) => {
   const body = await c.req.json().catch(() => ({})) as { text?: unknown };
   const text = body.text === null ? null : sealedField(body.text, MAX_TRANSCRIPT);
@@ -352,7 +382,21 @@ asksRoutes.put('/:id/transcript', requireAuth, async (c) => {
   if (!ask) return c.json({ error: 'Not found' }, 404);
   if (!ask.audio_key) return c.json({ error: 'Only a spoken answer can be written down' }, 409);
 
-  await c.env.DB.prepare(`UPDATE asks SET transcript = ? WHERE id = ?`).bind(text, c.req.param('id')).run();
+  await c.env.DB.prepare(`UPDATE asks SET transcript = ?, print_ok = CASE WHEN print_ok = 1 THEN NULL ELSE print_ok END WHERE id = ?`).bind(text, c.req.param('id')).run();
+  return c.json({ success: true });
+});
+
+// PUT /api/asks/closed { ids, closed } — what every device showing these
+// answers may invite: 0 anything, 1 a reply but no more questions, 2 nothing.
+// The member's device knows why. This never does.
+asksRoutes.put('/closed', requireAuth, async (c) => {
+  const { ids, closed } = await c.req.json().catch(() => ({})) as { ids?: unknown; closed?: unknown };
+  if (!Array.isArray(ids) || !ids.length || ids.length > 1000 || ids.some((i) => typeof i !== 'string') || ![0, 1, 2].includes(closed as number)) {
+    return c.json({ error: 'Your own questions and 0, 1 or 2 are required' }, 400);
+  }
+  await c.env.DB.prepare(
+    `UPDATE asks SET closed = ? WHERE user_id = ? AND revoked_at IS NULL AND id IN (SELECT value FROM json_each(?))`,
+  ).bind(closed, c.get('userId'), JSON.stringify(ids)).run();
   return c.json({ success: true });
 });
 
@@ -385,9 +429,16 @@ asksRoutes.post('/book-request', requireAuth, async (c) => {
 
   const have = await c.env.DB.prepare(
     `SELECT (SELECT COUNT(*) FROM asks WHERE user_id = ?1 AND answered_at IS NOT NULL AND revoked_at IS NULL) AS answers,
+            (SELECT COUNT(*) FROM asks WHERE user_id = ?1 AND answered_at IS NOT NULL AND revoked_at IS NULL
+              AND just_us = 0 AND (print_ok = 1 OR (closed = 2 AND print_ok IS NULL))) AS agreed,
             (SELECT COUNT(*) FROM book_requests WHERE user_id = ?1 AND created_at > datetime('now', '-1 day')) AS today`,
-  ).bind(userId).first<{ answers: number; today: number }>();
+  ).bind(userId).first<{ answers: number; agreed: number; today: number }>();
   if ((have?.answers ?? 0) < ANSWERS_FOR_A_BOOK) return c.json({ error: 'A bound book needs ten answers.' }, 409);
+  // Nothing is bound that the person who said it has not seen and agreed to. When
+  // they have died, the family chooses, except for what they had asked to keep back.
+  if ((have?.agreed ?? 0) < ANSWERS_FOR_A_BOOK) {
+    return c.json({ error: 'A bound book needs ten answers that the person who gave them has agreed to print. Send them their page so they can choose.' }, 409);
+  }
   if ((have?.today ?? 0) >= MAX_BOOK_REQUESTS_PER_DAY) {
     return c.json({ error: 'We already have your request. Someone will write to you by email.' }, 429);
   }
@@ -426,6 +477,8 @@ asksRoutes.get('/public/:token', async (c) => {
   return c.json({
     question: ask.question,
     why: ask.why,
+    forName: ask.for_name,
+    closed: ask.closed,
     toName: ask.to_name,
     // Account data the server already holds; not part of the sealed content.
     fromName: asker?.first_name ?? 'Your family',
@@ -537,14 +590,7 @@ asksRoutes.post('/public/:token/take-back', async (c) => {
   if (typeof undo !== 'string' || !ask.undo_hash || (await sha256(undo)) !== ask.undo_hash) {
     return c.json({ error: 'Only the person who answered can take it back, from the phone they used' }, 403);
   }
-  await deleteAskAudio(c.env, { askId: ask.id, keepQuestion: true });
-  await c.env.DB.batch([
-    c.env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id = ?`).bind(ask.id),
-    c.env.DB.prepare(
-      `UPDATE asks SET outcome = 'taken_back', answered_at = NULL, answer_text = NULL, audio_key = NULL, audio_bytes = 0,
-              audio_type = NULL, transcript = NULL, shape = NULL, undo_hash = NULL, just_us = 0, together = 0 WHERE id = ?`,
-    ).bind(ask.id),
-  ]);
+  await takeBackAnswer(c.env, ask.id);
   return c.json({ success: true });
 });
 

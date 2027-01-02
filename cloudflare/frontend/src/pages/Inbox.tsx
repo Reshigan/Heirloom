@@ -115,21 +115,19 @@ export function Inbox() {
         }}
       >
         <div style={{ width: '100%', maxWidth: 440 }}>
-          <CosmicHeader eyebrow="THE INBOX" title="Inbox" align="center" />
+          <CosmicHeader title="Inbox" align="center" />
 
           {hasError && (
             <p
               style={{
-                fontFamily: 'var(--mono)',
-                color: 'var(--warm)',
-                fontSize: 11,
+                fontFamily: 'var(--serif)',
+                color: 'var(--bone)',
+                fontSize: 15,
                 margin: '0 0 28px',
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
                 textAlign: 'center',
               }}
             >
-              could not load inbox
+              Could not load inbox
             </p>
           )}
 
@@ -159,7 +157,7 @@ export function Inbox() {
                       <span>{n.title}</span>
                     </span>
                   }
-                  sub={n.message ? <span style={{ fontSize: 11 }}>{n.message}</span> : undefined}
+                  sub={n.message ? <span style={{ fontSize: 15 }}>{n.message}</span> : undefined}
                   meta={formatDate(n.created_at)}
                   onClick={() => openNotif(n)}
                 />
@@ -183,7 +181,7 @@ export function Inbox() {
                       <span>{m.title}</span>
                     </span>
                   }
-                  sub={<span style={{ fontSize: 11 }}>{`from ${m.from || 'a family member'}`}</span>}
+                  sub={<span style={{ fontSize: 15 }}>{`from ${m.from || 'a family member'}`}</span>}
                   meta={formatDate(m.createdAt)}
                   onClick={() => navigate(`/loom/read?entry=${m.id}`)}
                 />
@@ -208,7 +206,7 @@ export function Inbox() {
                     subColor="var(--muted-2)"
                     title={u.entry_title ?? 'A sealed note for the future'}
                     sub={
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15 }}>
                         <SurfaceRing size={11} />
                         {subText && <span>{subText}</span>}
                       </span>
@@ -238,7 +236,7 @@ export function Inbox() {
                         <span>{u.entry_title ?? 'An entry has opened'}</span>
                       </span>
                     }
-                    sub={subText ? <span style={{ fontSize: 11 }}>{subText}</span> : undefined}
+                    sub={subText ? <span style={{ fontSize: 15 }}>{subText}</span> : undefined}
                     meta={formatDate(u.resolved_at)}
                     onClick={() => navigate(`/loom/read?entry=${u.entry_id}`)}
                   />
@@ -267,8 +265,7 @@ function EmptyState({ onSeal }: { onSeal: () => void }) {
       <p
         style={{
           fontFamily: 'var(--serif)',
-          fontStyle: 'italic',
-          color: 'var(--bone-faint)',
+          color: 'var(--bone-dim)',
           fontSize: 18,
           lineHeight: 1.6,
           margin: '0 0 8px',
@@ -279,9 +276,8 @@ function EmptyState({ onSeal }: { onSeal: () => void }) {
       <p
         style={{
           fontFamily: 'var(--serif)',
-          fontStyle: 'italic',
-          color: 'var(--bone-faint)',
-          fontSize: 15,
+          color: 'var(--bone-dim)',
+          fontSize: 16,
           lineHeight: 1.6,
           margin: '0 0 32px',
         }}
@@ -292,11 +288,9 @@ function EmptyState({ onSeal }: { onSeal: () => void }) {
         type="button"
         onClick={onSeal}
         style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          letterSpacing: '0.2em',
-          textTransform: 'uppercase',
-          color: 'var(--warm)',
+          textDecoration: 'underline', fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone)',
           background: 'none',
           border: 'none',
           cursor: 'pointer',
@@ -305,8 +299,7 @@ function EmptyState({ onSeal }: { onSeal: () => void }) {
           display: 'inline-block',
         }}
       >
-        seal a letter →
-      </button>
+        Seal a letter</button>
       <div style={{ marginTop: 64 }}>
         <WaxSeal size={28} />
       </div>

@@ -24,6 +24,11 @@ export const BOOK_PRICES = [
   { country: 'Australia', book: 'A$119', copy: 'A$59' },
 ] as const;
 
+/** An answer that may go in a bound book: agreed to by the person who gave it. When they have died, the family
+ *  chooses, except for what was kept back. The server holds the same rule (POST /api/asks/book-request). */
+export const mayBind = (a: { answeredAt: string | null; justUs: boolean; printOk?: boolean | null; closed?: number }): boolean =>
+  Boolean(a.answeredAt) && !a.justUs && (a.printOk === true || (a.closed === 2 && a.printOk == null));
+
 /** Answers a first book needs. Subject to the printer's confirmed minimum page count. */
 export const ANSWERS_FOR_A_BOOK = 10;
 
@@ -37,6 +42,7 @@ export const FREE_FOR_EVER =
 
 export const MONEY_RULES = [
   `The first book needs ${ANSWERS_FOR_A_BOOK === 10 ? 'ten' : ANSWERS_FOR_A_BOOK} answers. You see every page before you pay.`,
+  'The person who answered sees each answer as it would be printed, and chooses which may go in the book. Nothing else is bound.',
   'You can have a full refund, on request, at any time before the print file is sent to the printer.',
   'If you have paid and twelve months pass with no printed book, we write to you. Unless you choose to keep waiting, or to print what is there, your money is returned.',
   'If the person answering dies, or can no longer answer, you choose: we print what exists, or we refund you.',

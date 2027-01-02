@@ -1,12 +1,12 @@
 import { countVisit } from '../lib/attribution';
-import { Fragment, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import qrcode from 'qrcode-generator';
 import { askApi } from '../services/api';
 import { askKeyFor, askLink, openText, sealText } from '../lib/askCrypto';
-import { ANSWERS_FOR_A_BOOK } from '../lib/bookOffer';
+import { ANSWERS_FOR_A_BOOK, mayBind } from '../lib/bookOffer';
 import { blankBefore } from '../lib/bookSpread';
 import { RINGS, decodeShape, ringPath } from '../lib/voiceShape';
 import small from '../loom/mark/mark-small.svg?raw';
@@ -46,21 +46,23 @@ interface Page {
   listenUrl: string | null;
   levels: number[] | null;
   replies: { name: string; body: string | null }[];
+  /** The person who gave it agreed to have it in a bound book (lib/bookOffer.ts). */
+  mayBind: boolean;
 }
 
 /**
- * The same ripples as on screen, in solid ink. `cover` is drawn large, so its
- * lines are finer; an entry's shape is small and never under 0.45pt in print.
+ * The same ripples as on screen, in solid ink. Both the cover and the head of a
+ * spoken answer print it 78mm wide, where its finest line is 0.75pt.
  * A voice with no levels is the dot alone: no rings are drawn for it.
  */
-function InkShape({ levels, size, cover = false }: { levels: number[] | null; size: number; cover?: boolean }) {
+function InkShape({ levels, size }: { levels: number[] | null; size: number }) {
   const rings = levels?.some((v) => v > 0) ? RINGS : 0;
   return (
     <svg width={size} height={size} viewBox="-100 -100 200 200" aria-hidden="true">
       {Array.from({ length: rings }, (_, k) => (
-        <path key={k} d={ringPath(levels!, k)} fill="none" stroke="#070d14" strokeWidth={cover ? 1 - k * 0.04 : 1.3 - k * 0.05} />
+        <path key={k} d={ringPath(levels!, k)} fill="none" stroke="#070d14" strokeWidth={1 - k * 0.04} />
       ))}
-      <circle r={cover ? 3 : 4} className="ask-book-dot" />
+      <circle r={3} className="ask-book-dot" />
     </svg>
   );
 }
@@ -119,6 +121,7 @@ async function loadPages(): Promise<{ pages: Page[]; locked: number; between: nu
         transcript: full.transcript ? await openText(key, full.transcript) : null,
         listenUrl: full.hasAudio ? askLink(a.token, key) : null,
         levels: full.shape ? decodeShape(await openText(key, full.shape).catch(() => null)) : null,
+        mayBind: mayBind(a),
         // One broken reply must not cost the page.
         replies: await Promise.all(full.replies.map(async (r) => {
           try { return { name: await openText(key, r.name), body: r.body ? await openText(key, r.body) : null }; } catch { return { name: '', body: null }; }
@@ -141,7 +144,9 @@ ${p} { font-family: 'Heirloom Book', var(--serif, Georgia, serif); font-size: 12
 ${p} .ask-book-by, ${p} .ask-book-note, ${p} .ask-book-listen, ${p} .ask-book-reply { font-size: 12pt; line-height: 16pt; }
 ${p} .ask-book-by { margin-bottom: 10pt; }
 ${p} .ask-book-text { orphans: 4; widows: 4; }
-${p} .ask-book-listen { break-inside: avoid; }
+${p} .ask-book-listen { break-inside: avoid; margin-top: 17pt; }
+${p} .ask-book-voice { height: 232pt; margin: 0; }
+${p} .ask-book-voice svg { width: 78mm; height: 78mm; }
 `;
 const CSS = `
 @font-face { font-family: 'Heirloom Book'; src: url('/fonts/source_serif_4.ttf') format('truetype'); font-weight: 400; font-style: normal; }
@@ -177,6 +182,7 @@ const CSS = `
 ${SET('.ask-book-measure')}
 .ask-book h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 .ask-book-by { font-style: italic; color: #3d382f; margin: 0 0 1.25rem; font-size: 1.125rem; }
+.ask-book-voice svg { display: block; width: min(300px, 78%); height: auto; margin: 0 auto 1.5rem; }
 .ask-book-text { white-space: pre-wrap; margin: 0; }
 .ask-book-listen { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; font-size: 1.125rem; color: #3d382f; }
 .ask-book-reply { font-size: 1.125rem; line-height: 1.6; margin: 0.75rem 0 0; padding-left: 1rem; border-left: 2px solid #070d14; }
@@ -222,14 +228,21 @@ ${SET('.ask-book-measure')}
   .ask-book-face > svg { width: 78mm; }
   .ask-book h1 { font-size: 34pt; line-height: 38pt; }
   .ask-book-imprint { font-size: 18pt; }
-  /* A spread to an answer. The question has the left page to itself and starts a third of the way down the
-     text block: 11 lines of the 17pt grid, 187pt. The words start at the top of the right page. */
+  /* A spread to an answer. The question has the left page to itself, set large. On the right page the
+     shape of the voice comes first, and the name under it sits on the line the question starts on, 244pt down.
+     A typed answer has no voice to show, so its words start at the top. */
   .ask-book-question, .ask-book-entry, .ask-book-blank, .ask-book-colophon { padding: 0; break-before: page; }
-  .ask-book-question { padding-top: 187pt; }
+  .ask-book-question { padding-top: 217pt; }
+  /* An answer of one page keeps its code at the foot. A longer one has it after the last words. */
+  .ask-book-entry.one { height: 195mm; box-sizing: border-box; display: flex; flex-direction: column; }
+  .ask-book-entry.one .ask-book-voice { flex: none; }
+  .ask-book-entry.one .ask-book-listen { margin-top: auto; }
   /* The empty right page that keeps the next question on a left page. It carries no page number. */
   .ask-book-blank { display: block; height: 1pt; page: empty; }
   @page empty { @bottom-center { content: none; } }
-  .ask-book h2 { font-size: 18pt; line-height: 22pt; }
+  .ask-book h2 { font-size: 30pt; line-height: 35pt; }
+  /* A long question steps down, so that 300 characters still fit under the line it starts on. */
+  .ask-book h2.long { font-size: 20pt; line-height: 25pt; }
   .ask-book-by, .ask-book-note, .ask-book-listen { color: #070d14; }
   /* The last page: what the book is, set at the foot. 195mm, as the cover: at the full 196mm Chrome adds an empty page. */
   .ask-book-colophon { height: 195mm; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -249,6 +262,7 @@ function Words({ page, onSaved }: { page: Page; onSaved: (text: string | null) =
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const changed = text.trim() !== (page.transcript ?? '');
   const id = `words-${page.id}`;
+  const queryClient = useQueryClient();
   const save = async () => {
     const key = askKeyFor(page.id);
     if (!key) { setState('error'); return; }
@@ -257,6 +271,7 @@ function Words({ page, onSaved }: { page: Page; onSaved: (text: string | null) =
       const words = text.trim();
       await askApi.saveTranscript(page.id, words ? await sealText(key, words) : null);
       onSaved(words || null);
+      void queryClient.invalidateQueries({ queryKey: ['ask-book'] }); // new words need a new yes
       setState('saved');
     } catch {
       setState('error');
@@ -267,7 +282,7 @@ function Words({ page, onSaved }: { page: Page; onSaved: (text: string | null) =
       <label htmlFor={id}><bdi>{page.toName}</bdi>’s words, written down</label>
       <p id={`${id}-hint`}>
         {page.transcript
-          ? 'Correct anything that is not what was said. '
+          ? `Correct anything that is not what was said. If ${page.toName} has agreed to these words, changing them asks again. `
           : `Nothing is written down yet, so this page prints with the code alone. Listen, then type what ${page.toName} said. `}
         <a href={page.listenUrl!} target="_blank" rel="noreferrer">Listen to the recording</a>
       </p>
@@ -290,21 +305,23 @@ function Words({ page, onSaved }: { page: Page; onSaved: (text: string | null) =
 }
 
 /** The right page of a spread: who answered and when, the words, the code, and what the family said back. */
-function Answer({ p }: { p: Page }) {
+function Answer({ p, bound }: { p: Page; bound: boolean }) {
   return (
     <>
+      {/* The voice heads its own page, and the words start level with the question they answer. */}
+      {p.listenUrl && <div className="ask-book-voice"><InkShape levels={p.levels} size={300} /></div>}
       <p className="ask-book-by">{p.toName}, {day(p.answeredAt)}</p>
       {p.answerText && <p className="ask-book-text">{p.answerText}</p>}
       {p.transcript && <p className="ask-book-text" style={{ marginBottom: '1.25rem' }}>{p.transcript}</p>}
       {p.listenUrl && (
         <div className="ask-book-listen">
-          <InkShape levels={p.levels} size={132} />
           {/* ref=book: a scan of a printed code is counted, as a total and nothing more. */}
           <Qr value={p.listenUrl.replace('#', '?ref=book#')} />
-          <span>{p.transcript ? `These are ${p.toName}’s spoken words.` : `${p.toName} answered this out loud.`}<br />Scan to listen.</span>
+          <span>{p.transcript ? `${p.toName}’s own words, as spoken.` : `${p.toName} answered this out loud.`}<br />Scan to listen.</span>
         </div>
       )}
-      {p.replies.filter((r) => r.body).map((r, i) => (
+      {/* Not in the bound book: she was asked about her answer, not about what was said after it. */}
+      {!bound && p.replies.filter((r) => r.body).map((r, i) => (
         <p key={i} className="ask-book-reply"><strong>{r.name}:</strong> {r.body}</p>
       ))}
     </>
@@ -314,7 +331,11 @@ function Answer({ p }: { p: Page }) {
 export function AskBook() {
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery({ queryKey: ['ask-book'], queryFn: loadPages, retry: false });
-  const pages = data?.pages ?? [];
+  // ?bound=1 is the book as the printer gets it: only what its people agreed to.
+  const [params] = useSearchParams();
+  const bound = params.get('bound') === '1';
+  const pages = useMemo(() => (data?.pages ?? []).filter((p) => !bound || p.mayBind), [data, bound]);
+  const agreed = data?.pages.filter((p) => p.mayBind).length ?? 0;
   const names = [...new Set(pages.map((p) => p.toName))];
   // The cover wears the first voice in the book.
   const coverPage = pages.find((p) => p.levels);
@@ -325,7 +346,8 @@ export function AskBook() {
   // count one page out. If that is ever seen, set the pages in fixed boxes instead of letting the browser break them.
   const measure = useRef<HTMLDivElement>(null);
   const [blanks, setBlanks] = useState<boolean[]>([]);
-  const book = data?.pages;
+  const [single, setSingle] = useState<boolean[]>([]);
+  const book = pages;
   useEffect(() => {
     if (!book?.length) return;
     let live = true;
@@ -334,6 +356,7 @@ export function AskBook() {
       const counts = [...measure.current.children].map((el) => Math.max(1, Math.round(el.scrollWidth / el.clientWidth)));
       measure.current.dataset.pages = counts.join(',');
       setBlanks(blankBefore(counts));
+      setSingle(counts.map((n) => n === 1));
     });
     return () => { live = false; };
   }, [book]);
@@ -358,22 +381,31 @@ export function AskBook() {
           <p className="ask-book-note" role="alert">The answers could not be loaded. Please check your connection and try again.</p>
         ) : pages.length === 0 ? (
           <p className="ask-book-note">
-            {data?.locked
+            {bound && data?.pages.length ? 'Nothing here has been agreed for a bound book yet. Open their name under your people, and send them their page so they can choose.' : data?.locked
               ? 'Your answered questions are encrypted, and this device does not hold their keys. Open this page on the device you asked from.'
               : 'There are no answers yet. When someone answers a question you asked, it will appear here as a page of your book. A bound book needs ten answers.'}
           </p>
         ) : (
           <>
             <div className="ask-book-aside">
-              {pages.length < ANSWERS_FOR_A_BOOK ? (
+              {bound ? (
+                <p>
+                  <strong>The bound book.</strong> {pages.length} {pages.length === 1 ? 'answer' : 'answers'} that may be printed.{' '}
+                  {data!.pages.length > pages.length && <>{data!.pages.length - pages.length} more {data!.pages.length - pages.length === 1 ? 'is' : 'are'} left out until the person who gave {data!.pages.length - pages.length === 1 ? 'it' : 'them'} agrees. </>}
+                  <Link to="/ask/book">See every answer</Link>
+                </p>
+              ) : pages.length < ANSWERS_FOR_A_BOOK ? (
                 <p>
                   <strong>{pages.length} of {ANSWERS_FOR_A_BOOK} answers.</strong> A bound book needs ten.
                   You can print these pages at home whenever you like, and that is free.
                 </p>
               ) : (
                 <p>
-                  <strong>{pages.length} answers.</strong> That is enough for a bound book.{' '}
-                  <Link to="/book-of-answers">Ask for the printed book</Link>
+                  <strong>{pages.length} answers.</strong>{' '}
+                  {agreed >= ANSWERS_FOR_A_BOOK ? <>{agreed} of them may be printed, and that is enough for a bound book.{' '}
+                    <Link to="/ask/book?bound=1">See the bound book</Link> or <Link to="/book-of-answers">ask for it</Link>.</>
+                    : <>A bound book needs ten that the person who gave them has agreed to print{agreed ? `, and has ${agreed} so far` : ''}.{' '}
+                      <Link to="/ask">Send them their page</Link>, and they can choose.</>}
                 </p>
               )}
               {pages.some((p) => p.listenUrl) && (
@@ -387,7 +419,7 @@ export function AskBook() {
 
             <section className="ask-book-cover">
               <div className="ask-book-face">
-                <InkShape levels={cover} size={360} cover />
+                <InkShape levels={cover} size={360} />
                 <h1 dir="auto">{names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} and others`}</h1>
               </div>
               <Imprint />
@@ -397,10 +429,10 @@ export function AskBook() {
               <Fragment key={p.id}>
                 {blanks[i] && <div className="ask-book-blank" />}
                 <section className="ask-book-question">
-                  <h2>{p.question}</h2>
+                  <h2 dir="auto" className={p.question.length > 110 ? 'long' : undefined}>{p.question}</h2>
                 </section>
-                <section className="ask-book-entry">
-                  <Answer p={p} />
+                <section className={`ask-book-entry${single[i] ? ' one' : ''}`}>
+                  <Answer p={p} bound={bound} />
                   {p.listenUrl && (
                     <Words page={p} onSaved={(transcript) => queryClient.setQueryData<Awaited<ReturnType<typeof loadPages>>>(['ask-book'],
                       (d) => d && { ...d, pages: d.pages.map((x) => (x.id === p.id ? { ...x, transcript } : x)) })} />
@@ -409,7 +441,7 @@ export function AskBook() {
               </Fragment>
             ))}
             <div ref={measure} className="ask-book-measure" aria-hidden="true">
-              {pages.map((p) => <div key={p.id}><Answer p={p} /></div>)}
+              {pages.map((p) => <div key={p.id}><Answer p={p} bound={bound} /></div>)}
             </div>
 
             <section className="ask-book-colophon">

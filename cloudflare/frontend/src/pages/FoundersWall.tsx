@@ -95,14 +95,14 @@ export function FoundersWall() {
   return (
     <ClothShell
       topbarLeft={<HLogo href="/" />}
-      topbarCenter="founders wall"
+      topbarCenter="Founders wall"
     >
       <div style={{ maxWidth: 700, margin: '0 auto', padding: 'clamp(24px,5vw,48px)' }}>
         {/* ── ledger header ─────────────────────────────────────────────────── */}
         <CosmicHeader
           eyebrow={
             engraved === null
-              ? 'the continuity record · public'
+              ? 'The continuity record · public'
               : `${engraved} engraved · ${remaining === null ? capValue : remaining} of ${capValue} remaining`
           }
           title={headline}
@@ -116,7 +116,7 @@ export function FoundersWall() {
         />
 
         {/* ── the record ──────────────────────────────────────────────────────── */}
-        <SectionLabel>the record</SectionLabel>
+        <SectionLabel>The record</SectionLabel>
 
         {ledger.map((row) => (
           <EntryRow key={row.title} title={row.title} sub={row.sub} meta={row.meta} />
@@ -128,7 +128,6 @@ export function FoundersWall() {
             style={{
               fontFamily: 'var(--serif)',
               fontSize: 17,
-              fontStyle: 'italic',
               color: 'var(--bone-dim)',
               margin: 0,
               lineHeight: 1.7,
@@ -139,11 +138,9 @@ export function FoundersWall() {
           </p>
           <p
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--bone-faint)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               marginTop: 14,
             }}
           >
@@ -166,9 +163,8 @@ export function FoundersWall() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontSize: 14,
+              fontSize: 16,
               lineHeight: 1.7,
-              fontStyle: 'italic',
               color: 'var(--bone-dim)',
               maxWidth: '64ch',
               margin: 0,
@@ -201,11 +197,9 @@ export function FoundersWall() {
         >
           <span
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              color: 'var(--bone-faint)',
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               marginRight: 'auto',
             }}
           >
@@ -218,12 +212,10 @@ export function FoundersWall() {
               key={to}
               to={to}
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                color: 'var(--bone-faint)',
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                textDecoration: 'none',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
+                textDecoration: 'underline',
               }}
             >
               {label}

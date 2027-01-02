@@ -21,7 +21,7 @@ import { dyeVar, type Dye } from '../loom/dye';
 
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const mono: React.CSSProperties = {
-  fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.22em',
+  fontFamily: 'var(--serif)', 
 };
 
 interface YearGroup { year: number; entries: CanvasEntry[] }
@@ -79,9 +79,9 @@ function Mote({ e, offset }: { e: CanvasEntry; offset: number }) {
         }}>
           {e.title || (e.kind === 'voice' ? 'A voice, kept' : 'An entry')}
         </span>
-        <span style={{ ...mono, fontSize: 9.5, color: 'var(--bone-faint)', marginTop: 5 }}>
+        <span style={{ ...mono, fontSize: 15, color: 'var(--bone-dim)', marginTop: 5 }}>
           {sealed
-            ? `sealed · surfaces ${e.sealUntil ? e.sealUntil.getFullYear() : 'on its day'}`
+            ? `Sealed · surfaces ${e.sealUntil ? e.sealUntil.getFullYear() : 'on its day'}`
             : `${e.author ? e.author + ' · ' : ''}${MONTHS[e.date.getMonth()]}`}
         </span>
       </span>
@@ -169,17 +169,17 @@ export function Descent() {
       {/* ── Bathymeter — the years are the navigation ── */}
       <div aria-hidden style={{ position: 'fixed', top: 'var(--topbar-h)', right: 22, bottom: 96, width: 1, background: 'rgba(242,230,208,0.22)', zIndex: 24 }} />
       <nav aria-label="Descend to a year" style={{ position: 'fixed', top: 'var(--topbar-h)', right: 0, bottom: 96, width: 64, zIndex: 25 }}>
-        <button type="button" onClick={() => sinkTo('surface')} style={{ ...mono, position: 'absolute', top: '2%', right: 32, fontSize: 9, color: 'var(--bone-faint)', background: 'transparent', border: 0, cursor: 'pointer', padding: 6 }}>now</button>
+        <button type="button" onClick={() => sinkTo('surface')} style={{ textDecoration: 'underline', ...mono, position: 'absolute', top: '2%', right: 32, fontSize: 15, color: 'var(--bone-dim)', background: 'transparent', border: 0, cursor: 'pointer', padding: 6 }}>Now</button>
         {years.map((g, i) => (
           <button key={g.year} type="button" onClick={() => sinkTo(g.year)} style={{
-            ...mono, position: 'absolute', right: 32, fontSize: 9, padding: 6,
+            textDecoration: 'underline', ...mono, position: 'absolute', right: 32, fontSize: 15, padding: 6,
             top: `${10 + ((i + 1) / (years.length + 1)) * 74}%`,
-            color: depthLabel === String(g.year) ? 'var(--warm)' : 'var(--bone-faint)',
+            color: depthLabel === String(g.year) ? 'var(--bone)' : 'var(--bone-dim)',
             background: 'transparent', border: 0, cursor: 'pointer',
             transition: `color 180ms ${EASE}`,
           }}>{g.year}</button>
         ))}
-        <button type="button" onClick={() => sinkTo('bed')} style={{ ...mono, position: 'absolute', bottom: '1%', right: 32, fontSize: 9, color: depthLabel === 'the bed' ? 'var(--warm)' : 'var(--bone-faint)', background: 'transparent', border: 0, cursor: 'pointer', padding: 6 }}>the bed</button>
+        <button type="button" onClick={() => sinkTo('bed')} style={{ textDecoration: 'underline', ...mono, position: 'absolute', bottom: '1%', right: 32, fontSize: 15, color: depthLabel === 'the bed' ? 'var(--bone)' : 'var(--bone-dim)', background: 'transparent', border: 0, cursor: 'pointer', padding: 6 }}>The bed</button>
         {/* the diver — where you are */}
         <span aria-hidden style={{
           position: 'absolute', right: 18, top: `calc(2% + ${progress * 92}%)`,
@@ -196,7 +196,7 @@ export function Descent() {
         padding: '3vh calc(9vw + 44px) 3vh 9vw', boxSizing: 'border-box', overflow: 'hidden',
       }}>
         <div aria-hidden style={{ flex: '1 1 0' }} />
-        <div style={{ ...mono, fontSize: 10, letterSpacing: '0.34em', color: 'var(--warm)' }}>the listener asks</div>
+        <div style={{ ...mono, fontSize: 15, color: 'var(--bone)' }}>The listener asks</div>
         <h1 style={{
           fontFamily: 'var(--serif-display)', fontWeight: 340,
           fontSize: 'clamp(32px, 8.6vw, 44px)', lineHeight: 1.1, letterSpacing: '-0.014em',
@@ -205,7 +205,7 @@ export function Descent() {
           {/* the question floats on the swell — each word on its own phase;
               the opening words carry the light */}
           {head.split(' ').map((w, i) => (
-            <span key={`h${i}`} className="hl-lit hl-float-word" style={{ animationDelay: `${(i * 0.9) % 4}s` }}>{w}{'\u00A0'}</span>
+            <span key={`h${i}`} className="hl-float-word" style={{ animationDelay: `${(i * 0.9) % 4}s` }}>{w}{'\u00A0'}</span>
           ))}
           {rest.split(' ').filter(Boolean).map((w, i) => (
             <span key={`r${i}`} className="hl-float-word" style={{ color: 'var(--bone-dim)', animationDelay: `${((i + 2) * 1.1) % 5}s` }}>{w}{'\u00A0'}</span>
@@ -219,11 +219,11 @@ export function Descent() {
             <span aria-hidden className="hl-drop-breathe" style={{
               width: 12, height: 12, borderRadius: '50%', background: 'var(--warm)',
             }} />
-            <span style={{ fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 340, fontSize: 30, color: 'var(--warm)' }}>speak</span>
+            <span style={{ fontFamily: 'var(--serif-display)', fontWeight: 340, fontSize: 30, color: 'var(--bone)' }}>speak</span>
           </button>
           <button type="button" onClick={() => navigate('/compose')} style={{
             background: 'transparent', border: 0, cursor: 'pointer', padding: '6px 0', minHeight: 44,
-            fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15, color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)',
           }}>
             — or write
           </button>
@@ -242,7 +242,7 @@ export function Descent() {
                 position: 'absolute', left: `${left}%`, bottom: `${bottom}%`,
                 width: sz, height: sz, borderRadius: '50%',
                 background: e.sealed ? 'transparent' : dyeVar(e.dye as Dye),
-                border: e.sealed ? '1px solid var(--warm)' : 'none',
+                border: e.sealed ? '1px solid var(--bone-dim)' : 'none',
                 filter: 'blur(0.6px)',
                 boxShadow: `0 0 ${sz * 2.2}px ${sz * 0.6}px ${e.sealed ? 'rgba(224,160,98,0.35)' : 'color-mix(in srgb, ' + dyeVar(e.dye as Dye) + ' 42%, transparent)'}`,
               }} />
@@ -252,9 +252,9 @@ export function Descent() {
         <div aria-hidden style={{ flex: '1.2 1 0', minHeight: 28 }} />
         <div style={{ position: 'relative', width: '100%', paddingBottom: 10 }}>
           {isLoading ? (
-            <div style={{ display: 'flex', justifyContent: 'center' }}><ProgressHair label="sounding the deep…" width={160} /></div>
+            <div style={{ display: 'flex', justifyContent: 'center' }}><ProgressHair label="Sounding the deep…" width={160} /></div>
           ) : entries.length === 0 ? (
-            <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15.5, color: 'var(--bone-dim)', margin: '0 auto', maxWidth: '30ch' }}>
+            <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', margin: '0 auto', maxWidth: '30ch' }}>
               The water is clear. Lower the first thing in.
             </p>
           ) : (
@@ -265,24 +265,24 @@ export function Descent() {
                   onClick={() => sinkTo(returned.date.getFullYear())}
                   style={{ background: 'transparent', border: 0, cursor: 'pointer', padding: '4px 12px', marginBottom: 18, maxWidth: '92vw' }}
                 >
-                  <span style={{ ...mono, display: 'block', fontSize: 9, letterSpacing: '0.28em', color: 'var(--warm)', marginBottom: 8 }}>
-                    the deep returns
+                  <span style={{ ...mono, display: 'block', fontSize: 15, color: 'var(--bone)', marginBottom: 8 }}>
+                    The deep returns
                   </span>
-                  <span style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 17, color: 'var(--bone)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 17, color: 'var(--bone)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     “{returned.title}”
                   </span>
-                  <span style={{ ...mono, display: 'block', fontSize: 9, letterSpacing: '0.22em', color: 'var(--bone-faint)', marginTop: 7 }}>
+                  <span style={{ ...mono, display: 'block', fontSize: 15, color: 'var(--bone-dim)', marginTop: 7 }}>
                     {returned.author ? `${returned.author} · ` : ''}{returned.date.getFullYear()} · draw it up
                   </span>
                 </button>
               )}
-              <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15.5, color: 'var(--bone-dim)', margin: 0 }}>
+              <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', margin: 0 }}>
                 {entries.length} {entries.length === 1 ? 'voice is' : 'voices are'} settled below · descend
               </p>
             </>
           )}
-          <div style={{ ...mono, fontSize: 9, letterSpacing: '0.28em', color: 'var(--bone-faint)', marginTop: 12 }}>
-            since {firstYear}
+          <div style={{ ...mono, fontSize: 15, color: 'var(--bone-dim)', marginTop: 12 }}>
+            Since {firstYear}
           </div>
         </div>
       </section>
@@ -321,8 +321,8 @@ export function Descent() {
             </g>
             <circle cx="24" cy="24" r="1.8" fill="var(--warm)" />
           </svg>
-          <div style={{ ...mono, fontSize: 10, letterSpacing: '0.3em', color: 'var(--bone-faint)', marginTop: 24 }}>
-            the bed · since {firstYear} · {spanYears} {spanYears === 1 ? 'year' : 'years'} held
+          <div style={{ ...mono, fontSize: 15, color: 'var(--bone-dim)', marginTop: 24 }}>
+            The bed · since {firstYear} · {spanYears} {spanYears === 1 ? 'year' : 'years'} held
           </div>
           <p style={{
             fontFamily: 'var(--serif-display)', fontWeight: 350, fontSize: 'clamp(24px, 4.6vw, 36px)',
@@ -331,8 +331,8 @@ export function Descent() {
             Everything your family has ever lowered in is still here.
           </p>
           <button type="button" onClick={() => sinkTo('surface')} style={{
-            background: 'transparent', border: 0, cursor: 'pointer', padding: '10px 0', minHeight: 44,
-            fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 17, color: 'var(--warm)', marginTop: '4vh',
+            textDecoration: 'underline', background: 'transparent', border: 0, cursor: 'pointer', padding: '10px 0', minHeight: 44,
+            fontFamily: 'var(--serif)', fontSize: 17, color: 'var(--bone)', marginTop: '4vh',
           }}>
             ↑ rise to the surface
           </button>

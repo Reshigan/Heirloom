@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { EASE } from '../motion';
 
 interface Panel {
-  eyebrow: string;
+  eyebrow?: string;
   line: string;      // the hero line (Source Serif 4, large)
   body: string;      // one quiet supporting sentence
 }
@@ -86,8 +86,8 @@ export function Tour({ onDone }: { onDone: () => void }) {
         }}
       >
         <div style={{
-          fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.24em',
-          textTransform: 'uppercase', color: 'var(--warm)', marginBottom: 28,
+          fontFamily: 'var(--serif)', fontSize: 15, 
+          color: 'var(--bone)', marginBottom: 28,
         }}>
           {panel.eyebrow}
         </div>
@@ -112,19 +112,19 @@ export function Tour({ onDone }: { onDone: () => void }) {
         padding: '0 clamp(24px,8vw,96px) calc(40px + env(safe-area-inset-bottom,0px))',
       }}>
         <button type="button" className="hl-btn" onClick={next}>
-          {last ? 'begin →' : 'next →'}
+          {last ? 'Begin' : 'Next'}
         </button>
         {!last && (
           <button
             type="button"
             onClick={onDone}
             style={{
-              background: 'transparent', border: 0, padding: '10px 0', cursor: 'pointer',
-              fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-              textTransform: 'uppercase', color: 'var(--bone-faint)', touchAction: 'manipulation',
+              textDecoration: 'underline', background: 'transparent', border: 0, padding: '10px 0', cursor: 'pointer',
+              fontFamily: 'var(--serif)', fontSize: 15, 
+              color: 'var(--bone-dim)', touchAction: 'manipulation',
             }}
           >
-            skip the tour
+            Skip the tour
           </button>
         )}
       </div>

@@ -7,12 +7,12 @@ import { enableWebPush, notificationPermission, webPushEnabled } from '../lib/we
  * changed first: a message that sounds like you is the best proof it is not a
  * trick.
  */
-export function askMessage(a: { toName: string; question: string; from: string; spoken: boolean }): string {
-  return `${a.toName}, it’s ${a.from}. May I ask you something? “${a.question}” ${a.spoken ? 'I recorded myself asking it. ' : ''}`
+export function askMessage(a: { toName: string; question: string; from: string; spoken: boolean; child?: string | null }): string {
+  return `${a.toName}, it’s ${a.from}. ${a.child ? `${a.child} has a question for you:` : 'May I ask you something?'} “${a.question}” ${!a.spoken ? '' : a.child ? `You can hear ${a.child} ask it. ` : 'I recorded myself asking it. '}`
     + 'You can answer by voice from this link, whenever it suits you. If you are not sure this is from me, phone me first.';
 }
 
-export function ShareAsk({ message, url, compact = false }: { message: string; url: string; compact?: boolean }) {
+export function ShareAsk({ message, url, compact = false, quiet = false }: { message: string; url: string; compact?: boolean; /** Another button on the screen is the filled one. */ quiet?: boolean }) {
   const [text, setText] = useState(message);
   const [copied, setCopied] = useState(false);
   const [byHand, setByHand] = useState(false);
@@ -34,13 +34,13 @@ export function ShareAsk({ message, url, compact = false }: { message: string; u
           <textarea id={`msg-${id}`} dir="auto" className="qa-field" rows={6} style={{ resize: 'vertical' }} value={text} onChange={(e) => setText(e.target.value)} />
         </div>
       )}
-      {canShare && <button type="button" className="qa-btn primary" onClick={() => navigator.share({ text, url }).then(sent, () => { /* cancelled */ })}>Send the link</button>}
+      {canShare && <button type="button" className={`qa-btn${quiet ? '' : ' primary'}`} onClick={() => navigator.share({ text, url }).then(sent, () => { /* cancelled */ })}>Send the link</button>}
       {/* The app scheme, never wa.me: a web address would carry the link's key
           to WhatsApp's server whenever the app is not installed. Phones only. */}
       {!canShare && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && (
         <a className="qa-btn" onClick={sent} href={`whatsapp://send?text=${encodeURIComponent(`${text} ${url}`)}`}>Send on WhatsApp</a>
       )}
-      <button type="button" className={`qa-btn${canShare ? '' : ' primary'}`} onClick={copy}>{copied ? 'Copied. Paste it into a message.' : 'Copy the message and link'}</button>
+      <button type="button" className={`qa-btn${canShare || quiet ? '' : ' primary'}`} onClick={copy}>{copied ? 'Copied. Paste it into a message.' : 'Copy the message and link'}</button>
       {byHand && (
         <div role="status">
           <label htmlFor={`link-${id}`} className="qa-label">Copying did not work here. Select the link below and copy it yourself.</label>

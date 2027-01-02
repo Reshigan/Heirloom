@@ -80,15 +80,13 @@ export function FamilyFeed() {
         {isError ? (
           <p
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 12,
-              textTransform: 'uppercase',
-              letterSpacing: '0.2em',
-              color: 'var(--copper-label)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               margin: '24px 0',
             }}
           >
-            could not load feed
+            Could not load feed
           </p>
         ) : isLoading ? (
           <ProgressHair />
@@ -96,7 +94,6 @@ export function FamilyFeed() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontWeight: 300,
               fontSize: 17,
               lineHeight: 1.6,
@@ -113,7 +110,7 @@ export function FamilyFeed() {
             {items.map((item) => (
               <EntryRow
                 key={item.id}
-                title={item.title || (typeVerb[item.type] ?? 'added an entry')}
+                title={item.title || (typeVerb[item.type] ?? 'Added an entry')}
                 sub={item.preview || undefined}
                 year={fmtYear(item.created_at)}
                 author={item.author_name}

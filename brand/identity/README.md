@@ -50,6 +50,6 @@ mark is 1.25 times the cap height across and stands half a cap height from the w
 
 `node brand/render.mjs` copies `favicon.svg` and `icon.svg` into `cloudflare/frontend/public`,
 copies the marks the splash and the logo component use, renders the PNG icons
-(`public/icons`), and draws the two link cards (`public/og/ask.png` on paper for a question link,
+(`public/icons`), and draws the link cards (`public/og/ask.png` on paper for a question link, the other `public/og` cards on the dark ground,
 `public/og-image.png` on the dark ground for the site) with the site's own Fraunces and Source
 Serif 4. The full colour and type rules are in `brand/BRAND.md`, sections 6 and 8.

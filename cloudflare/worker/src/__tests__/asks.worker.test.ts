@@ -20,6 +20,7 @@ import { deleteAskAudio } from '../lib/askAudio';
 import { MAX_ACCOUNT_AUDIO_BYTES } from '../routes/asks';
 import { runBackup, restoreTable } from '../crons/backup';
 import { isAskKey, newAskKey, openBytes, openText, sealBytes, sealText, hashOf } from '../../../frontend/src/lib/askCrypto';
+import { pageProof, seenAs } from '../../../frontend/src/lib/herPage';
 
 const API = 'http://localhost';
 
@@ -600,6 +601,19 @@ describe('asking for the printed book', () => {
       { ...good, copies: '2' }, { ...good, copies: 21 }, { ...good, country: '' }, {}]) {
       expect((await want(member, bad)).status).toBe(400);
     }
+    // Ten answers, but nobody who gave them has agreed yet. Then nine, then one kept back, then ten.
+    expect((await want(member, good)).status).toBe(409);
+    const say = (set: string, n: number) => env.DB!.prepare(`UPDATE asks SET ${set} WHERE id IN (SELECT id FROM asks WHERE user_id = ? LIMIT ${n})`).bind(userId).run();
+    await say('print_ok = 1', 9);
+    expect((await want(member, good)).status).toBe(409);
+    await say('print_ok = 1', 10);
+    await say('just_us = 1', 1);
+    expect((await want(member, good)).status).toBe(409);
+    // Someone who has died: the family chooses, but never what was kept back.
+    await say('just_us = 0, closed = 2, print_ok = NULL', 10);
+    await say('print_ok = 0', 1);
+    expect((await want(member, good)).status).toBe(409);
+    await say('print_ok = NULL', 1);
     expect((await want(member, good)).status).toBe(201);
     const row = await env.DB!.prepare(`SELECT * FROM book_requests WHERE user_id = ?`).bind(userId).first<Record<string, unknown>>();
     expect(row).toMatchObject({ copies: 2, country: 'South Africa' });
@@ -621,6 +635,123 @@ describe('asking for the printed book', () => {
     expect(list.requests[0]).toMatchObject({ copies: 2, country: 'South Africa' });
     expect(JSON.stringify(list)).not.toContain('Rose');
     expect(list.requests[0].email).toMatch(/@heirloom\.test$/);
+  });
+});
+
+describe('her page', () => {
+  // Public writes are limited by address. These come from one of their own.
+  const ip = { 'cf-connecting-ip': '192.0.2.86' };
+  const answer = async (a: { token: string; key: string }, text: string) => expect((await SELF.fetch(pub(a.token, '/answer'), {
+    method: 'POST', headers: { ...json, ...ip }, body: JSON.stringify({ text: await sealText(a.key, text) }),
+  })).status).toBe(201);
+  const call = (who: string | null, path: string, body?: unknown, method = 'POST') => SELF.fetch(`${API}/api/ask-pages${path}`, {
+    method: body === undefined ? 'GET' : method, headers: who ? authed(who) : { ...json, ...ip }, body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  it('holds only its own questions, opens with its own key, and lets her choose', async () => {
+    const member = await registerUser('192.0.2.80');
+    const other = await registerUser('192.0.2.81');
+    const a = await createAsk(member);
+    const b = await createAsk(member);
+    const theirs = await createAsk(other);
+    const pageKey = newAskKey();
+    const item = async (x: { id: string; key: string }) => ({ id: x.id, key: await sealText(pageKey, x.key) });
+    const name = await sealText(pageKey, 'Grandma Rose');
+    const proof = await pageProof(pageKey);
+    const proofHash = await hashOf(proof);
+
+    expect((await call(member, '', { name, asks: [await item(a)] })).status).toBe(400); // no proof
+    expect((await call(null, '', { name, proofHash, asks: [await item(a)] })).status).toBe(401);
+    expect((await call(member, '', { name: 'Grandma Rose', proofHash, asks: [await item(a)] })).status).toBe(400);
+    expect((await call(member, '', { name, proofHash, asks: [{ id: a.id, key: a.key }] })).status).toBe(400); // a readable key
+    expect((await call(member, '', { name, proofHash, asks: [await item(a), await item(theirs)] })).status).toBe(400);
+    const made = await call(member, '', { name, proofHash, asks: [await item(a)] });
+    expect(made.status).toBe(201);
+    const page = ((await made.json()) as any).page as { id: string; token: string };
+    expect((await call(other, `/${page.id}/asks`, { asks: [await item(theirs)] })).status).toBe(404);
+    expect((await call(member, `/${page.id}/asks`, { asks: [await item(b)] })).status).toBe(200);
+    expect(((await (await call(other, '')).json()) as any).pages).toEqual([]);
+    expect(((await (await call(member, '')).json()) as any).pages[0].asks.sort()).toEqual([a.id, b.id].sort());
+
+    await answer(a, 'Peaches.');
+    const read = async (token = page.token) => (await (await call(null, `/open/${token}`)).json()) as any;
+    const seen = await read();
+    expect(JSON.stringify(seen)).not.toMatch(/Rose|first job|Peaches/);
+    expect(await openText(pageKey, seen.name)).toBe('Grandma Rose');
+    const first = seen.asks.find((x: any) => x.id === a.id);
+    expect(await openText(await openText(pageKey, first.key), first.answerText)).toBe('Peaches.');
+    expect(first.printOk).toBeNull();
+
+    const choose = (askId: string, choice: string, token = page.token, extra = {}) => call(null, `/open/${token}/choice`, { askId, choice, proof, ...extra });
+    const seen1 = { seen: await seenAs(first) };
+    const now = async () => (await read()).asks.find((x: any) => x.id === a.id);
+    expect((await choose(a.id, 'burn')).status).toBe(400);
+    expect((await choose(theirs.id, 'print')).status).toBe(404);
+    expect((await choose(b.id, 'print')).status).toBe(409);
+    // The address alone, as a log might hold it, can do nothing. Nor can a yes to other words.
+    expect((await choose(a.id, 'remove', page.token, { proof: undefined })).status).toBe(403);
+    expect((await choose(a.id, 'remove', page.token, { proof: proofHash })).status).toBe(403);
+    expect((await choose(a.id, 'print')).status).toBe(409);
+    expect((await choose(a.id, 'print', page.token, seen1)).status).toBe(200);
+    expect(await now()).toMatchObject({ printOk: true, justUs: false });
+    expect((await choose(a.id, 'between')).status).toBe(200);
+    expect(await now()).toMatchObject({ printOk: false, justUs: true });
+
+    // Another device that does not know of this page cannot empty it, by making one or by adding.
+    expect((await call(member, '', { name, proofHash, asks: [await item(a)] })).status).toBe(409);
+    const c3 = await createAsk(member);
+    const second = ((await (await call(member, '', { name, proofHash, asks: [await item(c3)] })).json()) as any).page;
+    await call(member, `/${second.id}/asks`, { asks: [await item(a)] });
+    expect((await read(second.token)).asks.map((x: any) => x.id)).toEqual([c3.id]);
+    expect((await read()).asks).toHaveLength(2);
+
+    // The link got out: a new page takes everything, and the old link is dead.
+    const fresh = ((await (await call(member, '', { name, proofHash, asks: [await item(a), await item(b)], replaces: page.id })).json()) as any).page;
+    expect((await call(null, `/open/${page.token}`)).status).toBe(404);
+    expect((await choose(a.id, 'remove')).status).toBe(404);
+    expect((await read(fresh.token)).asks).toHaveLength(2);
+    expect((await choose(a.id, 'remove', fresh.token)).status).toBe(200);
+    expect((await read(fresh.token)).asks.find((x: any) => x.id === a.id)).toMatchObject({ answeredAt: null, answerText: null, printOk: null, outcome: 'taken_back' });
+    await SELF.fetch(`${API}/api/asks/${a.id}`, { method: 'DELETE', headers: authed(member) });
+    expect((await read(fresh.token)).asks.map((x: any) => x.id)).toEqual([b.id]);
+  });
+
+  it('closes an answer on every device, says so to nobody, and only for its owner', async () => {
+    const member = await registerUser('192.0.2.82');
+    const a = await createAsk(member);
+    const close = (who: string, closed: unknown) => SELF.fetch(`${API}/api/asks/closed`, { method: 'PUT', headers: authed(who), body: JSON.stringify({ ids: [a.id], closed }) });
+    const view = async () => ((await (await SELF.fetch(pub(a.token))).json()) as any).closed;
+    expect(await view()).toBe(0);
+    await close(await registerUser('192.0.2.83'), 2);
+    expect(await view()).toBe(0);
+    expect((await close(member, 3)).status).toBe(400);
+    expect((await close(member, 2)).status).toBe(200);
+    expect(await view()).toBe(2);
+    await close(member, 0);
+    expect(await view()).toBe(0);
+  });
+
+  it('seals a child\u2019s name, asks again when the words change, and counts one family bringing another', async () => {
+    const member = await registerUser('192.0.2.84');
+    const a = await createAsk(member);
+    await SELF.fetch(pub(a.token, '/answer?type=audio%2Fmp4'), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', ...ip }, body: await sealBytes(a.key, new Uint8Array([1])) });
+    await env.DB!.prepare(`UPDATE asks SET print_ok = 1 WHERE id = ?`).bind(a.id).run();
+    await SELF.fetch(`${API}/api/asks/${a.id}/transcript`, { method: 'PUT', headers: authed(member), body: JSON.stringify({ text: await sealText(a.key, 'new words') }) });
+    expect((await env.DB!.prepare(`SELECT print_ok FROM asks WHERE id = ?`).bind(a.id).first<any>()).print_ok).toBeNull();
+
+    const grand = await registerUser('192.0.2.85');
+    const key = newAskKey();
+    const ask = async (forName: string) => SELF.fetch(`${API}/api/asks`, { method: 'POST', headers: authed(grand), body: JSON.stringify({
+      question: await sealText(key, 'Did you have a dog?'), toName: await sealText(key, 'Opa'), forName, from: a.token }) });
+    const made = ((await (await ask(await sealText(key, 'Ben'))).json()) as any).ask;
+    const view = (await (await SELF.fetch(pub(made.token))).json()) as any;
+    expect(await openText(key, view.forName)).toBe('Ben');
+    const origins = async () => (await env.DB!.prepare(`SELECT o.from_user_id AS f, a.user_id AS u FROM ask_origins o JOIN asks a ON a.id = ?`).bind(a.id).all<any>()).results;
+    expect(await origins()).toHaveLength(1);
+    expect((await origins())[0].f).toBe((await origins())[0].u);
+    // A readable name is never kept.
+    const plain = ((await (await ask('Ben')).json()) as any).ask;
+    expect(((await (await SELF.fetch(pub(plain.token))).json()) as any).forName).toBeNull();
   });
 });
 

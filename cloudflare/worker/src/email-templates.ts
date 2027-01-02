@@ -1,6 +1,6 @@
 /**
  * Email Templates for Heirloom — the Deep design system.
- * Bone #f2e6d0 / ink #070d14 / warm #a86220 (deep copper, AA on cream). Source Serif 4. 0px radius. 1px hairlines.
+ * Paper #f4ecdc / ink #070d14 / second ink #3d382f / voice brown #8a4f1c. Source Serif 4. 0px radius. 1px hairlines.
  */
 
 // Escape user-controlled strings before interpolation into HTML to prevent HTML injection / phishing.
@@ -17,7 +17,7 @@ const safeUrl = (url: string, fallback = 'https://heirloom.blue'): string =>
   /^https:\/\//i.test(url) ? url : fallback;
 
 const APP_URL = 'https://heirloom.blue';
-const TAPESTRY_ICON_URL = 'https://heirloom.blue/icons/icon-192.png';
+const MARK_URL = 'https://heirloom.blue/brand/mark-paper.png';
 
 export const baseTemplate = (content: string) => `
 <!DOCTYPE html>
@@ -25,17 +25,17 @@ export const baseTemplate = (content: string) => `
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,200;8..60,300;8..60,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
   <style>
     body {
       font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
       margin: 0; padding: 0;
       line-height: 1.72;
-      background-color: #f2e6d0;
+      background-color: #f4ecdc;
       color: #070d14;
     }
     .outer {
-      background-color: #f2e6d0;
+      background-color: #f4ecdc;
       padding: 52px 20px 40px;
     }
     .wrapper { max-width: 600px; margin: 0 auto; }
@@ -43,7 +43,7 @@ export const baseTemplate = (content: string) => `
     /* ── Header ── */
     .header {
       padding-bottom: 20px;
-      border-bottom: 1px solid #070d14;
+      border-bottom: 1px solid rgba(7,13,20,0.46);
       display: table; width: 100%;
     }
     .header-left  { display: table-cell; vertical-align: bottom; }
@@ -52,21 +52,16 @@ export const baseTemplate = (content: string) => `
       width: 36px; height: 36px;
       border: none; display: inline-block; vertical-align: bottom;
     }
-    .logo-mark {
-      font-size: 32px; font-weight: 300; color: #a86220;
-      line-height: 1; display: inline-block; vertical-align: bottom;
-      margin-right: 10px;
-    }
     .wordmark {
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 10px; letter-spacing: 0.28em;
-      text-transform: uppercase; color: rgba(7,13,20,0.7);
-      display: inline-block; vertical-align: bottom; padding-bottom: 3px;
+      font-family: Fraunces, 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      font-size: 24px;
+ color: #070d14;
+      display: inline-block; vertical-align: bottom; padding: 0 0 2px 10px; line-height: 1;
     }
     .url-line {
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 10px; letter-spacing: 0.1em;
-      color: rgba(7,13,20,0.38);
+      font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      font-size: 15px;
+      color: #3d382f;
     }
 
     /* ── Card ── */
@@ -74,68 +69,66 @@ export const baseTemplate = (content: string) => `
       border: 1px solid rgba(7,13,20,0.18);
       padding: 36px 40px;
       margin: 0;
-      background: #f2e6d0;
+      background: #f4ecdc;
     }
     .content { color: #070d14; }
     .content h2 {
-      font-size: 28px; font-weight: 300;
+      font-size: 28px; font-weight: 400;
       margin: 0 0 22px 0; line-height: 1.18;
       letter-spacing: -0.018em; color: #070d14;
     }
     .content p {
       margin: 14px 0; font-size: 16px;
-      color: rgba(7,13,20,0.82);
+      color: #3d382f;
     }
 
     /* ── Button ── */
     .button {
       display: inline-block;
-      padding: 13px 28px;
+      padding: 14px 28px; font-weight: 600;
       background: #070d14;
-      color: #f2e6d0 !important;
+      color: #f4ecdc !important;
       text-decoration: none;
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 11px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
+      font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      font-size: 15px;
+
       margin: 24px 0 8px 0;
       border: 1px solid #070d14;
     }
     .button-warm {
       display: inline-block;
-      padding: 13px 28px;
-      background: #a86220;
-      color: #f2e6d0 !important;
+      padding: 14px 28px; font-weight: 600;
+      background: #070d14;
+      color: #f4ecdc !important;
       text-decoration: none;
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 11px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
+      font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      font-size: 15px;
+
       margin: 24px 0 8px 0;
-      border: 1px solid #a86220;
+      border: 1px solid #070d14;
     }
 
     /* ── Utility ── */
-    .warm   { color: #a86220; }
-    .gold   { color: #a86220; }
-    .muted  { color: rgba(7,13,20,0.46); }
+    .warm   { color: #8a4f1c; }
+    .gold   { color: #8a4f1c; }
+    .muted  { color: #3d382f; }
     .divider {
       height: 1px; background: rgba(7,13,20,0.14);
       margin: 28px 0; border: none;
     }
     .urgent {
-      border-left: 2px solid #9f3a2a;
+      border: 1px solid rgba(7,13,20,0.46);
       padding: 14px 20px; margin: 20px 0;
     }
     .urgent strong { color: #9f3a2a; }
     .info-box {
-      border-left: 2px solid #a86220;
+      border: 1px solid rgba(7,13,20,0.46);
       padding: 14px 20px; margin: 20px 0;
-      background: rgba(168,98,32,0.06);
+      background: rgba(138,79,28,0.06);
     }
     .info-box p { margin: 5px 0; font-size: 15px; }
     .letter-box {
-      border-left: 2px solid #a86220;
+      border: 1px solid rgba(7,13,20,0.46);
       padding: 24px 28px; margin: 24px 0;
       font-style: italic;
     }
@@ -144,27 +137,23 @@ export const baseTemplate = (content: string) => `
       font-weight: 400;
     }
     .letter-box .signature {
-      text-align: right; margin-top: 24px; color: #a86220; font-style: normal;
+      text-align: right; margin-top: 24px; color: #8a4f1c; font-style: normal;
     }
     .seal {
       text-align: center; margin: 32px 0 8px 0;
     }
-    .seal-icon {
-      font-size: 36px; color: #a86220; display: block;
-      margin-bottom: 8px; line-height: 1;
-    }
     .seal-text {
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 10px; letter-spacing: 0.22em;
-      text-transform: uppercase; color: rgba(7,13,20,0.4);
+      font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      font-size: 15px;
+ color: #3d382f;
     }
     ul { padding-left: 20px; margin: 18px 0; }
-    li  { margin: 8px 0; color: rgba(7,13,20,0.82); }
+    li  { margin: 8px 0; color: #3d382f; }
     .code-box {
       background: rgba(7,13,20,0.05);
       border: 1px solid rgba(7,13,20,0.14);
       padding: 14px 18px;
-      font-family: 'Courier New', Courier, monospace;
+      font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
       word-break: break-all; margin: 18px 0;
       font-size: 13px; color: #070d14;
     }
@@ -182,14 +171,14 @@ export const baseTemplate = (content: string) => `
     .footer-right { display: table-cell; text-align: right; }
     .footer p { margin: 4px 0; }
     .footer a {
-      color: rgba(7,13,20,0.55); text-decoration: none;
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 10px; letter-spacing: 0.12em;
+      color: #070d14; text-decoration: underline;
+      font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      font-size: 15px;
     }
     .footer-copy {
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 10px; letter-spacing: 0.12em;
-      color: rgba(7,13,20,0.38);
+      font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      font-size: 15px;
+      color: #3d382f;
     }
   </style>
 </head>
@@ -198,12 +187,8 @@ export const baseTemplate = (content: string) => `
     <div class="wrapper">
       <div class="header">
         <div class="header-left">
-          <img src="${TAPESTRY_ICON_URL}" alt="Heirloom" class="logo-icon" width="36" height="36">
-          <span class="logo-mark">&#8734;</span>
+          <img src="${MARK_URL}" alt="" class="logo-icon" width="36" height="36">
           <span class="wordmark">Heirloom</span>
-        </div>
-        <div class="header-right">
-          <span class="url-line">heirloom.blue</span>
         </div>
       </div>
       <div class="card">
@@ -216,7 +201,7 @@ export const baseTemplate = (content: string) => `
             <p><a href="${APP_URL}/privacy">Privacy</a> &nbsp; <a href="${APP_URL}/unsubscribe">Unsubscribe</a></p>
           </div>
           <div class="footer-right">
-            <p class="footer-copy">Some things<br>only get deeper.</p>
+            <p class="footer-copy">heirloom.blue</p>
           </div>
         </div>
       </div>
@@ -309,15 +294,13 @@ export const checkInReminderEmail = (name: string, daysUntil: number) => ({
 });
 
 export const urgentCheckInEmail = (name: string, missedCount: number) => ({
-  subject: `URGENT: Check-in Required - ${missedCount} missed`,
+  subject: 'We have not heard from you in a while',
   html: baseTemplate(`
-    <h2>Urgent: Check-in Required</h2>
+    <h2>We have not heard from you in a while</h2>
     <p>Hi ${esc(name)},</p>
-    <div class="urgent">
-      You've missed <strong>${missedCount} check-in(s)</strong> on Heirloom. Please check in soon to confirm you're well.
-    </div>
+    <p>You asked us to check in with you, and ${missedCount === 1 ? 'one check-in has' : `${missedCount} check-ins have`} gone by without an answer. If you are well, one tap is enough.</p>
     <a href="${APP_URL}/dashboard" class="button">CHECK IN NOW</a>
-    <p>If you're unable to check in, your trusted contacts will be asked to verify your status.</p>
+    <p>If we do not hear from you after several more, we will ask the people you chose whether you are all right. That is what you set up. You can change it in your settings.</p>
   `),
 });
 
@@ -412,7 +395,6 @@ export const letterDeliveryEmail = (
       <p class="signature">${esc(letter.signature)}</p>
     </div>
     <div class="seal">
-      <div class="seal-icon">&#8734;</div>
       <p class="seal-text">Sealed with love</p>
     </div>
   `),
@@ -467,7 +449,6 @@ export const letterMilestoneTeaserEmail = (
       <a href="${APP_URL}" class="button-warm">Begin your own Deep</a>
     </div>
     <div class="seal">
-      <div class="seal-icon">&#8734;</div>
       <p class="seal-text">Sealed with love</p>
     </div>
   `),
@@ -487,7 +468,6 @@ export const letterOpenedNotificationEmail = (
     <p>${esc(recipientName)} has just opened the letter you left them${milestoneLabel ? ` for ${esc(milestoneLabel)}` : ''}.
        Your words have been read, and the letter has now settled into their family's Deep too.</p>
     <div class="seal">
-      <div class="seal-icon">&#8734;</div>
       <p class="seal-text">Some things only get deeper</p>
     </div>
   `),

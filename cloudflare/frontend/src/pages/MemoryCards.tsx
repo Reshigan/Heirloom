@@ -108,11 +108,11 @@ export function MemoryCards() {
   };
 
   const backLink = (
-    <Link to="/loom" style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', color: 'var(--bone-faint)', textDecoration: 'none', textTransform: 'uppercase' }}>← heirloom</Link>
+    <Link to="/loom" style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', textDecoration: 'underline' }}>Heirloom</Link>
   );
 
   return (
-    <ClothShell topbarLeft={backLink} topbarCenter="memory cards">
+    <ClothShell topbarLeft={backLink} topbarCenter="Memory cards">
       <div
         style={{
           maxWidth: 'var(--page-max-reading)',
@@ -170,12 +170,10 @@ export function MemoryCards() {
                   borderColor: activeTab === t.value ? 'var(--warm)' : 'transparent',
                   padding: '0 0 6px',
                   cursor: 'pointer',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                   fontWeight: 500,
-                  letterSpacing: '0.32em',
-                  textTransform: 'uppercase',
-                  color: activeTab === t.value ? 'var(--warm)' : 'var(--bone-faint)',
+                  color: activeTab === t.value ? 'var(--bone)' : 'var(--bone-dim)',
                   transition: 'color 180ms var(--ease)',
                 }}
               >
@@ -187,20 +185,17 @@ export function MemoryCards() {
             type="button"
             onClick={() => navigate('/loom/index')}
             style={{
-              marginLeft: 'auto',
+              textDecoration: 'underline', marginLeft: 'auto',
               background: 'transparent',
               border: 0,
               padding: 0,
               cursor: 'pointer',
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
-              color: 'var(--warm)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
             }}
           >
-            view the deep →
-          </button>
+            View the deep</button>
         </div>
 
         {/* ── Create tab ── */}
@@ -247,7 +242,7 @@ export function MemoryCards() {
                   {memories.length === 0 ? (
                     <p
                       className="hl-serif"
-                      style={{ fontSize: 15, color: 'var(--bone-faint)', fontStyle: 'italic' }}
+                      style={{ fontSize: 16, color: 'var(--bone-dim)' }}
                     >
                       No memories yet.
                     </p>
@@ -278,7 +273,7 @@ export function MemoryCards() {
                             fontSize: 17,
                             fontWeight: selectedMemory === memory.id ? 500 : 300,
                             fontStyle: selectedMemory === memory.id ? 'italic' : 'normal',
-                            color: selectedMemory === memory.id ? 'var(--warm)' : 'var(--bone)',
+                            color: selectedMemory === memory.id ? 'var(--bone)' : 'var(--bone)',
                             transition: 'color 180ms var(--ease)',
                           }}
                         >
@@ -288,7 +283,7 @@ export function MemoryCards() {
                           <span
                             style={{
                               fontFamily: 'var(--serif)',
-                              fontSize: 13,
+                              fontSize: 16,
                               color: 'var(--bone-dim)',
                               overflow: 'hidden',
                               display: '-webkit-box',
@@ -347,10 +342,8 @@ export function MemoryCards() {
                       <p
                         className="hl-mono"
                         style={{
-                          fontSize: 11,
-                          letterSpacing: '0.18em',
-                          textTransform: 'uppercase',
-                          color: selectedStyle === style.id ? 'var(--warm)' : 'var(--bone)',
+                          fontSize: 15,
+                          color: selectedStyle === style.id ? 'var(--bone)' : 'var(--bone)',
                           fontWeight: selectedStyle === style.id ? 700 : 400,
                           textDecoration: selectedStyle === style.id ? 'underline' : 'none',
                           margin: '0 0 4px',
@@ -358,7 +351,7 @@ export function MemoryCards() {
                       >
                         {style.name}
                       </p>
-                      <p style={{ fontFamily: 'var(--serif)', fontSize: 12, lineHeight: 1.45, color: 'var(--bone-dim)', margin: 0 }}>
+                      <p style={{ fontFamily: 'var(--serif)', fontSize: 15, lineHeight: 1.45, color: 'var(--bone-dim)', margin: 0 }}>
                         {style.description}
                       </p>
                     </button>
@@ -373,7 +366,7 @@ export function MemoryCards() {
                   <div>
                     <label
                       className="hl-eyebrow"
-                      style={{ display: 'block', marginBottom: 10, color: 'var(--bone-faint)' }}
+                      style={{ display: 'block', marginBottom: 10, color: 'var(--bone-dim)' }}
                     >
                       Custom quote — optional
                     </label>
@@ -391,7 +384,7 @@ export function MemoryCards() {
                         padding: '10px 14px',
                         color: 'var(--bone)',
                         fontFamily: 'var(--serif)',
-                        fontSize: 15,
+                        fontSize: 16,
                         lineHeight: 1.7,
                         minHeight: 80,
                         resize: 'none',
@@ -429,7 +422,7 @@ export function MemoryCards() {
                     />
                     <span
                       className="hl-serif"
-                      style={{ fontSize: 14, color: 'var(--bone-dim)' }}
+                      style={{ fontSize: 16, color: 'var(--bone-dim)' }}
                     >
                       Include photo if available
                     </span>
@@ -445,7 +438,7 @@ export function MemoryCards() {
                 style={{ opacity: !selectedMemory || generateMutation.isPending ? 0.45 : 1 }}
               >
                 {generateMutation.isPending ? (
-                  <span style={{ fontStyle: 'italic' }}>Weaving…</span>
+                  <span style={{ }}>Weaving…</span>
                 ) : (
                   'Generate card'
                 )}
@@ -455,7 +448,7 @@ export function MemoryCards() {
             {/* Right — preview */}
             <div>
               {genError && (
-                <p role="alert" aria-live="assertive" style={{ color: 'var(--warm)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', margin: '8px 0' }}>
+                <p role="alert" aria-live="assertive" style={{ color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 15, margin: '8px 0' }}>
                   {genError}
                 </p>
               )}
@@ -495,28 +488,25 @@ export function MemoryCards() {
                     <blockquote
                       style={{
                         fontFamily: 'var(--serif)',
-                        fontStyle: 'italic',
                         fontSize: 19,
                         lineHeight: 1.6,
                         margin: '0 0 18px',
-                        borderLeft: '1px solid var(--warm)',
+                        borderLeft: '1px solid var(--bone-dim)',
                         paddingLeft: 16,
                       }}
                     >
                       "{generatedCard.quote}"
                     </blockquote>
-                    <p style={{ fontFamily: 'var(--serif)', fontSize: 13, color: 'var(--bone-dim)', margin: 0 }}>
+                    <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', margin: 0 }}>
                       — {generatedCard.authorName}
                       {generatedCard.memoryDate && <span> · {generatedCard.memoryDate}</span>}
                     </p>
                     <p
                       className="hl-mono"
                       style={{
-                        fontSize: 10,
-                        letterSpacing: '0.18em',
+                        fontSize: 15,
                         marginTop: 16,
-                        color: 'var(--bone-faint)',
-                        textTransform: 'uppercase',
+                        color: 'var(--bone-dim)',
                       }}
                     >
                       Heirloom
@@ -536,10 +526,8 @@ export function MemoryCards() {
                         padding: '10px 18px',
                         textAlign: 'center',
                         textDecoration: 'none',
-                        fontFamily: 'var(--mono)',
-                        fontSize: 11,
-                        letterSpacing: '0.18em',
-                        textTransform: 'uppercase',
+                        fontFamily: 'var(--serif)',
+                        fontSize: 15,
                         color: 'var(--bone-dim)',
                         transition: 'border-color 180ms var(--ease), color 180ms var(--ease)',
                       }}
@@ -558,7 +546,7 @@ export function MemoryCards() {
                 >
                   <p
                     className="hl-serif"
-                    style={{ fontSize: 15, color: 'var(--bone-faint)', fontStyle: 'italic' }}
+                    style={{ fontSize: 16, color: 'var(--bone-dim)' }}
                   >
                     Select a memory and style to generate your card.
                   </p>
@@ -575,7 +563,7 @@ export function MemoryCards() {
               <div style={{ border: '1px solid var(--rule)', padding: '64px 32px', textAlign: 'center' }}>
                 <p className="hl-eyebrow" style={{ marginBottom: 14 }}>No cards yet</p>
                 <h2
-                  style={{ fontFamily: 'var(--serif-display)', fontSize: 24, fontWeight: 300, fontStyle: 'italic', margin: '0 0 24px', color: 'var(--bone)' }}
+                  style={{ fontFamily: 'var(--serif-display)', fontSize: 24, fontWeight: 300, margin: '0 0 24px', color: 'var(--bone)' }}
                 >
                   Every thread has a quotable line. Find yours.
                 </h2>
@@ -607,10 +595,8 @@ export function MemoryCards() {
               <p
                 className="hl-mono"
                 style={{
-                  fontSize: 11,
-                  letterSpacing: '0.24em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   marginBottom: 32,
                 }}
               >
@@ -623,7 +609,7 @@ export function MemoryCards() {
                 <p className="hl-eyebrow" style={{ marginBottom: 14 }}>Nothing from this day yet</p>
                 <p
                   className="hl-serif"
-                  style={{ fontSize: 22, fontWeight: 300, fontStyle: 'italic', margin: 0, color: 'var(--bone-dim)' }}
+                  style={{ fontSize: 22, fontWeight: 300, margin: 0, color: 'var(--bone-dim)' }}
                 >
                   Keep weaving. The anniversaries will come.
                 </p>
@@ -660,37 +646,31 @@ export function MemoryCards() {
                               onClick={() => { setSelectedMemory(memory.id); setActiveTab('create'); }}
                               className="hl-link warm"
                               style={{
-                                background: 'transparent',
+                                textDecoration: 'underline', background: 'transparent',
                                 border: 0,
                                 padding: '12px 0',
                                 minHeight: 44,
                                 cursor: 'pointer',
-                                fontFamily: 'var(--mono)',
-                                fontSize: 11,
-                                letterSpacing: '0.14em',
-                                textTransform: 'uppercase',
+                                fontFamily: 'var(--serif)',
+                                fontSize: 15,
                               }}
                             >
-                              create card →
-                            </button>
+                              Create card</button>
                             <button
                               type="button"
                               onClick={() => navigate(`/loom/read?entry=${memory.id}`)}
                               className="hl-link warm"
                               style={{
-                                background: 'transparent',
+                                textDecoration: 'underline', background: 'transparent',
                                 border: 0,
                                 padding: '12px 0',
                                 minHeight: 44,
                                 cursor: 'pointer',
-                                fontFamily: 'var(--mono)',
-                                fontSize: 11,
-                                letterSpacing: '0.14em',
-                                textTransform: 'uppercase',
+                                fontFamily: 'var(--serif)',
+                                fontSize: 15,
                               }}
                             >
-                              view memory →
-                            </button>
+                              View memory</button>
                           </div>
                         </div>
                       ))}

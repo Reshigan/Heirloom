@@ -26,9 +26,8 @@ const LABEL: React.CSSProperties = {
 };
 
 const VALUE_STATIC: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 12,
-  letterSpacing: '0.14em',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   color: 'var(--bone-dim)',
   whiteSpace: 'nowrap',
   textAlign: 'right',
@@ -36,10 +35,9 @@ const VALUE_STATIC: React.CSSProperties = {
 
 const ACTION: React.CSSProperties = {
   fontFamily: 'var(--serif-display)',
-  fontStyle: 'italic',
   fontWeight: 360,
   fontSize: 17,
-  color: 'var(--gold-text)',
+  color: 'var(--bone)',
   background: 'transparent',
   border: 0,
   padding: '12px 0',
@@ -58,7 +56,7 @@ const ACTION_QUIET: React.CSSProperties = {
 
 const NOTE: React.CSSProperties = {
   fontFamily: 'var(--serif)',
-  fontSize: 14,
+  fontSize: 16,
   lineHeight: 1.7,
   color: 'var(--bone-dim)',
   fontWeight: 400,
@@ -116,12 +114,12 @@ export function Billing() {
       <div style={{ maxWidth: '46rem', margin: '0 auto', padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)' }}>
 
         {subscriptionError && (
-          <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--copper-label)', letterSpacing: '0.16em', textTransform: 'uppercase', margin: '0 0 16px' }}>
-            could not load subscription — try refreshing
+          <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', margin: '0 0 16px' }}>
+            Could not load subscription — try refreshing
           </p>
         )}
         {billingError && (
-          <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--copper-label)', letterSpacing: '0.16em', textTransform: 'uppercase', margin: '0 0 16px' }}>
+          <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', margin: '0 0 16px' }}>
             {billingError}
           </p>
         )}
@@ -132,7 +130,7 @@ export function Billing() {
         />
 
         {/* ── Your plan ─────────────────────────────── */}
-        <SectionLabel>your plan</SectionLabel>
+        <SectionLabel>Your plan</SectionLabel>
         <div>
           <div style={ROW}>
             <span style={LABEL}>
@@ -152,7 +150,7 @@ export function Billing() {
             <div style={ROW}>
               <span style={LABEL}>change plan</span>
               <button type="button" className="billing-action" onClick={() => portal.mutate()} disabled={portal.isPending} style={{ ...ACTION_QUIET, ...(portal.isPending ? { opacity: 0.5, cursor: 'default' } : null) }}>
-                {portal.isPending ? 'opening…' : 'downgrade'}
+                {portal.isPending ? 'Opening…' : 'Downgrade'}
               </button>
             </div>
           )}
@@ -162,11 +160,11 @@ export function Billing() {
         {isFreeTier(currentTier) && (
           <p style={NOTE}>
             Nothing here renews, and there is nothing to pay for asking or answering. The one thing Heirloom sells is{' '}
-            <Link to="/book-of-answers" style={{ color: 'var(--bone)', textDecoration: 'underline' }}>the printed book</Link>.
+            <Link to="/book-of-answers" style={{ color: 'var(--bone)', textDecoration: 'underline' }}>The printed book</Link>.
           </p>
         )}
 
-        <SectionLabel>what's included</SectionLabel>
+        <SectionLabel>What's included</SectionLabel>
         <div>
           {limits.map(([n, u]) => (
             <div key={n} style={ROW}>
@@ -177,10 +175,10 @@ export function Billing() {
         </div>
 
         {/* ── Payment method ────────────────────────── */}
-        <SectionLabel>payment method</SectionLabel>
+        <SectionLabel>Payment method</SectionLabel>
         <div>
           <div style={ROW}>
-            <span style={{ ...LABEL, fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.14em', color: 'var(--bone-dim)' }}>
+            <span style={{ ...LABEL, fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)' }}>
               card stored with Stripe
             </span>
             <span style={VALUE_STATIC}>managed via stripe</span>
@@ -188,39 +186,39 @@ export function Billing() {
           <div style={ROW}>
             <span style={LABEL}>card on file</span>
             <button type="button" className="billing-action" onClick={() => portal.mutate()} disabled={portal.isPending} style={{ ...ACTION, ...(portal.isPending ? { opacity: 0.5, cursor: 'default' } : null) }}>
-              {portal.isPending ? 'opening…' : 'replace card'}
+              {portal.isPending ? 'Opening…' : 'Replace card'}
             </button>
           </div>
         </div>
 
         {/* ── Invoices ──────────────────────────────── */}
-        <SectionLabel>invoices</SectionLabel>
+        <SectionLabel>Invoices</SectionLabel>
         <div>
           <div style={ROW}>
             <span style={LABEL}>Receipts and full invoice history live in the Stripe portal.</span>
             <button type="button" className="billing-action" onClick={() => portal.mutate()} disabled={portal.isPending} style={{ ...ACTION, ...(portal.isPending ? { opacity: 0.5, cursor: 'default' } : null) }}>
-              {portal.isPending ? 'opening…' : 'open portal'}
+              {portal.isPending ? 'Opening…' : 'Open portal'}
             </button>
           </div>
         </div>
 
         {/* ── Continuity pledge ─────────────────────── */}
-        <SectionLabel>continuity pledge</SectionLabel>
-        <p style={{ ...NOTE, fontStyle: 'italic' }}>
+        <SectionLabel>Continuity pledge</SectionLabel>
+        <p style={{ ...NOTE }}>
           If Heirloom ends, our bylaws commit the archive to a named successor non-profit and the export tooling is open-sourced on day one. The family export is always free.
         </p>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--copper-label)', letterSpacing: '0.16em', textTransform: 'uppercase', marginTop: 12 }}>
-          pledge no. 0001
+        <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', marginTop: 12 }}>
+          Pledge no. 0001
         </div>
 
         {/* ── Ending the subscription ───────────────── */}
-        <SectionLabel>ending the subscription</SectionLabel>
+        <SectionLabel>Ending the subscription</SectionLabel>
         <p style={NOTE}>
           Your Deep is never deleted. It freezes in place and is downloadable for life.
         </p>
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--rule)', display: 'flex', justifyContent: 'flex-end' }}>
           <button type="button" className="billing-action" onClick={() => portal.mutate()} disabled={portal.isPending} style={{ ...ACTION_QUIET, ...(portal.isPending ? { opacity: 0.5, cursor: 'default' } : null) }}>
-            {portal.isPending ? 'opening…' : 'cancel · gentle exit →'}
+            {portal.isPending ? 'Opening…' : 'Cancel · gentle exit'}
           </button>
         </div>
 

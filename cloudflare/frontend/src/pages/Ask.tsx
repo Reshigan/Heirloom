@@ -9,6 +9,7 @@ import { askApi } from '../services/api';
 import { askLink, newAskKey, rememberAskKey, sealBytes, sealText } from '../lib/askCrypto';
 import { dyeVar, personDye } from '../loom/dye';
 import { byPerson, day, daysSince, unheard, useAsks, type PersonAsks } from '../lib/asks';
+import { dropOrigin, origin } from '../lib/attribution';
 import { dropFirstAsk, leaveFirstAsk, readFirstAsk } from '../lib/firstAsk';
 import { marked, personOf, setMark } from '../lib/people';
 import { freshQuestion, guessRelation, thisWeek } from '../lib/questions';
@@ -84,7 +85,7 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
   const me = useAuthStore((s) => s.user?.firstName) || 'me';
   const news = people.filter((p) => !p.rest).flatMap((p) => p.asks).find(unheard);
   const voices = people.filter((p) => !p.rest).flatMap((p) => p.answered).filter((a) => a.hasAudio && !a.justUs);
-  const week = news ? undefined : thisWeek(people, daysSince, (a) => marked('hard', a.token));
+  const week = news ? undefined : thisWeek(people, daysSince, (a) => marked('hard', a.token) || a.closed > 0);
   const weekly = week && freshQuestion(week.asks.map((a) => a.question), personOf(week.name).relation ?? guessRelation(week.name));
   const navigate = useNavigate();
   const answers = people.reduce((n, p) => n + p.answered.length, 0);
@@ -141,13 +142,13 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
         <Link to="/ask/new" className={`qa-btn${news ? '' : ' primary'}`}>Ask a question</Link>
         {voices.length > 1 && <Link to="/ask/voices" className="qa-btn">Hear everyone together</Link>}
         {answers > 0 && <Link to="/ask/book" className="qa-btn">Make a book of the answers</Link>}
-        {answers > 0 && <Link to="/ask/keep" className="qa-btn plain">{savedCode() ? 'Recovery code, and a copy of everything' : 'If you lose this phone, you lose these voices. Make a recovery code'}</Link>}
+        {answers > 0 && <Link to="/ask/keep" className="qa-btn plain">{savedCode() ? 'Recovery code, and a copy of everything' : 'Make a recovery code, so these voices are safe if this phone is lost'}</Link>}
       </div>
     </>
   );
 }
 
-interface Fresh { url: string; toName: string; question: string; spoken: boolean }
+interface Fresh { url: string; toName: string; question: string; spoken: boolean; child: string | null }
 
 function Compose({ people }: { people: PersonAsks[] }) {
   const queryClient = useQueryClient();
@@ -161,6 +162,10 @@ function Compose({ people }: { people: PersonAsks[] }) {
   });
   const [toName, setToName] = useState(first?.toName ?? '');
   const [why, setWhy] = useState('');
+  // A child's own question. The grown-up holds the account, sends it, and hears the answer first.
+  const [withChild, setWithChild] = useState(false);
+  const [child, setChild] = useState('');
+  const [mayRecord, setMayRecord] = useState(false);
   const [question, setQuestion] = useState((params.get('q') || first?.question || '').slice(0, 300));
   const [take, setTake] = useState<Take | null>(first?.take ?? null);
   const [sending, setSending] = useState(false);
@@ -185,27 +190,32 @@ function Compose({ people }: { people: PersonAsks[] }) {
     setSending(true);
     setError(null);
     try {
-      const plain = { question: question.trim(), toName: toName.trim() };
+      const plain = { question: question.trim(), toName: toName.trim(), child: (withChild && child.trim()) || null };
+      // Ticked after recording, then unticked: a child's voice goes nowhere without the yes.
+      const voice = plain.child && !mayRecord ? null : take;
       const key = newAskKey();
       const { data } = await askApi.create({
         question: await sealText(key, plain.question),
         toName: await sealText(key, plain.toName),
         ...(why.trim() ? { why: await sealText(key, why.trim()) } : {}),
+        ...(plain.child ? { forName: await sealText(key, plain.child) } : {}),
+        from: origin(),
       });
+      dropOrigin();
       rememberAskKey(data.ask.id, key);
       let spoken = false;
-      if (take) {
+      if (voice) {
         // The written question is already safe. A voice that will not upload must not lose it.
         try {
           await askApi.sayQuestion(data.ask.id, {
-            bytes: await sealBytes(key, await take.blob.arrayBuffer()), type: take.blob.type,
-            shape: take.levels ? await sealText(key, encodeShape(take.levels)) : null,
+            bytes: await sealBytes(key, await voice.blob.arrayBuffer()), type: voice.blob.type,
+            shape: voice.levels ? await sealText(key, encodeShape(voice.levels)) : null,
           });
           spoken = true;
         } catch { setError('Your voice did not upload, so the link carries the written question only.'); }
       }
       setFresh({ url: askLink(data.ask.token, key), ...plain, spoken });
-      setQuestion(''); setWhy(''); setTake(null); dropFirstAsk();
+      setQuestion(''); setWhy(''); setTake(null); setWithChild(false); setChild(''); setMayRecord(false); dropFirstAsk();
       queryClient.invalidateQueries({ queryKey: ['asks'] });
     } catch (err) {
       setError((err as { response?: { data?: { error?: string } } }).response?.data?.error
@@ -245,10 +255,31 @@ function Compose({ people }: { people: PersonAsks[] }) {
           </div>
         )}
         {name && question.trim() && (
+          <div className="qa-stack">
+            <label className="qa-tick">
+              <input type="checkbox" checked={withChild} onChange={(e) => { setWithChild(e.target.checked); setMayRecord(false); setTake(null); }} />
+              <span>A child is asking this, with me</span>
+            </label>
+            {withChild && (
+              <div>
+                <label htmlFor="ask-child" className="qa-label">The child’s first name</label>
+                <input id="ask-child" dir="auto" className="qa-field" value={child} maxLength={40} required autoComplete="off" aria-describedby="ask-child-note" onChange={(e) => setChild(e.target.value)} />
+                <p id="ask-child-note" className="qa-quiet" style={{ marginTop: 8 }}><bdi>{name}</bdi> will see it. We cannot: it is encrypted with the question. The answer comes to you, so you can hear it first.</p>
+              </div>
+            )}
+          </div>
+        )}
+        {name && question.trim() && (
           <section className="qa-stack">
-            <h2 dir="auto" className="qa-h2">Let {name} hear you ask it</h2>
-            <p className="qa-quiet">Your own voice says more than the words. You can leave this out.</p>
-            <SayIt take={take} onTake={setTake} label="Say it aloud" maxSeconds={MAX_QUESTION_SECONDS} />
+            <h2 dir="auto" className="qa-h2">Let {name} hear {withChild ? child.trim() || 'the child' : 'you'} ask it</h2>
+            <p className="qa-quiet">{withChild ? 'A voice says more than the words. You can leave this out.' : 'Your own voice says more than the words. You can leave this out.'}</p>
+            {withChild && (
+              <label className="qa-tick">
+                <input type="checkbox" checked={mayRecord} onChange={(e) => { setMayRecord(e.target.checked); if (!e.target.checked) setTake(null); }} />
+                <span>I am this child’s parent or guardian. We both want <bdi>{name}</bdi> to have a recording of the question, and it can be deleted later.</span>
+              </label>
+            )}
+            {(!withChild || mayRecord) && <SayIt take={take} onTake={setTake} label="Say it aloud" maxSeconds={MAX_QUESTION_SECONDS} />}
           </section>
         )}
         {sending && <ProgressHair />}

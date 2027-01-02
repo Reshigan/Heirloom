@@ -70,7 +70,7 @@ export function Letters() {
   return (
     <ClothShell
       topbarLeft={<Breadcrumbs trail={[{ label: 'heirloom', to: '/loom/index' }, { label: 'letters' }]} />}
-      topbarRight={<Link to="/capture" className="hl-link warm">seal a letter →</Link>}
+      topbarRight={<Link to="/capture" className="hl-link warm">Seal a letter</Link>}
     >
       <div
         style={{
@@ -111,14 +111,12 @@ export function Letters() {
                   onClick={() => setFilter(f.key)}
                   className="hl-mono"
                   style={{
-                    background: 'transparent',
+                    textDecoration: 'underline', background: 'transparent',
                     border: 0,
                     padding: 0,
                     cursor: 'pointer',
-                    fontSize: 10,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: active ? 'var(--warm)' : 'var(--bone-faint)',
+                    fontSize: 15,
+                    color: active ? 'var(--bone)' : 'var(--bone-dim)',
                     transition: 'color 180ms var(--ease)',
                   }}
                 >
@@ -134,14 +132,14 @@ export function Letters() {
             <ProgressHair width={80} />
           </div>
         ) : isError ? (
-          <p className="hl-mono" style={{ fontSize: 10, color: 'var(--warm)', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-            could not load letters — try refreshing
+          <p className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>
+            Could not load letters — try refreshing
           </p>
         ) : letters.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '48px 0' }}>
             <p
               className="hl-serif"
-              style={{ fontStyle: 'italic', color: 'var(--bone-dim)', fontSize: 18, lineHeight: 1.7, marginBottom: 24 }}
+              style={{ color: 'var(--bone-dim)', fontSize: 18, lineHeight: 1.7, marginBottom: 24 }}
             >
               No letters yet. Write one for someone to open later.
             </p>
@@ -152,7 +150,7 @@ export function Letters() {
         ) : visible.length === 0 ? (
           <p
             className="hl-serif"
-            style={{ fontStyle: 'italic', color: 'var(--bone-dim)', fontSize: 18, lineHeight: 1.7, padding: '32px 0', textAlign: 'center' }}
+            style={{ color: 'var(--bone-dim)', fontSize: 18, lineHeight: 1.7, padding: '32px 0', textAlign: 'center' }}
           >
             {filter === 'sealed' ? 'No sealed letters yet.' : 'No drafts in progress.'}
           </p>
@@ -268,17 +266,17 @@ function LetterRow({ letter }: { letter: Letter }) {
             {title}
           </span>
           {recipient ? (
-            <span className="hl-serif" style={{ fontStyle: 'italic', fontSize: 14, color: 'var(--bone-dim)', display: 'block', marginTop: 4, lineHeight: 1.5 }}>
+            <span className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', display: 'block', marginTop: 4, lineHeight: 1.5 }}>
               {recipient}
             </span>
           ) : null}
         </span>
 
         {/* mono right cluster — year · dye dot · state */}
-        <span style={{ display: 'flex', alignItems: 'center', gap: 9, whiteSpace: 'nowrap', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.14em', flex: '0 0 auto', textTransform: 'uppercase' }}>
-          <span style={{ color: 'var(--bone-faint)' }}>{dateStr}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 9, whiteSpace: 'nowrap', fontFamily: 'var(--serif)', fontSize: 15, flex: '0 0 auto' }}>
+          <span style={{ color: 'var(--bone-dim)' }}>{dateStr}</span>
           <WarmDot color={dye} size={5} />
-          <span style={{ color: sealed ? 'var(--warm)' : 'var(--bone-dim)', letterSpacing: '0.16em' }}>{rightLabel}</span>
+          <span style={{ color: sealed ? 'var(--bone)' : 'var(--bone-dim)' }}>{rightLabel}</span>
         </span>
       </button>
 
@@ -290,16 +288,16 @@ function LetterRow({ letter }: { letter: Letter }) {
               {letter.bodyPreview}
             </p>
           )}
-          <div className="hl-mono" style={{ fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.16em', textTransform: 'uppercase' }}>
+          <div className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
             {released
-              ? `released ${formatDate(letter.deliveredAt!)}`
+              ? `Released ${formatDate(letter.deliveredAt!)}`
               : isMilestone
-              ? `sealed · opens on ${letter.milestoneLabel}`
+              ? `Sealed · opens on ${letter.milestoneLabel}`
               : letter.scheduledDate
-              ? `sealed · opens ${formatDate(letter.scheduledDate)}`
+              ? `Sealed · opens ${formatDate(letter.scheduledDate)}`
               : letter.deliveryTrigger
-              ? `sealed · opens on ${letter.deliveryTrigger.toLowerCase().replace('_', ' ')}`
-              : 'sealed · time-locked'}
+              ? `Sealed · opens on ${letter.deliveryTrigger.toLowerCase().replace('_', ' ')}`
+              : 'Sealed · time-locked'}
           </div>
 
           {/* Milestone release — the only ceremony the family controls by hand.
@@ -308,28 +306,27 @@ function LetterRow({ letter }: { letter: Letter }) {
             <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--rule)' }}>
               {!confirmRelease ? (
                 <>
-                  <p className="hl-serif" style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--bone-dim)', fontStyle: 'italic', margin: '0 0 12px', maxWidth: '52ch' }}>
+                  <p className="hl-serif" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--bone-dim)', margin: '0 0 12px', maxWidth: '52ch' }}>
                     Has this milestone arrived? Release the letter to deliver it to {recipient || 'the recipient'} by email. This can't be undone.
                   </p>
-                  <button type="button" onClick={() => setConfirmRelease(true)} className="hl-mono" style={{ background: 'transparent', border: 0, padding: '12px 0', minHeight: 44, cursor: 'pointer', fontSize: 11, letterSpacing: '0.26em', textTransform: 'uppercase', color: 'var(--warm)' }}>
-                    Release this letter →
-                  </button>
+                  <button type="button" onClick={() => setConfirmRelease(true)} className="hl-mono" style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: '12px 0', minHeight: 44, cursor: 'pointer', fontSize: 15, color: 'var(--bone)' }}>
+                    Release this letter</button>
                 </>
               ) : (
                 <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--warm)' }}>
+                  <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>
                     Deliver now?
                   </span>
                   <button type="button" onClick={() => releaseMut.mutate()} disabled={releaseMut.isPending}
-                    className="hl-mono" style={{ background: 'transparent', border: 0, padding: '12px 0', minHeight: 44, cursor: releaseMut.isPending ? 'wait' : 'pointer', opacity: releaseMut.isPending ? 0.6 : 1, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--warm)' }}>
-                    {releaseMut.isPending ? 'releasing…' : 'confirm release'}
+                    className="hl-mono" style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: '12px 0', minHeight: 44, cursor: releaseMut.isPending ? 'wait' : 'pointer', opacity: releaseMut.isPending ? 0.6 : 1, fontSize: 15, color: 'var(--bone)' }}>
+                    {releaseMut.isPending ? 'Releasing…' : 'Confirm release'}
                   </button>
                   <button type="button" onClick={() => setConfirmRelease(false)} disabled={releaseMut.isPending}
-                    className="hl-mono" style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-dim)' }}>
-                    not yet
+                    className="hl-mono" style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontSize: 15, color: 'var(--bone-dim)' }}>
+                    Not yet
                   </button>
                   {releaseMut.isError && (
-                    <span className="hl-mono" style={{ fontSize: 10, color: 'var(--warm)', letterSpacing: '0.16em', textTransform: 'uppercase' }}>could not release — try again</span>
+                    <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>Could not release — try again</span>
                   )}
                 </div>
               )}
@@ -344,30 +341,29 @@ function LetterRow({ letter }: { letter: Letter }) {
           <Link
             to={`/compose?id=${letter.id}`}
             className="hl-mono"
-            style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--warm)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '12px 0' }}
+            style={{ fontSize: 15, color: 'var(--bone)', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '12px 0' }}
           >
-            edit draft →
-          </Link>
+            Edit draft</Link>
           <button type="button" onClick={() => setConfirmDelete(true)}
             className="hl-mono"
-            style={{ background: 'transparent', border: 0, padding: '12px 0', minHeight: 44, cursor: 'pointer', fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-dim)' }}>
-            delete
+            style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: '12px 0', minHeight: 44, cursor: 'pointer', fontSize: 15, color: 'var(--bone-dim)' }}>
+            Delete
           </button>
         </div>
       )}
       {confirmDelete && (
         <div style={{ paddingBottom: 14, display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>Delete this draft?</span>
+          <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>Delete this draft?</span>
           <button type="button" onClick={() => { setDeleteError(null); deleteMut.mutate(); }} disabled={deleteMut.isPending}
-            className="hl-mono" style={{ background: 'transparent', border: 0, padding: '12px 0', minHeight: 44, cursor: deleteMut.isPending ? 'wait' : 'pointer', opacity: deleteMut.isPending ? 0.6 : 1, fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--warm)' }}>
-            {deleteMut.isPending ? 'deleting…' : 'confirm'}
+            className="hl-mono" style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: '12px 0', minHeight: 44, cursor: deleteMut.isPending ? 'wait' : 'pointer', opacity: deleteMut.isPending ? 0.6 : 1, fontSize: 15, color: 'var(--bone)' }}>
+            {deleteMut.isPending ? 'Deleting…' : 'Confirm'}
           </button>
           <button type="button" onClick={() => { setConfirmDelete(false); setDeleteError(null); }}
-            className="hl-mono" style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-dim)' }}>
-            cancel
+            className="hl-mono" style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontSize: 15, color: 'var(--bone-dim)' }}>
+            Cancel
           </button>
           {deleteError && (
-            <span className="hl-mono" style={{ fontSize: 10, color: 'var(--warm)', letterSpacing: '0.16em', textTransform: 'uppercase' }}>{deleteError}</span>
+            <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>{deleteError}</span>
           )}
         </div>
       )}

@@ -150,7 +150,7 @@ private fun Everybody(vm: AppViewModel, people: List<PersonAsks>, news: MyAsk?) 
     if (people.any { it.answered.isNotEmpty() }) {
         Gap(16)
         Btn("Make a book of the answers", Modifier.fillMaxWidth(), Kind.Ghost) { vm.go(Place.Book) }
-        Btn(if (vm.code != null) "Your recovery code" else "If you lose this phone, you lose these voices. Make a recovery code", kind = Kind.Plain) { vm.go(Place.Keep) }
+        Btn(if (vm.code != null) "Your recovery code" else "Make a recovery code, so these voices are safe if this phone is lost", kind = Kind.Plain) { vm.go(Place.Keep) }
     }
     if (vm.asksFailed) Status("This list may be out of date. Please check your connection.")
 }

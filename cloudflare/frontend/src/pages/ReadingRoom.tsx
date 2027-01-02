@@ -123,12 +123,12 @@ function SelvedgeHistory({ t }: { t: Thread }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         style={{
-          background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-          fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-          textTransform: 'uppercase', color: 'var(--bone-faint)',
+          textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+          fontFamily: 'var(--serif)', fontSize: 15, 
+          color: 'var(--bone-dim)',
         }}
       >
-        selvedge · woven over — {revisions.length} earlier version{revisions.length === 1 ? '' : 's'} {open ? '−' : '+'}
+        Selvedge · woven over — {revisions.length} earlier version{revisions.length === 1 ? '' : 's'} {open ? '−' : '+'}
       </button>
 
       {open && (
@@ -142,14 +142,14 @@ function SelvedgeHistory({ t }: { t: Thread }) {
             return (
               <div key={r.id} style={{ borderLeft: '1px solid var(--rule-strong)', paddingLeft: 16 }}>
                 <div style={{
-                  fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.12em',
-                  color: 'var(--bone-faint)', marginBottom: 6,
+                  fontFamily: 'var(--serif)', fontSize: 15, 
+                  color: 'var(--bone-dim)', marginBottom: 6,
                 }}>
                   {when} · {REASON_LABEL[r.reason] ?? r.reason}
                 </div>
                 {r.snapshot.title ? (
                   <div style={{
-                    fontFamily: 'var(--serif)', fontSize: 14, fontStyle: 'italic',
+                    fontFamily: 'var(--serif)', fontSize: 16, 
                     color: 'var(--bone-dim)', marginBottom: text ? 6 : 0, lineHeight: 1.4,
                   }}>
                     {r.snapshot.title}
@@ -157,14 +157,14 @@ function SelvedgeHistory({ t }: { t: Thread }) {
                 ) : null}
                 {sealed ? (
                   <p style={{
-                    fontFamily: 'var(--serif)', fontSize: 13, fontStyle: 'italic',
-                    color: 'var(--bone-faint)', margin: 0, lineHeight: 1.7,
+                    fontFamily: 'var(--serif)', fontSize: 16, 
+                    color: 'var(--bone-dim)', margin: 0, lineHeight: 1.7,
                   }}>
                     sealed at the writing — this version stays encrypted.
                   </p>
                 ) : text ? (
                   <p style={{
-                    fontFamily: 'var(--serif)', fontSize: 13, color: 'var(--bone-dim)',
+                    fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)',
                     margin: 0, lineHeight: 1.7, whiteSpace: 'pre-wrap',
                     display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical',
                     overflow: 'hidden',
@@ -202,12 +202,11 @@ function PagerCounter({ index, total, dye }: { index: number; total: number; dye
       aria-label={`Entry ${index + 1} of ${total}`}
       style={{
         display: 'flex', alignItems: 'center', gap: 2,
-        fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em',
-        textTransform: 'uppercase',
+        fontFamily: 'var(--serif)', fontSize: 15, 
       }}
     >
       <span style={{ color: dye }}>{cur}</span>
-      <span style={{ color: 'var(--bone-faint)' }}>/</span>
+      <span style={{ color: 'var(--bone-dim)' }}>/</span>
       <span style={{ color: 'var(--bone-dim)' }}>{tot}</span>
     </div>
   );
@@ -260,8 +259,8 @@ function ReadingContent({
 
         {/* Eyebrow — mono museum stamp above the title */}
         <div style={{
-          fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em',
-          textTransform: 'uppercase', color: 'var(--copper-label)', lineHeight: 1.6,
+          fontFamily: 'var(--serif)', fontSize: 15, 
+          color: 'var(--bone)', lineHeight: 1.6,
           marginBottom: 14,
         }}>
           {eyebrow}
@@ -295,10 +294,10 @@ function ReadingContent({
 
           {t.kind === 'voice' && (
             <div style={{
-              fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--warm)',
-              letterSpacing: '0.18em', textTransform: 'uppercase', marginBottom: 24,
+              fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)',
+              marginBottom: 24,
             }}>
-              voice{t.duration ? ` · ${t.duration}` : ''}
+              Voice{t.duration ? ` · ${t.duration}` : ''}
             </div>
           )}
 
@@ -306,7 +305,7 @@ function ReadingContent({
             paras.map((p, i) => (
               <p key={i} style={{
                 fontFamily: 'var(--serif)', fontSize: 18, lineHeight: 1.8,
-                color: 'var(--text-warm)', margin: '0 0 24px', fontWeight: 400,
+                color: 'var(--bone-dim)', margin: '0 0 24px', fontWeight: 400,
                 textAlign: 'justify', textJustify: 'inter-word', hyphens: 'auto',
               }}>
                 {p}
@@ -315,7 +314,7 @@ function ReadingContent({
           ) : (
             <p style={{
               fontFamily: 'var(--serif)', fontSize: 18, lineHeight: 1.75,
-              color: 'var(--bone-dim)', fontStyle: 'italic', margin: 0, fontWeight: 400,
+              color: 'var(--bone-dim)', margin: 0, fontWeight: 400,
             }}>
               {t.kind === 'voice'
                 ? 'A recording with no transcript yet.'
@@ -346,14 +345,13 @@ function ReadingContent({
           <button
             type="button" onClick={onPrev} disabled={!onPrev}
             style={{
-              background: 'transparent', border: 0, padding: 0,
-              fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: onPrev ? 'var(--bone-faint)' : 'var(--bone-ghost)',
+              textDecoration: 'underline', background: 'transparent', border: 0, padding: 0,
+              fontFamily: 'var(--serif)', fontSize: 15, 
+              color: onPrev ? 'var(--bone-dim)' : 'var(--bone-ghost)',
               cursor: onPrev ? 'pointer' : 'default',
             }}
           >
-            ← earlier
+            Earlier
           </button>
 
           {total > DOT_CAP ? (
@@ -388,26 +386,23 @@ function ReadingContent({
           <button
             type="button" onClick={onNext} disabled={!onNext}
             style={{
-              background: 'transparent', border: 0, padding: 0,
-              fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-              textTransform: 'uppercase',
+              textDecoration: 'underline', background: 'transparent', border: 0, padding: 0,
+              fontFamily: 'var(--serif)', fontSize: 15, 
               color: onNext ? dyeText : 'var(--bone-ghost)',
               cursor: onNext ? 'pointer' : 'default',
             }}
           >
-            later →
-          </button>
+            Later</button>
         </div>
 
         {isLastEntry && (
           <div style={{ marginTop: 48, paddingTop: 24, borderTop: '1px solid var(--rule)', textAlign: 'center' }}>
             <Link to="/capture" style={{
-              fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-              textTransform: 'uppercase', color: 'var(--bone-faint)',
+              fontFamily: 'var(--serif)', fontSize: 15, 
+              color: 'var(--bone-dim)',
               textDecoration: 'none', borderBottom: '1px solid var(--rule)', paddingBottom: 2,
             }}>
-              lower into the Deep →
-            </Link>
+              Lower into the Deep</Link>
           </div>
         )}
       </div>
@@ -587,15 +582,14 @@ export function ReadingRoom() {
           onClick={() => setView('wall')}
           aria-label="Back to wall view"
           style={{
-            position: 'fixed', top: 20, left: 28, zIndex: 20,
+            textDecoration: 'underline', position: 'fixed', top: 20, left: 28, zIndex: 20,
             background: 'transparent', border: 0,
-            fontFamily: 'var(--mono)', fontSize: 10,
-            letterSpacing: '0.2em', textTransform: 'uppercase',
-            color: 'var(--bone-faint)', cursor: 'pointer',
+            fontFamily: 'var(--serif)', fontSize: 15,
+            color: 'var(--bone-dim)', cursor: 'pointer',
             minHeight: 44, display: 'flex', alignItems: 'center',
           }}
         >
-          ← wall
+          Wall
         </button>
       </div>
     );
@@ -625,14 +619,14 @@ export function ReadingRoom() {
         <span className="reading-topmeta" style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
           {t ? (
             <>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: dyeTextVar(t.dye), letterSpacing: '0.08em' }}>{t.kind}</span>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)' }}>·</span>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: dyeTextVar(t.dye), letterSpacing: '0.08em' }}>{t.who}</span>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)' }}>·</span>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-dim)', letterSpacing: '0.08em' }}>{t.date}</span>
+              <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: dyeTextVar(t.dye) }}>{t.kind}</span>
+              <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>·</span>
+              <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: dyeTextVar(t.dye) }}>{t.who}</span>
+              <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>·</span>
+              <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>{t.date}</span>
             </>
           ) : (
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.08em' }}>
+            <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
               the wall
             </span>
           )}
@@ -650,34 +644,33 @@ export function ReadingRoom() {
                   else navigate(`/compose?entry=${t.id}`);
                 }}
                 style={{
-                  background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                  fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                  textTransform: 'uppercase', color: 'var(--bone-faint)',
+                  textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                  fontFamily: 'var(--serif)', fontSize: 15, 
+                  color: 'var(--bone-dim)',
                 }}
                 onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                 onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
               >
-                edit →
-              </button>
+                Edit</button>
               {/* delete — confirm step */}
               <button
                 type="button"
                 onClick={() => setDeleteConfirm(true)}
                 style={{
-                  background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                  fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                  textTransform: 'uppercase', color: 'var(--bone-faint)',
+                  textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                  fontFamily: 'var(--serif)', fontSize: 15, 
+                  color: 'var(--bone-dim)',
                 }}
                 onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                 onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
               >
-                raise
+                Raise
               </button>
             </>
           )}
           {t && deleteConfirm && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', color: 'var(--bone-faint)' }}>
+              <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
                 raise this entry?
               </span>
               <button
@@ -685,26 +678,26 @@ export function ReadingRoom() {
                 onClick={() => deleteEntry.mutate(t)}
                 disabled={deleteEntry.isPending}
                 style={{
-                  background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                  fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                  textTransform: 'uppercase', color: 'var(--warm)',
+                  textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                  fontFamily: 'var(--serif)', fontSize: 15, 
+                  color: 'var(--bone)',
                 }}
               >
-                {deleteEntry.isPending ? 'raising…' : 'yes, raise →'}
+                {deleteEntry.isPending ? 'Raising…' : 'Yes, raise'}
               </button>
               <button
                 type="button"
                 onClick={() => setDeleteConfirm(false)}
                 style={{
-                  background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                  fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                  textTransform: 'uppercase', color: 'var(--bone-faint)',
+                  textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                  fontFamily: 'var(--serif)', fontSize: 15, 
+                  color: 'var(--bone-dim)',
                 }}
               >
-                cancel
+                Cancel
               </button>
               {deleteError && (
-                <span role="alert" style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', color: 'var(--bone-faint)' }}>
+                <span role="alert" style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
                   {deleteError}
                 </span>
               )}
@@ -716,13 +709,12 @@ export function ReadingRoom() {
             disabled={entries.length === 0}
             style={{
               background: 'transparent', border: '1px solid var(--rule-strong)', padding: '3px 12px',
-              fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: entries.length === 0 ? 'var(--bone-ghost)' : 'var(--bone-faint)',
+              fontFamily: 'var(--serif)', fontSize: 15, 
+              color: entries.length === 0 ? 'var(--bone-ghost)' : 'var(--bone-dim)',
               cursor: entries.length === 0 ? 'default' : 'pointer',
             }}
           >
-            book view
+            Book view
           </button>
         </div>
       </div>
@@ -738,13 +730,13 @@ export function ReadingRoom() {
           aria-controls="selvedge-drawer"
           style={{
             position: 'fixed', left: 0, top: '50%', transform: 'translateY(-50%)',
-            background: 'var(--rule)', border: 'none', color: 'var(--bone-faint)',
-            fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.15em',
+            background: 'var(--rule)', border: 'none', color: 'var(--bone-dim)',
+            fontFamily: 'var(--serif)', fontSize: 15, 
             padding: '8px 4px', cursor: 'pointer', writingMode: 'vertical-rl',
-            textTransform: 'uppercase', zIndex: 16, display: 'none',
+            zIndex: 16, display: 'none',
           }}
         >
-          entries
+          Entries
         </button>
       )}
       <style>{`.selvedge-toggle { display: none !important; } @media (max-width: 640px) { .selvedge-toggle { display: block !important; } .reading-topmeta { display: none !important; } }`}</style>
@@ -807,15 +799,15 @@ export function ReadingRoom() {
                 transition: `opacity 180ms ${EASE}`, whiteSpace: 'nowrap', minWidth: 0,
               }}>
                 <div style={{
-                  fontFamily: 'var(--serif)', fontSize: 13, fontStyle: 'italic',
+                  fontFamily: 'var(--serif)', fontSize: 16, 
                   color: 'var(--bone)', fontWeight: 300, lineHeight: 1.3,
                   overflow: 'hidden', textOverflow: 'ellipsis',
                 }}>
                   {th.title}
                 </div>
                 <div style={{
-                  fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--bone-faint)',
-                  letterSpacing: '0.08em', marginTop: 2,
+                  fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)',
+                  marginTop: 2,
                 }}>
                   {th.kind} · {th.who} · {th.year}
                 </div>
@@ -836,14 +828,14 @@ export function ReadingRoom() {
           }}>
             <div style={{ maxWidth: 540, width: '100%' }}>
               <div style={{
-                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                textTransform: 'uppercase', color: 'var(--warm)', marginBottom: 22,
+                fontFamily: 'var(--serif)', fontSize: 15, 
+                color: 'var(--bone)', marginBottom: 22,
               }}>
-                why heirloom exists
+                Why heirloom exists
               </div>
               <p style={{
                 fontFamily: 'var(--serif)', fontSize: 'clamp(19px, 2.6vw, 24px)', fontWeight: 300,
-                fontStyle: 'italic', color: 'var(--bone)', lineHeight: 1.6, margin: '0 0 22px',
+                color: 'var(--bone)', lineHeight: 1.6, margin: '0 0 22px',
               }}>
                 Every family loses its stories twice — first when they go unspoken,
                 then when the ones who remember are gone.
@@ -865,12 +857,11 @@ export function ReadingRoom() {
                 thread today and it can still be read a thousand years from now.
               </p>
               <Link to="/capture" style={{
-                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                textTransform: 'uppercase', color: 'var(--warm)', textDecoration: 'none',
-                borderLeft: '1px solid var(--warm)', paddingLeft: 14, display: 'inline-block',
+                fontFamily: 'var(--serif)', fontSize: 15, 
+                color: 'var(--bone)', textDecoration: 'underline',
+                borderLeft: '1px solid var(--bone-dim)', paddingLeft: 14, display: 'inline-block',
               }}>
-                weave the first thread →
-              </Link>
+                Weave the first thread</Link>
             </div>
           </div>
         )}
@@ -897,13 +888,13 @@ export function ReadingRoom() {
               alignItems: 'center', justifyContent: 'center',
               gap: 14, padding: 44, background: 'var(--ink)',
             }}>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--warm)', letterSpacing: '0.2em', textTransform: 'uppercase' }}>
+              <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)' }}>
                 {t.kind} · {t.date}
               </div>
-              <div style={{ fontFamily: 'var(--serif)', fontSize: 26, fontWeight: 300, fontStyle: 'italic', textAlign: 'center', maxWidth: '18ch', lineHeight: 1.25, color: 'var(--bone)' }}>
+              <div style={{ fontFamily: 'var(--serif)', fontSize: 26, fontWeight: 300, textAlign: 'center', maxWidth: '18ch', lineHeight: 1.25, color: 'var(--bone)' }}>
                 {t.title}
               </div>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.18em', textTransform: 'uppercase' }}>
+              <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
                 {t.who}
               </div>
             </div>
@@ -959,7 +950,7 @@ function BookView({ entries, threadName, onExit }: { entries: Thread[]; threadNa
         alignItems: 'center', justifyContent: 'center',
         background: 'linear-gradient(160deg, var(--letter-bg-top), var(--letter-bg-bottom))',
         color: 'var(--letter-body)',
-        fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 18,
+        fontFamily: 'var(--serif)', fontSize: 18,
       }}>
         nothing has been woven yet.
       </div>
@@ -991,8 +982,8 @@ function BookView({ entries, threadName, onExit }: { entries: Thread[]; threadNa
       {/* running heads */}
       <div style={{
         display: 'flex', justifyContent: 'space-between', padding: '22px 64px 0',
-        fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase',
-        color: 'var(--letter-body)', fontFamily: 'var(--mono)',
+        fontSize: 15, 
+        color: 'var(--letter-body)', fontFamily: 'var(--serif)',
       }}>
         <span>book mode · {threadName}</span>
         <span style={{ color: 'var(--letter-gold)' }}>
@@ -1009,20 +1000,20 @@ function BookView({ entries, threadName, onExit }: { entries: Thread[]; threadNa
           display: 'flex', flexDirection: 'column',
         }}>
           <div style={{
-            fontSize: 10, color: 'var(--letter-eyebrow)', letterSpacing: '0.2em',
-            textTransform: 'uppercase', marginBottom: 36, fontFamily: 'var(--mono)',
+            fontSize: 15, color: 'var(--letter-eyebrow)', 
+            marginBottom: 36, fontFamily: 'var(--serif)',
           }}>
             {numeral(ch)} · {c.kind} · {c.year}
           </div>
           <h2 style={{
-            fontSize: 'clamp(28px, 9vw, 46px)', fontStyle: 'italic', margin: 0, maxWidth: '14ch',
+            fontSize: 'clamp(28px, 9vw, 46px)', margin: 0, maxWidth: '14ch',
             overflowWrap: 'anywhere',
             color: 'var(--letter-gold)', fontFamily: 'var(--serif-display)', fontWeight: 300,
           }}>
             {c.title}
           </h2>
           <div style={{
-            fontStyle: 'italic', fontSize: 17, color: 'var(--letter-body)',
+            fontSize: 17, color: 'var(--letter-body)',
             marginTop: 32, maxWidth: '38ch', lineHeight: 1.7, fontFamily: 'var(--serif)',
           }}>
             Written by {c.who} · {c.date}.
@@ -1031,8 +1022,7 @@ function BookView({ entries, threadName, onExit }: { entries: Thread[]; threadNa
           {/* chapter numeral — honest indicator (the entry isn't paginated into
               a real two-page spread, so we show the chapter, not a fake folio). */}
           <span style={{
-            fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--letter-gold)',
-            letterSpacing: '0.08em',
+            fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--letter-gold)',
           }}>{numeral(ch)}</span>
         </div>
 
@@ -1071,7 +1061,7 @@ function BookView({ entries, threadName, onExit }: { entries: Thread[]; threadNa
             ) : (
               <p style={{
                 fontSize: 18, lineHeight: 1.9, color: 'var(--letter-body)',
-                fontStyle: 'italic', margin: 0, fontFamily: 'var(--serif)',
+                margin: 0, fontFamily: 'var(--serif)',
               }}>
                 {c.kind === 'voice' ? 'A recording with no transcript yet.' : 'No words yet.'}
               </p>
@@ -1091,14 +1081,14 @@ function BookView({ entries, threadName, onExit }: { entries: Thread[]; threadNa
         <button
           type="button" onClick={() => turn(-1)} disabled={ch === 0}
           style={{
-            background: 'transparent', border: 0, padding: 0,
+            textDecoration: 'underline', background: 'transparent', border: 0, padding: 0,
             cursor: ch === 0 ? 'default' : 'pointer',
-            fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase',
+            fontSize: 15, 
             color: ch === 0 ? 'rgba(var(--letter-copper-rgb), 0.3)' : 'var(--letter-body)',
-            fontFamily: 'var(--mono)',
+            fontFamily: 'var(--serif)',
           }}
         >
-          ← earlier
+          Earlier
         </button>
 
         {entries.length > DOT_CAP ? (
@@ -1109,8 +1099,7 @@ function BookView({ entries, threadName, onExit }: { entries: Thread[]; threadNa
             aria-label={`Entry ${ch + 1} of ${entries.length}`}
             style={{
               display: 'flex', alignItems: 'center', gap: 2,
-              fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em',
-              textTransform: 'uppercase',
+              fontFamily: 'var(--serif)', fontSize: 15, 
             }}
           >
             <span style={{ color: 'var(--letter-gold)' }}>
@@ -1154,15 +1143,14 @@ function BookView({ entries, threadName, onExit }: { entries: Thread[]; threadNa
         <button
           type="button" onClick={() => turn(1)} disabled={ch === entries.length - 1}
           style={{
-            background: 'transparent', border: 0, padding: 0,
+            textDecoration: 'underline', background: 'transparent', border: 0, padding: 0,
             cursor: ch === entries.length - 1 ? 'default' : 'pointer',
-            fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase',
+            fontSize: 15, 
             color: ch === entries.length - 1 ? 'rgba(var(--letter-copper-rgb), 0.3)' : 'var(--letter-gold)',
-            fontFamily: 'var(--mono)',
+            fontFamily: 'var(--serif)',
           }}
         >
-          later →
-        </button>
+          Later</button>
       </div>
 
       {/* page edge — a neutral cream hairline closing the spread */}

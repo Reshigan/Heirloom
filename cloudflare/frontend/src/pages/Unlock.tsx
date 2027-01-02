@@ -181,7 +181,7 @@ export function Unlock() {
   // ── No sealed letter at all (or not signed in / still loading) → honest empty state ──
   if (!letter) {
     return (
-      <ClothShell topbarCenter="sealed" backdropOpacity={0.5}>
+      <ClothShell topbarCenter="Sealed" backdropOpacity={0.5}>
         <EmptyUnlock loading={loading} authed={isAuthenticated} />
       </ClothShell>
     );
@@ -191,11 +191,11 @@ export function Unlock() {
 
   return (
     <ClothShell
-      topbarCenter="sealed"
+      topbarCenter="Sealed"
       topbarRight={
         <span
           className="hl-mono"
-          style={{ display: 'flex', gap: 14, alignItems: 'center', color: 'var(--bone-faint)' }}
+          style={{ display: 'flex', gap: 14, alignItems: 'center', color: 'var(--bone-dim)' }}
         >
           <span
             aria-hidden
@@ -203,7 +203,7 @@ export function Unlock() {
               width: 5,
               height: 5,
               background: 'none',
-              border: '1px solid var(--warm)',
+              border: '1px solid var(--bone-dim)',
               borderRadius: 0,
             }}
           />
@@ -219,12 +219,12 @@ export function Unlock() {
                 background: 'transparent',
                 border: 0,
                 borderLeft: '1px solid var(--rule)',
-                fontFamily: 'var(--mono)',
+                fontFamily: 'var(--serif)',
                 fontSize: 'inherit',
                 letterSpacing: 'inherit',
               }}
             >
-              {paused ? 'play' : 'pause'}
+              {paused ? 'Play' : 'Pause'}
             </button>
           )}
         </span>
@@ -265,11 +265,9 @@ export function Unlock() {
                   style={{
                     position: 'relative',
                     zIndex: 1,
-                    fontFamily: 'var(--mono)',
-                    fontSize: 11,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: 'var(--muted-2)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                     textAlign: 'center',
                   }}
                 >
@@ -301,11 +299,10 @@ export function Unlock() {
                       style={{
                         margin: '22px 0 0',
                         fontFamily: 'var(--serif)',
-                        fontStyle: 'italic',
                         fontWeight: 300,
                         fontSize: 'clamp(16px, 3.4vw, 19px)',
                         lineHeight: 1.55,
-                        color: 'var(--text-excerpt)',
+                        color: 'var(--bone-dim)',
                         textWrap: 'balance',
                       }}
                     >
@@ -321,22 +318,19 @@ export function Unlock() {
                         onClick={() => setBroken(true)}
                         style={{
                           marginTop: 40,
-                          fontFamily: 'var(--mono)',
-                          fontSize: 11,
-                          letterSpacing: '0.2em',
-                          textTransform: 'uppercase',
-                          color: 'var(--warm)',
+                          fontFamily: 'var(--serif)',
+                          fontSize: 15,
+                          color: 'var(--bone)',
                           background: 'none',
                           border: 'none',
-                          borderBottom: '1px solid var(--rule-warm)',
+                          borderBottom: '1px solid var(--bone-dim)',
                           cursor: 'pointer',
                           padding: '12px 0 4px',
                           minHeight: 44,
                           transition: `color 360ms var(--loom-ease)`,
                         }}
                       >
-                        read the letter →
-                      </button>
+                        Read the letter</button>
                     )}
                   </div>
                 </div>
@@ -375,10 +369,8 @@ export function Unlock() {
                       display: 'flex',
                       justifyContent: 'center',
                       gap: 28,
-                      fontSize: 10,
-                      color: 'var(--bone-faint)',
-                      letterSpacing: '0.2em',
-                      textTransform: 'uppercase',
+                      fontSize: 15,
+                      color: 'var(--bone-dim)',
                       paddingBottom: 30,
                       marginBottom: 34,
                       borderBottom: '1px solid var(--rule)',
@@ -424,7 +416,6 @@ export function Unlock() {
                         marginTop: 30,
                         fontFamily: 'var(--serif)',
                         fontSize: 22,
-                        fontStyle: 'italic',
                         fontWeight: 300,
                         color: 'var(--bone-dim)',
                       }}
@@ -438,11 +429,9 @@ export function Unlock() {
                         type="button"
                         onClick={() => setContinueClicked(true)}
                         style={{
-                          fontFamily: 'var(--mono)',
-                          fontSize: 10,
-                          letterSpacing: '0.18em',
-                          textTransform: 'uppercase',
-                          color: 'var(--warm)',
+                          fontFamily: 'var(--serif)',
+                          fontSize: 15,
+                          color: 'var(--bone)',
                           background: 'none',
                           border: 'none',
                           borderBottom: '1px solid var(--rule)',
@@ -453,8 +442,7 @@ export function Unlock() {
                           transition: `opacity 360ms var(--loom-ease)`,
                         }}
                       >
-                        continue →
-                      </button>
+                        Continue</button>
                     </div>
                   )}
                 </div>
@@ -491,22 +479,20 @@ export function Unlock() {
               <span
                 className="loom-mono"
                 style={{
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: phase >= 2 ? 'var(--warm)' : 'var(--bone-faint)',
+                  fontSize: 15,
+                  color: phase >= 2 ? 'var(--bone)' : 'var(--bone-dim)',
                   transition: 'color var(--loom-dur-shift) var(--loom-ease)',
                 }}
               >
                 {phase >= 3
-                  ? 'the artifact'
+                  ? 'The artifact'
                   : phase >= 2
-                    ? 'ceremony complete'
+                    ? 'Ceremony complete'
                     : phase >= 1
-                      ? 'the dissolve'
+                      ? 'The dissolve'
                       : letter.openable
-                        ? 'ready to open'
-                        : 'sealed'}
+                        ? 'Ready to open'
+                        : 'Sealed'}
               </span>
             </div>
           )}
@@ -534,26 +520,26 @@ function EmptyUnlock({ loading, authed }: { loading: boolean; authed: boolean })
           <WaxSeal size={34} />
         </div>
         {loading ? (
-          <div className="loom-mono" style={{ fontSize: 11, color: 'var(--bone-faint)', letterSpacing: '0.16em', textTransform: 'uppercase' }}>
-            reading the water…
+          <div className="loom-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
+            Reading the water…
           </div>
         ) : (
           <>
             <div
               className="loom-mono"
-              style={{ fontSize: 11, color: 'var(--warm)', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 18 }}
+              style={{ fontSize: 15, color: 'var(--bone)', marginBottom: 18 }}
             >
-              the unlock
+              The unlock
             </div>
             <div
               className="loom-serif"
-              style={{ fontSize: 'clamp(28px, 6vw, 40px)', fontStyle: 'italic', fontWeight: 300, color: 'var(--bone)', lineHeight: 1.2, letterSpacing: '-0.015em' }}
+              style={{ fontSize: 'clamp(28px, 6vw, 40px)', fontWeight: 300, color: 'var(--bone)', lineHeight: 1.2, letterSpacing: '-0.015em' }}
             >
               Nothing has surfaced yet.
             </div>
             <div
               className="loom-body loom-dim"
-              style={{ fontSize: 15, marginTop: 14, lineHeight: 1.7 }}
+              style={{ fontSize: 16, marginTop: 14, lineHeight: 1.7 }}
             >
               When a sealed letter reaches its date, it surfaces here — its
               prose fading up exactly when you meant it to arrive.
@@ -580,7 +566,7 @@ function ShareCard({ letter }: { letter: UnlockLetter }) {
         width: 280,
         height: 498,
         background: 'var(--ink-card)',
-        border: '1px solid var(--rule-warm)',
+        border: '1px solid var(--bone-dim)',
         display: 'grid',
         gridTemplateRows: 'auto 1fr auto',
         padding: '28px 22px',
@@ -589,13 +575,11 @@ function ShareCard({ letter }: { letter: UnlockLetter }) {
       <div
         className="loom-mono"
         style={{
-          fontSize: 9,
-          color: 'var(--bone-faint)',
-          letterSpacing: '0.2em',
-          textTransform: 'uppercase',
+          fontSize: 15,
+          color: 'var(--bone-dim)',
         }}
       >
-        heirloom · the deep
+        Heirloom · the deep
       </div>
 
       <div style={{ display: 'grid', placeItems: 'center', textAlign: 'center' }}>
@@ -605,7 +589,7 @@ function ShareCard({ letter }: { letter: UnlockLetter }) {
               fontFamily: 'var(--serif-display)',
               fontSize: 56,
               fontWeight: 300,
-              color: 'var(--warm)',
+              color: 'var(--bone)',
               lineHeight: 0.95,
               letterSpacing: '-0.022em',
               marginBottom: 14,
@@ -616,8 +600,7 @@ function ShareCard({ letter }: { letter: UnlockLetter }) {
           <div
             className="loom-body"
             style={{
-              fontSize: 14,
-              fontStyle: 'italic',
+              fontSize: 16,
               color: 'var(--bone)',
               lineHeight: 1.45,
               maxWidth: 220,
@@ -640,24 +623,22 @@ function ShareCard({ letter }: { letter: UnlockLetter }) {
               borderBottom: '1px solid var(--rule)',
               padding: '16px 0',
               margin: '0 -8px',
-              fontSize: 10,
+              fontSize: 15,
               color: 'var(--bone-dim)',
-              letterSpacing: '0.05em',
             }}
           >
             <div style={{ marginBottom: 6 }}>
-              <span style={{ color: 'var(--warm)' }}>·</span> sealed {letter.sealedDate}
+              <span style={{ color: 'var(--bone)' }}>·</span> sealed {letter.sealedDate}
             </div>
             <div>
-              <span style={{ color: 'var(--warm)' }}>·</span> opened {letter.openedDate}
+              <span style={{ color: 'var(--bone)' }}>·</span> opened {letter.openedDate}
             </div>
           </div>
 
           <div
             className="loom-body"
             style={{
-              fontSize: 13,
-              fontStyle: 'italic',
+              fontSize: 16,
               color: 'var(--bone-dim)',
               lineHeight: 1.5,
               marginTop: 18,
@@ -683,13 +664,13 @@ function ShareCard({ letter }: { letter: UnlockLetter }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', width: '100%' }}>
           <span
             className="loom-mono"
-            style={{ fontSize: 8, color: 'var(--bone-faint)', letterSpacing: '0.12em' }}
+            style={{ fontSize: 15, color: 'var(--bone-dim)' }}
           >
             heirloom.blue
           </span>
           <span
             className="loom-mono"
-            style={{ fontSize: 8, color: 'var(--warm)', letterSpacing: '0.12em' }}
+            style={{ fontSize: 15, color: 'var(--bone)' }}
           >
             the deep
           </span>
@@ -705,10 +686,9 @@ function ShareCard({ letter }: { letter: UnlockLetter }) {
               await copyToClipboard(text).catch(() => {});
             }
           }}
-          style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--bone-faint)', background: 'none', border: 'none', borderBottom: '1px solid var(--rule)', cursor: 'pointer', marginTop: 24, paddingBottom: 2 }}
+          style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', background: 'none', border: 'none', borderBottom: '1px solid var(--rule)', cursor: 'pointer', marginTop: 24, paddingBottom: 2 }}
         >
-          share this moment →
-        </button>
+          Share this moment</button>
       </div>
     </div>
   );

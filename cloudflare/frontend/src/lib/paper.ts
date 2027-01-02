@@ -9,6 +9,7 @@ import { isAskKey, isMyAsk } from './askCrypto';
  */
 export function opensOnPaper(): boolean {
   try {
+    if (window.location.pathname.startsWith('/p/')) return true; // the page a relative keeps
     const token = /^\/q\/([^/]+)/.exec(window.location.pathname)?.[1];
     if (!token || localStorage.getItem('token')) return false;
     const fromLink = window.location.hash.slice(1);

@@ -91,10 +91,8 @@ const monoAffordance: React.CSSProperties = {
   padding: '12px 0',
   minHeight: 44,
   cursor: 'pointer',
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   lineHeight: 1,
 };
 
@@ -288,11 +286,9 @@ export function StoryArtifact() {
         <header style={{ marginBottom: 56 }}>
           <div
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--bone-faint)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               marginBottom: 20,
             }}
           >
@@ -314,7 +310,6 @@ export function StoryArtifact() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontWeight: 300,
               fontSize: 17,
               lineHeight: 1.6,
@@ -329,10 +324,9 @@ export function StoryArtifact() {
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            style={{ ...monoAffordance, color: 'var(--warm)', fontSize: 10 }}
+            style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone)', fontSize: 15 }}
           >
-            Create story →
-          </button>
+            Create story</button>
         </header>
 
         <hr style={{ border: 0, borderTop: '1px solid var(--rule)', margin: '0 0 40px' }} />
@@ -361,11 +355,9 @@ export function StoryArtifact() {
                     {/* Mono warm subline: "A STORY BY YOUR BLOODLINE · <YEAR>" */}
                     <p
                       style={{
-                        fontFamily: 'var(--mono)',
-                        fontSize: 10,
-                        letterSpacing: '0.2em',
-                        textTransform: 'uppercase',
-                        color: 'var(--warm)',
+                        fontFamily: 'var(--serif)',
+                        fontSize: 15,
+                        color: 'var(--bone)',
                         margin: '0 0 14px',
                       }}
                     >
@@ -390,16 +382,14 @@ export function StoryArtifact() {
                     {/* Status meta rail */}
                     <p
                       style={{
-                        fontFamily: 'var(--mono)',
-                        fontSize: 10,
-                        letterSpacing: '0.18em',
-                        textTransform: 'uppercase',
-                        color: artifact.status === 'READY' ? 'var(--warm)' : 'var(--bone-faint)',
+                        fontFamily: 'var(--serif)',
+                        fontSize: 15,
+                        color: artifact.status === 'READY' ? 'var(--bone)' : 'var(--bone-dim)',
                         margin: '0 0 18px',
                       }}
                     >
                       {artifact.status.toLowerCase()}
-                      <span style={{ color: 'var(--bone-faint)', marginLeft: 16 }}>
+                      <span style={{ color: 'var(--bone-dim)', marginLeft: 16 }}>
                         {memCount} photos · {artifact.view_count} views
                       </span>
                     </p>
@@ -425,8 +415,7 @@ export function StoryArtifact() {
                     <p
                       style={{
                         fontFamily: 'var(--serif)',
-                        fontStyle: 'italic',
-                        fontSize: 15,
+                        fontSize: 16,
                         color: 'var(--bone-dim)',
                         margin: '0 0 24px',
                       }}
@@ -441,26 +430,24 @@ export function StoryArtifact() {
                           type="button"
                           onClick={() => generateMutation.mutate(artifact.id)}
                           disabled={generateMutation.isPending}
-                          style={{ ...monoAffordance, color: 'var(--warm)', opacity: generateMutation.isPending ? 0.45 : 1 }}
+                          style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone)', opacity: generateMutation.isPending ? 0.45 : 1 }}
                         >
-                          generate →
-                        </button>
+                          Generate</button>
                       )}
                       {artifact.status === 'READY' && (
                         <button
                           type="button"
                           onClick={() => shareMutation.mutate(artifact.id)}
-                          style={{ ...monoAffordance, color: 'var(--warm)' }}
+                          style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone)' }}
                         >
-                          share →
-                        </button>
+                          Share</button>
                       )}
                       <button
                         type="button"
                         onClick={() => deleteMutation.mutate(artifact.id)}
-                        style={{ ...monoAffordance, color: 'var(--bone-faint)' }}
+                        style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone-dim)' }}
                       >
-                        delete
+                        Delete
                       </button>
                     </div>
                   </article>
@@ -474,7 +461,6 @@ export function StoryArtifact() {
             <p
               style={{
                 fontFamily: 'var(--serif)',
-                fontStyle: 'italic',
                 fontSize: 22,
                 fontWeight: 300,
                 color: 'var(--bone-dim)',
@@ -487,8 +473,7 @@ export function StoryArtifact() {
               style={{
                 fontFamily: 'var(--serif)',
                 fontSize: 16,
-                color: 'var(--bone-faint)',
-                fontStyle: 'italic',
+                color: 'var(--bone-dim)',
                 margin: '0 0 32px',
               }}
             >
@@ -497,10 +482,9 @@ export function StoryArtifact() {
             <button
               type="button"
               onClick={() => setShowCreate(true)}
-              style={{ ...monoAffordance, color: 'var(--warm)', fontSize: 10 }}
+              style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone)', fontSize: 15 }}
             >
-              Create your first story →
-            </button>
+              Create your first story</button>
           </div>
         ) : null}
 
@@ -541,14 +525,14 @@ export function StoryArtifact() {
             onClick={e => e.stopPropagation()}
           >
             {/* Mono eyebrow */}
-            <p style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--warm)', margin: '0 0 16px' }}>
+            <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', margin: '0 0 16px' }}>
               Share your story
             </p>
             {/* Serif headline */}
             <h3 id="share-story-title" style={{ fontFamily: 'var(--serif-display)', fontSize: 26, fontWeight: 500, color: 'var(--bone)', margin: '0 0 8px' }}>
               Live for 7 days.
             </h3>
-            <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 16, color: 'var(--bone-dim)', margin: '0 0 28px' }}>
+            <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', margin: '0 0 28px' }}>
               Anyone with this link can view your story.
             </p>
             {/* Share URL — mono read-only input + copy affordance */}
@@ -565,9 +549,8 @@ export function StoryArtifact() {
                   borderBottom: '1px solid var(--rule)',
                   padding: '8px 0',
                   color: 'var(--bone-dim)',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.04em',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                   outline: 'none',
                   minWidth: 0,
                 }}
@@ -575,17 +558,16 @@ export function StoryArtifact() {
               <button
                 type="button"
                 onClick={() => copyToClipboard(shareUrl).catch(() => {})}
-                style={{ ...monoAffordance, color: 'var(--warm)', flexShrink: 0 }}
+                style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone)', flexShrink: 0 }}
               >
-                copy →
-              </button>
+                Copy</button>
             </div>
             <button
               type="button"
               onClick={() => setShareUrl(null)}
-              style={{ ...monoAffordance, color: 'var(--bone-faint)', fontSize: 10 }}
+              style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone-dim)', fontSize: 15 }}
             >
-              done
+              Done
             </button>
           </div>
         </div>
@@ -631,10 +613,9 @@ export function StoryArtifact() {
                     type="button"
                     onClick={() => setWizardStep(wizardStep - 1)}
                     aria-label="Back"
-                    style={{ ...monoAffordance, color: 'var(--bone-faint)', fontSize: 14 }}
+                    style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone-dim)', fontSize: 16 }}
                   >
-                    ←
-                  </button>
+                    </button>
                 )}
                 <div>
                   <h3 id="create-wizard-title" className="hl-serif" style={{ fontFamily: 'var(--serif)', fontSize: 24, fontWeight: 400, color: 'var(--bone)', margin: '0 0 6px', lineHeight: 1.1 }}>
@@ -642,7 +623,7 @@ export function StoryArtifact() {
                     {wizardStep === 2 && 'Select your photos'}
                     {wizardStep === 3 && 'Review and create'}
                   </h3>
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>
+                  <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
                     Step {wizardStep} of 3
                   </span>
                 </div>
@@ -651,9 +632,9 @@ export function StoryArtifact() {
                 type="button"
                 onClick={() => resetForm()}
                 aria-label="Close"
-                style={{ ...monoAffordance, color: 'var(--bone-faint)', fontSize: 10 }}
+                style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone-dim)', fontSize: 15 }}
               >
-                close
+                Close
               </button>
             </div>
 
@@ -683,18 +664,18 @@ export function StoryArtifact() {
                       <p style={{ fontFamily: 'var(--serif)', fontSize: 18, fontWeight: 400, color: 'var(--bone)', margin: '0 0 4px' }}>
                         {template.title}
                       </p>
-                      <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 14, color: 'var(--bone-dim)', margin: 0 }}>
+                      <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', margin: 0 }}>
                         {template.description}
                       </p>
                     </div>
-                    <span style={{ color: 'var(--bone-faint)', fontFamily: 'var(--mono)', fontSize: 12 }}>→</span>
+                    <span style={{ color: 'var(--bone-dim)', fontFamily: 'var(--serif)', fontSize: 15 }}></span>
                   </button>
                 ))}
                 <div style={{ paddingTop: 18 }}>
                   <button
                     type="button"
                     onClick={() => { setWizardStep(2); setSelectedTemplate(null); }}
-                    style={{ ...monoAffordance, color: 'var(--bone-faint)', fontSize: 10, padding: '10px 0' }}
+                    style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone-dim)', fontSize: 15, padding: '10px 0' }}
                   >
                     Or create a custom story…
                   </button>
@@ -712,8 +693,8 @@ export function StoryArtifact() {
                     onClick={handleAutoSelectPhotos}
                     disabled={memories.filter(m => m.type === 'PHOTO').length === 0}
                     style={{
-                      ...monoAffordance,
-                      color: memories.filter(m => m.type === 'PHOTO').length === 0 ? 'var(--bone-faint)' : 'var(--bone-dim)',
+                      textDecoration: 'underline', ...monoAffordance,
+                      color: memories.filter(m => m.type === 'PHOTO').length === 0 ? 'var(--bone-dim)' : 'var(--bone-dim)',
                       opacity: memories.filter(m => m.type === 'PHOTO').length === 0 ? 0.4 : 1,
                     }}
                   >
@@ -723,7 +704,7 @@ export function StoryArtifact() {
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading}
-                    style={{ ...monoAffordance, color: 'var(--bone-dim)', opacity: isUploading ? 0.4 : 1 }}
+                    style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone-dim)', opacity: isUploading ? 0.4 : 1 }}
                   >
                     {isUploading ? 'Settling…' : 'Attach'}
                   </button>
@@ -737,14 +718,14 @@ export function StoryArtifact() {
                   />
                 </div>
 
-                <p style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.14em', margin: 0 }}>
+                <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', margin: 0 }}>
                   {selectedMemories.length}/10 photos selected
                 </p>
 
                 {uploadError && (
                   <p
                     role="alert"
-                    style={{ margin: 0, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--warm)', letterSpacing: '0.06em' }}
+                    style={{ margin: 0, fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)' }}
                   >
                     {uploadError}
                   </p>
@@ -792,33 +773,30 @@ export function StoryArtifact() {
                             alignItems: 'center',
                             justifyContent: 'center',
                             background: 'var(--ink)',
-                            border: '1px solid var(--warm)',
-                            color: 'var(--warm)',
-                            fontFamily: 'var(--mono)',
-                            fontSize: 10,
+                            border: '1px solid var(--bone-dim)',
+                            color: 'var(--bone)',
+                            fontFamily: 'var(--serif)',
+                            fontSize: 15,
                             lineHeight: 1,
-                            letterSpacing: '0.14em',
-                            textTransform: 'uppercase',
                             padding: '4px 6px',
                           }}
                         >
-                          done
+                          Done
                         </span>
                       )}
                     </button>
                   ))}
                   {memories.filter(m => m.type === 'PHOTO').length === 0 && (
                     <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '32px 0' }}>
-                      <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15, color: 'var(--bone-faint)', marginBottom: 18 }}>
+                      <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginBottom: 18 }}>
                         No photos yet.
                       </p>
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        style={{ ...monoAffordance, color: 'var(--warm)', fontSize: 10 }}
+                        style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone)', fontSize: 15 }}
                       >
-                        Upload your first photo →
-                      </button>
+                        Upload your first photo</button>
                     </div>
                   )}
                 </div>
@@ -829,8 +807,8 @@ export function StoryArtifact() {
                   disabled={selectedMemories.length === 0}
                   style={{
                     ...monoAffordance,
-                    color: 'var(--warm)',
-                    fontSize: 10,
+                    color: 'var(--bone)',
+                    fontSize: 15,
                     opacity: selectedMemories.length === 0 ? 0.45 : 1,
                     paddingTop: 12,
                     paddingBottom: 12,
@@ -839,8 +817,7 @@ export function StoryArtifact() {
                     textAlign: 'left',
                   }}
                 >
-                  Continue with {selectedMemories.length} photos →
-                </button>
+                  Continue with {selectedMemories.length} photos</button>
               </div>
             )}
 
@@ -852,14 +829,14 @@ export function StoryArtifact() {
                   <p style={{ fontFamily: 'var(--serif)', fontSize: 16, fontWeight: 400, color: 'var(--bone)', margin: '0 0 4px' }}>
                     Ready to create
                   </p>
-                  <p style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--warm)', margin: 0 }}>
+                  <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', margin: 0 }}>
                     {selectedTemplate ? `"${selectedTemplate.title}"` : 'Custom story'} · {selectedMemories.length} photos
                   </p>
                 </div>
 
                 {/* Title — flat underline input */}
                 <div>
-                  <label style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)', display: 'block', marginBottom: 10 }}>
+                  <label style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', display: 'block', marginBottom: 10 }}>
                     Story title
                   </label>
                   <input
@@ -873,7 +850,7 @@ export function StoryArtifact() {
 
                 {/* Description — flat underline textarea */}
                 <div>
-                  <label style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)', display: 'block', marginBottom: 10 }}>
+                  <label style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', display: 'block', marginBottom: 10 }}>
                     Description (optional)
                   </label>
                   <textarea
@@ -888,7 +865,7 @@ export function StoryArtifact() {
                 {/* Voice narration — shown only when voiceRecordings exist */}
                 {voiceRecordings.length > 0 && (
                   <div>
-                    <label style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)', display: 'block', marginBottom: 10 }}>
+                    <label style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', display: 'block', marginBottom: 10 }}>
                       Add voice narration (optional)
                     </label>
                     <div style={{ display: 'grid', gap: 4, maxHeight: 96, overflowY: 'auto' }}>
@@ -904,9 +881,9 @@ export function StoryArtifact() {
                             padding: '10px 0',
                             cursor: 'pointer',
                             textAlign: 'left',
-                            color: selectedVoice === recording.id ? 'var(--warm)' : 'var(--bone-dim)',
+                            color: selectedVoice === recording.id ? 'var(--bone)' : 'var(--bone-dim)',
                             fontFamily: 'var(--serif)',
-                            fontSize: 15,
+                            fontSize: 16,
                           }}
                         >
                           {recording.title}
@@ -920,7 +897,7 @@ export function StoryArtifact() {
                 {mutationError && (
                   <p
                     role="alert"
-                    style={{ margin: 0, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--warm)', letterSpacing: '0.06em' }}
+                    style={{ margin: 0, fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)' }}
                   >
                     {mutationError}
                   </p>
@@ -933,8 +910,8 @@ export function StoryArtifact() {
                   disabled={!title.trim() || selectedMemories.length === 0 || createMutation.isPending}
                   style={{
                     ...monoAffordance,
-                    color: 'var(--warm)',
-                    fontSize: 11,
+                    color: 'var(--bone)',
+                    fontSize: 15,
                     paddingTop: 14,
                     paddingBottom: 14,
                     borderTop: '1px solid var(--rule)',
@@ -943,7 +920,7 @@ export function StoryArtifact() {
                     opacity: !title.trim() || selectedMemories.length === 0 || createMutation.isPending ? 0.45 : 1,
                   }}
                 >
-                  {createMutation.isPending ? 'Creating…' : 'Create story →'}
+                  {createMutation.isPending ? 'Creating…' : 'Create story'}
                 </button>
               </div>
             )}

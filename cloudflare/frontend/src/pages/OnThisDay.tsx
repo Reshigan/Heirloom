@@ -60,10 +60,10 @@ export function OnThisDay() {
 
   // Eyebrow: count + date
   const eyebrow = isLoading
-    ? dateStr.toUpperCase()
+    ? dateStr
     : memories.length > 0
-    ? `${memories.length} ${memories.length === 1 ? 'MEMORY' : 'MEMORIES'} · ${dateStr.toUpperCase()}`
-    : dateStr.toUpperCase();
+    ? `${memories.length} ${memories.length === 1 ? 'memory' : 'memories'} · ${dateStr}`
+    : dateStr;
 
   return (
     <ClothShell
@@ -96,7 +96,6 @@ export function OnThisDay() {
             <p
               style={{
                 fontFamily: 'var(--serif)',
-                fontStyle: 'italic',
                 fontSize: 17,
                 color: 'var(--bone-dim)',
                 margin: '0 0 24px',
@@ -108,7 +107,7 @@ export function OnThisDay() {
             <Link
               to="/capture"
               style={{
-                fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
+                fontFamily: 'var(--serif)', fontWeight: 300,
                 fontSize: 17, color: 'var(--bone-dim)',
                 textDecoration: 'none',
                 transition: 'color 180ms var(--ease)',
@@ -116,7 +115,7 @@ export function OnThisDay() {
               onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--warm)')}
               onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--bone-dim)')}
             >
-              write one
+              Write one
             </Link>
           </div>
         )}

@@ -150,14 +150,12 @@ function StepProgress({ current, total, label }: { current: number; total: numbe
         </div>
         <span
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
           }}
         >
-          {label ?? `step ${current} of ${total}`}
+          {label ?? `Step ${current} of ${total}`}
         </span>
       </div>
       <div style={{ height: 1, background: 'var(--rule)', position: 'relative', overflow: 'hidden' }}>
@@ -227,7 +225,7 @@ function SelectRow({
             fontFamily: 'var(--serif)',
             fontSize: 19,
             lineHeight: 1.3,
-            color: selected ? 'var(--warm)' : 'var(--bone)',
+            color: selected ? 'var(--bone)' : 'var(--bone)',
             display: 'block',
             fontWeight: 400,
           }}
@@ -238,7 +236,7 @@ function SelectRow({
           <span
             style={{
               fontFamily: 'var(--serif)',
-              fontSize: 13,
+              fontSize: 16,
               color: 'var(--bone-dim)',
               display: 'block',
               marginTop: 4,
@@ -252,15 +250,13 @@ function SelectRow({
       {selected && (
         <span
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
-            color: 'var(--warm)',
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone)',
             flexShrink: 0,
           }}
         >
-          selected
+          Selected
         </span>
       )}
     </button>
@@ -274,11 +270,11 @@ function SummaryRow({ label, value }: { label: string; value: React.ReactNode })
       <div style={{ display: 'flex', gap: 24, alignItems: 'baseline', padding: '12px 0' }}>
         <span
           className="hl-mono"
-          style={{ fontSize: 10, color: 'var(--bone-dim)', letterSpacing: '0.2em', textTransform: 'uppercase', minWidth: 72 }}
+          style={{ fontSize: 15, color: 'var(--bone-dim)', minWidth: 72 }}
         >
           {label}
         </span>
-        <span className="hl-serif" style={{ fontSize: 15, color: 'var(--bone)', fontWeight: 400 }}>
+        <span className="hl-serif" style={{ fontSize: 16, color: 'var(--bone)', fontWeight: 400 }}>
           {value}
         </span>
       </div>
@@ -294,13 +290,11 @@ function ActionPill({ label, onClick }: { label: string; onClick: () => void }) 
       type="button"
       onClick={onClick}
       style={{
-        fontFamily: 'var(--mono)',
-        fontSize: 11,
-        letterSpacing: '0.2em',
-        textTransform: 'uppercase',
-        color: 'var(--warm)',
+        fontFamily: 'var(--serif)',
+        fontSize: 15,
+        color: 'var(--bone)',
         background: 'transparent',
-        border: '1px solid var(--warm)',
+        border: '1px solid var(--bone-dim)',
         borderRadius: 0,
         padding: '13px 26px',
         minHeight: 44,
@@ -319,10 +313,8 @@ function MonoTextAction({ label, onClick, color = 'var(--bone-faint)' }: { label
       type="button"
       onClick={onClick}
       style={{
-        fontFamily: 'var(--mono)',
-        fontSize: 10,
-        letterSpacing: '0.18em',
-        textTransform: 'uppercase',
+        textDecoration: 'underline', fontFamily: 'var(--serif)',
+        fontSize: 15,
         color,
         background: 'none',
         border: 'none',
@@ -480,7 +472,7 @@ export function QuickWizard() {
   return (
     <ClothShell
       topbarLeft={<HLogo size="sm" wordmark />}
-      topbarCenter="quick start"
+      topbarCenter="Quick start"
      
     >
       {/* ── Centered content area ───────────────────────────────────────── */}
@@ -511,14 +503,13 @@ export function QuickWizard() {
               <>
                 {familyLoading ? (
                   <div style={{ paddingTop: 28 }}>
-                    <ProgressHair label="loading…" width={160} />
+                    <ProgressHair label="Loading…" width={160} />
                   </div>
                 ) : familyMembers.length === 0 ? (
                   <div style={{ paddingTop: 20 }}>
                     <p
                       style={{
                         fontFamily: 'var(--serif)',
-                        fontStyle: 'italic',
                         fontSize: 16,
                         color: 'var(--bone-dim)',
                         marginBottom: 22,
@@ -527,7 +518,7 @@ export function QuickWizard() {
                     >
                       No bloodline members yet.
                     </p>
-                    <ActionPill label="add family member →" onClick={() => navigate('/family')} />
+                    <ActionPill label="Add family member" onClick={() => navigate('/family')} />
                   </div>
                 ) : (
                   <div style={{ textAlign: 'left' }}>
@@ -603,7 +594,7 @@ export function QuickWizard() {
               <>
                 {loadingPrompts ? (
                   <div style={{ paddingTop: 28 }}>
-                    <ProgressHair label="loading…" width={160} />
+                    <ProgressHair label="Loading…" width={160} />
                   </div>
                 ) : (
                   <>
@@ -613,10 +604,8 @@ export function QuickWizard() {
                         role="alert"
                         className="hl-mono"
                         style={{
-                          fontSize: 10,
-                          color: 'var(--warm)',
-                          letterSpacing: '0.18em',
-                          textTransform: 'uppercase',
+                          fontSize: 15,
+                          color: 'var(--bone)',
                           marginBottom: 16,
                         }}
                       >
@@ -637,7 +626,7 @@ export function QuickWizard() {
                         type="text"
                         value={customPrompt}
                         onChange={(e) => setCustomPrompt(e.target.value)}
-                        placeholder="write your own beginning…"
+                        placeholder="Write your own beginning…"
                         aria-label="Your own beginning"
                         style={{
                           width: '100%',
@@ -666,9 +655,9 @@ export function QuickWizard() {
                       <div style={{ marginTop: 24, textAlign: 'left' }}>
                         <p
                           className="hl-mono"
-                          style={{ fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.2em', marginBottom: 8, textTransform: 'uppercase' }}
+                          style={{ fontSize: 15, color: 'var(--bone-dim)', marginBottom: 8 }}
                         >
-                          suggested beginnings
+                          Suggested beginnings
                         </p>
                         {prompts.map((prompt) => (
                           <button
@@ -688,7 +677,7 @@ export function QuickWizard() {
                             }}
                           >
                             <span
-                              style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', color: 'var(--bone-dim)', fontSize: 17, fontWeight: 400, lineHeight: 1.45 }}
+                              style={{ fontFamily: 'var(--serif)', color: 'var(--bone-dim)', fontSize: 17, fontWeight: 400, lineHeight: 1.45 }}
                             >
                               “{prompt.prompt}”
                             </span>
@@ -696,11 +685,9 @@ export function QuickWizard() {
                               className="hl-mono"
                               style={{
                                 display: 'block',
-                                fontSize: 10,
-                                color: 'var(--bone-faint)',
-                                letterSpacing: '0.14em',
+                                fontSize: 15,
+                                color: 'var(--bone-dim)',
                                 marginTop: 4,
-                                textTransform: 'uppercase',
                               }}
                             >
                               {prompt.category}
@@ -723,7 +710,7 @@ export function QuickWizard() {
                           }}
                         >
                           <span
-                            style={{ fontFamily: 'var(--serif)', color: 'var(--bone-faint)', fontSize: 17, fontWeight: 400 }}
+                            style={{ fontFamily: 'var(--serif)', color: 'var(--bone-dim)', fontSize: 17, fontWeight: 400 }}
                           >
                             I'll write my own thread
                           </span>
@@ -734,14 +721,14 @@ export function QuickWizard() {
                     {/* Action bar: NEXT for custom prompt (letter) */}
                     {contentType === 'letter' && customPrompt.trim() && (
                       <div style={{ marginTop: 26 }}>
-                        <ActionPill label="next →" onClick={() => handlePromptSelect(customPrompt.trim())} />
+                        <ActionPill label="Next" onClick={() => handlePromptSelect(customPrompt.trim())} />
                       </div>
                     )}
 
                     {/* Action bar: NEXT for voice (proceed without custom text) */}
                     {contentType === 'voice' && (
                       <div style={{ marginTop: 26 }}>
-                        <ActionPill label="next →" onClick={() => handlePromptSelect('')} />
+                        <ActionPill label="Next" onClick={() => handlePromptSelect('')} />
                       </div>
                     )}
                   </>
@@ -755,12 +742,12 @@ export function QuickWizard() {
                 <hr className="hl-rule" />
                 {selectedPerson && (
                   <SummaryRow
-                    label="for"
+                    label="For"
                     value={
                       <>
                         {selectedPerson.name}
                         {selectedPerson.relationship && (
-                          <span style={{ color: 'var(--bone-faint)', marginLeft: 8 }}>
+                          <span style={{ color: 'var(--bone-dim)', marginLeft: 8 }}>
                             · {selectedPerson.relationship}
                           </span>
                         )}
@@ -769,14 +756,14 @@ export function QuickWizard() {
                   />
                 )}
                 <SummaryRow
-                  label="medium"
+                  label="Medium"
                   value={contentType === 'voice' ? 'voice recording' : 'written letter'}
                 />
                 {selectedPrompt && (
                   <SummaryRow
-                    label="prompt"
+                    label="Prompt"
                     value={
-                      <span style={{ fontStyle: 'italic', color: 'var(--bone-dim)' }}>
+                      <span style={{ color: 'var(--bone-dim)' }}>
                         “{selectedPrompt}”
                       </span>
                     }
@@ -784,9 +771,9 @@ export function QuickWizard() {
                 )}
                 {selectedPerson && (
                   <SummaryRow
-                    label="delivery"
+                    label="Delivery"
                     value={
-                      <span style={{ color: 'var(--bone-dim)', fontSize: 13 }}>
+                      <span style={{ color: 'var(--bone-dim)', fontSize: 16 }}>
                         {/* ponytail: flow only guarantees delivery; reply capability not in payload */}
                         delivered to {selectedPerson.name}
                       </span>
@@ -797,14 +784,14 @@ export function QuickWizard() {
                 {/* Action bar: FINISH → record / write */}
                 <div style={{ marginTop: 26 }}>
                   <ActionPill
-                    label={contentType === 'voice' ? 'start recording →' : 'start writing →'}
+                    label={contentType === 'voice' ? 'Start recording' : 'Start writing'}
                     onClick={handleCreate}
                   />
                 </div>
 
                 <div style={{ marginTop: 16 }}>
                   <MonoTextAction
-                    label="schedule for a milestone instead →"
+                    label="Schedule for a milestone instead"
                     onClick={() => navigate('/life-events')}
                   />
                 </div>
@@ -815,7 +802,7 @@ export function QuickWizard() {
           {/* ── Bottom action bar: BACK (mono text) ──────────────────────── */}
           {canGoBack && (
             <div style={{ marginTop: 22 }}>
-              <MonoTextAction label="← back" onClick={goBack} />
+              <MonoTextAction label="Back" onClick={goBack} />
             </div>
           )}
 

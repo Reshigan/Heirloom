@@ -6,7 +6,7 @@ import { Verb } from './Verb';
 const WIZARD_KEY = 'hl-pwa-onboarded-v1';
 
 interface Step {
-  eyebrow: string;
+  eyebrow?: string;
   heading: string;
   body: string;
   visual?: 'cloth' | 'write' | 'seal' | 'trigger';
@@ -45,17 +45,17 @@ function WizardVisual({ kind }: { kind: 'cloth' | 'write' | 'seal' | 'trigger' |
   if (kind === 'seal') {
     return (
       <div style={{ margin: '24px 0', padding: '16px 18px', border: '1px solid var(--rule)' }}>
-        <div className="hl-mono" style={{ fontSize: 8.5, letterSpacing: '0.26em', textTransform: 'uppercase', color: 'var(--bone-faint)', marginBottom: 10 }}>
-          sealed · for Clara · opens: her wedding day
+        <div className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)', marginBottom: 10 }}>
+          Sealed · for Clara · opens: her wedding day
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <SurfaceRing size={16} />
-          <span className="hl-serif" style={{ fontSize: 13, fontWeight: 300, fontStyle: 'italic', color: 'var(--bone-dim)' }}>
+          <span className="hl-serif" style={{ fontSize: 16, fontWeight: 300, color: 'var(--bone-dim)' }}>
             a letter from Margaret — written today
           </span>
         </div>
-        <div className="hl-mono" style={{ fontSize: 9, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--warm-dim)', marginTop: 10 }}>
-          awaiting · est. {new Date().getFullYear() + 18}
+        <div className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', marginTop: 10 }}>
+          Awaiting · est. {new Date().getFullYear() + 18}
         </div>
       </div>
     );
@@ -76,10 +76,10 @@ function WizardVisual({ kind }: { kind: 'cloth' | 'write' | 'seal' | 'trigger' |
             padding: '10px 14px',
             border: '1px solid var(--rule)',
           }}>
-            <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: t.active ? 'var(--warm)' : 'var(--bone-faint)' }}>
+            <span className="hl-mono" style={{ fontSize: 15, color: t.active ? 'var(--bone)' : 'var(--bone-dim)' }}>
               {t.label}
             </span>
-            <span className="hl-mono" style={{ fontSize: 9, letterSpacing: '0.12em', color: t.active ? 'var(--warm-dim)' : 'var(--bone-faint)', opacity: 0.7 }}>
+            <span className="hl-mono" style={{ fontSize: 15, color: t.active ? 'var(--bone)' : 'var(--bone-dim)', opacity: 0.7 }}>
               {t.hint}
             </span>
           </div>
@@ -91,14 +91,13 @@ function WizardVisual({ kind }: { kind: 'cloth' | 'write' | 'seal' | 'trigger' |
   // write visual — a faint paper/entry mockup
   return (
     <div style={{ margin: '24px 0', padding: '16px 20px', border: '1px solid var(--rule)', opacity: 0.7 }}>
-      <div className="hl-mono" style={{ fontSize: 9, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--bone-faint)', marginBottom: 10 }}>for myself · today</div>
-      <div className="hl-serif" style={{ fontSize: 14, color: 'var(--bone-dim)', lineHeight: 1.65, fontWeight: 300, fontStyle: 'italic' }}>
+      <div className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)', marginBottom: 10 }}>For myself · today</div>
+      <div className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', lineHeight: 1.65, fontWeight: 300 }}>
         "Today I learned that the fig tree we planted in 2012 is still standing in the backyard. I thought about my father every time I walked past it…"
       </div>
       <div style={{ marginTop: 10, height: 1, background: 'var(--rule)', opacity: 0.4 }} />
-      <div className="hl-mono" style={{ fontSize: 9, color: 'var(--warm)', letterSpacing: '0.18em', textTransform: 'uppercase', marginTop: 8, opacity: 0.8 }}>
-        lower into the Deep →
-      </div>
+      <div className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', marginTop: 8, opacity: 0.8 }}>
+        Lower into the Deep</div>
     </div>
   );
 }
@@ -166,15 +165,15 @@ export function PwaWizard({ onDone }: { onDone: () => void }) {
     >
       {/* Top bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--warm)' }}>
-          heirloom
+        <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)' }}>
+          Heirloom
         </span>
         <button
           type="button"
           onClick={skip}
-          style={{ background: 'transparent', border: 0, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--bone-faint)', padding: '8px 0', minHeight: 44 }}
+          style={{ textDecoration: 'underline', background: 'transparent', border: 0, cursor: 'pointer', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', padding: '8px 0', minHeight: 44 }}
         >
-          skip
+          Skip
         </button>
       </div>
 
@@ -195,7 +194,7 @@ export function PwaWizard({ onDone }: { onDone: () => void }) {
 
       {/* Content */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', overflowY: 'auto' }}>
-        <div className="hl-eyebrow" style={{ marginBottom: 14, color: 'var(--warm)' }}>{current.eyebrow}</div>
+        <div className="hl-eyebrow" style={{ marginBottom: 14, color: 'var(--bone)' }}>{current.eyebrow}</div>
 
         <h2
           id="pwa-wizard-heading"
@@ -235,17 +234,17 @@ export function PwaWizard({ onDone }: { onDone: () => void }) {
           type="button"
           onClick={() => step > 0 && setStep(s => s - 1)}
           style={{
-            background: 'transparent', border: 0, cursor: step > 0 ? 'pointer' : 'default',
-            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase',
+            textDecoration: 'underline', background: 'transparent', border: 0, cursor: step > 0 ? 'pointer' : 'default',
+            fontFamily: 'var(--serif)', fontSize: 15, 
             color: step > 0 ? 'var(--bone-dim)' : 'transparent',
             padding: '12px 0', minHeight: 44,
             transition: 'color 180ms var(--ease)',
           }}
         >
-          ← back
+          Back
         </button>
 
-        <span className="hl-mono" style={{ fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.1em' }}>
+        <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
           {step + 1} of {STEPS.length}
         </span>
 
@@ -262,13 +261,12 @@ export function PwaWizard({ onDone }: { onDone: () => void }) {
             type="button"
             onClick={advance}
             style={{
-              background: 'transparent', border: 0, cursor: 'pointer',
-              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase',
-              color: 'var(--warm)', padding: '12px 0', minHeight: 44,
+              textDecoration: 'underline', background: 'transparent', border: 0, cursor: 'pointer',
+              fontFamily: 'var(--serif)', fontSize: 15, 
+              color: 'var(--bone)', padding: '12px 0', minHeight: 44,
             }}
           >
-            next →
-          </button>
+            Next</button>
         )}
       </div>
     </div>,

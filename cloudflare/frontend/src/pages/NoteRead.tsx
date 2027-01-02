@@ -15,11 +15,9 @@ interface SharedNote {
 }
 
 const mono = (extra?: React.CSSProperties): React.CSSProperties => ({
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: 'var(--bone-faint)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
   ...extra,
 });
 
@@ -43,7 +41,7 @@ export function NoteRead() {
             textDecoration: 'none',
           }}
         >
-          ← heirloom
+          Heirloom
         </Link>
       }
       topbarCenter={<HLogo size={22} />}
@@ -74,7 +72,7 @@ export function NoteRead() {
             <p style={{ ...mono({ marginBottom: 24 }), color: 'var(--bone-dim)' }}>
               This link is no longer available
             </p>
-            <p style={{ fontFamily: 'var(--serif)', fontSize: 17, color: 'var(--bone-faint)', lineHeight: 1.6 }}>
+            <p style={{ fontFamily: 'var(--serif)', fontSize: 17, color: 'var(--bone-dim)', lineHeight: 1.6 }}>
               The note was revoked, or the family has set it back into the deep.
             </p>
           </div>
@@ -99,7 +97,6 @@ export function NoteRead() {
               <p
                 style={{
                   fontFamily: 'var(--serif)',
-                  fontStyle: 'italic',
                   fontSize: '1.15rem',
                   color: 'var(--bone-dim)',
                   margin: '0 0 2rem',
@@ -125,7 +122,6 @@ export function NoteRead() {
               <p
                 style={{
                   fontFamily: 'var(--serif)',
-                  fontStyle: 'italic',
                   fontSize: '1.1rem',
                   color: 'var(--bone-dim)',
                   marginTop: '2.5rem',
@@ -138,9 +134,8 @@ export function NoteRead() {
             <p style={{ ...mono(), lineHeight: 1.8 }}>
               Settled into the deep on Heirloom.
               <br />
-              <Link to="/" style={{ color: 'var(--warm)', textDecoration: 'none' }}>
-                Start your family's thread →
-              </Link>
+              <Link to="/" style={{ color: 'var(--bone)', textDecoration: 'underline' }}>
+                Start your family's thread</Link>
             </p>
           </article>
         )}

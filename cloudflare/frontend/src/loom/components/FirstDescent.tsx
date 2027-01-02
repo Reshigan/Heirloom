@@ -104,10 +104,10 @@ export function FirstDescent({ onDone }: { onDone: () => void }) {
         style={{
           position: 'absolute', top: 'calc(env(safe-area-inset-top, 0px) + 14px)', right: 18, zIndex: 2,
           background: 'transparent', border: 0, cursor: 'pointer', padding: '10px 4px', minHeight: 44,
-          fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 14, color: 'var(--bone-faint)',
+          fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 16, color: 'var(--bone-dim)',
         }}
       >
-        skip the descent
+        Skip the descent
       </button>
 
       <div
@@ -117,13 +117,13 @@ export function FirstDescent({ onDone }: { onDone: () => void }) {
         {/* I · the empty water */}
         <section style={{ height: '100%', scrollSnapAlign: 'start' }}>
           <Depth root={scroller}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.32em', textTransform: 'uppercase', color: 'var(--warm)', marginBottom: 22 }}>
-              your family's deep
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', marginBottom: 22 }}>
+              Your family's deep
             </div>
             <h1 style={{ fontFamily: 'var(--serif-display)', fontWeight: 340, fontSize: 'clamp(32px, 7.5vw, 52px)', lineHeight: 1.12, color: 'var(--bone)', margin: 0, maxWidth: '13em' }}>
               This water is <span style={{ color: 'var(--bone-dim)' }}>empty.</span>
             </h1>
-            <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 17, lineHeight: 1.65, color: 'var(--bone-dim)', margin: '20px 0 0', maxWidth: '27em' }}>
+            <p style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 17, lineHeight: 1.65, color: 'var(--bone-dim)', margin: '20px 0 0', maxWidth: '27em' }}>
               The backdrop is the Deep itself — living water that stirs and takes
               on your family's colours as they speak into it. No one has yet. It
               begins with a single drop — yours.
@@ -141,8 +141,8 @@ export function FirstDescent({ onDone }: { onDone: () => void }) {
           <Depth root={scroller}>
             {!settled ? (
               <>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.32em', textTransform: 'uppercase', color: 'var(--warm)', marginBottom: 22 }}>
-                  the listener asks
+                <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', marginBottom: 22 }}>
+                  The listener asks
                 </div>
                 <h2 style={{ fontFamily: 'var(--serif-display)', fontWeight: 340, fontSize: 'clamp(26px, 6.4vw, 40px)', lineHeight: 1.18, color: 'var(--bone)', margin: 0, maxWidth: '17em' }}>
                   {question}
@@ -151,13 +151,13 @@ export function FirstDescent({ onDone }: { onDone: () => void }) {
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}
                   rows={2}
-                  placeholder="one line is enough…"
+                  placeholder="One line is enough…"
                   aria-label={question}
                   style={{
                     marginTop: 36, width: 'min(30em, 84vw)',
                     background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)',
                     outline: 'none', resize: 'none', textAlign: 'center',
-                    fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
+                    fontFamily: 'var(--serif)', fontWeight: 300,
                     fontSize: 19, lineHeight: 1.6, color: 'var(--bone)', caretColor: 'var(--warm)',
                     padding: '6px 2px 12px',
                   }}
@@ -170,11 +170,11 @@ export function FirstDescent({ onDone }: { onDone: () => void }) {
               </>
             ) : (
               <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--warm)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--bone)' }}>
                   <SurfaceRing size={16} />
-                  <span style={{ fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360, fontSize: 24 }}>settled</span>
+                  <span style={{ fontFamily: 'var(--serif-display)', fontWeight: 360, fontSize: 24 }}>settled</span>
                 </div>
-                <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 17, lineHeight: 1.7, color: 'var(--bone-dim)', margin: '22px 0 0', maxWidth: '27em' }}>
+                <p style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 17, lineHeight: 1.7, color: 'var(--bone-dim)', margin: '22px 0 0', maxWidth: '27em' }}>
                   Watch the water — it just took your colour. From now on the
                   backdrop carries your family's hues, deepening as more is
                   lowered in. That line will still be here in a hundred years,
@@ -195,8 +195,8 @@ export function FirstDescent({ onDone }: { onDone: () => void }) {
                 ['owned by your bloodline', 'Not a platform, not a feed. The Deep passes down — your descendants will draw these words back up.'],
               ].map(([h, b]) => (
                 <div key={h}>
-                  <div style={{ fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360, fontSize: 22, color: 'var(--warm)', marginBottom: 10 }}>{h}</div>
-                  <p style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 15.5, lineHeight: 1.7, color: 'var(--bone-dim)', margin: 0 }}>{b}</p>
+                  <div style={{ fontFamily: 'var(--serif-display)', fontWeight: 360, fontSize: 22, color: 'var(--bone)', marginBottom: 10 }}>{h}</div>
+                  <p style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 16, lineHeight: 1.7, color: 'var(--bone-dim)', margin: 0 }}>{b}</p>
                 </div>
               ))}
             </div>
@@ -206,13 +206,13 @@ export function FirstDescent({ onDone }: { onDone: () => void }) {
         {/* IV · the bed */}
         <section style={{ height: '100%', scrollSnapAlign: 'start' }}>
           <Depth root={scroller}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.32em', textTransform: 'uppercase', color: 'var(--bone-faint)', marginBottom: 22 }}>
-              the bed
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', marginBottom: 22 }}>
+              The bed
             </div>
             <h2 style={{ fontFamily: 'var(--serif-display)', fontWeight: 340, fontSize: 'clamp(30px, 7vw, 48px)', lineHeight: 1.14, color: 'var(--bone)', margin: 0, maxWidth: '13em' }}>
               Some things <span style={{ color: 'var(--bone-dim)' }}>only get deeper.</span>
             </h2>
-            <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 16.5, lineHeight: 1.65, color: 'var(--bone-dim)', margin: '20px 0 0', maxWidth: '26em' }}>
+            <p style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 16.5, lineHeight: 1.65, color: 'var(--bone-dim)', margin: '20px 0 0', maxWidth: '26em' }}>
               The water grows as your family speaks into it. Call them in.
             </p>
             <div style={{ marginTop: 44, display: 'flex', alignItems: 'center', gap: 30, flexWrap: 'wrap', justifyContent: 'center' }}>

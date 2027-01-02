@@ -234,7 +234,7 @@ export function Offline() {
           style={{
             fontFamily: 'var(--serif-display)',
             fontSize: 'clamp(40px, 10vw, 64px)',
-            color: 'var(--warm)',
+            color: 'var(--bone)',
             lineHeight: 1,
             marginBottom: 32,
             display: 'block',
@@ -262,8 +262,7 @@ export function Offline() {
         <p
           className="loom-serif"
           style={{
-            fontStyle: 'italic',
-            fontSize: 15,
+            fontSize: 16,
             color: 'var(--bone-dim)',
             lineHeight: 1.65,
             margin: '0 0 40px',
@@ -313,14 +312,12 @@ export function Offline() {
               disabled={!draft.trim()}
               className="loom-mono"
               style={{
-                background: 'transparent',
+                textDecoration: 'underline', background: 'transparent',
                 border: 0,
                 padding: 0,
                 cursor: draft.trim() ? 'pointer' : 'default',
-                fontSize: 10,
-                color: draft.trim() ? 'var(--warm)' : 'var(--bone-faint)',
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
+                fontSize: 15,
+                color: draft.trim() ? 'var(--bone)' : 'var(--bone-dim)',
                 opacity: draft.trim() ? 1 : 0.5,
                 minHeight: 44,
                 display: 'inline-flex',
@@ -328,20 +325,17 @@ export function Offline() {
                 transition: 'color 180ms var(--ease)',
               }}
             >
-              hold it offline →
-            </button>
+              Hold it offline</button>
             <span
               className="loom-mono"
               style={{
-                fontSize: 10,
-                color: 'var(--bone-faint)',
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
               }}
             >
               {queue.length > 0
                 ? `${queue.length} ${queue.length === 1 ? 'entry' : 'entries'} holding`
-                : 'not sent until reconnect'}
+                : 'Not sent until reconnect'}
               {voiceCount > 0
                 ? ` · ${voiceCount} ${voiceCount === 1 ? 'voice' : 'voices'} holding`
                 : ''}
@@ -355,14 +349,12 @@ export function Offline() {
             <div
               className="loom-mono"
               style={{
-                fontSize: 10,
-                color: 'var(--bone-faint)',
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 marginBottom: 12,
               }}
             >
-              holding offline · {queue.length}
+              Holding offline · {queue.length}
             </div>
             {queue.map((r, i) => (
               <div
@@ -389,10 +381,9 @@ export function Offline() {
                 <span
                   className="loom-serif"
                   style={{
-                    fontSize: 14,
+                    fontSize: 16,
                     color: 'var(--bone)',
                     fontWeight: 400,
-                    fontStyle: 'italic',
                   }}
                 >
                   {r.text}
@@ -400,27 +391,23 @@ export function Offline() {
                 <span
                   className="loom-mono"
                   style={{
-                    fontSize: 10,
-                    color: 'var(--bone-faint)',
-                    letterSpacing: '0.18em',
-                    textTransform: 'uppercase',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                   }}
                 >
-                  holding
+                  Holding
                 </span>
               </div>
             ))}
             <div
               className="loom-mono"
               style={{
-                fontSize: 10,
-                color: 'var(--bone-faint)',
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 marginTop: 14,
               }}
             >
-              will sync when connected · no data sent until then
+              Will sync when connected · no data sent until then
             </div>
           </div>
         )}
@@ -430,19 +417,17 @@ export function Offline() {
           <div
             className="loom-mono"
             style={{
-              fontSize: 10,
-              color: 'var(--bone-faint)',
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               marginBottom: 12,
             }}
           >
-            still available · offline
+            Still available · offline
           </div>
           <div
             className="loom-serif"
             style={{
-              fontSize: 14,
+              fontSize: 16,
               lineHeight: 1.85,
               color: 'var(--bone-dim)',
               fontWeight: 400,
@@ -462,22 +447,19 @@ export function Offline() {
             onClick={() => location.reload()}
             className="loom-mono"
             style={{
-              background: 'transparent',
+              textDecoration: 'underline', background: 'transparent',
               border: 0,
               padding: 0,
               cursor: 'pointer',
-              fontSize: 10,
-              color: 'var(--warm)',
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
+              fontSize: 15,
+              color: 'var(--bone)',
               minHeight: 44,
               display: 'inline-flex',
               alignItems: 'center',
               transition: 'opacity 180ms var(--ease)',
             }}
           >
-            sync · when ready →
-          </button>
+            Sync · when ready</button>
         </div>
 
         {/* Stranded-entry inline notice — no toast. Only shown when held
@@ -489,10 +471,8 @@ export function Offline() {
             role="status"
             style={{
               marginTop: 18,
-              fontSize: 10,
-              color: 'var(--bone-faint)',
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               maxWidth: 360,
               lineHeight: 1.6,
             }}
@@ -506,13 +486,11 @@ export function Offline() {
           className="loom-mono"
           style={{
             marginTop: 10,
-            fontSize: 10,
-            color: 'var(--bone-faint)',
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
           }}
         >
-          offline · since {clockTime(since)}
+          Offline · since {clockTime(since)}
         </div>
       </div>
     </div>
@@ -764,9 +742,9 @@ export function OfflineGate({ children }: { children: ReactNode }) {
     return () => navigator.serviceWorker?.removeEventListener('message', handler);
   }, [triggerSync]);
 
-  // The answer page (/q/:token) is never swapped out: a relative mid-recording
+  // The answer page (/q/:token) and the page a relative keeps (/p/:token) are never swapped out: a relative mid-recording
   // would lose the take to a moment of bad signal. It reports its own send errors.
   // Nor is anywhere a question is being asked, for the same reason.
-  if (online || /^\/($|q\/|ask(\/|$))/.test(window.location.pathname)) return <>{children}</>;
+  if (online || /^\/($|[qp]\/|ask(\/|$))/.test(window.location.pathname)) return <>{children}</>;
   return <Offline />;
 }

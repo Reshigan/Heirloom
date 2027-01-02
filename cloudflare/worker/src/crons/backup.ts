@@ -32,6 +32,9 @@ const TABLES = [
   'asks',
   'ask_replies',
   'ask_backups',
+  'ask_pages',
+  'ask_page_items',
+  'ask_origins',
   // Who asked for a printed book: a person has promised to write to each of them.
   'book_requests',
 ] as const;

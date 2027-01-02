@@ -328,7 +328,7 @@ export function ExportPage() {
         }}
       >
         {/* ── header ── */}
-        <CosmicHeader eyebrow="take it with you" title="Export the Deep" align="left" />
+        <CosmicHeader title="Export the Deep" align="left" />
 
         {/* ── format — how the archive leaves with you ── */}
         <div
@@ -366,10 +366,9 @@ export function ExportPage() {
           className="hl-serif"
           style={{
             marginTop: 18,
-            fontStyle: 'italic',
-            fontSize: 13,
+            fontSize: 16,
             lineHeight: 1.6,
-            color: 'var(--bone-faint)',
+            color: 'var(--bone-dim)',
           }}
         >
           The whole thread is the complete archive — every entry, revision,
@@ -384,27 +383,25 @@ export function ExportPage() {
             disabled={bind.isPending}
             onClick={() => bind.mutate()}
             style={{
-              width: '100%',
+              textDecoration: 'underline', width: '100%',
               padding: '16px 24px',
               background: 'transparent',
-              color: bind.isPending ? 'var(--bone-faint)' : 'var(--gold-text)',
-              border: bind.isPending ? '1px solid var(--rule)' : '1px solid var(--copper-border)',
+              color: bind.isPending ? 'var(--bone-dim)' : 'var(--bone)',
+              border: bind.isPending ? '1px solid var(--rule)' : '1px solid var(--bone-dim)',
               borderRadius: 0,
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
               cursor: bind.isPending ? 'default' : 'pointer',
               transition:
                 'color 360ms var(--ease), border-color 360ms var(--ease)',
             }}
           >
-            {bind.isPending ? 'preparing' : 'export'}
+            {bind.isPending ? 'Preparing' : 'Export'}
           </button>
 
           {bind.isPending && (
             <div style={{ marginTop: 18 }}>
-              <ProgressHair label={progress ?? 'setting your family in type…'} />
+              <ProgressHair label={progress ?? 'Setting your family in type…'} />
             </div>
           )}
 
@@ -413,10 +410,9 @@ export function ExportPage() {
               className="hl-mono"
               style={{
                 marginTop: 16,
-                color: 'var(--warm)',
-                fontSize: 11,
-                letterSpacing: '0.12em',
-                fontFamily: 'var(--mono)',
+                color: 'var(--bone)',
+                fontSize: 15,
+                fontFamily: 'var(--serif)',
               }}
             >
               the binding faltered. try again.
@@ -429,15 +425,13 @@ export function ExportPage() {
           style={{
             marginTop: 24,
             textAlign: 'center',
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
             lineHeight: 1.7,
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            color: 'var(--bone-dim)',
           }}
         >
-          this archive is yours — it leaves with you, whole, to pass on.
+          This archive is yours — it leaves with you, whole, to pass on.
         </p>
 
         {/* Scope note — the whole-thread archive carries bequeathed entries and
@@ -448,10 +442,9 @@ export function ExportPage() {
           style={{
             marginTop: 14,
             textAlign: 'center',
-            fontStyle: 'italic',
-            fontSize: 13,
+            fontSize: 16,
             lineHeight: 1.6,
-            color: 'var(--bone-faint)',
+            color: 'var(--bone-dim)',
             maxWidth: 420,
             marginInline: 'auto',
           }}
@@ -462,7 +455,7 @@ export function ExportPage() {
         </p>
 
         {/* ── past bindings ── */}
-        <SectionLabel>past bindings</SectionLabel>
+        <SectionLabel>Past bindings</SectionLabel>
 
         {historyQ.isLoading ? (
           <div style={{ paddingTop: 8 }}>
@@ -472,9 +465,8 @@ export function ExportPage() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
-              color: 'var(--bone-faint)',
-              fontSize: 14,
+              color: 'var(--bone-dim)',
+              fontSize: 16,
               margin: '12px 0 0',
             }}
           >
@@ -523,7 +515,7 @@ function FormatRow({
         textAlign: 'left',
         background: 'transparent',
         border: 0,
-        borderBottom: selected ? '1px solid var(--warm)' : '1px solid var(--rule)',
+        borderBottom: selected ? '1px solid var(--bone-dim)' : '1px solid var(--rule)',
         padding: '18px 0',
         gap: 16,
         cursor: 'pointer',
@@ -547,10 +539,9 @@ function FormatRow({
           className="hl-serif"
           style={{
             fontFamily: 'var(--serif)',
-            fontStyle: 'italic',
-            fontSize: 13,
+            fontSize: 16,
             lineHeight: 1.5,
-            color: selected ? 'var(--bone-dim)' : 'var(--bone-faint)',
+            color: selected ? 'var(--bone-dim)' : 'var(--bone-dim)',
             transition: 'color 360ms var(--ease)',
           }}
         >
@@ -559,11 +550,9 @@ function FormatRow({
       </span>
       <span
         style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 10,
-          letterSpacing: '0.2em',
-          textTransform: 'uppercase',
-          color: isHardcover ? 'var(--copper-label)' : 'var(--muted-2)',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: isHardcover ? 'var(--bone)' : 'var(--bone-dim)',
           whiteSpace: 'nowrap',
           flexShrink: 0,
         }}
@@ -589,15 +578,14 @@ function HistoryRow({ job }: { job: ExportJob }) {
       }}
     >
       <div>
-        <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', fontWeight: 400 }}>
+        <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)', fontWeight: 400 }}>
           {labelForType(job.type)}
         </div>
         <div
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
-            letterSpacing: '0.12em',
-            color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             marginTop: 3,
           }}
         >
@@ -609,11 +597,9 @@ function HistoryRow({ job }: { job: ExportJob }) {
           type="button"
           onClick={() => void saveBlob(job.id)}
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
-            color: 'var(--warm)',
+            textDecoration: 'underline', fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone)',
             background: 'transparent',
             border: 0,
             cursor: 'pointer',
@@ -622,8 +608,7 @@ function HistoryRow({ job }: { job: ExportJob }) {
             whiteSpace: 'nowrap',
           }}
         >
-          download →
-        </button>
+          Download</button>
       )}
     </div>
   );

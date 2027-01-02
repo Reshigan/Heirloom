@@ -65,17 +65,15 @@ export function ClothPage({ isOpen, page, children, onClose }: Props) {
             onClick={onClose}
             aria-label="Back to cloth"
             style={{
-              position: 'fixed',
+              textDecoration: 'underline', position: 'fixed',
               top: 'calc(20px + env(safe-area-inset-top, 0px))',
               left: 'clamp(16px, 4vw, 40px)',
               zIndex: 50,
               background: 'transparent',
               border: 'none',
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.22em',
-              textTransform: 'uppercase',
-              color: 'var(--bone-faint)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               cursor: 'pointer',
               padding: '8px 0',
               transition: `color 180ms ${EASE}`,
@@ -83,7 +81,7 @@ export function ClothPage({ isOpen, page, children, onClose }: Props) {
             onMouseEnter={e => (e.currentTarget.style.color = 'var(--bone)')}
             onMouseLeave={e => (e.currentTarget.style.color = 'var(--bone-faint)')}
           >
-            ← cloth
+            Cloth
           </button>
         )}
         {page}

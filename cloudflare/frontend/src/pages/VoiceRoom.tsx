@@ -14,7 +14,7 @@ const FIELD_STYLE: React.CSSProperties = {
   display: 'block', width: '100%', background: 'transparent',
   border: 0, borderBottom: '1px solid var(--rule)', outline: 'none',
   color: 'var(--bone)', padding: '6px 0 4px', boxSizing: 'border-box',
-  fontFamily: 'var(--serif)', fontSize: 14, lineHeight: 1.5,
+  fontFamily: 'var(--serif)', fontSize: 16, lineHeight: 1.5,
 };
 
 function formatDuration(seconds: number | null): string {
@@ -98,9 +98,9 @@ function PlayRing({ playing }: { playing: boolean }) {
       aria-hidden
       style={{
         width: 64, height: 64, borderRadius: 0,
-        border: '1px solid var(--warm)', display: 'flex',
+        border: '1px solid var(--bone-dim)', display: 'flex',
         alignItems: 'center', justifyContent: 'center', flex: '0 0 auto',
-        color: 'var(--warm)', transition: `border-color 180ms ${EASE}, color 180ms ${EASE}`,
+        color: 'var(--bone)', transition: `border-color 180ms ${EASE}, color 180ms ${EASE}`,
       }}
     >
       {playing ? (
@@ -242,8 +242,8 @@ export function VoiceRoom() {
         />
         <style>{`
           @media (hover:hover){
-            .hl-voice-play:hover{ color: var(--warm-bright) !important; }
-            .hl-voice-row:hover .hl-voice-title{ color: var(--warm-bright) !important; }
+            .hl-voice-play:hover{ color: var(--bone) !important; }
+            .hl-voice-row:hover .hl-voice-title{ color: var(--bone) !important; }
           }
         `}</style>
 
@@ -252,24 +252,24 @@ export function VoiceRoom() {
           to="/capture"
           style={{
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            borderLeft: '1px solid var(--warm)', padding: '16px 16px',
+            borderLeft: '1px solid var(--bone-dim)', padding: '16px 16px',
             minHeight: 44,
             marginBottom: 48, textDecoration: 'none',
           }}
         >
           <span style={{
-            fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-            textTransform: 'uppercase', color: 'var(--warm)',
+            fontFamily: 'var(--serif)', fontSize: 15, 
+            color: 'var(--bone)',
           }}>
-            record a voice thread
+            Record a voice thread
           </span>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--warm)' }}>→</span>
+          <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)' }}></span>
         </Link>
 
         {/* Error state */}
         {isError && (
-          <p style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--warm)', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: 24 }}>
-            could not load recordings — try refreshing
+          <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', marginBottom: 24 }}>
+            Could not load recordings — try refreshing
           </p>
         )}
 
@@ -277,14 +277,14 @@ export function VoiceRoom() {
         {!isLoading && !isError && recordings.length === 0 && (
           <div style={{ paddingTop: 24, textAlign: 'center' }}>
             <p className="hl-serif hl-italic" style={{
-              fontFamily: 'var(--serif)', fontStyle: 'italic',
+              fontFamily: 'var(--serif)', 
               fontSize: 'var(--type-body-lg)',
               fontWeight: 300, color: 'var(--bone-dim)', lineHeight: 1.7, margin: '0 0 4px',
             }}>
               Record your voice.
             </p>
             <p className="hl-serif hl-italic" style={{
-              fontFamily: 'var(--serif)', fontStyle: 'italic',
+              fontFamily: 'var(--serif)', 
               fontSize: 'var(--type-body-lg)',
               fontWeight: 300, color: 'var(--bone-dim)', lineHeight: 1.7, margin: 0,
             }}>
@@ -293,14 +293,13 @@ export function VoiceRoom() {
             <Link
               to="/capture"
               style={{
-                textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
+                textDecoration: 'underline', display: 'inline-flex', alignItems: 'center',
                 marginTop: 24, minHeight: 44, padding: '12px 0',
-                fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.2em',
-                textTransform: 'uppercase', color: 'var(--warm)',
+                fontFamily: 'var(--serif)', fontSize: 15, 
+                color: 'var(--bone)',
               }}
             >
-              record →
-            </Link>
+              Record</Link>
           </div>
         )}
 
@@ -363,17 +362,17 @@ export function VoiceRoom() {
                     {/* Right cluster — year · dye dot · author · duration */}
                     <span style={{
                       display: 'flex', alignItems: 'center', gap: 9, whiteSpace: 'nowrap',
-                      fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.14em',
+                      fontFamily: 'var(--serif)', fontSize: 15, 
                       flex: '0 0 auto',
                     }}>
-                      <span style={{ color: 'var(--bone-faint)' }}>{year}</span>
+                      <span style={{ color: 'var(--bone-dim)' }}>{year}</span>
                       <WarmDot color={dye} size={5} />
                       {author && (
-                        <span style={{ color: dyeText, textTransform: 'uppercase', letterSpacing: '0.16em' }}>
+                        <span style={{ color: dyeText }}>
                           {author}
                         </span>
                       )}
-                      {duration && <span style={{ color: 'var(--bone-faint)' }}>{duration}</span>}
+                      {duration && <span style={{ color: 'var(--bone-dim)' }}>{duration}</span>}
                     </span>
                   </div>
 
@@ -392,16 +391,15 @@ export function VoiceRoom() {
                         className="hl-voice-play"
                         disabled={!entry.fileUrl}
                         style={{
-                          background: 'transparent', border: 0, padding: 0,
+                          textDecoration: 'underline', background: 'transparent', border: 0, padding: 0,
                           cursor: entry.fileUrl ? 'pointer' : 'default',
-                          fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                          textTransform: 'uppercase',
-                          color: 'var(--warm)',
+                          fontFamily: 'var(--serif)', fontSize: 15, 
+                          color: 'var(--bone)',
                           opacity: entry.fileUrl ? 1 : 0.4,
                           transition: `color 180ms ${EASE}`,
                         }}
                       >
-                        play
+                        Play
                       </button>
                     )}
 
@@ -415,12 +413,12 @@ export function VoiceRoom() {
                           setEditError(null);
                         }}
                         style={{
-                          background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                          fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em',
-                          textTransform: 'uppercase', color: 'var(--bone-dim)',
+                          textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                          fontFamily: 'var(--serif)', fontSize: 15, 
+                          color: 'var(--bone-dim)',
                         }}
                       >
-                        edit
+                        Edit
                       </button>
                     )}
 
@@ -431,23 +429,23 @@ export function VoiceRoom() {
                           onClick={() => deleteVoice.mutate(entry.id)}
                           disabled={deleteVoice.isPending}
                           style={{
-                            background: 'transparent', border: 0, padding: 0,
-                            cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 10,
-                            letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--warm)',
+                            textDecoration: 'underline', background: 'transparent', border: 0, padding: 0,
+                            cursor: 'pointer', fontFamily: 'var(--serif)', fontSize: 15,
+                            color: 'var(--bone)',
                           }}
                         >
-                          {deleteVoice.isPending ? '…' : 'yes →'}
+                          {deleteVoice.isPending ? '…' : 'Yes'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
                           style={{
-                            background: 'transparent', border: 0, padding: 0,
-                            cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 10,
-                            letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--bone-faint)',
+                            textDecoration: 'underline', background: 'transparent', border: 0, padding: 0,
+                            cursor: 'pointer', fontFamily: 'var(--serif)', fontSize: 15,
+                            color: 'var(--bone-dim)',
                           }}
                         >
-                          no
+                          No
                         </button>
                       </span>
                     ) : (
@@ -455,12 +453,12 @@ export function VoiceRoom() {
                         type="button"
                         onClick={() => setConfirmDeleteId(entry.id)}
                         style={{
-                          background: 'transparent', border: 0, padding: 0,
-                          cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 10,
-                          letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--bone-dim)',
+                          textDecoration: 'underline', background: 'transparent', border: 0, padding: 0,
+                          cursor: 'pointer', fontFamily: 'var(--serif)', fontSize: 15,
+                          color: 'var(--bone-dim)',
                         }}
                       >
-                        release
+                        Release
                       </button>
                     )}
                   </div>
@@ -470,10 +468,10 @@ export function VoiceRoom() {
                   {isPlaying && entry.fileUrl && (
                     <div id={`audio-${entry.id}`} style={{ animation: `hl-fade 360ms ${EASE}`, paddingBottom: 28, textAlign: 'center' }}>
                       <div style={{
-                        fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.2em',
-                        textTransform: 'uppercase', color: 'var(--bone-faint)', marginBottom: 22,
+                        fontFamily: 'var(--serif)', fontSize: 15, 
+                        color: 'var(--bone-dim)', marginBottom: 22,
                       }}>
-                        what you said
+                        What you said
                       </div>
                       <div style={{
                         fontFamily: 'var(--serif)', fontWeight: 300,
@@ -515,10 +513,10 @@ export function VoiceRoom() {
                   {!isEditing && entry.transcript && (
                     <div style={{ paddingBottom: 18, maxWidth: '52ch' }}>
                       <div style={{
-                        fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                        textTransform: 'uppercase', color: 'var(--bone-faint)', marginBottom: 12,
+                        fontFamily: 'var(--serif)', fontSize: 15, 
+                        color: 'var(--bone-dim)', marginBottom: 12,
                       }}>
-                        what you said
+                        What you said
                       </div>
                       <p className="hl-serif" style={{
                         fontFamily: 'var(--serif)', fontSize: 18, fontWeight: 300,
@@ -545,13 +543,13 @@ export function VoiceRoom() {
                           background: 'transparent', border: 0, padding: 0,
                           marginBottom: 18,
                           cursor: 'pointer',
-                          fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                          textTransform: 'uppercase', color: 'var(--warm)',
+                          fontFamily: 'var(--serif)', fontSize: 15, 
+                          color: 'var(--bone)',
                           textDecoration: 'underline', textUnderlineOffset: 4,
                           textDecorationColor: 'var(--warm-dim)',
                         }}
                       >
-                        find better words
+                        Find better words
                       </button>
                     </div>
                   )}
@@ -562,7 +560,7 @@ export function VoiceRoom() {
                       <input
                         value={editTitle}
                         onChange={(e) => { setEditTitle(e.target.value); setEditError(null); }}
-                        placeholder="title — optional"
+                        placeholder="Title — optional"
                         aria-label="Title"
                         aria-invalid={!!editError}
                         aria-describedby={editError ? `voice-edit-error-${entry.id}` : undefined}
@@ -572,7 +570,7 @@ export function VoiceRoom() {
                       <textarea
                         value={editDesc}
                         onChange={(e) => { setEditDesc(e.target.value); setEditError(null); }}
-                        placeholder="description — optional"
+                        placeholder="Description — optional"
                         aria-label="Description"
                         aria-invalid={!!editError}
                         aria-describedby={editError ? `voice-edit-error-${entry.id}` : undefined}
@@ -580,7 +578,7 @@ export function VoiceRoom() {
                         style={{ ...FIELD_STYLE, resize: 'none' }}
                       />
                       {editError && (
-                        <p id={`voice-edit-error-${entry.id}`} role="alert" style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--warm)', margin: '4px 0 0', letterSpacing: '0.1em' }}>
+                        <p id={`voice-edit-error-${entry.id}`} role="alert" style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', margin: '4px 0 0' }}>
                           {editError}
                         </p>
                       )}
@@ -598,22 +596,22 @@ export function VoiceRoom() {
                           disabled={updateVoice.isPending}
                           style={{
                             cursor: updateVoice.isPending ? 'wait' : 'pointer',
-                            fontSize: 10, letterSpacing: '0.18em',
+                            fontSize: 15, 
                             opacity: updateVoice.isPending ? 0.6 : 1,
                           }}
                         >
-                          {updateVoice.isPending ? 'saving…' : 'save →'}
+                          {updateVoice.isPending ? 'Saving…' : 'Save'}
                         </button>
                         <button
                           type="button"
                           onClick={() => { setEditingId(null); setEditError(null); }}
                           style={{
-                            background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                            fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em',
-                            textTransform: 'uppercase', color: 'var(--bone-faint)',
+                            textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                            fontFamily: 'var(--serif)', fontSize: 15, 
+                            color: 'var(--bone-dim)',
                           }}
                         >
-                          cancel
+                          Cancel
                         </button>
                       </div>
                     </div>

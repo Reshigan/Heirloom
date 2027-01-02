@@ -29,12 +29,10 @@ const OPEN_YEAR = (age: number) => new Date().getFullYear() + Math.max(0, 90 - a
 
 const labelStyle: React.CSSProperties = {
   display: 'block',
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   fontWeight: 400,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: 'var(--bone-faint)',
+  color: 'var(--bone-dim)',
   marginBottom: 10,
 };
 
@@ -139,19 +137,17 @@ export function FutureLetter() {
           onClick={() => navigate('/loom/index')}
           className="hl-mono"
           style={{
-            background: 'transparent',
+            textDecoration: 'underline', background: 'transparent',
             border: 0,
             padding: 0,
             cursor: 'pointer',
-            fontSize: 10,
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             marginBottom: 48,
             display: 'block',
           }}
         >
-          back to the thread
+          Back to the thread
         </button>
 
         {/* the ceremony: glowing ∞, serif title, mono warm meta */}
@@ -166,7 +162,7 @@ export function FutureLetter() {
           </h1>
           <div
             className="hl-mono"
-            style={{ fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--warm)', marginTop: 18 }}
+            style={{ fontSize: 15, color: 'var(--bone)', marginTop: 18 }}
           >
             {generatedLetter
               ? `Sealed · ${new Date().getFullYear()}`
@@ -174,7 +170,7 @@ export function FutureLetter() {
           </div>
           <p
             className="hl-serif"
-            style={{ fontSize: 16, fontStyle: 'italic', color: 'var(--bone-dim)', margin: '14px auto 0', maxWidth: '26em' }}
+            style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '14px auto 0', maxWidth: '26em' }}
           >
             {generatedLetter
               ? 'The words you set down today, kept until the far end of your life.'
@@ -198,7 +194,7 @@ export function FutureLetter() {
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 22 }}>
                 <p
                   className="hl-serif"
-                  style={{ fontSize: 17, fontStyle: 'italic', color: 'var(--bone-dim)', margin: 0 }}
+                  style={{ fontSize: 17, color: 'var(--bone-dim)', margin: 0 }}
                 >
                   Dear younger self,
                 </p>
@@ -207,22 +203,20 @@ export function FutureLetter() {
                   onClick={handleShare}
                   className="hl-mono"
                   style={{
-                    background: 'transparent',
+                    textDecoration: 'underline', background: 'transparent',
                     border: 0,
                     cursor: 'pointer',
-                    fontSize: 10,
-                    letterSpacing: '0.18em',
-                    textTransform: 'uppercase',
-                    color: copied ? 'var(--warm)' : 'var(--bone-faint)',
+                    fontSize: 15,
+                    color: copied ? 'var(--bone)' : 'var(--bone-dim)',
                     padding: 0,
                     transition: `color 180ms ${EASE}`,
                   }}
                 >
-                  {copied ? 'copied' : 'copy'}
+                  {copied ? 'Copied' : 'Copy'}
                 </button>
               </div>
               {shareError && (
-                <p role="alert" className="hl-mono" style={{ fontSize: 11, color: 'var(--warm)', letterSpacing: '0.1em', margin: '0 0 12px' }}>{shareError}</p>
+                <p role="alert" className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', margin: '0 0 12px' }}>{shareError}</p>
               )}
 
               <div
@@ -234,13 +228,13 @@ export function FutureLetter() {
 
               <p
                 className="hl-serif"
-                style={{ fontSize: 16, fontStyle: 'italic', color: 'var(--bone-dim)', margin: '24px 0 0' }}
+                style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '24px 0 0' }}
               >
                 Your future self
               </p>
               <p
                 className="hl-mono"
-                style={{ fontSize: 10, color: 'var(--bone-faint)', margin: '8px 0 0', letterSpacing: '0.06em' }}
+                style={{ fontSize: 15, color: 'var(--bone-dim)', margin: '8px 0 0' }}
               >
                 {new Date().toLocaleDateString()}
               </p>
@@ -317,14 +311,14 @@ export function FutureLetter() {
 
               {/* progress hairline while writing — the sanctioned animated copper hairline-of-light */}
               {generateMutation.isPending ? (
-                <ProgressHair label="sealing across time…" />
+                <ProgressHair label="Sealing across time…" />
               ) : null}
 
               {genError && (
                 <p
                   role="alert"
                   className="hl-serif"
-                  style={{ color: 'var(--bone-dim)', fontStyle: 'italic', fontSize: 15, lineHeight: 1.5, margin: 0, textAlign: 'center' }}
+                  style={{ color: 'var(--bone-dim)', fontSize: 16, lineHeight: 1.5, margin: 0, textAlign: 'center' }}
                 >
                   {genError}
                 </p>
@@ -336,12 +330,11 @@ export function FutureLetter() {
                   type="submit"
                   disabled={generateMutation.isPending}
                   style={{
-                    background: 'transparent',
+                    textDecoration: 'underline', background: 'transparent',
                     border: 0,
-                    color: 'var(--warm)',
+                    color: 'var(--bone)',
                     cursor: generateMutation.isPending ? 'default' : 'pointer',
                     fontFamily: 'var(--serif-display)',
-                    fontStyle: 'italic',
                     fontWeight: 360,
                     fontSize: 19,
                     padding: '8px 0',
@@ -350,7 +343,7 @@ export function FutureLetter() {
                     transition: `opacity 180ms ${EASE}`,
                   }}
                 >
-                  {generateMutation.isPending ? 'sealing across time…' : genError ? 'try sealing again' : 'seal this letter'}
+                  {generateMutation.isPending ? 'Sealing across time…' : genError ? 'Try sealing again' : 'Seal this letter'}
                 </button>
               </div>
             </form>
@@ -362,14 +355,12 @@ export function FutureLetter() {
           className="hl-mono"
           style={{
             textAlign: 'center',
-            fontSize: 10,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             margin: '28px 0 0',
           }}
         >
-          {generatedLetter ? 'sealed across time' : 'opens at the far end of your life'}
+          {generatedLetter ? 'Sealed across time' : 'Opens at the far end of your life'}
         </p>
 
         {/* previous letters — quiet hairline ledger of sealed rites */}
@@ -392,14 +383,14 @@ export function FutureLetter() {
                     </span>
                     <span
                       className="hl-serif"
-                      style={{ display: 'block', fontSize: 14, fontStyle: 'italic', color: 'var(--bone-dim)', marginTop: 4 }}
+                      style={{ display: 'block', fontSize: 16, color: 'var(--bone-dim)', marginTop: 4 }}
                     >
                       to your future self
                     </span>
                   </span>
                   <span
                     className="hl-mono"
-                    style={{ flex: '0 0 auto', fontSize: 11, color: 'var(--warm)', letterSpacing: '0.14em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}
+                    style={{ flex: '0 0 auto', fontSize: 15, color: 'var(--bone)', whiteSpace: 'nowrap' }}
                   >
                     Sealed {new Date(letter.createdAt).getFullYear()}
                   </span>

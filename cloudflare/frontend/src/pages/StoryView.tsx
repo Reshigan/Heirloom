@@ -48,9 +48,9 @@ export function StoryView() {
   // ── Loading ──────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <ClothShell topbarCenter="story">
+      <ClothShell topbarCenter="Story">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-          <ProgressHair label="loading…" width={200} />
+          <ProgressHair label="Loading…" width={200} />
         </div>
       </ClothShell>
     );
@@ -59,7 +59,7 @@ export function StoryView() {
   // ── Error / not found ──────────────────────────────────────────────────────
   if (error || !data) {
     return (
-      <ClothShell topbarCenter="story">
+      <ClothShell topbarCenter="Story">
         <div
           style={{
             display: 'flex',
@@ -77,7 +77,6 @@ export function StoryView() {
               fontFamily: 'var(--serif-display)',
               fontSize: 'clamp(30px, 6vw, 44px)',
               fontWeight: 400,
-              fontStyle: 'italic',
               color: 'var(--bone)',
               margin: '24px 0 14px',
               lineHeight: 1.1,
@@ -87,10 +86,8 @@ export function StoryView() {
           </h1>
           <p
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
               color: 'var(--bone-dim)',
               margin: 0,
             }}
@@ -124,12 +121,12 @@ export function StoryView() {
   // card — never a private family photo. The static Pages Function governs the
   // real unfurl (scrapers don't run JS), but pinning this to the fallback is
   // defence-in-depth: if this route ever goes SSR, no private media can leak.
-  const metaImage = 'https://heirloom.blue/og/entry.png';
+  const metaImage = 'https://heirloom.blue/og/entry.png?v=20270102';
   const canonical = window.location.href;
 
   // ── Main render ──────────────────────────────────────────────────────────
   return (
-    <ClothShell topbarCenter="story">
+    <ClothShell topbarCenter="Story">
       <Helmet>
         <title>{metaTitle}</title>
         <meta name="description" content={metaDescription} />
@@ -207,11 +204,9 @@ export function StoryView() {
               alignItems: 'center',
               gap: 9,
               marginTop: 18,
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--copper-label)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
             }}
           >
             <WarmDot color={thread} size={5} />
@@ -272,7 +267,6 @@ export function StoryView() {
                   style={{
                     fontFamily: 'var(--serif)',
                     fontSize: 16,
-                    fontStyle: 'italic',
                     lineHeight: 1.6,
                     color: 'var(--bone-dim)',
                     marginTop: 18,
@@ -299,18 +293,16 @@ export function StoryView() {
                   onClick={goToPrevious}
                   disabled={atStart}
                   style={{
-                    background: 'transparent',
+                    textDecoration: 'underline', background: 'transparent',
                     border: 0,
                     padding: 0,
                     cursor: atStart ? 'default' : 'pointer',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10.5,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
                     color: atStart ? 'var(--bone-ghost)' : 'var(--bone-dim)',
                   }}
                 >
-                  earlier
+                  Earlier
                 </button>
 
                 {/* hairline chapter marks — neutral, no ∞ (WaxSeal is the sole ∞) */}
@@ -349,27 +341,24 @@ export function StoryView() {
                   onClick={goToNext}
                   disabled={atEnd}
                   style={{
-                    background: 'transparent',
+                    textDecoration: 'underline', background: 'transparent',
                     border: 0,
                     padding: 0,
                     cursor: atEnd ? 'default' : 'pointer',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10.5,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: atEnd ? 'var(--bone-ghost)' : 'var(--copper-label)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: atEnd ? 'var(--bone-ghost)' : 'var(--bone)',
                   }}
                 >
-                  later
+                  Later
                 </button>
               </div>
 
               <p
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  color: 'var(--bone-faint)',
-                  letterSpacing: '0.14em',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   marginTop: 10,
                   marginBottom: 0,
                 }}
@@ -381,7 +370,6 @@ export function StoryView() {
             <p
               style={{
                 fontFamily: 'var(--serif)',
-                fontStyle: 'italic',
                 fontSize: 18,
                 lineHeight: 1.75,
                 color: 'var(--bone-dim)',
@@ -398,11 +386,9 @@ export function StoryView() {
             <p
               style={{
                 textAlign: 'center',
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 marginTop: 16,
                 marginBottom: 0,
               }}

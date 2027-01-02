@@ -9,10 +9,12 @@ import { askApi } from '../services/api';
 import { forgetAskKey } from '../lib/askCrypto';
 import { byPerson, day, daysSince, unheard, useAsks, voiceOf, type MyAsk } from '../lib/asks';
 import { marked, setMark, setPerson } from '../lib/people';
+import { closedFor, setClosed } from '../lib/askPages';
 import { useAuthStore } from '../stores/authStore';
 import { VoicePlayer } from '../voice/VoicePlayer';
 import { VoiceShape } from '../voice/VoiceShape';
 import { ShareAsk, askMessage } from '../voice/ShareAsk';
+import { HerLink } from '../voice/HerLink';
 import '../voice/voice.css';
 
 /**
@@ -79,7 +81,19 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
   const navigate = useNavigate();
   const spoken = answered.filter((a) => a.hasAudio);
   const waiting = person.asks.filter((a) => !a.answeredAt);
-  const rest = (r: 'died' | 'quiet' | undefined) => { setPerson(name, { rest: r }); setSettling(false); onChange(); };
+  // Every device showing these answers stops inviting more, or may again. The server is told that, and never why.
+  const [unsaved, setUnsaved] = useState(false);
+  const rest = async (r: 'died' | 'quiet' | undefined) => {
+    setPerson(name, { rest: r }); setSettling(false); setUnsaved(false); onChange();
+    // A rest from asking is this member's own affair, beginning and end.
+    if (r === 'quiet' || (!r && !died)) return;
+    try {
+      for (const level of [0, 1, 2] as const) {
+        await setClosed(person.asks.filter((a) => closedFor(a) === level && a.closed !== level), level);
+      }
+      await queryClient.invalidateQueries({ queryKey: ['asks'] });
+    } catch { setUnsaved(true); }
+  };
 
   if (!open) {
     const last = spoken[0] ?? answered[0];
@@ -126,7 +140,7 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
             <p className="qa-quiet" style={{ marginTop: 4 }}>
               {day(a.answeredAt!)}{a.replies ? `, ${a.replies} ${a.replies === 1 ? 'reply' : 'replies'}` : ''}{a.justUs ? '. Kept between you' : ''}
             </p>
-            <a className="qa-btn plain" href={a.url}>{unheard(a) ? 'New. Hear it' : a.hasAudio ? 'Listen' : 'Read it'}</a>
+            <a className="qa-btn plain" href={a.url}>{unheard(a) && !died ? (a.hasAudio ? 'New. Hear it' : 'New. Read it') : a.hasAudio ? 'Listen' : 'Read it'}</a>
           </div>
         </section>
       ))}
@@ -145,7 +159,7 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
           <section key={a.id} className="qa-section qa-stack">
             <h2 dir="auto" className="qa-h2">{a.question}</h2>
             {a.outcome === 'declined' ? (
-              <p><bdi>{name}</bdi> would rather not answer this one. That can happen with any question. You could ask something lighter another day, or just say hello.</p>
+              <p><bdi>{name}</bdi> would rather not answer this one. That can happen with any question. You could ask something lighter another day, or just say hello.{a.child ? <> If <bdi>{a.child}</bdi> wants to know, you could say this one is not for now, and choose another together.</> : null}</p>
             ) : a.outcome === 'taken_back' ? <p><bdi>{name}</bdi> took this answer back.</p>
               : resting || person.rest ? <p dir="auto" className="qa-quiet">Resting. The link still works if {name} ever wants to answer.</p>
                 : (
@@ -153,7 +167,7 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
                     <p dir="auto" className="qa-quiet">{late
                       ? 'No answer here yet. Messages get missed, and some questions take time. It can mean busy, unsure, or no. It may help to ask in person or on a call.'
                       : `Asked ${day(a.createdAt)}. There is a place here for ${name}’s voice.`}</p>
-                    <ShareAsk compact url={a.url} message={askMessage({ toName: name, question: a.question, from: me, spoken: false })} />
+                    <ShareAsk compact url={a.url} message={askMessage({ toName: name, question: a.question, from: me, spoken: false, child: a.child })} />
                     {late && <button type="button" className="qa-btn plain" onClick={() => { setMark('resting', a.token); onChange(); }}>Let this one rest</button>}
                     {late && <a className="qa-btn plain" href={a.url}>Record it together, next time you are with them</a>}
                   </>
@@ -169,16 +183,18 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
             try { sessionStorage.setItem('hl-first-ask', JSON.stringify({ toName: name, question: '' })); } catch { /* they can type it */ }
           }}>Ask {name} another question</Link>
         )}
-        {person.rest ? <button type="button" className="qa-btn plain" onClick={() => rest(undefined)}>{died ? `Undo “${name} has died”` : `Start asking ${name} again`}</button>
+        {person.rest ? <button type="button" className="qa-btn plain" onClick={() => void rest(undefined)}>{died ? `Undo “${name} has died”` : `Start asking ${name} again`}</button>
           : settling ? (
             <div className="qa-stack">
               <p>Heirloom will stop waiting for {name} and stop suggesting questions. They will not play when you hear everyone together. Nothing is deleted, nobody is told, and you can undo it.</p>
-              <button type="button" className="qa-btn" onClick={() => rest('died')}>{name} has died</button>
-              <button type="button" className="qa-btn" onClick={() => rest('quiet')}>I would like a rest from asking</button>
+              <button type="button" className="qa-btn" onClick={() => void rest('died')}>{name} has died</button>
+              <button type="button" className="qa-btn" onClick={() => void rest('quiet')}>I would like a rest from asking</button>
               <button type="button" className="qa-btn plain" onClick={() => setSettling(false)}>Never mind</button>
             </div>
           ) : <button type="button" className="qa-btn plain" onClick={() => setSettling(true)}>Stop asking {name}</button>}
+        {unsaved && <p role="alert" className="qa-warn">This phone has it, but it did not reach the family’s phones. Please check your connection and open this page again.</p>}
       </section>
+      {!person.rest && <HerLink name={name} asks={person.asks} me={me} />}
       {answered.length > 0 && (
         <details className="qa-section">
           <summary className="qa-quiet" style={{ cursor: 'pointer', minHeight: 48 }}>Remove an answer</summary>

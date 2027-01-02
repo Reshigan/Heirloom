@@ -34,10 +34,8 @@ function useGiftToken(): string | null {
 /* ── Mono eyebrow / meta line (READING subline language) ───────────── */
 
 const monoMeta: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   margin: 0,
 };
 
@@ -94,14 +92,12 @@ export function RecipientExperience() {
       {/* Left: "your gift" */}
       <span
         style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 10.5,
-          letterSpacing: '0.2em',
-          textTransform: 'uppercase',
-          color: 'var(--bone-faint)',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone-dim)',
         }}
       >
-        your gift
+        Your gift
       </span>
 
       {/* Center: sender · entry count */}
@@ -110,11 +106,9 @@ export function RecipientExperience() {
           position: 'absolute',
           left: '50%',
           transform: 'translateX(-50%)',
-          fontFamily: 'var(--mono)',
-          fontSize: 10.5,
-          letterSpacing: '0.18em',
-          textTransform: 'uppercase',
-          color: 'var(--bone-faint)',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone-dim)',
           whiteSpace: 'nowrap',
         }}
       >
@@ -135,12 +129,10 @@ export function RecipientExperience() {
       <Link
         to="/signup"
         style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 10.5,
-          letterSpacing: '0.2em',
-          textTransform: 'uppercase',
-          color: 'var(--warm)',
-          textDecoration: 'none',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone)',
+          textDecoration: 'underline',
           transition: 'opacity 180ms var(--ease)',
         }}
         onMouseEnter={(e) => {
@@ -150,8 +142,7 @@ export function RecipientExperience() {
           (e.currentTarget as HTMLAnchorElement).style.opacity = '1';
         }}
       >
-        create account →
-      </Link>
+        Create account</Link>
     </div>
   );
 
@@ -161,7 +152,7 @@ export function RecipientExperience() {
       <div className="loom" data-theme={resolved} style={screenStyle}>
         {topbar}
         <div style={{ padding: '120px clamp(20px, 6vw, 56px)' }}>
-          <ProgressHair label="unsealing your gift…" width={180} />
+          <ProgressHair label="Unsealing your gift…" width={180} />
         </div>
       </div>
     );
@@ -180,8 +171,8 @@ export function RecipientExperience() {
           }}
         >
           <div style={{ borderLeft: '1px solid var(--rule)', paddingLeft: 24 }}>
-            <p style={{ ...monoMeta, color: 'var(--copper-label)', marginBottom: 22 }}>
-              this link has closed
+            <p style={{ ...monoMeta, color: 'var(--bone)', marginBottom: 22 }}>
+              This link has closed
             </p>
             <h1
               style={{
@@ -211,16 +202,13 @@ export function RecipientExperience() {
             <Link
               to="/"
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 12,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
-                textDecoration: 'none',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
+                textDecoration: 'underline',
               }}
             >
-              return home →
-            </Link>
+              Return home</Link>
           </div>
           <div style={{ marginTop: 72 }}>
             <WaxSeal size={28} />
@@ -269,7 +257,7 @@ export function RecipientExperience() {
           </h1>
 
           {/* Mono copper subline — A MEMORY BY <AUTHOR> · <YEAR> (+ for recipient) */}
-          <p style={{ ...monoMeta, color: 'var(--copper-label)', display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
+          <p style={{ ...monoMeta, color: 'var(--bone)', display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
             <span>a memory by {thread.senderName} · {year}</span>
             {thread.recipientName ? (
               <>
@@ -284,7 +272,6 @@ export function RecipientExperience() {
         <p
           style={{
             fontFamily: 'var(--serif)',
-            fontStyle: 'italic',
             fontSize: 18,
             lineHeight: 1.75,
             color: 'var(--bone-dim)',
@@ -323,7 +310,7 @@ export function RecipientExperience() {
 
           {/* Thread entry-count note */}
           {remaining >= 1 && !opened && (
-            <p style={{ ...monoMeta, color: 'var(--bone-faint)', marginTop: 28, letterSpacing: '0.18em' }}>
+            <p style={{ ...monoMeta, color: 'var(--bone-dim)', marginTop: 28 }}>
               +{remaining} more {remaining === 1 ? 'entry' : 'entries'} in the thread
             </p>
           )}
@@ -334,34 +321,28 @@ export function RecipientExperience() {
               <a
                 href={`/signup?token=${token}`}
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 12,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
-                  textDecoration: 'none',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
+                  textDecoration: 'underline',
                 }}
               >
-                claim your thread →
-              </a>
+                Claim your thread</a>
             ) : (
               <button
                 type="button"
                 onClick={() => setOpened(true)}
                 style={{
-                  background: 'none',
+                  textDecoration: 'underline', background: 'none',
                   border: 0,
                   padding: 0,
                   cursor: 'pointer',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 12,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                 }}
               >
-                open →
-              </button>
+                Open</button>
             )}
           </div>
         </div>
@@ -370,8 +351,7 @@ export function RecipientExperience() {
         <p
           style={{
             ...monoMeta,
-            color: 'var(--bone-faint)',
-            letterSpacing: '0.18em',
+            color: 'var(--bone-dim)',
             lineHeight: 1.9,
             margin: '64px 0 0',
             paddingLeft: 24,

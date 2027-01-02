@@ -87,12 +87,10 @@ function Tile({
         <HLogo size={14} wordmark mono color="var(--bone)" wordColor="var(--bone)" />
         <span
           style={{
-            fontFamily: 'var(--mono)',
+            fontFamily: 'var(--serif)',
             marginLeft: 'auto',
-            fontSize: 9,
-            color: 'var(--bone-faint)',
-            letterSpacing: '0.22em',
-            textTransform: 'uppercase',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
           }}
         >
           {stamp}
@@ -104,8 +102,7 @@ function Tile({
         <div
           style={{
             fontFamily: 'var(--serif)',
-            fontStyle: 'italic',
-            fontSize: 11,
+            fontSize: 15,
             color: 'var(--bone-dim)',
             marginBottom: 8,
           }}
@@ -142,22 +139,18 @@ function Tile({
       >
         <span
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 9,
-            color: 'var(--bone-faint)',
-            letterSpacing: '0.22em',
-            textTransform: 'uppercase',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
           }}
         >
-          the listener · daily
+          The listener · daily
         </span>
         <span
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 9,
-            color: 'var(--copper-label)',
-            letterSpacing: '0.22em',
-            textTransform: 'uppercase',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone)',
           }}
         >
           heirloom.blue
@@ -346,7 +339,6 @@ export function DailySentence() {
       >
         {/* ── COMPOSER: eyebrow + giant serif prompt ─────────────────── */}
         <CosmicHeader
-          eyebrow="TODAY'S SENTENCE"
           title={question}
         />
 
@@ -356,7 +348,6 @@ export function DailySentence() {
             <p
               style={{
                 fontFamily: 'var(--serif)',
-                fontStyle: 'italic',
                 fontSize: 17,
                 lineHeight: 1.65,
                 color: 'var(--bone-dim)',
@@ -367,11 +358,9 @@ export function DailySentence() {
             </p>
             <span
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
               }}
             >
               Come back tomorrow.
@@ -431,11 +420,9 @@ export function DailySentence() {
             {saveState === 'error' && errorMsg && (
               <span
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.18em',
-                  textTransform: 'uppercase',
-                  color: 'var(--copper-label)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   marginTop: 10,
                   display: 'block',
                 }}
@@ -460,11 +447,10 @@ export function DailySentence() {
                 onClick={() => void handleSave()}
                 disabled={saveState === 'saving'}
                 style={{
-                  fontFamily: 'var(--serif-display)',
-                  fontStyle: 'italic',
+                  textDecoration: 'underline', fontFamily: 'var(--serif-display)',
                   fontWeight: 360,
                   fontSize: 19,
-                  color: saveState === 'saved' ? 'var(--bone-dim)' : 'var(--gold-text)',
+                  color: saveState === 'saved' ? 'var(--bone-dim)' : 'var(--bone)',
                   background: 'transparent',
                   border: 0,
                   padding: '8px 0',
@@ -488,11 +474,9 @@ export function DailySentence() {
               {/* date pill */}
               <span
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   border: 0,
                   padding: '10px 0',
                   minHeight: 44,
@@ -509,7 +493,7 @@ export function DailySentence() {
 
         {/* ── syndication section ────────────────────────────────────── */}
         <div>
-          <SectionLabel>syndication</SectionLabel>
+          <SectionLabel>Syndication</SectionLabel>
           <div
             style={{
               display: 'flex',
@@ -523,11 +507,9 @@ export function DailySentence() {
               <div key={v.label} style={{ flex: '0 0 auto' }}>
                 <div
                   style={{
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: 'var(--bone-faint)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                     marginBottom: 10,
                   }}
                 >
@@ -541,13 +523,12 @@ export function DailySentence() {
 
         {/* ── note ──────────────────────────────────────────────────── */}
         <div>
-          <SectionLabel>note</SectionLabel>
+          <SectionLabel>Note</SectionLabel>
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontSize: 13.5,
+              fontSize: 16,
               lineHeight: 1.7,
-              fontStyle: 'italic',
               color: 'var(--bone-dim)',
               maxWidth: '60ch',
               margin: '16px 0 0',
