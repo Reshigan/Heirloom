@@ -20,6 +20,7 @@ struct AuthView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var missing: Missing?
+    @Environment(\.dynamicTypeSize) private var type
 
     private var creating: Bool { step == .account }
     private var name: String { toName.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -90,7 +91,9 @@ struct AuthView: View {
     }
 
     private func go(_ to: Step) {
-        Deep.dropKeyboard()
+        // The keyboard goes at once, with the page it belonged to. Sliding it away while `.id(step)` takes the
+        // scroll view down left UIKit with animations it never reported as ended (two of 32 in the trace).
+        UIView.performWithoutAnimation { Deep.dropKeyboard() }
         error = nil
         missing = nil
         step = to
@@ -115,11 +118,15 @@ struct AuthView: View {
         if creating {
             // The way back is where it is on every other screen: top left.
             Button("Back") { go(.question) }.buttonStyle(QuietButton(color: Deep.boneDim)).padding(.bottom, -4)
-            Text("“\(asked)”").font(Deep.body(20)).foregroundStyle(Deep.bone)
-                .accessibilityLabel("Your question for \(name): \(asked)")
+            // At the accessibility sizes the headline takes the room: the question is one "Back" away.
+            if !type.isAccessibilitySize {
+                Text("“\(asked)”").font(Deep.body(20)).foregroundStyle(Deep.bone)
+                    .accessibilityLabel("Your question for \(name): \(asked)")
+            }
         }
         Text(creating ? "Now somewhere for the answer to come back to." : "Welcome back.")
-            .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility2).foregroundStyle(Deep.bone).heading().rise()
+            // The same cap as AskHead: the longest word stays whole on the narrowest iPhone.
+            .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility1).foregroundStyle(Deep.bone).heading().rise()
 
         if tempToken != nil {
             Field(label: codeLabel, missing: missing) {

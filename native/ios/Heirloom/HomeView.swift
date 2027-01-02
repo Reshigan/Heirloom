@@ -335,6 +335,7 @@ extension ComposeView where Foot == EmptyView {
     }
 }
 
+/// Not drawn at the accessibility sizes: the pinned button would cut it. The label above says what goes in.
 private func hint(_ s: String) -> Text { Text(s).foregroundStyle(Deep.boneDim) }
 
 /// Who the question is for. Also the first thing a newcomer sees, before any account.
@@ -342,11 +343,12 @@ struct WhoField: View {
     @EnvironmentObject private var model: AppModel
     @Binding var toName: String
     var missing: Missing? = nil
+    @Environment(\.dynamicTypeSize) private var type
     private var name: String { toName.trimmingCharacters(in: .whitespacesAndNewlines) }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Field(label: "Who would you like to ask?", missing: missing) {
-                TextField("", text: $toName, prompt: hint("Their name"))
+                TextField("", text: $toName, prompt: type.isAccessibilitySize ? nil : hint("Their name"))
                     .autocorrectionDisabled()
                     .onChange(of: toName) { _, v in if v.utf16.count > 60 { toName = v.capped(60) } }
             }
@@ -371,7 +373,7 @@ struct QuestionField: View {
         let all = Questions.about(relation)
         VStack(alignment: .leading, spacing: 6) {
             Field(label: "Your question", missing: missing) {
-                TextField("", text: $question, prompt: hint("Write it as you would say it"), axis: .vertical).lineLimit((type.isAccessibilitySize ? 3 : 2)...8)
+                TextField("", text: $question, prompt: type.isAccessibilitySize ? nil : hint("Write it as you would say it"), axis: .vertical).lineLimit((type.isAccessibilitySize ? 3 : 2)...8)
                     .onChange(of: question) { _, v in if v.utf16.count > 300 { question = v.capped(300) } }
             }
             // Under the headline at ordinary sizes: see AskHead.
@@ -387,6 +389,8 @@ struct QuestionField: View {
                         Rectangle().fill(Deep.rule).frame(height: 1)
                     }
                 }
+                // On the shortest iPhone the first line would rest on the pinned button's edge and read as a rule.
+                .padding(.top, UIScreen.main.bounds.height <= 667 && !type.isAccessibilitySize ? -6 : 0)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(name.isEmpty ? "Questions to start with" : "Questions for \(name)")
                 if !more, all.count > 2 { Button("More questions") { more = true }.buttonStyle(QuietButton(height: 48)) }

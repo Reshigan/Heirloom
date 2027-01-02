@@ -447,6 +447,10 @@ final class AskLoopUITests: XCTestCase {
         XCTAssertEqual(app.textFields["Who would you like to ask?"].value(forKey: "hasKeyboardFocus") as? Bool, true, "the empty field was not given the keyboard")
         snap("0b-question-missing")
         XCTAssertTrue(button("More questions").exists)
+        // With the keyboard up. This tap used to leave the runner waiting 60 seconds at every step after it
+        // ("App animations complete notification not received"), now and then, at any text size: the step changed
+        // while the keyboard slid away, and UIKit started 32 animations on the old page and ended only 30. The
+        // app itself was quiet (main thread asleep, no view redrawn). AuthView.go now drops the keyboard unanimated.
         button("I already have an account").tap()
         XCTAssertTrue(app.staticTexts["Welcome back."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.secureTextFields["Password"].exists)
@@ -513,7 +517,10 @@ final class AskLoopUITests: XCTestCase {
         if stay { snap("1b-question-filled") }
         button("Ask this question").tap()
         XCTAssertTrue(app.staticTexts["Now somewhere for the answer to come back to."].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Your question for Nan: What was your first job?"].exists, "the question is not shown back")
+        // At the accessibility sizes the headline has the room and the question is not drawn.
+        if !UIScreen.main.traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
+            XCTAssertTrue(app.staticTexts["Your question for Nan: What was your first job?"].exists, "the question is not shown back")
+        }
         if stay {
             snap("2-account")
             // Back keeps what was written.
