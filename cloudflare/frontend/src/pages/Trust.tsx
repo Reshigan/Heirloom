@@ -1,5 +1,5 @@
 import { Helmet } from 'react-helmet-async';
-import { PublicPage } from '../components/PublicPage';
+import { OlderArchive, PublicPage } from '../components/PublicPage';
 
 // Every claim on this page is traceable to code in cloudflare/worker. A trust
 // page that overclaims is worse than no trust page: it is the one document a
@@ -18,16 +18,12 @@ const LAST_UPDATED = '30 December 2026';
 
 const SECTIONS = [
   {
-    h: 'How your account is held shut.',
-    b: 'Passwords are never stored — only a PBKDF2-HMAC-SHA256 hash at 100,000 iterations with a per-user salt. Sessions are signed tokens that expire in an hour and are additionally checked against a server-side session record on every request, so signing out of a device revokes it immediately rather than waiting for the token to lapse. Two-factor authentication by authenticator app is available on every account. Rate limiting sits in front of the login and signup routes and fails closed: if the limiter itself is unreachable, the request is refused rather than waved through.',
-  },
-  {
     h: 'What our encryption is, and what it is not.',
     b: 'Questions, answers, replies and recordings are end-to-end encrypted. The key is made on the phone that asks and travels only inside the link, after the # sign, which browsers never send to a server. We store what arrives already sealed with AES-256-GCM and we cannot open it: not to read it, not to transcribe it, not to hand it to anyone. The cost is real and we would rather you know it. If you lose your phone, your recovery code and the links you sent, we cannot bring those voices back, and anyone you give a link to can open that one question. What we can see is that a question exists, when it was answered, and your account email and first name. One part of Heirloom is not built this way: the older archive of written memories and letters, which some members made before. There the body of each entry is sealed under a key we hold, so we could read it, and that is what makes its timed release possible. Everything moves over TLS, and the disks underneath are encrypted at rest by our infrastructure provider.',
   },
   {
-    h: 'Nothing is quietly overwritten.',
-    b: 'The archive is append-only by construction. Deleting an entry marks it deleted; it does not vacate the row. Edits to an entry do not replace what was there — the prior text is written to a revision log that only ever grows. This is the whole point of the Deep: a great-grandchild should be able to see that a story was told one way in 2026 and another way in 2041, and that neither telling was erased to make the other tidier.',
+    h: 'How your account is held shut.',
+    b: 'Passwords are never stored — only a PBKDF2-HMAC-SHA256 hash at 100,000 iterations with a per-user salt. Sessions are signed tokens that expire in an hour and are additionally checked against a server-side session record on every request, so signing out of a device revokes it immediately rather than waiting for the token to lapse. Two-factor authentication by authenticator app is available on every account. Rate limiting sits in front of the login and signup routes and fails closed: if the limiter itself is unreachable, the request is refused rather than waved through.',
   },
   {
     h: 'You can take everything and leave.',
@@ -38,12 +34,20 @@ const SECTIONS = [
     b: 'Every night the irreplaceable tables are dumped to durable storage, so a bad migration or an accidental mass-delete is recoverable beyond the database’s own thirty-day window. Those dumps are copies of real people, so they expire: any dump older than thirty-five days is deleted automatically. That is what makes erasure honest. When you delete your account, you are gone from the live system that day and out of the last backup within thirty-five.',
   },
   {
-    h: 'A sealed note stays sealed.',
-    b: 'The release condition on a sealed note — a date, a member reaching an age, an author’s verified death — is enforced on the server. Until it is met, the contents are not sent to the browser at all, so there is nothing in the page to inspect. A sealed note is not hidden from you by the interface. It is withheld from you by the server.',
-  },
-  {
     h: 'Who else touches your data.',
     b: 'Payments and card data go to Stripe — we never see a card number. Transactional email goes to Resend. The application, database, and file storage run on Cloudflare, and the optional writing assistance runs on Cloudflare’s AI platform, not on a third party’s. Printed books are produced by Lulu, and only for the order you place. Push notifications route through Apple and Google. If you import from a social account, that provider sees the authorisation. That is the complete list. No advertising network, no analytics broker, no data buyer has ever been in it.',
+  },
+];
+
+// About the older archive of entries and letters, not about questions sent by link.
+const OLDER = [
+  {
+    h: 'Nothing is quietly overwritten.',
+    b: 'The archive is append-only by construction. Deleting an entry marks it deleted; it does not vacate the row. Edits to an entry do not replace what was there — the prior text is written to a revision log that only ever grows. This is the whole point of the Deep: a great-grandchild should be able to see that a story was told one way in 2026 and another way in 2041, and that neither telling was erased to make the other tidier.',
+  },
+  {
+    h: 'A sealed note stays sealed.',
+    b: 'The release condition on a sealed note — a date, a member reaching an age, an author’s verified death — is enforced on the server. Until it is met, the contents are not sent to the browser at all, so there is nothing in the page to inspect. A sealed note is not hidden from you by the interface. It is withheld from you by the server.',
   },
 ];
 
@@ -80,6 +84,7 @@ export function Trust() {
         today. What it does not do is at the bottom, in the same plain words.
       </p>
       {SECTIONS.map((s) => <section key={s.h}><h2>{s.h}</h2><p>{s.b}</p></section>)}
+      <OlderArchive sections={OLDER} />
       <section>
         <h2>What we have not built yet.</h2>
         <p>

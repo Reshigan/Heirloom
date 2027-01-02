@@ -30,10 +30,11 @@ export function ClothBackdrop(_props: ClothBackdropProps) {
   const signedIn = useAuthStore((s) => s.isAuthenticated);
   const { data } = useAsks(signedIn);
   const memories = useMemo(() => memoryWater(((signedIn && data?.asks) || []).map((a) => ({ ...a, fresh: unheard(a) }))), [signedIn, data]);
-  // A page on paper has no water under it, and a budget phone never starts the shader.
-  const [paper, setPaper] = useState(opensOnPaper);
+  // A page on paper, or of the public site, has no water under it, and a budget phone never starts the shader.
+  const [paper, setPaper] = useState(() => opensOnPaper() || document.documentElement.hasAttribute('data-site'));
   useEffect(() => {
-    const on = () => setPaper(document.documentElement.hasAttribute('data-paper'));
+    const on = () => setPaper(document.documentElement.matches('[data-paper], [data-site]'));
+    on(); // the page may have spoken before this was listening
     window.addEventListener('hl:paper', on);
     return () => window.removeEventListener('hl:paper', on);
   }, []);

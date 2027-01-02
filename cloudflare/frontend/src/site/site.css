@@ -1,0 +1,174 @@
+/* The public site (Site.tsx). Every part of a page is a record sleeve of one strong colour, and sets the
+   same tokens the forms already read: --ink the ground, --bone the words, --warm the main button. Doubled
+   class: these come after .qa and .fa-page, which set the dark water's values on the same element. */
+html[data-site] { background: #f7b3c8; }
+.site.site, .site [data-sleeve], .site[data-sleeve] {
+  --plum: #34091c; --pink: #f7b3c8; --marigold: #ffc02e; --green: #0c5a45; --red: #bf2016;
+  --serif: 'Hanken Grotesk Variable', system-ui, sans-serif; --font-body: var(--serif);
+  --serif-display: 'Besley Variable', Georgia, serif; --font-display: var(--serif-display);
+  --ink: var(--pink); --bone: var(--plum); --bone-dim: #5c1f38; --bone-faint: var(--bone-dim);
+  --warm: var(--red); --warm-bright: #a31910; --on-warm: #fff; --field: #fff; --rule: rgba(52, 9, 28, 0.3);
+  --disc: var(--plum); --groove: #d9859f; --label: var(--marigold); --label-ink: var(--plum);
+}
+.site [data-sleeve] { background: var(--ink); color: var(--bone); }
+:is(.site.site, .site *)[data-sleeve='marigold'] { --ink: var(--marigold); --bone-dim: #55172c; --groove: #e2a24a; --label: #f7b3c8; }
+:is(.site.site, .site *)[data-sleeve='white'] { --ink: #fdeef2; }
+:is(.site.site, .site *)[data-sleeve='plum'] { --ink: var(--plum); --bone: #ffe3ea; --bone-dim: #eab4c4; --warm: var(--marigold); --warm-bright: #ffd15f; --on-warm: #34091c; --field: #4a1229; --rule: rgba(255, 227, 234, 0.3); }
+:is(.site.site, .site *)[data-sleeve='green'] { --ink: var(--green); --bone: #fff0f3; --bone-dim: #d3e8dd; --warm: var(--marigold); --warm-bright: #ffd15f; --on-warm: #34091c; --field: #08432f; --rule: rgba(255, 240, 243, 0.34); }
+
+.site.site { background: var(--ink); color: var(--bone); min-height: 100dvh; font-size: 19px; line-height: 1.5; overflow-x: clip; }
+.site ::selection { background: var(--plum); color: var(--marigold); }
+.site p { margin: 0; }
+.site.site h1 > span { display: block; }
+.site.site h1, .site.site h2 { font-family: var(--serif-display) !important; text-shadow: none !important; font-weight: 800; color: var(--bone); letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: break-word; margin: 0; }
+.site.site h1 { font-size: clamp(1.75rem, 9.4vw, 4.35rem); line-height: 1; }
+@media (min-width: 900px) { .site.site h1 { font-size: clamp(2.75rem, 5vw, 4.35rem); } }
+.site.site h2 { font-size: clamp(2rem, 8.6vw, 2.75rem); line-height: 1.02; }
+@media (min-width: 900px) { .site.site h2 { font-size: clamp(2.75rem, 4.8vw, 4rem); } }
+.site.site h3 { font-family: var(--serif-display) !important; text-shadow: none !important; font-weight: 700; font-size: 1.5rem; line-height: 1.15; letter-spacing: -0.015em; color: var(--bone); margin: 0; }
+.site .fa-wrap { max-width: 1320px; }
+.site .fa-veil, .site.fa-veil { background: var(--ink); }
+.site.site .fa-nav { min-height: 68px; position: relative; z-index: 2; }
+.site-nav-links { display: flex; gap: 28px; }
+@media (max-width: 480px) { .site-nav-book { display: none !important; } }
+.site.site .fa-link { font-weight: 600; }
+.site :is(.site-head, dd, .site-hers) a { color: var(--bone) !important; text-decoration: underline !important; text-underline-offset: 4px; text-decoration-thickness: 2px; font-weight: 600; }
+.site a:focus-visible, .site button:focus-visible { outline: 3px solid var(--bone) !important; outline-offset: 3px; }
+
+/* Forms: the product's own pieces, in the site's clothes. */
+.site .qa-btn, .site .fa-btn { border-radius: 999px; font-family: var(--serif); font-weight: 700; }
+.site .qa-btn.plain { border-radius: 0; font-weight: 600; }
+.site .qa-btn.primary, .site .fa-btn, .site .qa-btn.primary.busy:disabled { background: var(--warm); border-color: var(--warm); color: var(--on-warm); }
+.loom .site.qa a.qa-btn.primary, .loom .site a.qa-btn.primary, .loom .site a.fa-btn { color: var(--on-warm) !important; text-decoration: none !important; }
+.loom .site.site .qa-field, .loom .site.site :is(input, textarea).fa-input { background: var(--field) !important; border: 2px solid var(--bone) !important; border-radius: 12px !important; font-family: var(--serif) !important; }
+.site .qa-label, .site .fa-label { font-size: 1.0625rem; font-weight: 700; color: var(--bone); }
+.site .qa-choice { border-radius: 999px; }
+.site .qa-line { font-weight: 500; }
+
+.site-hero { position: relative; padding-top: clamp(12px, 3vh, 36px); padding-bottom: 40px; }
+.site-lede { font-size: clamp(1.1875rem, 2vw, 1.5rem); line-height: 1.35; max-width: 34ch; font-weight: 500; text-wrap: pretty; margin-top: 16px !important; }
+.site-form { gap: 18px; margin-top: 24px; max-width: 520px; scroll-margin-top: 24px; }
+.site-open { overflow: clip; }
+/* On a phone the top of the record shows under the button, full width, with the label at reading size. */
+.site-disc.wide { display: none; }
+.site-disc.small { height: 250px; overflow: hidden; margin: 4px calc(50% - 50vw); }
+.site-disc.small .disc { width: 600px; left: 50%; margin: 0 0 0 -300px; top: -172px; }
+.site-disc.small .disc-words span { font-size: 16px; }
+.site-disc.small .disc-words b { font-size: 26px; }
+@media (min-width: 900px) {
+  .site-say { width: 53%; position: relative; z-index: 1; }
+  .site-hero { min-height: min(820px, calc(100dvh - 68px)); }
+  .site-disc.small { display: none; }
+  .site-disc.wide { display: block; position: absolute; width: clamp(560px, 62vw, 940px); left: 54%; top: 6px; }
+  .site-hero .qa-pin { position: static; background: none; box-shadow: none; clip-path: none; padding: 0; margin: 0; }
+}
+
+/* The record. */
+.disc { position: relative; container-type: inline-size; }
+.disc svg { display: block; width: 100%; }
+.disc-body { fill: var(--disc); }
+.disc-label { fill: var(--label); }
+.disc-groove { fill: none; stroke: var(--groove); stroke-width: 0.5; stroke-linejoin: round; }
+.disc-turn { animation: disc-turn 48s linear infinite; }
+@keyframes disc-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .disc-turn { animation: none; } }
+.disc-words { position: absolute; inset: 35.5%; display: grid; align-content: center; justify-items: center; gap: 1.2cqw; text-align: center; color: var(--label-ink); overflow: hidden; }
+.disc-words b { font-family: var(--serif-display); font-weight: 800; font-size: 4.2cqw; line-height: 1; letter-spacing: -0.02em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 0.1em; }
+.disc-words span { font-size: 2.35cqw; line-height: 1.25; font-weight: 600; max-width: 96%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; overflow-wrap: anywhere; }
+
+.site-band { padding-block: clamp(64px, 11vw, 136px); }
+.site-head { display: grid; gap: 20px 64px; margin-bottom: clamp(32px, 5vw, 64px); }
+.site-head p { max-width: 46ch; align-self: end; font-size: 1.25rem; }
+.site-small { font-size: 1rem; margin-top: 32px !important; }
+@media (min-width: 900px) { .site-head { grid-template-columns: 1.25fr 1fr; } }
+
+/* What they see, and what comes back. */
+.site-steps { list-style: none; margin: clamp(36px, 5vw, 64px) 0 0; padding: 0; display: grid; gap: 48px; }
+.site-steps figure { margin: 0 0 22px; }
+.site-steps li > p { max-width: 36ch; }
+.site-steps b { font-weight: 700; }
+.bubble blockquote { margin: 0; padding: 20px 22px; background: #fff; border-radius: 20px 20px 20px 4px; line-height: 1.42; font-size: 1.125rem; max-width: 26rem; }
+.bubble u { text-underline-offset: 3px; overflow-wrap: anywhere; }
+.sheet { background: #fdeef2; padding: 28px 26px 26px; border-radius: 6px; display: grid; gap: 14px; max-width: 26rem; box-sizing: border-box; }
+.sheet small { font-size: 1.0625rem; }
+.sheet strong { font-family: var(--serif-display); font-weight: 700; font-size: 1.75rem; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+.sheet i { font-style: normal; font-weight: 700; background: var(--plum); color: #fff; border-radius: 999px; padding: 15px 20px; text-align: center; margin-top: 8px; }
+.reply { max-width: 21rem; }
+@media (min-width: 900px) {
+  .site-steps { grid-template-columns: 1.1fr 1fr 1fr; gap: 0 56px; }
+  .site-steps li { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+  .site-steps figure { align-self: end; }
+}
+
+/* The questions, listed as the songs are on the back of a sleeve. */
+.site-sides { display: grid; gap: 48px 64px; }
+.site-sides h3 { color: var(--marigold) !important; }
+.site-sides ul { list-style: none; margin: 14px 0 0; padding: 0; }
+.site-sides li { border-top: 1px solid var(--rule); }
+.site-sides button { display: block; width: 100%; min-height: 60px; padding: 15px 0; background: none; border: 0; cursor: pointer; text-align: left; color: var(--bone); font-family: var(--serif); font-size: 1.3125rem; line-height: 1.3; font-weight: 500; }
+@media (hover: hover) { .site-sides button:hover { color: var(--marigold); } }
+@media (min-width: 900px) { .site-sides { grid-template-columns: 1fr 1fr; } }
+
+.site-hers { display: grid; gap: 28px 64px; }
+.site-hers > div { display: grid; gap: 16px; max-width: 58ch; }
+.site-hers h3 { margin-top: 28px !important; }
+.site.site .site-big { font-family: var(--serif-display); font-weight: 600; font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.22; letter-spacing: -0.02em; }
+@media (min-width: 900px) { .site-hers { grid-template-columns: 1fr 1.25fr; } .site.site .site-hers h2 { font-size: clamp(3.5rem, 7vw, 5.5rem); } }
+
+/* The book, open. */
+.spread { margin: 0; }
+.spread-pages { display: grid; grid-template-columns: 1fr 1fr; background: #fff; color: #1a1114; box-shadow: 0 30px 60px -20px rgba(2, 30, 20, 0.6); }
+.spread-pages > * { padding: clamp(18px, 5vw, 72px); min-height: clamp(300px, 44vw, 600px); box-sizing: border-box; }
+.spread-pages > * + * { border-left: 1px solid #d9cfd2; }
+.site .spread-q { font-family: 'Besley Variable', Georgia, serif; font-weight: 500; font-size: clamp(1.25rem, 3.5vw, 2.75rem); line-height: 1.14; letter-spacing: -0.02em; display: grid; align-content: center; text-wrap: balance; }
+.spread-a { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; font-size: clamp(1rem, 1.7vw, 1.375rem); line-height: 1.5; }
+.spread-code { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; font-size: 1rem; line-height: 1.3; }
+.spread-code svg { width: clamp(76px, 9vw, 116px); flex: none; }
+.spread-code span { max-width: 17ch; }
+.spread figcaption { margin-top: 16px; font-size: 1rem; }
+
+.site-answers { margin: clamp(28px, 4vw, 56px) 0 0; }
+.site-answers > div { border-top: 2px solid var(--bone); padding: 22px 0 30px; display: grid; gap: 8px 64px; }
+.site-answers dt { font-family: var(--serif-display); font-weight: 700; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.015em; }
+.site-answers dd { margin: 0; max-width: 60ch; font-size: 1.1875rem; }
+@media (min-width: 900px) { .site-answers > div { grid-template-columns: 1fr 1.4fr; } }
+
+.site-last .qa-btn { margin-top: 32px; max-width: 360px; }
+.site-foot { padding-block: 40px calc(32px + env(safe-area-inset-bottom, 0px)); }
+.site-foot > div, .site-foot nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 28px; }
+
+/* The book page. */
+.book-open { display: grid; gap: 28px 64px; padding-top: clamp(12px, 3vh, 36px); padding-bottom: clamp(40px, 6vw, 72px); }
+.book-do { display: grid; gap: 14px; max-width: 460px; }
+.book-text { display: grid; gap: 16px; max-width: 62ch; }
+.book-text ul { margin: 0; padding-left: 22px; display: grid; gap: 12px; list-style: disc; }
+.site-parts { display: grid; gap: clamp(56px, 8vw, 104px); }
+.site-parts > section { display: grid; gap: 20px 64px; }
+@media (min-width: 900px) {
+  .book-open { grid-template-columns: 1.5fr 1fr; align-items: end; }
+  .site-parts > section { grid-template-columns: 1fr 1.25fr; }
+}
+
+/* One-column pages: signing in, and the pages to read. */
+.site .fa-auth-col { flex: 1 0 auto; align-content: start; }
+.site.site .fa-auth-h1 { font-size: clamp(2.375rem, 8vw, 3.5rem); line-height: 1.02; margin-bottom: 8px; }
+.site .fa-auth-col .fa-note { margin-top: 6px; }
+.loom .site .fa-check input[type='checkbox'] { background: #fff; border: 2px solid var(--bone); border-radius: 5px; box-shadow: none; }
+.loom .site .fa-check input[type='checkbox']::before { content: ''; width: 13px; height: 7px; margin-top: -4px; border: solid var(--plum); border-width: 0 0 3px 3px; transform: rotate(-45deg); opacity: 0; }
+.loom .site .fa-check input[type='checkbox']:checked::before { opacity: 1; }
+.loom .site .fa-check input[type='checkbox']:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+.site .fa-doc { max-width: 800px; }
+.site.site .fa-doc h2 { font-size: clamp(1.5rem, 3vw, 1.875rem); line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 12px; }
+/* The shell keeps room at its foot for the members' bar; the site has no bar. */
+.loom main.site, .loom main:has(> .site) { padding-bottom: 0 !important; }
+
+/* A field with something missing keeps a red edge, and the line under it carries a drawn mark. */
+.loom .site.site :is(.qa-field, .fa-input)[aria-invalid='true'] { border: 3px solid var(--red) !important; }
+.site :is(.qa-warn, .fa-error) { display: flex; gap: 10px; align-items: flex-start; }
+.site :is(.qa-warn, .fa-error)::before { content: '!'; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--red); color: #fff; font-weight: 800; font-size: 16px; line-height: 24px; text-align: center; }
+/* A voice being recorded or played is a record too: the app's rings, on vinyl. */
+.site .qa-shape { background: var(--plum); border-radius: 50%; }
+
+.site-older { margin-top: 56px; padding-top: 12px; border-top: 2px solid var(--bone); }
+.site.site .site-older > h2 { margin-top: 28px; }
+.site.site .site-older h3 { margin-bottom: 8px; font-size: 1.25rem; }

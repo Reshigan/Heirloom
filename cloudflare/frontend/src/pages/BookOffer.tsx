@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { HLogo } from '../loom/components/HLogo';
 import { askApi } from '../services/api';
 import { countVisit, signupSource } from '../lib/attribution';
 import { useAuthStore } from '../stores/authStore';
+import { SiteFoot, SiteNav, Spread, useSite } from '../site/Site';
 import { ANSWERS_FOR_A_BOOK, mayBind, BOOK_PRICES, FREE_FOR_EVER, IF_WE_CLOSE, MONEY_RULES, PRICES_PUBLISHED } from '../lib/bookOffer';
 
 /**
@@ -23,6 +23,7 @@ import { ANSWERS_FOR_A_BOOK, mayBind, BOOK_PRICES, FREE_FOR_EVER, IF_WE_CLOSE, M
  * play codes carry the key.
  */
 export function BookOffer() {
+  useSite();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
@@ -87,32 +88,27 @@ export function BookOffer() {
   };
 
   return (
-    <main className="fa-page qa">
+    <main className="fa-page qa site">
       <Helmet>
-        <title>A book of your mother’s answers, in her own voice — Heirloom</title>
-        <meta name="description" content="You ask on WhatsApp. She taps a link and talks. Asking is free. You pay once, only for the book." />
+        <title>A book of your mother’s answers that plays her voice | Heirloom</title>
+        <meta name="description" content="Your question on the left page, her words on the right, and a code that plays her saying them. Asking is free. You pay once, only for the book." />
       </Helmet>
-      <div className="fa-veil">
-        <nav className="fa-wrap fa-nav" aria-label="Site">
-          <HLogo size="md" wordmark href="/" />
-          <Link className="fa-link" to={isAuthenticated ? '/ask' : '/login'}>{isAuthenticated ? 'Your people' : 'Sign in'}</Link>
-        </nav>
-
-        <section className="fa-wrap" style={{ display: 'grid', gap: 18, paddingTop: 6, paddingBottom: 'clamp(32px, 6vh, 64px)' }}>
-          <h1 className="fa-h1" style={{ maxWidth: '18ch' }}>A book of your mother’s answers, in her own voice.</h1>
-          <p className="fa-lede" style={{ color: 'var(--bone)' }}>
-            You ask on WhatsApp. She taps a link and talks. Asking is free. You pay once, only for the book.
-          </p>
-          <p className="fa-note" style={{ maxWidth: '44ch' }}>For your mother, your father, a grandparent, or anyone whose stories you want to keep.</p>
+      <div data-sleeve="green">
+        <SiteNav />
+        <section className="fa-wrap book-open">
+          <div>
+            <h1>Open the book and hear her say&nbsp;it.</h1>
+            <p className="site-lede">A hardcover of your mother’s answers, or your father’s, or anyone’s. Every answer has a code that plays the voice behind the words.</p>
+          </div>
           {!canAsk ? (
-            <div style={{ maxWidth: 460 }}>
-              <Link className="qa-btn primary" to={isAuthenticated ? '/ask/new' : '/signup?redirect=%2Fask%2Fnew'}>
+            <div className="book-do">
+              <Link className="qa-btn primary" to={isAuthenticated ? '/ask/new' : '/#ask'}>
                 Ask the first question
               </Link>
-              <p className="fa-note" style={{ marginTop: 10 }}>It costs nothing to ask, and nothing for her to answer.</p>
+              <p className="fa-note">It costs nothing to ask, and nothing for her to answer. The book cannot be ordered yet: we will show the price once the printer has confirmed it.</p>
             </div>
           ) : agreed < ANSWERS_FOR_A_BOOK ? (
-            <div style={{ display: 'grid', gap: 12, maxWidth: 460 }}>
+            <div className="book-do">
               <p style={{ margin: 0, fontSize: 18, lineHeight: 1.45, fontWeight: 600, color: 'var(--bone)' }}>You have {answers} answers. Now the person who gave them chooses.</p>
               <p className="fa-note" style={{ color: 'var(--bone)' }}>
                 {agreed ? `${agreed} may be printed so far. ` : ''}A bound book needs ten answers that they have agreed to print. Open their name, and send them their page.
@@ -120,7 +116,7 @@ export function BookOffer() {
               <Link className="qa-btn primary" to="/ask">Go to your people</Link>
             </div>
           ) : asked === 'done' ? (
-            <div role="status" style={{ display: 'grid', gap: 10, maxWidth: 460 }}>
+            <div role="status" className="book-do">
               <p style={{ margin: 0, fontSize: 18, lineHeight: 1.45, fontWeight: 600, color: 'var(--bone)' }}>
                 We have your request.
               </p>
@@ -146,30 +142,18 @@ export function BookOffer() {
             </form>
           )}
         </section>
+        <div className="fa-wrap" style={{ paddingBottom: 'clamp(64px, 9vw, 120px)' }}><Spread /></div>
       </div>
 
-      <div className="fa-below">
-        <div className="fa-wrap fa-sections">
-          <section>
-            <h2>Send one question.</h2>
-            <p>Choose a question, or write your own, and send it as a link on WhatsApp. She needs no app and no account.</p>
-          </section>
-          <section>
-            <h2>Hear their voice.</h2>
-            <p>She taps the link and talks. You hear the answer as she said it, and you can answer back.</p>
-          </section>
-          <section>
-            <h2>Keep it in a book.</h2>
-            <p>When there are ten answers, she chooses which may be printed. They are bound and posted to you.</p>
-          </section>
-        </div>
-
-        <div className="fa-wrap" style={{ display: 'grid', gap: 'clamp(36px, 6vw, 64px)', paddingBottom: 'clamp(40px, 8vh, 88px)' }}>
-          <Part title="What is free, for ever">
-            <p>{FREE_FOR_EVER}</p>
+      <div className="site-band" data-sleeve="pink">
+        <div className="fa-wrap site-parts">
+          <Part title="It takes ten answers.">
+            <p>Ask one question, then another, at whatever pace suits you both. There is no deadline. When there are ten answers she has agreed to print, you can ask for the book.</p>
           </Part>
-
-          <Part title="The book">
+          <Part title="Nothing is printed without her yes.">
+            <p>She sees each answer as it would be printed, and chooses. Anything she keeps just between you stays out. Settle it before the book is made, because a printed page cannot be taken back.</p>
+          </Part>
+          <Part title="What you hold">
             <p>
               A black-and-white hardcover, 156 × 234 mm. Each question has the left page to itself. On the right are her words,
               and a code. Point a phone camera at the code and it plays her answering.
@@ -179,8 +163,12 @@ export function BookOffer() {
               The printer can play them too while the book is being made.
             </p>
           </Part>
+        </div>
+      </div>
 
-          <Part title="The price">
+      <div className="site-band" data-sleeve="marigold">
+        <div className="fa-wrap site-parts">
+          <Part title="You pay once.">
             <p style={{ color: 'var(--bone)' }}>One payment, postage included. Nothing here renews.</p>
             {PRICES_PUBLISHED ? (
               <ul style={{ margin: 0, paddingLeft: 22, display: 'grid', gap: 6, listStyle: 'disc' }}>
@@ -218,37 +206,28 @@ export function BookOffer() {
               </form>
             )}
           </Part>
+        </div>
+      </div>
 
+      <div className="site-band" data-sleeve="white">
+        <div className="fa-wrap site-parts">
+          <Part title="Free, with or without a book">
+            <p>{FREE_FOR_EVER}</p>
+          </Part>
           <Part title="Your money">
-            <ul style={{ margin: 0, paddingLeft: 22, display: 'grid', gap: 10, listStyle: 'disc' }}>
+            <ul>
               {MONEY_RULES.map((r) => <li key={r}>{r}</li>)}
               <li>{IF_WE_CLOSE}</li>
             </ul>
             <p>These promises are also in our <Link className="fa-link" style={{ minHeight: 0, display: 'inline' }} to="/terms">terms</Link>.</p>
           </Part>
         </div>
-
-        <footer className="fa-wrap" style={{
-          borderTop: '1px solid var(--rule)', paddingBlock: 20,
-          display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 24px',
-        }}>
-          <HLogo size="sm" wordmark />
-          <span style={{ display: 'flex', flexWrap: 'wrap', gap: '0 24px' }}>
-            {[['Privacy', '/privacy'], ['Terms', '/terms'], ['Contact', '/contact']].map(([l, to]) => (
-              <Link key={l} className="fa-link" style={{ fontSize: 16 }} to={to}>{l}</Link>
-            ))}
-          </span>
-        </footer>
       </div>
+      <SiteFoot />
     </main>
   );
 }
 
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section style={{ display: 'grid', gap: 14, color: 'var(--bone-dim)', maxWidth: '60ch' }}>
-      <h2 style={{ fontFamily: 'var(--serif-display)', fontWeight: 400, fontSize: 'clamp(25px, 3vw, 34px)', lineHeight: 1.15, color: 'var(--bone)', margin: 0 }}>{title}</h2>
-      {children}
-    </section>
-  );
+  return <section><h2>{title}</h2><div className="book-text">{children}</div></section>;
 }

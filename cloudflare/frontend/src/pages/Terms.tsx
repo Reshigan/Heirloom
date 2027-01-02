@@ -1,5 +1,5 @@
 import { Helmet } from 'react-helmet-async';
-import { PublicPage } from '../components/PublicPage';
+import { OlderArchive, PublicPage } from '../components/PublicPage';
 import { FREE_FOR_EVER, IF_WE_CLOSE, MONEY_RULES } from '../lib/bookOffer';
 
 const META_TITLE = 'Terms';
@@ -7,25 +7,13 @@ const META_DESCRIPTION = 'Terms of use for Heirloom.';
 const OG_IMAGE = 'https://heirloom.blue/og-image.png?v=20270102';
 const CANONICAL = 'https://heirloom.blue/terms';
 
+// The sections on what is free, the book, closing and plans are the book promises (lib/bookOffer.ts, shared with
+// /book-of-answers). NOT YET REVIEWED BY A LAWYER: plain words only, nothing legal invented beyond the owner's decision.
 const SECTIONS = [
   {
     h: 'You write. We hold it.',
     b: 'Your entries are yours. You grant Heirloom only the technical permission needed to store, encrypt, replicate, and present them back to the people you\'ve authorized. We claim no rights beyond that.',
   },
-  {
-    h: 'Append-only, with grace.',
-    b: 'Entries cannot be silently edited. For 30 days the original author may correct an entry in place; after that, every change is kept as a visible amendment, not a silent rewrite. A deleted entry is recoverable for 7 days, then it is released. Beyond these windows the entry stands until the Deep\'s end-of-time.',
-  },
-  {
-    h: 'Members and successors.',
-    b: 'You may invite members and designate successors. Roles are granular: author, reader, future-member, legacy contact, successor. The succession order is binding and visible in the audit log.',
-  },
-  {
-    h: 'The dead-man\'s switch.',
-    b: 'You may arm a check-in interval. Missed check-ins raise warnings across a grace period; after sustained silence the switch enters a triggered state and the legacy contacts you have verified are asked to confirm your passing. Only their confirmation — or, as a last-resort backstop, a prolonged stretch of continued silence — passes administrative authority to your designated successor and releases entries set to open "on death."',
-  },
-  // The four sections below are the book promises (lib/bookOffer.ts, shared with /book-of-answers).
-  // NOT YET REVIEWED BY A LAWYER: plain words only, nothing legal invented beyond the owner's decision.
   {
     h: 'What is free, for ever.',
     b: FREE_FOR_EVER,
@@ -52,6 +40,22 @@ const SECTIONS = [
   },
 ];
 
+// About the older archive of entries and letters, not about questions sent by link.
+const OLDER = [
+  {
+    h: 'Append-only, with grace.',
+    b: 'Entries cannot be silently edited. For 30 days the original author may correct an entry in place; after that, every change is kept as a visible amendment, not a silent rewrite. A deleted entry is recoverable for 7 days, then it is released. Beyond these windows the entry stands until the Deep\'s end-of-time.',
+  },
+  {
+    h: 'Members and successors.',
+    b: 'You may invite members and designate successors. Roles are granular: author, reader, future-member, legacy contact, successor. The succession order is binding and visible in the audit log.',
+  },
+  {
+    h: 'The dead-man\'s switch.',
+    b: 'You may arm a check-in interval. Missed check-ins raise warnings across a grace period; after sustained silence the switch enters a triggered state and the legacy contacts you have verified are asked to confirm your passing. Only their confirmation — or, as a last-resort backstop, a prolonged stretch of continued silence — passes administrative authority to your designated successor and releases entries set to open "on death."',
+  },
+];
+
 export function Terms() {
   return (
     <PublicPage doc title="What we owe each other">
@@ -70,6 +74,7 @@ export function Terms() {
         <link rel="canonical" href={CANONICAL} />
       </Helmet>
       {SECTIONS.map((s) => <section key={s.h}><h2>{s.h}</h2><p>{s.b}</p></section>)}
+      <OlderArchive sections={OLDER} />
     </PublicPage>
   );
 }

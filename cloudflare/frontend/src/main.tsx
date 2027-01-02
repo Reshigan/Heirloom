@@ -15,6 +15,8 @@ import '@fontsource-variable/fraunces/full.css';
 import '@fontsource-variable/fraunces/wght-italic.css';
 import '@fontsource-variable/source-serif-4';
 import '@fontsource-variable/source-serif-4/wght-italic.css';
+import '@fontsource-variable/besley';
+import '@fontsource-variable/hanken-grotesk';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/700.css';

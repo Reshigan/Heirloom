@@ -1,7 +1,7 @@
 {
   "name": "Heirloom",
   "short_name": "Heirloom",
-  "description": "Ask someone you love one question. Hear the answer in their own voice.",
+  "description": "Ask your mother a question. Hear her answer.",
   "id": "/",
   "start_url": "/ask?source=pwa",
   "scope": "/",
@@ -84,14 +84,14 @@
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Ask someone you love one question"
+      "label": "Ask your mother a question. Hear her answer."
     },
     {
       "src": "/screenshot-narrow.png?v=20270102",
       "sizes": "780x1688",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Ask someone you love one question"
+      "label": "Ask your mother a question. Hear her answer."
     },
     {
       "src": "/screenshot-book.png?v=20270102",
