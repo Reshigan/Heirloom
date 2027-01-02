@@ -948,7 +948,7 @@ app.onError((err, c) => {
     return c.json({ error: 'Invalid request body' }, 400);
   }
 
-  const body: Record<string, string> = { error: 'Internal server error' };
+  const body: Record<string, string> = { error: 'Something went wrong. Please try again.' };
   if (c.env.ENVIRONMENT === 'development') {
     body.debug = err.message;
   }

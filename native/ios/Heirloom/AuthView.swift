@@ -126,7 +126,7 @@ struct AuthView: View {
         }
         Text(creating ? "Now somewhere for the answer to come back to." : "Welcome back.")
             // The same cap as AskHead: the longest word stays whole on the narrowest iPhone.
-            .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility1).foregroundStyle(Deep.bone).heading().rise()
+            .font(Deep.display(34)).dynamicTypeSize(...DynamicTypeSize.accessibility1).lineLimit(4).minimumScaleFactor(0.75).foregroundStyle(Deep.bone).heading().rise()
 
         if tempToken != nil {
             Field(label: codeLabel, missing: missing) {

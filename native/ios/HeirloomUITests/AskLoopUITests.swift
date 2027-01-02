@@ -291,7 +291,8 @@ final class AskLoopUITests: XCTestCase {
     func testStoppingIsNotHearing() throws {
         let password = try signUp()
         let (token, key) = try ask("Mei", "What do you look forward to?")
-        try answerAloud(token, key)
+        // 30 seconds: it cannot end by itself before "Back", and heard is set only when playback ends.
+        try answerAloud(token, key, seconds: 30)
         relaunch()
         XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
         button("Listen").tap()
@@ -303,7 +304,7 @@ final class AskLoopUITests: XCTestCase {
         button("Listen").tap()
         XCTAssertTrue(button("Go on without listening").waitForExistence(timeout: 10))
         button("Listen").tap()
-        XCTAssertTrue(button("Answer with my voice").waitForExistence(timeout: 15), "the end of the voice did not release the next step")
+        XCTAssertTrue(button("Answer with my voice").waitForExistence(timeout: 50), "the end of the voice did not release the next step")
         snap("15-answer-heard")
         button("Back").tap()
         XCTAssertTrue(app.staticTexts["Your people"].waitForExistence(timeout: 5))
@@ -636,12 +637,12 @@ final class AskLoopUITests: XCTestCase {
         XCTAssertTrue((200..<300).contains(try status(r)))
     }
 
-    private func answerAloud(_ token: String, _ key: String, _ flags: String = "") throws {
+    private func answerAloud(_ token: String, _ key: String, _ flags: String = "", seconds: Int = 6) throws {
         // The one level string the web, iPhone and Android fixtures share, so the shapes can be compared.
         let levels = "850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740"
         let shape = try AskCrypto.sealText(levels, key: key).addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
         try post("/asks/public/\(token)/answer?type=audio/wav&shape=\(shape)\(flags)", "application/octet-stream",
-                 try AskCrypto.seal(wav(seconds: 6), key: key))
+                 try AskCrypto.seal(wav(seconds: seconds), key: key))
     }
 
     private func body(_ path: String) throws -> Data {

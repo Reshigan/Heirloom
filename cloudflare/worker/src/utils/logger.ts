@@ -170,12 +170,12 @@ export function errorHandler() {
         
         // Don't expose internal errors to clients
         return c.json({
-          error: 'Internal server error',
+          error: 'Something went wrong. Please try again.',
         }, 500);
       }
       
       logger.error('Unknown error type', error);
-      return c.json({ error: 'Internal server error' }, 500);
+      return c.json({ error: 'Something went wrong. Please try again.' }, 500);
     }
   };
 }
