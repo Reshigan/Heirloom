@@ -14,13 +14,6 @@ export const PLAN_DISPLAY: Record<string, string> = {
   FOREVER: 'founder',
 };
 
-export const PLAN_CTA: Record<string, string> = {
-  STARTER:  'Begin free',
-  FAMILY:   'Go Family',
-  DEEP:     'Go Deep',
-  LEGACY:   'Become a founder',
-};
-
 /** Per-tier storage labels — the single frontend source. Must match the
  *  worker TIER_LIMITS.maxStorageLabel. Referenced everywhere a plan's storage
  *  is shown so the strings can't drift file-to-file. */
@@ -30,40 +23,6 @@ export const PLAN_STORAGE = {
   DEEP:    '250 GB',
   FOUNDER: '500 GB',
 } as const;
-
-export const PLAN_FEATURES: Record<string, string[]> = {
-  STARTER: [
-    'One family archive',
-    `${PLAN_STORAGE.STARTER} storage`,
-    'Try every feature — voice, photo & written entries',
-    'Invite your whole family',
-    'Export anytime — no lock-in',
-  ],
-  // Membership is never a pricing gate (worker: quota.ts MEMBER_HARD_CAP,
-  // billing.ts TIER_LIMITS.maxFamilyMembers === -1). Paid tiers differ on
-  // bloodlines (threads) and storage — never on who is allowed to join.
-  FAMILY: [
-    'As many family archives as you like',
-    `${PLAN_STORAGE.FAMILY} storage`,
-    'Voice entries',
-    'Sealed & time-locked notes',
-    'Export anytime — no lock-in',
-  ],
-  DEEP: [
-    'Everything in Family',
-    `${PLAN_STORAGE.DEEP} storage`,
-    'Unlimited voice & video entries',
-    'Priority support + dedicated onboarding',
-    'Annual physical memory book',
-  ],
-  LEGACY: [
-    'Everything in Family, forever',
-    'One-time payment — never billed again',
-    'Founder badge + pledge number',
-    'Locked price for life',
-    'Vote on the product roadmap',
-  ],
-};
 
 export const PLAN_LIMITS: Record<string, Array<[string, string]>> = {
   STARTER: [
@@ -93,13 +52,9 @@ export const PLAN_LIMITS: Record<string, Array<[string, string]>> = {
 };
 
 /**
- * Canonical DISPLAY prices (USD). Amounts are LOCKED — see CLAUDE.md pricing.
- * Single source of truth for the static plan cards (Signup, Billing) so the
- * numbers can never drift apart. Live currency-localized amounts (e.g. ZAR)
- * come from the worker /billing/tiers endpoint and are deliberately NOT here.
- *
- * FOUNDER is kept for existing founders' Billing display only — the tier is
- * withdrawn from buy surfaces (no Founder card on Pricing/Signup).
+ * What the old plans cost (USD). None of them is sold any more (January 2027):
+ * these stay only so a member who already pays sees what they have on Billing.
+ * What Heirloom sells now is the book: lib/bookOffer.ts.
  */
 export const PLAN_PRICE = {
   FREE:    { amount: 'free',  cycle: 'forever' },
@@ -109,11 +64,7 @@ export const PLAN_PRICE = {
 } as const;
 
 /**
- * Numeric companions to PLAN_PRICE (USD), LOCKED — see CLAUDE.md pricing.
- * Use these for API-failure fallbacks and anywhere a raw number is needed, so
- * the locked amounts live in exactly ONE file and parallel fallback tables can
- * never drift from the canonical values. Live ZAR/localized amounts come from
- * the worker /billing/tiers endpoint and are deliberately NOT here.
+ * Numeric companions to PLAN_PRICE (USD), for the founders' wall only.
  */
 export const PLAN_PRICE_NUM = {
   FAMILY:  { monthly: 2.99, annual: 29 },

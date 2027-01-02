@@ -52,9 +52,7 @@ const Trust = lazy(() => import('./pages/Trust').then(m => ({ default: m.Trust }
 const Inherit = lazy(() => import('./pages/Inherit').then(m => ({ default: m.Inherit })));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail').then(m => ({ default: m.VerifyEmail })));
 const FutureLetter = lazy(() => import('./pages/FutureLetter').then(m => ({ default: m.FutureLetter })));
-const GiftPurchase = lazy(() => import('./pages/GiftPurchase').then(m => ({ default: m.GiftPurchase })));
 const GiftRedeem = lazy(() => import('./pages/GiftRedeem').then(m => ({ default: m.GiftRedeem })));
-const GiftSuccess = lazy(() => import('./pages/GiftSuccess').then(m => ({ default: m.GiftSuccess })));
 const GoldLegacyRedeem = lazy(() => import('./pages/GoldLegacyRedeem').then(m => ({ default: m.GoldLegacyRedeem })));
 const Contact = lazy(() => import('./pages/Contact').then(m => ({ default: m.Contact })));
 const DeleteAccount = lazy(() => import('./pages/DeleteAccount').then(m => ({ default: m.DeleteAccount })));
@@ -69,7 +67,6 @@ const StoryView = lazy(() => import('./pages/StoryView').then(m => ({ default: m
 const PersonPage = lazy(() => import('./pages/PersonPage').then(m => ({ default: m.PersonPage })));
 const QuickWizard = lazy(() => import('./pages/QuickWizard').then(m => ({ default: m.QuickWizard })));
 const Challenges = lazy(() => import('./pages/Challenges').then(m => ({ default: m.Challenges })));
-const GiftSubscriptions = lazy(() => import('./pages/GiftSubscriptions').then(m => ({ default: m.GiftSubscriptions })));
 const Memorials = lazy(() => import('./pages/Memorials').then(m => ({ default: m.Memorials })));
 const MemorialPublic = lazy(() => import('./pages/MemorialPublic').then(m => ({ default: m.MemorialPublic })));
 const Milestones = lazy(() => import('./pages/Milestones').then(m => ({ default: m.Milestones })));
@@ -78,7 +75,7 @@ const MemoryCards = lazy(() => import('./pages/MemoryCards').then(m => ({ defaul
 const NoteRead = lazy(() => import('./pages/NoteRead').then(m => ({ default: m.NoteRead })));
 const Ask = lazy(() => import('./pages/Ask').then(m => ({ default: m.Ask })));
 const AskAnswer = lazy(() => import('./pages/AskAnswer').then(m => ({ default: m.AskAnswer })));
-const GiftYear = lazy(() => import('./pages/GiftYear').then(m => ({ default: m.GiftYear })));
+const BookOffer = lazy(() => import('./pages/BookOffer').then(m => ({ default: m.BookOffer })));
 const Voices = lazy(() => import('./pages/Voices').then(m => ({ default: m.Voices })));
 const Keep = lazy(() => import('./pages/Keep').then(m => ({ default: m.Keep })));
 const AskBook = lazy(() => import('./pages/AskBook').then(m => ({ default: m.AskBook })));
@@ -87,8 +84,6 @@ const AskBook = lazy(() => import('./pages/AskBook').then(m => ({ default: m.Ask
 const InterviewMode = lazy(() => import('./pages/InterviewMode').then(m => ({ default: m.InterviewMode })));
 const TimeCapsulePage = lazy(() => import('./pages/TimeCapsule').then(m => ({ default: m.TimeCapsule })));
 const MemoryMap = lazy(() => import('./pages/MemoryMap').then(m => ({ default: m.MemoryMap })));
-const BookBuilder = lazy(() => import('./pages/BookBuilder').then(m => ({ default: m.BookBuilder })));
-const BookSuccess = lazy(() => import('./pages/BookSuccess').then(m => ({ default: m.BookSuccess })));
 const FamilyFeed = lazy(() => import('./pages/FamilyFeed').then(m => ({ default: m.FamilyFeed })));
 const OnThisDay = lazy(() => import('./pages/OnThisDay').then(m => ({ default: m.OnThisDay })));
 const GiftAMemory = lazy(() => import('./pages/GiftAMemory').then(m => ({ default: m.GiftAMemory })));
@@ -104,7 +99,6 @@ const Join = lazy(() => import('./pages/Join').then(m => ({ default: m.Join })))
 
 // Wave 1-3 routes
 const Today           = lazy(() => import('./pages/Today').then(m => ({ default: m.Today })));
-const Pricing         = lazy(() => import('./pages/Pricing').then(m => ({ default: m.Pricing })));
 const Showcase        = lazy(() => import('./pages/Showcase').then(m => ({ default: m.Showcase })));
 const Onboarding      = lazy(() => import('./pages/Onboarding').then(m => ({ default: m.Onboarding })));
 const HelpSupport     = lazy(() => import('./pages/HelpSupport').then(m => ({ default: m.HelpSupport })));
@@ -118,7 +112,6 @@ const LoomIndex       = lazy(() => import('./pages/LoomIndex').then(m => ({ defa
 const InheritanceCard = lazy(() => import('./pages/InheritanceCard').then(m => ({ default: m.InheritanceCard })));
 
 // Book + scenario pages
-const BookPage              = lazy(() => import('./pages/BookPage').then(m => ({ default: m.BookPage })));
 const ScenarioWeddingDay    = lazy(() => import('./pages/ScenarioPages').then(m => ({ default: m.ScenarioWeddingDay })));
 const ScenarioEighteenth    = lazy(() => import('./pages/ScenarioPages').then(m => ({ default: m.ScenarioEighteenthBirthday })));
 const ScenarioAfterIGo      = lazy(() => import('./pages/ScenarioPages').then(m => ({ default: m.ScenarioAfterIGo })));
@@ -357,24 +350,24 @@ export default function App() {
                               <Route path="/contact" element={<Contact />} />
                               <Route path="/delete-account" element={<DeleteAccount />} />
                               <Route path="/unsubscribe" element={<Unsubscribe />} />
-                                                            {/* Founder SKU withdrawn from sale — the page redirects to pricing.
-                                                                /founder/welcome stays live for in-flight Stripe callbacks. */}
-                                                            <Route path="/founder" element={<Navigate to="/pricing" replace />} />
                                                             <Route path="/founder/welcome" element={<FounderWelcome />} />
                                                             <Route path="/memory-room/:token" element={<MemoryRoom />} />
                                                             <Route path="/story/:token" element={<StoryView />} />
                                                             <Route path="/inherit/:token" element={<Inherit />} />
                               <Route path="/verify-email" element={<VerifyEmail />} />
-                                                            <Route path="/gift" element={<GiftPurchase />} />
                                                             <Route path="/join" element={<Join />} />
                                                             <Route path="/gift/redeem" element={<GiftRedeem />} />
-                                                            <Route path="/gift/success" element={<GiftSuccess />} />
                                                             <Route path="/gold/redeem" element={<GoldLegacyRedeem />} />
                                                             <Route path="/card/:id" element={<CardView />} />
                                                             <Route path="/m/:token" element={<MemorialPublic />} />
                                                             <Route path="/note/:token" element={<NoteRead />} />
           <Route path="/q/:token" element={<AskAnswer />} />
-          <Route path="/gift/year" element={<GiftYear />} />
+          <Route path="/book-of-answers" element={<BookOffer />} />
+          {/* Everything that used to sell something now lands on the one thing sold: the book. */}
+          {['/pricing', '/gift', '/gift/year', '/gift/success', '/gift-subscriptions', '/founder', '/book-builder', '/book-builder/success'].map((p) => (
+            <Route key={p} path={p} element={<Navigate to="/book-of-answers" replace />} />
+          ))}
+          <Route path="/book" element={<Navigate to="/ask/book" replace />} />
           <Route path="/ask" element={<ProtectedRoute><Ask /></ProtectedRoute>} />
           <Route path="/ask/new" element={<ProtectedRoute><Ask /></ProtectedRoute>} />
           <Route path="/ask/voices" element={<ProtectedRoute><Voices /></ProtectedRoute>} />
@@ -382,10 +375,8 @@ export default function App() {
           <Route path="/ask/keep" element={<ProtectedRoute><Keep /></ProtectedRoute>} />
           <Route path="/ask/book" element={<ProtectedRoute><AskBook /></ProtectedRoute>} />
           <Route path="/gift-memory/:token" element={<GiftReceive />} />
-          <Route path="/pricing" element={<Pricing />} />
           <Route path="/showcase" element={<Showcase />} />
           <Route path="/inheritance/:token" element={<InheritanceCard />} />
-          <Route path="/book" element={<ProtectedRoute><BookPage /></ProtectedRoute>} />
           <Route path="/for/wedding-day" element={<ScenarioWeddingDay />} />
           <Route path="/for/eighteenth-birthday" element={<ScenarioEighteenth />} />
           <Route path="/for/after-i-go" element={<ScenarioAfterIGo />} />
@@ -586,14 +577,6 @@ export default function App() {
                                                                                                       }
                                                                                                     />
                                                                                                     <Route
-                                                                                                      path="/gift-subscriptions"
-                                                                                                      element={
-                                                                                                        <ProtectedRoute>
-                                                                                                          <GiftSubscriptions />
-                                                                                                        </ProtectedRoute>
-                                                                                                      }
-                                                                                                    />
-                                                                                                    <Route
                                                                                                       path="/memorials"
                                                                                                       element={
                                                                                                         <ProtectedRoute>
@@ -625,8 +608,6 @@ export default function App() {
           <Route path="/interview" element={<ProtectedRoute><InterviewMode /></ProtectedRoute>} />
           <Route path="/time-capsules" element={<ProtectedRoute><TimeCapsulePage /></ProtectedRoute>} />
           <Route path="/memory-map" element={<ProtectedRoute><MemoryMap /></ProtectedRoute>} />
-          <Route path="/book-builder" element={<ProtectedRoute><BookBuilder /></ProtectedRoute>} />
-          <Route path="/book-builder/success" element={<BookSuccess />} />
           <Route path="/family-feed" element={<ProtectedRoute><FamilyFeed /></ProtectedRoute>} />
           <Route path="/on-this-day" element={<ProtectedRoute><OnThisDay /></ProtectedRoute>} />
           <Route path="/gift-a-memory" element={<ProtectedRoute><GiftAMemory /></ProtectedRoute>} />

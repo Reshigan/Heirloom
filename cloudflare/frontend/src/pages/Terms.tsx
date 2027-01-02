@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { HLogo } from '../loom/components/HLogo';
 import { ClothShell } from '../loom/components/ClothShell';
 import { CosmicHeader, SectionLabel, WaxSeal } from '../loom/cosmic/CosmicUI';
+import { FREE_FOR_EVER, IF_WE_CLOSE, MONEY_RULES } from '../lib/bookOffer';
 
 const META_TITLE = 'Terms';
 const META_DESCRIPTION = 'Terms of use for Heirloom.';
@@ -30,18 +31,35 @@ const SECTIONS = [
     h: 'The dead-man\'s switch.',
     b: 'You may arm a check-in interval. Missed check-ins raise warnings across a grace period; after sustained silence the switch enters a triggered state and the legacy contacts you have verified are asked to confirm your passing. Only their confirmation — or, as a last-resort backstop, a prolonged stretch of continued silence — passes administrative authority to your designated successor and releases entries set to open "on death."',
   },
+  // The four sections below are the book promises (lib/bookOffer.ts, shared with /book-of-answers).
+  // NOT YET REVIEWED BY A LAWYER: plain words only, nothing legal invented beyond the owner's decision.
   {
     n: 'v',
-    h: 'Payment and continuity.',
-    b: 'Subscription fees keep the platform running. Founder-tier payments are earmarked to fund a successor non-profit. We do not promise immortality. We commit to reasonable, documented provisions for what happens if we cease.',
+    h: 'What is free, for ever.',
+    b: FREE_FOR_EVER,
   },
   {
     n: 'vi',
+    h: 'The book, and your money.',
+    b: `The one thing Heirloom sells is a printed book of the answers. ${MONEY_RULES.join(' ')}`,
+  },
+  {
+    n: 'vii',
+    h: 'If Heirloom closes.',
+    b: IF_WE_CLOSE,
+  },
+  {
+    n: 'viii',
+    h: 'If you already pay for a plan.',
+    b: 'Plans are no longer sold. If you already pay for one, it carries on as it is until you cancel it, and cancelling never deletes anything you keep here.',
+  },
+  {
+    n: 'ix',
     h: 'Conduct.',
     b: 'Threads are private by default. We do not moderate private prose. We do moderate public-historian opt-in entries for the usual reasons (illegality, abuse). We reserve the right to suspend accounts that publish abusive material to the open archive.',
   },
   {
-    n: 'vii',
+    n: 'x',
     h: 'Disputes and venue.',
     b: 'Governed by the laws of the State of Delaware, USA. Disputes are arbitrated. Class actions are not waived; we do not believe in those waivers.',
   },

@@ -96,7 +96,6 @@ export function FoundersWall() {
     <ClothShell
       topbarLeft={<HLogo href="/" />}
       topbarCenter="founders wall"
-      topbarRight={<Link to="/founder">pledge →</Link>}
     >
       <div style={{ maxWidth: 700, margin: '0 auto', padding: 'clamp(24px,5vw,48px)' }}>
         {/* ── ledger header ─────────────────────────────────────────────────── */}
@@ -182,24 +181,6 @@ export function FoundersWall() {
             {remaining === null ? 'a limited number of' : remaining}{' '}
             {remaining === 1 ? 'seat' : 'seats'} left.
           </p>
-          <Link
-            to="/founder"
-            style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--gold-text)',
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-              display: 'inline-flex',
-              alignItems: 'center',
-              padding: '12px 0',
-              minHeight: 44,
-            }}
-          >
-            put your name in the record →
-          </Link>
         </div>
 
         {/* ── wax seal ──────────────────────────────────────────────────────── */}
@@ -232,7 +213,6 @@ export function FoundersWall() {
           </span>
           {[
             { to: '/',        label: 'home'   },
-            { to: '/founder', label: 'pledge' },
           ].map(({ to, label }) => (
             <Link
               key={to}

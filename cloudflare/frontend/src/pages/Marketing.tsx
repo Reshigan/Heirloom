@@ -22,7 +22,7 @@ const SECTIONS: [string, React.ReactNode][] = [
   ['Closed to everyone else.',
     'Questions and answers are encrypted on your devices. Only people with the link can open them. We cannot. And we never imitate anyone’s voice.'],
   ['Kept until you remove it.',
-    <>The person who answers can take an answer back too. Free to start. <Link className="fa-link" style={{ minHeight: 0, display: 'inline' }} to="/pricing">See pricing</Link></>],
+    <>The person who answers can take an answer back too. Asking is free. You pay once, only for <Link className="fa-link" style={{ minHeight: 0, display: 'inline' }} to="/book-of-answers">the book</Link>.</>],
 ];
 
 export function Marketing() {
@@ -102,7 +102,7 @@ export function Marketing() {
         }}>
           <HLogo size="sm" wordmark />
           <span style={{ display: 'flex', flexWrap: 'wrap', gap: '0 24px' }}>
-            {[['Pricing', '/pricing'], ['Privacy', '/privacy'], ['Terms', '/terms'], ['Contact', '/contact']].map(([l, to]) => (
+            {[['The book', '/book-of-answers'], ['Privacy', '/privacy'], ['Terms', '/terms'], ['Contact', '/contact']].map(([l, to]) => (
               <Link key={l} className="fa-link" style={{ fontSize: 16 }} to={to}>{l}</Link>
             ))}
           </span>

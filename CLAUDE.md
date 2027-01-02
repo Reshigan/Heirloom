@@ -15,6 +15,20 @@
 > `node brand/render.mjs`. Nothing draws it by hand. Internally the rendering subsystem keeps its
 > `Cloth*`/`loom` names and `/loom/*` routes: those are code, not copy.
 
+## What is sold (January 2027)
+
+One thing: a printed book of a relative's answers. Headline: "A book of your mother's answers, in her own voice."
+Money line: "Asking is free. You pay once, only for the book." Asking, answering, listening, replying, keeping,
+downloading and printing at home are free for ever; nothing renews. Decided prices, postage included: US $79,
+UK £59, AU A$119, ZA R999; second copy $39, £29, A$59, R549. They are **not published until the printer quotes
+are in**: `cloudflare/frontend/src/lib/bookOffer.ts` holds them with `PRICES_PUBLISHED = false`, and the promises
+the Terms and the book page (`/book-of-answers`) share. Plans, gift vouchers, the colour book and the influencer
+scheme are off sale (`cloudflare/worker/src/lib/offSale.ts`); existing subscribers keep what they have. There is
+no checkout: the first books are sold by hand. At ten answers a member asks for the book on the book page
+(copies and country, no relative's name: `POST /api/asks/book-request`, table `book_requests`); a person writes back by email
+about price, address and payment, from the list at `GET /api/admin/book-requests`. The book is set in spreads: the
+question alone on the left page, the words and the play code on the right (`cloudflare/frontend/src/lib/bookSpread.ts`).
+
 ## Repository map
 
 | Path | Stack | What it is |

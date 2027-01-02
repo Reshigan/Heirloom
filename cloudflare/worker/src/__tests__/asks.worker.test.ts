@@ -17,6 +17,7 @@ import { env, SELF } from 'cloudflare:test';
 import { applyMigrations } from './helpers/migrate';
 import { sendPushToUser } from '../routes/push-notifications';
 import { deleteAskAudio } from '../lib/askAudio';
+import { MAX_ACCOUNT_AUDIO_BYTES } from '../routes/asks';
 import { runBackup, restoreTable } from '../crons/backup';
 import { isAskKey, newAskKey, openBytes, openText, sealBytes, sealText, hashOf } from '../../../frontend/src/lib/askCrypto';
 
@@ -351,6 +352,35 @@ describe('voice both ways', () => {
   let user: string;
   beforeAll(async () => { await applyMigrations(env.DB!); user = await registerUser(); });
 
+  it('refuses a recording once one account holds the ceiling, says so plainly, and never stops words', async () => {
+    const member = await registerUser('192.0.2.50');
+    const octet = { 'Content-Type': 'application/octet-stream', 'cf-connecting-ip': '192.0.2.51' }; // its own address: the public limit is per address
+    const json = { 'Content-Type': 'application/json', 'cf-connecting-ip': '192.0.2.51' };
+    const full = await createAsk(member);
+    const ask = await createAsk(member);
+    const said = await sealBytes(ask.key, new Uint8Array([1, 1, 1]));
+    const put = () => SELF.fetch(`${API}/api/asks/${ask.id}/question${q({ type: 'audio/mp4' })}`, { method: 'PUT', headers: { ...authed(member), ...octet }, body: said });
+    const hold = (n: number) => env.DB!.prepare(`UPDATE asks SET audio_bytes = ? WHERE id = ?`).bind(n, full.id).run();
+
+    await hold(MAX_ACCOUNT_AUDIO_BYTES - 1);
+    expect((await put()).status).toBe(200); // under the ceiling: kept, and its size counted
+    expect((await env.DB!.prepare(`SELECT question_audio_bytes n FROM asks WHERE id = ?`).bind(ask.id).first<{ n: number }>())!.n).toBe(said.byteLength);
+
+    const refused = await put(); // now over it
+    expect(refused.status).toBe(507);
+    expect(((await refused.json()) as any).error).toMatch(/Nothing has been lost/);
+    const spoken = await SELF.fetch(pub(ask.token, `/answer${q({ type: 'audio/mp4' })}`), { method: 'POST', headers: octet, body: said });
+    expect(spoken.status).toBe(507);
+    // Another family is untouched, and a typed answer is never refused.
+    const other = await createAsk(user);
+    expect((await SELF.fetch(`${API}/api/asks/${other.id}/question${q({ type: 'audio/mp4' })}`, { method: 'PUT', headers: { ...authed(user), ...octet }, body: await sealBytes(other.key, new Uint8Array([2])) })).status).toBe(200);
+    expect((await SELF.fetch(pub(ask.token, '/answer'), { method: 'POST', headers: json, body: JSON.stringify({ text: await sealText(ask.key, 'Typed.') }) })).status).toBe(201);
+    // Removing a question gives its room back.
+    await SELF.fetch(`${API}/api/asks/${full.id}`, { method: 'DELETE', headers: authed(member) });
+    const again = await createAsk(member);
+    expect((await SELF.fetch(`${API}/api/asks/${again.id}/question${q({ type: 'audio/mp4' })}`, { method: 'PUT', headers: { ...authed(member), ...octet }, body: await sealBytes(again.key, new Uint8Array([3])) })).status).toBe(200);
+  });
+
   it('carries a spoken question, answer and reply, sealed, and removes every one of them', async () => {
     const ask = await createAsk(user);
     const said = await sealBytes(ask.key, new Uint8Array([1, 1, 1]));
@@ -519,15 +549,78 @@ describe('the gift demand test and the loop numbers', () => {
     expect((await want({})).status).toBe(201);
     expect((await want({ email: 'Maya@Example.com', ref: 'fb' })).status).toBe(201);
 
+    // The book numbers: one asker with ten answers, two scans of a printed code. Totals only.
+    const ten = await registerUser('192.0.2.60');
+    const tenId = (await env.DB!.prepare(`SELECT user_id FROM asks WHERE id = ?`).bind((await createAsk(ten)).id).first<{ user_id: string }>())!.user_id;
+    await env.DB!.prepare(`UPDATE asks SET answered_at = datetime('now') WHERE user_id = ?`).bind(tenId).run();
+    for (let i = 0; i < 9; i++) {
+      await env.DB!.prepare(`INSERT INTO asks (id, token, user_id, question, to_name, answered_at) VALUES (?, ?, ?, '', '', datetime('now'))`)
+        .bind(crypto.randomUUID(), crypto.randomUUID(), tenId).run();
+    }
+    const scan = () => SELF.fetch(`${API}/api/metrics/visit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'book', path: '/q/x' }) });
+    await scan(); await scan();
+
     expect((await SELF.fetch(`${API}/api/admin/analytics/ask-loop`)).status).toBe(401);
     await env.KV!.put('admin:session:test-admin', JSON.stringify({ adminId: 'a', role: 'ADMIN' }));
     const res = await SELF.fetch(`${API}/api/admin/analytics/ask-loop`, { headers: { Authorization: 'Bearer test-admin' } });
     expect(res.status).toBe(200);
     const m = (await res.json()) as any;
     expect(m.gift).toMatchObject({ wanted: 2, emails: 1 });
+    expect(m.askersAtTen).toBe(1);
+    expect(m.codeScans).toBe(2);
+    expect(m.signupsFromBook).toBe(0);
+    expect(m.bookRequests).toEqual({ n: 0, members: 0 });
     expect(m.loop.asks).toBeGreaterThan(0);
     expect(m.loop.answered).toBeGreaterThan(0);
     expect(m.loop.answered).toBeLessThanOrEqual(m.loop.asks);
+  });
+});
+
+describe('asking for the printed book', () => {
+  it('takes a request from a member with ten answers, charges nothing, and counts it', async () => {
+    const want = (token: string | null, body: unknown) => SELF.fetch(`${API}/api/asks/book-request`, {
+      method: 'POST', headers: token ? authed(token) : json, body: JSON.stringify(body),
+    });
+    const good = { relative: 'Grandma Rose', copies: 2, country: '  South   Africa ' };
+    expect((await want(null, good)).status).toBe(401);
+
+    // Nine answers are not a book.
+    const member = await registerUser('192.0.2.70');
+    const userId = (await env.DB!.prepare(`SELECT user_id FROM asks WHERE id = ?`).bind((await createAsk(member)).id).first<{ user_id: string }>())!.user_id;
+    for (let i = 0; i < 8; i++) {
+      await env.DB!.prepare(`INSERT INTO asks (id, token, user_id, question, to_name) VALUES (?, ?, ?, '', '')`)
+        .bind(crypto.randomUUID(), crypto.randomUUID(), userId).run();
+    }
+    await env.DB!.prepare(`UPDATE asks SET answered_at = datetime('now') WHERE user_id = ?`).bind(userId).run();
+    expect((await want(member, good)).status).toBe(409);
+    await env.DB!.prepare(`INSERT INTO asks (id, token, user_id, question, to_name, answered_at) VALUES (?, ?, ?, '', '', datetime('now'))`)
+      .bind(crypto.randomUUID(), crypto.randomUUID(), userId).run();
+
+    for (const bad of [{ ...good, country: 'x'.repeat(61) }, { ...good, copies: 0 }, { ...good, copies: 1.5 },
+      { ...good, copies: '2' }, { ...good, copies: 21 }, { ...good, country: '' }, {}]) {
+      expect((await want(member, bad)).status).toBe(400);
+    }
+    expect((await want(member, good)).status).toBe(201);
+    const row = await env.DB!.prepare(`SELECT * FROM book_requests WHERE user_id = ?`).bind(userId).first<Record<string, unknown>>();
+    expect(row).toMatchObject({ copies: 2, country: 'South Africa' });
+    // Only what was asked: no address, no card, no amount. A relative's name is not kept even when one is sent.
+    expect(Object.keys(row!).sort()).toEqual(['copies', 'country', 'created_at', 'id', 'user_id']);
+
+    // Three a day from one member, then a plain refusal.
+    expect((await want(member, good)).status).toBe(201);
+    expect((await want(member, good)).status).toBe(201);
+    expect((await want(member, good)).status).toBe(429);
+
+    await env.KV!.put('admin:session:test-admin', JSON.stringify({ adminId: 'a', role: 'ADMIN' }));
+    const admin = { Authorization: 'Bearer test-admin' };
+    const m = (await (await SELF.fetch(`${API}/api/admin/analytics/ask-loop`, { headers: admin })).json()) as any;
+    expect(m.bookRequests).toEqual({ n: 3, members: 1 });
+    expect((await SELF.fetch(`${API}/api/admin/book-requests`)).status).toBe(401);
+    const list = (await (await SELF.fetch(`${API}/api/admin/book-requests`, { headers: admin })).json()) as any;
+    expect(list.requests).toHaveLength(3);
+    expect(list.requests[0]).toMatchObject({ copies: 2, country: 'South Africa' });
+    expect(JSON.stringify(list)).not.toContain('Rose');
+    expect(list.requests[0].email).toMatch(/@heirloom\.test$/);
   });
 });
 

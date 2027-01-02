@@ -26,11 +26,11 @@ class BookTest {
         assertFalse(html.contains("<img src=x"))
         assertFalse(html.contains("onload=\"")) // a hostile code source cannot break out of src either
         assertTrue(html.contains("A &lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x onerror=y&gt; &amp; more"))
-        assertTrue(html.contains("https://heirloom.blue/q/tok#$key"))
+        assertTrue(html.contains("https://heirloom.blue/q/tok?ref=book#$key"))
         assertTrue(html.contains("1 answer, collected up to"))
         assertTrue(html.contains("1 more answer is not included"))
         assertTrue(html.contains("2 answers were left out, because the person asked to keep them between you."))
-        assertEquals(1, Regex("<img ").findAll(html).count())
+        assertEquals(2, Regex("<img ").findAll(html).count()) // on its page, and where its pages are counted
     }
 
     @Test fun typedAnswerGetsNoCode() {
@@ -70,8 +70,27 @@ class BookTest {
         assertTrue(html.contains("<title>Daniel, Rose</title>"))
         assertTrue(html.contains("<h1 dir=\"auto\">Daniel, Rose</h1>"))
         // Whose voice the cover wears: the first in the book that left a shape.
-        assertTrue(html.contains("<section class=\"colophon\"><p class=\"note\">The shape on the cover is Rose’s voice, answering the first question in this book.</p><p class=\"note\">2 answers, collected up to"))
+        assertTrue(html.contains("<section class=\"colophon\"><p class=\"note\">The shape on the cover is Rose’s voice, answering the first question answered aloud in this book.</p><p class=\"note\">2 answers, collected up to"))
         assertFalse(bookHtml(listOf(page("Q", "Daniel", "Typed", audio = false)), 0, 0) { "" }.contains("The shape on the cover"))
+    }
+
+    /** Every question on a left page, which is an even one, however many pages the answers before it took. */
+    @Test fun anEmptyPageKeepsEveryQuestionOnALeftPage() {
+        assertEquals(listOf(false, false, false), blankBefore(listOf(1, 1, 3)))
+        assertEquals(listOf(false, true, false, true), blankBefore(listOf(4, 1, 2, 1)))
+        for (answers in listOf(listOf(1, 1, 1), listOf(2, 1, 4, 3, 1), listOf(3, 2, 2, 1), listOf(0, 5, 6))) {
+            var page = 1 // the cover
+            answers.zip(blankBefore(answers)).forEach { (n, blank) ->
+                if (blank) page++
+                page++
+                assertEquals("$answers: a question on page $page", 0, page % 2)
+                page += maxOf(1, n)
+            }
+        }
+        // The page: the question alone, an empty page waiting before it, and the words counted out of sight.
+        val html = bookHtml(listOf(page("Why?", "Rose", "Because", audio = false)), 0, 0) { "" }
+        assertTrue(html.contains("<div class=\"blank\"></div><section class=\"question\"><h2 dir=\"auto\">Why?</h2></section><section class=\"entry\"><p class=\"by\">Rose, "))
+        assertTrue(html.contains("The shape on the cover").not() && html.contains("<div class=\"measure\" aria-hidden=\"true\"><div><p class=\"by\">Rose, "))
     }
 
     /** A voice that left no levels, or only silence, is printed as its dot: never as plain circles. */

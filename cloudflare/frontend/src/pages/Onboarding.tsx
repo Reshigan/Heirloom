@@ -538,30 +538,6 @@ export function Onboarding() {
           add another
         </button>
 
-        {/* One quiet hairline offer — only once a line has been woven. A calm
-            Source Serif 4 sentence + a JetBrains Mono copper text-link to keep the thread.
-            No banner, no card, no countdown. */}
-        {firstEntry.trim() && (
-          <p style={{ ...ledeStyle, fontStyle: 'normal', marginTop: 40, fontSize: 15 }}>
-            The thread is yours to keep.&nbsp;
-            <Link
-              to="/billing"
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
-                textDecoration: 'none',
-                borderBottom: '1px solid var(--rule-strong)',
-                paddingBottom: 3,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              keep the thread →
-            </Link>
-          </p>
-        )}
       </>
     ),
   };

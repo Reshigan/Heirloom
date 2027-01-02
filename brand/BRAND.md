@@ -8,8 +8,9 @@
 >
 > The only fixed truths above the brand are the **product truth** (Heirloom is a perpetual,
 > append-only, multi-author, multi-generational family Thread, web at `heirloom.blue` + PWA)
-> and the **frozen commercial facts** (Free $0 · Family $6.99/mo · $69/yr · Founder $249
-> role-only, withdrawn from sale · ZAR localization untouchable). Everything visual and
+> and the **commercial facts**, refreshed by the owner in January 2027: Heirloom sells one thing,
+> a printed book of a relative's answers. Asking, answering, listening, keeping and printing at
+> home are free for ever; nothing renews; no plan, gift voucher or founder tier is sold. Everything visual and
 > verbal in this book is ours to hold.
 
 ---
@@ -128,7 +129,7 @@ it, and we never strain a sentence to force in *deep* or *sink*.
 | Verification (DMS) | A quiet note — just confirming all is well. No action needed if it is. | Confirm you are alive within 7 days or your account will be released. |
 | Reinforcement | Your grandmother read your kitchen story. | +10 pts! 3-day streak! 🔥 |
 | Social CTA | Ask someone tonight what their childhood bedroom smelled like. | Sign up now — limited spots! |
-| Pricing | Family — $6.99/mo. Everyone in. | Upgrade now or lose your memories! |
+| Pricing | Asking is free. You pay once, only for the book. | Upgrade now or lose your memories! |
 | Onboarding | Choose your thread. | Pick your profile colour. |
 | AI assist | A prompt to help you start — your words, always. | We wrote this memory in your grandfather's voice. |
 
@@ -410,9 +411,15 @@ drown / sink-as-failure / abyss-as-doom (the deep is safe, never threatening).
 - **The after-passing release** is the most carefully made object in the system: reverent, no
   marketing, no app chrome, **no gold urgency**. The recipient controls **when** they open it.
   *"Someone left this for you. It opens when you're ready."*
-- **Pricing** is stated plainly and never pressured: Free $0 · Family $6.99/mo or $69/yr · Founder
-  $249 (role only, withdrawn from sale). ZAR localization is untouchable. No A/B pressure on price,
-  ever.
+- **Pricing** is stated plainly and never pressured. The headline is *"A book of your mother's
+  answers, in her own voice."* The money line is *"Asking is free. You pay once, only for the
+  book."* The book is a black-and-white hardcover, 156 x 234 mm, one price per country it is posted
+  in, postage included: United States $79, United Kingdom £59, Australia A$119, South Africa R999;
+  a second copy $39, £29, A$59, R549. **Not published until the printer quotes are in**: the
+  site shows no number while `PRICES_PUBLISHED` is false (`cloudflare/frontend/src/lib/bookOffer.ts`,
+  the one place the prices live). Never "year", "plan", "membership", "unlock" or "upgrade" near a
+  price; no price on anything the relative opens; never call the printed book private. Existing
+  subscribers keep what they have. No A/B pressure on price, ever.
 
 ---
 
@@ -438,7 +445,7 @@ drown / sink-as-failure / abyss-as-doom (the deep is safe, never threatening).
 10. No performance pressure at the Composer — no audience counters, no AI quality-scoring, no
     "great memories get more reads."
 11. No AI ventriloquism — never generate words or a voice impersonating a real or deceased person.
-12. Never A/B-pressure or alter the frozen pricing; ZAR localization is untouchable.
+12. Never A/B-pressure the price, and never show a price before the owner publishes it (`PRICES_PUBLISHED`).
 13. No stock photography in email; no marketing chrome or gold urgency on the after-passing release.
 14. Never reintroduce the austere 70%-empty monastic vault, the cloth/copper "Held" system, or tiny
     unreadable type.

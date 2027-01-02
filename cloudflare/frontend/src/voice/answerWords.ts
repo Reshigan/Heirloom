@@ -14,7 +14,7 @@ export const en = {
   deadNext: 'Ask the person who sent it for a new one.',
 
   asked: '{from} asked you:',
-  noAccount: 'No app, no account.',
+  noAccount: 'No app, no account. This costs you nothing.',
   hearAsk: 'Hear {from} ask',
   stop: 'Stop',
   saidNo: 'You said you would rather not answer this one, and that is fine. If you have changed your mind, you still can.',

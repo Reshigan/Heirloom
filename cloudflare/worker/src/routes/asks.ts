@@ -37,8 +37,17 @@ const MAX_ANSWER_TEXT = 5000;
 const MAX_REPLY = 500;
 const MAX_REPLIES_PER_ASK = 50;
 const MAX_ASKS_PER_DAY = 20;
+const ANSWERS_FOR_A_BOOK = 10; // as frontend/src/lib/bookOffer.ts
+const MAX_BOOK_REQUESTS_PER_DAY = 3;
+const MAX_COPIES = 20;
 const GCM_OVERHEAD = 12 + 16; // iv + tag
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024 + GCM_OVERHEAD;
+// Every recording one account holds: spoken questions, answers and replies.
+// An abuse guard, not a plan limit. A family answering every week at the longest
+// recording uses about 150 MB a year, so nobody real comes near it and asking stays free.
+// ponytail: recordings stored before migration 0083 count as nothing; backfill from R2 sizes if that ever matters.
+export const MAX_ACCOUNT_AUDIO_BYTES = 2 * 1024 * 1024 * 1024;
+const ACCOUNT_FULL = 'This account already holds more recordings than Heirloom can keep for one family. Nothing has been lost. Please write to support@heirloom.blue and we will make room.';
 
 const SEALED = 'e2e:v1:';
 const MAX_TRANSCRIPT = 6000;
@@ -68,7 +77,7 @@ const isRecording = (c: Context<AppEnv>) =>
  * the bytes themselves say nothing (and a custom header would need a CORS
  * allowance this API does not otherwise give).
  */
-async function readRecording(c: Context<AppEnv>): Promise<Recording | Response> {
+async function readRecording(c: Context<AppEnv>, userId: string): Promise<Recording | Response> {
   const type = (c.req.query('type') || '').split(';')[0].trim().toLowerCase();
   if (!/^audio\/[a-z0-9.+-]{1,40}$/.test(type)) return c.json({ error: 'A recording type is required' }, 400);
   // Refuse on the declared size before reading, then again on what arrived:
@@ -76,6 +85,11 @@ async function readRecording(c: Context<AppEnv>): Promise<Recording | Response> 
   if (Number(c.req.header('Content-Length') || 0) > MAX_AUDIO_BYTES) {
     return c.json({ error: 'That recording is too long' }, 413);
   }
+  const held = await c.env.DB.prepare(
+    `SELECT COALESCE((SELECT SUM(audio_bytes + question_audio_bytes) FROM asks WHERE user_id = ?1), 0)
+          + COALESCE((SELECT SUM(r.audio_bytes) FROM ask_replies r JOIN asks a ON a.id = r.ask_id WHERE a.user_id = ?1), 0) AS n`,
+  ).bind(userId).first<{ n: number }>();
+  if ((held?.n ?? 0) >= MAX_ACCOUNT_AUDIO_BYTES) return c.json({ error: ACCOUNT_FULL }, 507);
   const bytes = await c.req.arrayBuffer();
   if (bytes.byteLength <= GCM_OVERHEAD) return c.json({ error: 'The recording was empty' }, 400);
   if (bytes.byteLength > MAX_AUDIO_BYTES) return c.json({ error: 'That recording is too long' }, 413);
@@ -299,7 +313,7 @@ asksRoutes.delete('/:id', requireAuth, async (c) => {
     c.env.DB.prepare(
       `UPDATE asks SET revoked_at = datetime('now'), question = '', to_name = '',
               why = NULL, answer_text = NULL, audio_key = NULL, audio_type = NULL, transcript = NULL, shape = NULL,
-              question_audio_key = NULL, question_audio_type = NULL, question_shape = NULL, undo_hash = NULL WHERE id = ?`,
+              audio_bytes = 0, question_audio_bytes = 0, question_audio_key = NULL, question_audio_type = NULL, question_shape = NULL, undo_hash = NULL WHERE id = ?`,
     ).bind(ask.id),
   ]);
   return c.json({ success: true });
@@ -315,13 +329,13 @@ asksRoutes.put('/:id/question', requireAuth, async (c) => {
   ).bind(c.req.param('id'), c.get('userId')).first<{ id: string; answered_at: string | null }>();
   if (!ask) return c.json({ error: 'Not found' }, 404);
   if (ask.answered_at) return c.json({ error: 'This question has already been answered' }, 409);
-  const rec = await readRecording(c);
+  const rec = await readRecording(c, c.get('userId') as string);
   if (rec instanceof Response) return rec;
   const key = `asks/${ask.id}/question`;
   await c.env.STORAGE.put(key, rec.bytes);
   await c.env.DB.prepare(
-    `UPDATE asks SET question_audio_key = ?, question_audio_type = ?, question_shape = ? WHERE id = ?`,
-  ).bind(key, rec.type, rec.shape, ask.id).run();
+    `UPDATE asks SET question_audio_key = ?, question_audio_type = ?, question_shape = ?, question_audio_bytes = ? WHERE id = ?`,
+  ).bind(key, rec.type, rec.shape, rec.bytes.byteLength, ask.id).run();
   return c.json({ success: true });
 });
 
@@ -352,6 +366,34 @@ asksRoutes.post('/gift-interest', async (c) => {
   const ref = typeof b.ref === 'string' && /^[a-z0-9_-]{1,32}$/i.test(b.ref) ? b.ref : '';
   await c.env.DB.prepare(`INSERT INTO gift_interest (id, email, ref) VALUES (?, ?, ?)`)
     .bind(crypto.randomUUID(), email, ref).run();
+  return c.json({ success: true }, 201);
+});
+
+// POST /api/asks/book-request — a member with ten answers asks for the printed
+// book. Nothing is charged and nothing is ordered: the row is a note for the
+// person who writes back by email about the price, the address and payment.
+// It holds no relative's name: names are sealed everywhere else, so that person asks whose book it is.
+asksRoutes.post('/book-request', requireAuth, async (c) => {
+  const userId = c.get('userId');
+  const b = await c.req.json().catch(() => ({})) as { copies?: unknown; country?: unknown };
+  const short = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
+  const country = short(b.country);
+  if (!country || country.length > MAX_NAME) return c.json({ error: 'Please say which country the book would be posted to.' }, 400);
+  if (!Number.isInteger(b.copies) || (b.copies as number) < 1 || (b.copies as number) > MAX_COPIES) {
+    return c.json({ error: `Please choose between 1 and ${MAX_COPIES} copies.` }, 400);
+  }
+
+  const have = await c.env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM asks WHERE user_id = ?1 AND answered_at IS NOT NULL AND revoked_at IS NULL) AS answers,
+            (SELECT COUNT(*) FROM book_requests WHERE user_id = ?1 AND created_at > datetime('now', '-1 day')) AS today`,
+  ).bind(userId).first<{ answers: number; today: number }>();
+  if ((have?.answers ?? 0) < ANSWERS_FOR_A_BOOK) return c.json({ error: 'A bound book needs ten answers.' }, 409);
+  if ((have?.today ?? 0) >= MAX_BOOK_REQUESTS_PER_DAY) {
+    return c.json({ error: 'We already have your request. Someone will write to you by email.' }, 429);
+  }
+
+  await c.env.DB.prepare(`INSERT INTO book_requests (id, user_id, copies, country) VALUES (?, ?, ?, ?)`)
+    .bind(crypto.randomUUID(), userId, b.copies as number, country).run();
   return c.json({ success: true }, 201);
 });
 
@@ -425,7 +467,7 @@ asksRoutes.post('/public/:token/answer', async (c) => {
   let answerText: string | null = null;
   let rec: Recording | null = null;
   if (isRecording(c)) {
-    const read = await readRecording(c);
+    const read = await readRecording(c, ask.user_id);
     if (read instanceof Response) return read;
     rec = read;
   } else {
@@ -445,10 +487,10 @@ asksRoutes.post('/public/:token/answer', async (c) => {
 
   // The WHERE guards the race between two people answering the same link.
   const claimed = await c.env.DB.prepare(
-    `UPDATE asks SET answer_text = ?, audio_key = ?, audio_type = ?, shape = ?, undo_hash = ?, just_us = ?, together = ?,
+    `UPDATE asks SET answer_text = ?, audio_key = ?, audio_type = ?, audio_bytes = ?, shape = ?, undo_hash = ?, just_us = ?, together = ?,
             outcome = NULL, answered_at = datetime('now')
      WHERE id = ? AND answered_at IS NULL AND revoked_at IS NULL`,
-  ).bind(answerText, audioKey, rec?.type ?? null, rec?.shape ?? null, undoHash, justUs, together, ask.id).run();
+  ).bind(answerText, audioKey, rec?.type ?? null, rec?.bytes.byteLength ?? 0, rec?.shape ?? null, undoHash, justUs, together, ask.id).run();
   if (!claimed.meta.changes) {
     if (audioKey) await c.env.STORAGE.delete(audioKey).catch((err) => console.error('asks: spare recording left behind:', err));
     const now = await liveAsk(c, ask.token);
@@ -499,7 +541,7 @@ asksRoutes.post('/public/:token/take-back', async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare(`DELETE FROM ask_replies WHERE ask_id = ?`).bind(ask.id),
     c.env.DB.prepare(
-      `UPDATE asks SET outcome = 'taken_back', answered_at = NULL, answer_text = NULL, audio_key = NULL,
+      `UPDATE asks SET outcome = 'taken_back', answered_at = NULL, answer_text = NULL, audio_key = NULL, audio_bytes = 0,
               audio_type = NULL, transcript = NULL, shape = NULL, undo_hash = NULL, just_us = 0, together = 0 WHERE id = ?`,
     ).bind(ask.id),
   ]);
@@ -546,7 +588,7 @@ asksRoutes.post('/public/:token/replies', async (c) => {
   if (isRecording(c)) {
     name = sealedField(c.req.query('name'), MAX_NAME);
     if (!name) return c.json({ error: 'An encrypted name is required' }, 400);
-    const read = await readRecording(c);
+    const read = await readRecording(c, ask.user_id);
     if (read instanceof Response) return read;
     rec = read;
   } else {
@@ -559,8 +601,8 @@ asksRoutes.post('/public/:token/replies', async (c) => {
   const audioKey = rec ? `asks/${ask.id}/reply/${id}` : null;
   if (audioKey && rec) await c.env.STORAGE.put(audioKey, rec.bytes);
   await c.env.DB.prepare(
-    `INSERT INTO ask_replies (id, ask_id, name, body, audio_key, audio_type, shape) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(id, ask.id, name, text ?? '', audioKey, rec?.type ?? null, rec?.shape ?? null).run();
+    `INSERT INTO ask_replies (id, ask_id, name, body, audio_key, audio_type, shape, audio_bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, ask.id, name, text ?? '', audioKey, rec?.type ?? null, rec?.shape ?? null, rec?.bytes.byteLength ?? 0).run();
 
   // One notice an hour per question: a lively family is not a flood of mail.
   if (c.req.query('from') !== 'asker' && !held?.recent) await tellAsker(c, ask.user_id, 'reply');

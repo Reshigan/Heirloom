@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { billingApi } from '../services/api';
 import { ClothShell } from '../loom/components/ClothShell';
 import { Breadcrumbs } from '../loom/components/Breadcrumbs';
@@ -65,37 +66,11 @@ const NOTE: React.CSSProperties = {
 };
 
 export function Billing() {
-  const [busy, setBusy] = useState<string | null>(null);
   const [billingError, setBillingError] = useState<string | null>(null);
-  // Annual-only regions: the worker rejects monthly checkout there. Detect
-  // once on mount so the upgrade CTAs pick the right cycle and never 400.
-  const [annualOnly, setAnnualOnly] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    billingApi.getPricing().then((r: any) => {
-      if (controller.signal.aborted) return;
-      const d = r.data ?? r;
-      if (d?.isAnnualOnly) setAnnualOnly(true);
-    }).catch(() => {});
-    return () => controller.abort();
-  }, []);
 
   const { data: subscription, isError: subscriptionError } = useQuery({
     queryKey: ['subscription'],
     queryFn: () => billingApi.getSubscription().then((r) => r.data),
-  });
-
-  const checkout = useMutation({
-    mutationFn: (vars: { tier: 'FAMILY' | 'DEEP'; cycle: 'monthly' | 'yearly' }) =>
-      billingApi.checkout({ tier: vars.tier, billingCycle: vars.cycle }).then((r) => r.data),
-    onSuccess: (data: any) => {
-      if (data?.url) window.location.href = data.url;
-      setBusy(null);
-    },
-    onError: (err: any) => {
-      setBusy(null);
-      setBillingError(err?.response?.data?.error ?? 'could not start checkout');
-    },
   });
 
   const portal = useMutation({
@@ -104,12 +79,10 @@ export function Billing() {
     onError: (err: any) => setBillingError(err?.response?.data?.error ?? 'could not open billing portal'),
   });
 
-  const currentTier = (subscription?.tier ?? 'STARTER') as string;
+  // A new account still starts with a 30-day trial row on the server. Nothing can follow it now
+  // that plans are not sold, so it is shown as what it is to the member: free.
+  const currentTier = (subscription?.status === 'TRIALING' ? 'STARTER' : subscription?.tier ?? 'STARTER') as string;
   const renews = subscription?.currentPeriodEnd ?? null;
-  const status = subscription?.status ?? null;
-  const trialEndsAt = (subscription as any)?.trial_ends_at ?? null;
-  const trialDaysRemaining = (subscription as any)?.trialDaysRemaining ?? 0;
-  const isTrialing = status === 'TRIALING';
   const priceLabel = isFounderTier(currentTier)
     ? 'lifetime'
     : isDeepTier(currentTier)
@@ -122,16 +95,12 @@ export function Billing() {
     ? 'founder · once · lifetime'
     : isDeepTier(currentTier)
     ? `deep · ${PLAN_PRICE.DEEP.monthly}/mo`
-    : isTrialing
-    ? `trial · ${trialDaysRemaining}d left`
     : currentTier === 'FAMILY'
     ? `family · ${PLAN_PRICE.FAMILY.monthly}/mo`
-    : 'free plan';
+    : 'free';
 
-  const dateLabel = isTrialing && trialEndsAt ? 'trial ends' : renews ? 'next charge' : 'status';
-  const dateValue = isTrialing && trialEndsAt
-    ? new Date(trialEndsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-    : renews
+  const dateLabel = renews ? 'next charge' : 'status';
+  const dateValue = renews
     ? new Date(renews).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
     : 'active';
 
@@ -167,10 +136,10 @@ export function Billing() {
         <div>
           <div style={ROW}>
             <span style={LABEL}>
-              {planLabel(currentTier)}{isTrialing ? ' · trialing' : ''}
+              {planLabel(currentTier)}
             </span>
             <span style={VALUE_STATIC}>
-              {priceLabel}{(currentTier === 'FAMILY' || currentTier === 'DEEP') && !isTrialing ? ' / mo' : ''}
+              {priceLabel}{(currentTier === 'FAMILY' || currentTier === 'DEEP') ? ' / mo' : ''}
             </span>
           </div>
           <div style={ROW}>
@@ -178,31 +147,7 @@ export function Billing() {
             <span style={VALUE_STATIC}>{dateValue}</span>
           </div>
 
-          {/* Plan actions */}
-          {currentTier === 'FAMILY' && (
-            <div style={ROW}>
-              <span style={LABEL}>annual billing</span>
-              <button type="button" className="billing-action" onClick={() => { setBusy('FAMILY_ANNUAL'); checkout.mutate({ tier: 'FAMILY', cycle: 'yearly' }); }} disabled={!!busy} style={{ ...ACTION, ...(busy ? { opacity: 0.5, cursor: 'default' } : null) }}>
-                {busy === 'FAMILY_ANNUAL' ? 'opening…' : 'switch to annual'}
-              </button>
-            </div>
-          )}
-          {currentTier === 'FAMILY' && (
-            <div style={ROW}>
-              <span style={LABEL}>upgrade to deep — unlimited bloodline</span>
-              <button type="button" className="billing-action" onClick={() => { setBusy('DEEP'); checkout.mutate({ tier: 'DEEP', cycle: annualOnly ? 'yearly' : 'monthly' }); }} disabled={!!busy} style={{ ...ACTION, ...(busy ? { opacity: 0.5, cursor: 'default' } : null) }}>
-                {busy === 'DEEP' ? 'opening…' : (annualOnly ? 'go Deep · annual →' : 'go Deep →')}
-              </button>
-            </div>
-          )}
-          {isFreeTier(currentTier) && (
-            <div style={ROW}>
-              <span style={LABEL}>upgrade to family</span>
-              <button type="button" className="billing-action" onClick={() => { setBusy('FAMILY'); checkout.mutate({ tier: 'FAMILY', cycle: 'monthly' }); }} disabled={!!busy} style={{ ...ACTION, ...(busy ? { opacity: 0.5, cursor: 'default' } : null) }}>
-                {busy === 'FAMILY' ? 'opening…' : 'start 30-day trial →'}
-              </button>
-            </div>
-          )}
+          {/* Plans are no longer sold: a member can see what they have, change it down, or cancel. */}
           {isPaidTier(currentTier) && (
             <div style={ROW}>
               <span style={LABEL}>change plan</span>
@@ -214,6 +159,13 @@ export function Billing() {
         </div>
 
         {/* ── What's included ───────────────────────── */}
+        {isFreeTier(currentTier) && (
+          <p style={NOTE}>
+            Nothing here renews, and there is nothing to pay for asking or answering. The one thing Heirloom sells is{' '}
+            <Link to="/book-of-answers" style={{ color: 'var(--bone)', textDecoration: 'underline' }}>the printed book</Link>.
+          </p>
+        )}
+
         <SectionLabel>what's included</SectionLabel>
         <div>
           {limits.map(([n, u]) => (

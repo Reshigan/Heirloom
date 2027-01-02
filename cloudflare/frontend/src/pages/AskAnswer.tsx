@@ -711,7 +711,8 @@ function Answered({ room, onChanged, onMine }: { room: Room; onChanged: () => vo
                 {isAuthenticated ? <Link to="/ask/new" className="qa-btn">{words.askThem}</Link> : (
                   // A full page load on purpose: captureRef() reads ?ref= at boot, which
                   // is how a signup that started on this page gets counted.
-                  <a href="/signup?redirect=%2Fask%2Fnew&ref=answer" className="qa-btn">{words.askThem}</a>
+                  // Someone who came by a printed code (?ref=book) is counted as that, not as 'answer'.
+                  <a href={`/signup?redirect=%2Fask%2Fnew&ref=${new URLSearchParams(window.location.search).get('ref') === 'book' ? 'book' : 'answer'}`} className="qa-btn">{words.askThem}</a>
                 )}
               </>
             )}

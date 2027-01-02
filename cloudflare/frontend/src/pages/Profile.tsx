@@ -137,12 +137,6 @@ export function Profile() {
           meta="OPEN →"
           onClick={() => navigate('/wrapped')}
         />
-        <EntryRow
-          title="Gift the Deep"
-          sub="Give another family a Deep of their own"
-          meta="GIVE →"
-          onClick={() => navigate('/gift-subscriptions')}
-        />
 
         {/* ════════ THE FAMILY ════════ */}
         <SectionLabel>Family</SectionLabel>

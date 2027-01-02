@@ -20,7 +20,7 @@ const NAV = [
 
 // Public / chrome-free surfaces where the persistent nav must not appear.
 const HIDE_EXACT = new Set(['/']);
-const HIDE_PREFIXES = ['/login', '/signup', '/pricing', '/privacy', '/terms', '/admin', '/onboarding', '/loom/marketing', '/q', '/ask/book'];
+const HIDE_PREFIXES = ['/login', '/signup', '/privacy', '/terms', '/admin', '/onboarding', '/loom/marketing', '/q', '/ask/book'];
 
 /** The shell reserves this much bottom space so content clears the nav. */
 // 76px bar + 20px so content clears the capture tile that rises 16px above it.

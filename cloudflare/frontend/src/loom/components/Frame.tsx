@@ -191,7 +191,6 @@ export function UserMenu() {
           <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/family"             className="hl-menu-item" onClick={() => setOpen(false)}>family</Link>
           <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/settings"           className="hl-menu-item" onClick={() => setOpen(false)}>settings</Link>
           <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/billing"            className="hl-menu-item" onClick={() => setOpen(false)}>billing</Link>
-          <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/gift-subscriptions" className="hl-menu-item" onClick={() => setOpen(false)}>gift a membership</Link>
           <Link ref={registerItem} role="menuitem" tabIndex={-1} to="/help"               className="hl-menu-item" onClick={() => setOpen(false)}>help &amp; support</Link>
         </div>
         <div style={{ padding: '6px 0' }}>
@@ -279,7 +278,6 @@ function routeLabel(pathname: string): string {
   if (pathname.startsWith('/on-this-day'))  return 'on this day';
   if (pathname.startsWith('/loom/today'))   return 'today';
   if (pathname.startsWith('/loom/pwa'))     return 'home';
-  if (pathname.startsWith('/pricing'))      return 'pricing';
   if (pathname.startsWith('/showcase'))     return 'showcase';
   if (pathname.startsWith('/memories'))     return 'memories';
   if (pathname.startsWith('/qa'))           return 'ask the deep';

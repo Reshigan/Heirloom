@@ -1,25 +1,12 @@
 /**
- * Heirloom Billing Routes - PRODUCTION VERSION
+ * Heirloom billing routes.
  *
- * Flat USD globally — one price for the whole world, no per-country parity:
- * - Free:    $0 forever - capped (the mass-adoption on-ramp)
- * - Family:  $2.99/mo or $29/yr - the volume paid tier
- * - Deep:    $7.99/mo or $79/yr - unlimited members + 250 GB + priority
- * - Founder: $249 one-time, lifetime — WITHDRAWN from buy surfaces (kept in
- *            PRICING + TIER_LIMITS only so existing founders retain access; no
- *            Founder card is rendered on /pricing or /signup).
- *
- * Checkout always uses dynamic Stripe price_data built from the table below, so
- * Stripe charges exactly the displayed amount (no fixed Price IDs to drift).
- * Existing subscribers keep the amount Stripe recorded at signup; repricing the
- * table only changes what NEW checkouts charge (standard grandfathering).
- *
- * Location's only effect: a small set of deepest-PPP regions (IN/NG/KE/PK/BD/
- * EG/GH) are ANNUAL-ONLY — the monthly toggle is suppressed there. Everyone
- * else pays the same flat USD price, monthly or annual.
- *
- * 30-day Family trial, no credit card; drops to Free (never locks out).
- * Country is auto-detected from Cloudflare's cf.country.
+ * Nothing is sold here any more (January 2027): the one thing Heirloom sells is
+ * the printed book, and the first books are sold by hand. Every route that
+ * started or priced a plan now answers with lib/offSale. What stays is for the
+ * people who already pay: their subscription, limits and usage, cancelling, the
+ * Stripe portal, and the webhook that keeps their access in step with Stripe.
+ * PRICING and TIER_LIMITS stay so those members keep what they bought.
  */
 
 import { Hono } from 'hono';
@@ -28,20 +15,9 @@ import { sendEmail } from '../utils/email';
 import { renderBookPdf } from '../services/bookPdf';
 import { FREE_STORAGE_BYTES } from '../lib/quota';
 import { timingSafeEqual } from '../utils/timingSafe';
+import { offSale } from '../lib/offSale';
 
 export const billingRoutes = new Hono<AppEnv>();
-
-// =============================================================================
-// ANNUAL-ONLY REGIONS — location's only effect on pricing
-// =============================================================================
-// Flat USD everywhere; no per-country parity. A small set of deepest-PPP
-// regions are annual-only (monthly toggle suppressed). Everyone else pays the
-// same flat USD price, monthly or annual.
-const ANNUAL_ONLY_COUNTRIES = new Set(['IN', 'NG', 'KE', 'PK', 'BD', 'EG', 'GH']);
-
-function isAnnualOnlyCountry(countryCode: string): boolean {
-  return ANNUAL_ONLY_COUNTRIES.has(countryCode?.toUpperCase());
-}
 
 // =============================================================================
 // PRICING — flat USD, the single global standard
@@ -67,7 +43,6 @@ export const PRICING: {
 };
 
 // Trial configuration
-const TRIAL_DAYS = 30;
 const TRIAL_TIER = 'FAMILY'; // Trial users get Family tier features
 
 // =============================================================================
@@ -234,16 +209,6 @@ export const TIER_LIMITS = {
   },
 };
 
-// =============================================================================
-// COUPONS
-// =============================================================================
-const COUPONS: Record<string, { discount: number; type: 'percent' | 'fixed'; expires?: string; maxUses?: number; description: string }> = {
-  'LEGACY2024': { discount: 25, type: 'percent', expires: '2025-01-31', maxUses: 1000, description: 'Early bird - 25% off' },
-  'HEIRLOOM25': { discount: 25, type: 'percent', expires: '2024-12-23', maxUses: 500, description: 'Launch weekend - 25% off' },
-  'ANNUAL20': { discount: 20, type: 'percent', description: 'Switch to annual - 20% off' },
-  'FRIEND10': { discount: 10, type: 'percent', description: 'Friend referral - 10% off' },
-};
-
 const LEGACY_MAP: Record<string, string> = {
   'FREE': 'STARTER', 'ESSENTIAL': 'STARTER', 'PREMIUM': 'FAMILY', 'FOREVER': 'LEGACY', 'PLUS': 'FAMILY'
 };
@@ -269,108 +234,7 @@ billingRoutes.get('/detect', async (c) => {
   return c.json({ country, currency: PRICING.code, symbol: PRICING.symbol });
 });
 
-// Get pricing — flat USD worldwide; location only sets annual-only for tier4.
-billingRoutes.get('/pricing', async (c) => {
-  const country = getCountryFromRequest(c);
-  const prices = PRICING;
-  const pricingTier = isAnnualOnlyCountry(country) ? 'tier4' : 'tier1';
-  const isAnnualOnly = isAnnualOnlyCountry(country);
-
-  return c.json({
-    country,
-    currency: PRICING.code,
-    symbol: prices.symbol,
-    pricingTier,
-    isAnnualOnly,
-    trialDays: TRIAL_DAYS,
-    // Flat fields the web Pricing page reads directly for display.
-    FAMILY: { monthly: prices.FAMILY.monthly, yearly: prices.FAMILY.yearly },
-    DEEP: { monthly: prices.DEEP.monthly, yearly: prices.DEEP.yearly },
-    // FOUNDER flat field kept for the Billing page of existing founders (the
-    // tier is withdrawn from buy surfaces — no FOUNDER card in `tiers` below).
-    FOUNDER: { lifetime: prices.FOUNDER.lifetime },
-    tiers: [
-      {
-        id: 'FREE',
-        name: 'Free',
-        description: 'Let the first entry settle into the Deep — no cost, forever',
-        storage: TIER_LIMITS.STARTER.maxStorageLabel,
-        maxThreads: 1,
-        maxFamilyMembers: -1,
-        price: { amount: 0, display: `${prices.symbol}0` },
-        features: [
-          'One bloodline in the Deep',
-          `${TIER_LIMITS.STARTER.maxStorageLabel} storage`,
-          'Try every feature — voice, photo & written entries',
-          'Invite your whole family',
-          'Export anytime — no lock-in',
-        ],
-      },
-      {
-        id: 'FAMILY',
-        name: 'Family',
-        description: 'The whole bloodline, unlimited entries, with the keepsake features',
-        storage: TIER_LIMITS.FAMILY.maxStorageLabel,
-        maxThreads: -1,
-        maxFamilyMembers: TIER_LIMITS.FAMILY.maxFamilyMembers,
-        maxMemoriesPerMonth: -1,
-        popular: true,
-        monthly: isAnnualOnly ? null : {
-          amount: prices.FAMILY.monthly,
-          display: `${prices.symbol}${prices.FAMILY.monthly}`
-        },
-        yearly: {
-          amount: prices.FAMILY.yearly,
-          display: `${prices.symbol}${prices.FAMILY.yearly}`,
-          perMonth: `${prices.symbol}${(prices.FAMILY.yearly / 12).toFixed(2)}`,
-          savings: '2 months free'
-        },
-        // Membership is never a pricing gate — maxFamilyMembers is -1 on every
-        // tier. Paid tiers differ on bloodlines (threads) and storage only.
-        features: [
-          'Unlimited bloodlines in the Deep',
-          `${TIER_LIMITS.FAMILY.maxStorageLabel} storage`,
-          'Voice entries',
-          'Sealed & time-locked notes',
-          'Family tree + premium export',
-        ],
-      },
-      {
-        id: 'DEEP',
-        name: 'Deep',
-        description: `The multi-generational bloodline — ${TIER_LIMITS.DEEP.maxStorageLabel}, priority, the annual book`,
-        storage: TIER_LIMITS.DEEP.maxStorageLabel,
-        maxThreads: -1,
-        maxFamilyMembers: -1,
-        maxMemoriesPerMonth: -1,
-        monthly: isAnnualOnly ? null : {
-          amount: prices.DEEP.monthly,
-          display: `${prices.symbol}${prices.DEEP.monthly}`
-        },
-        yearly: {
-          amount: prices.DEEP.yearly,
-          display: `${prices.symbol}${prices.DEEP.yearly}`,
-          perMonth: `${prices.symbol}${(prices.DEEP.yearly / 12).toFixed(2)}`,
-          savings: '2 months free'
-        },
-        features: [
-          'Everything in Family',
-          `${TIER_LIMITS.DEEP.maxStorageLabel} storage`,
-          'Unlimited voice & video entries',
-          'Priority support + dedicated onboarding',
-          'Annual physical memory book',
-        ],
-      },
-    ],
-    trial: {
-      days: TRIAL_DAYS,
-      tier: TRIAL_TIER,
-      creditCardRequired: false,
-      description: 'Full Family access for 30 days, then drops to Free — never locked out',
-    },
-    annualSavings: '2 months free',
-  });
-});
+billingRoutes.get('/pricing', offSale);
 
 // Get subscription
 billingRoutes.get('/subscription', async (c) => {
@@ -459,260 +323,15 @@ billingRoutes.get('/limits', async (c) => {
   });
 });
 
-// Validate coupon
-billingRoutes.post('/validate-coupon', async (c) => {
-  const { code } = await c.req.json();
-  const coupon = COUPONS[code?.toUpperCase()];
-  
-  if (!coupon) return c.json({ valid: false, error: 'Invalid coupon code' }, 400);
-  if (coupon.expires && new Date(coupon.expires) < new Date()) {
-    return c.json({ valid: false, error: 'Coupon has expired' }, 400);
-  }
-  
-  return c.json({ valid: true, code: code.toUpperCase(), discount: coupon.discount, description: coupon.description });
-});
+billingRoutes.post('/validate-coupon', offSale);
 
-// Validate influencer discount code
-billingRoutes.post('/validate-influencer-code', async (c) => {
-  const { code } = await c.req.json();
-  
-  if (!code) {
-    return c.json({ valid: false, error: 'Code is required' }, 400);
-  }
-  
-  const influencer = await c.env.DB.prepare(`
-    SELECT id, name, discount_code, discount_percent, status
-    FROM influencers WHERE discount_code = ? AND status = 'ACTIVE'
-  `).bind(code.toUpperCase()).first();
-  
-  if (!influencer) {
-    return c.json({ valid: false, error: 'Invalid or inactive discount code' }, 400);
-  }
-  
-  return c.json({
-    valid: true,
-    code: influencer.discount_code,
-    discountPercent: influencer.discount_percent,
-    influencerName: influencer.name,
-  });
-});
+billingRoutes.post('/validate-influencer-code', offSale);
 
-// Calculate price
-billingRoutes.post('/calculate', async (c) => {
-  const { tier, billingCycle, couponCode } = await c.req.json();
-  
-  const country = getCountryFromRequest(c);
-  const currency = PRICING.code;
-  const prices = PRICING;
-  const normalizedTier = normalizeTier(tier);
-  // Family + Deep are the recurring plans; Free is $0 and Founder is a one-time pledge (/founder).
-  if (normalizedTier !== 'FAMILY' && normalizedTier !== 'DEEP') return c.json({ error: 'Only the Family and Deep plans are billed here.' }, 400);
-  const tierPrices = prices[normalizedTier];
+billingRoutes.post('/calculate', offSale);
 
-  const isYearly = billingCycle === 'yearly';
-  // Annual-only regions: monthly billing is not offered.
-  if (!isYearly && isAnnualOnlyCountry(country)) {
-    return c.json({ error: 'Monthly billing is not available in your region — choose annual.' }, 400);
-  }
-  let basePrice = isYearly ? tierPrices.yearly : tierPrices.monthly;
-  let discount = 0;
-  
-  if (couponCode) {
-    const coupon = COUPONS[couponCode.toUpperCase()];
-    if (coupon && (!coupon.expires || new Date(coupon.expires) > new Date())) {
-      discount = coupon.type === 'percent' ? basePrice * (coupon.discount / 100) : coupon.discount;
-    }
-  }
-  
-  const finalPrice = Math.max(0, basePrice - discount);
-  
-  return c.json({
-    country, currency, symbol: prices.symbol, tier: normalizedTier, billingCycle,
-    basePrice, discount, finalPrice, display: `${prices.symbol}${finalPrice.toFixed(2)}`,
-  });
-});
+billingRoutes.post('/checkout', offSale);
 
-// Create checkout
-billingRoutes.post('/checkout', async (c) => {
-  const userId = c.get('userId');
-  const { tier, billingCycle, couponCode, influencerCode } = await c.req.json();
-  
-  const country = getCountryFromRequest(c);
-  const currency = PRICING.code;
-  const prices = PRICING;
-  const normalizedTier = normalizeTier(tier);
-  // Family + Deep are the recurring checkouts. Free needs no payment; Founder
-  // is the one-time lifetime pledge handled at /founder (founders.ts).
-  if (normalizedTier !== 'FAMILY' && normalizedTier !== 'DEEP') {
-    return c.json({ error: 'Only the Family and Deep plans are billed here. Founder is a one-time pledge at /founder.' }, 400);
-  }
-  const tierPrices = prices[normalizedTier];
-
-  const isYearly = billingCycle === 'yearly';
-  // Annual-only regions: reject monthly checkout so Stripe never builds a
-  // monthly subscription for a market that's annual-only.
-  if (!isYearly && isAnnualOnlyCountry(country)) {
-    return c.json({ error: 'Monthly billing is not available in your region — choose annual.' }, 400);
-  }
-  let finalPrice = isYearly ? tierPrices.yearly : tierPrices.monthly;
-  let appliedDiscount: { type: 'coupon' | 'influencer'; code: string; percent: number } | null = null;
-  let influencerId: string | null = null;
-  
-  // Check for influencer discount code first
-  if (influencerCode) {
-    const influencer = await c.env.DB.prepare(`
-      SELECT id, discount_code, discount_percent, status
-      FROM influencers WHERE discount_code = ? AND status = 'ACTIVE'
-    `).bind(influencerCode.toUpperCase()).first();
-    
-    if (influencer) {
-      const discountPercent = influencer.discount_percent as number;
-      finalPrice = Math.max(0, finalPrice - (finalPrice * (discountPercent / 100)));
-      appliedDiscount = { type: 'influencer', code: influencer.discount_code as string, percent: discountPercent };
-      influencerId = influencer.id as string;
-    }
-  }
-  
-  // Apply coupon code if no influencer discount was applied
-  if (!appliedDiscount && couponCode) {
-    const coupon = COUPONS[couponCode.toUpperCase()];
-    if (coupon && (!coupon.expires || new Date(coupon.expires) > new Date())) {
-      const discountAmount = coupon.type === 'percent' ? finalPrice * (coupon.discount / 100) : coupon.discount;
-      finalPrice = Math.max(0, finalPrice - discountAmount);
-      appliedDiscount = { type: 'coupon', code: couponCode.toUpperCase(), percent: coupon.discount };
-    }
-  }
-  
-  // Get user email for Stripe
-  const user = await c.env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(userId).first();
-  if (!user) return c.json({ error: 'User not found' }, 404);
-  
-  // Check if Stripe is configured
-  if (!c.env.STRIPE_SECRET_KEY) {
-    // Fallback: Direct plan change without payment (for testing/development)
-    const now = new Date().toISOString();
-    const existing = await c.env.DB.prepare('SELECT id FROM subscriptions WHERE user_id = ?').bind(userId).first();
-    
-    if (existing) {
-      await c.env.DB.prepare('UPDATE subscriptions SET tier = ?, billing_cycle = ?, updated_at = ? WHERE user_id = ?')
-        .bind(normalizedTier, billingCycle || 'monthly', now, userId).run();
-    } else {
-      await c.env.DB.prepare('INSERT INTO subscriptions (id, user_id, tier, status, billing_cycle, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        .bind(crypto.randomUUID(), userId, normalizedTier, 'ACTIVE', billingCycle || 'monthly', now, now).run();
-    }
-    
-    return c.json({
-      success: true,
-      tier: normalizedTier,
-      billingCycle,
-      message: 'Subscription updated (Stripe not configured)',
-    });
-  }
-  
-  // Create Stripe checkout session
-  try {
-    const billingInterval = isYearly ? 'yearly' : 'monthly';
-
-    // Build checkout session params
-    const userIdStr = userId || '';
-    const params: Record<string, string> = {
-      'mode': 'subscription',
-      'customer_email': user.email as string,
-      'success_url': `${c.env.APP_URL}/settings?tab=subscription&success=true`,
-      'cancel_url': `${c.env.APP_URL}/settings?tab=subscription&canceled=true`,
-      'metadata[user_id]': userIdStr,
-      'metadata[tier]': normalizedTier,
-      'metadata[billing_cycle]': billingInterval,
-      // Pass metadata to subscription so webhooks can identify user
-      'subscription_data[metadata][user_id]': userIdStr,
-      'subscription_data[metadata][tier]': normalizedTier,
-      'subscription_data[metadata][billing_cycle]': billingInterval,
-    };
-    
-    // Add influencer tracking metadata if applicable
-    if (influencerId) {
-      params['metadata[influencer_id]'] = influencerId;
-      params['metadata[influencer_code]'] = appliedDiscount?.code || '';
-      params['subscription_data[metadata][influencer_id]'] = influencerId;
-      params['subscription_data[metadata][influencer_code]'] = appliedDiscount?.code || '';
-    }
-    
-    // Dynamic price_data built from the PRICING table, so Stripe charges exactly
-    // the displayed amount (see STRIPE PRICE IDS note above).
-    const priceInCents = Math.round(finalPrice * 100);
-    params['line_items[0][price_data][currency]'] = currency.toLowerCase();
-    params['line_items[0][price_data][product_data][name]'] = `Heirloom ${normalizedTier} Plan`;
-    params['line_items[0][price_data][product_data][description]'] = `${TIER_LIMITS[normalizedTier].maxStorageLabel} storage with all features`;
-    params['line_items[0][price_data][unit_amount]'] = priceInCents.toString();
-    params['line_items[0][price_data][recurring][interval]'] = isYearly ? 'year' : 'month';
-    params['line_items[0][quantity]'] = '1';
-    
-    const stripeResponse = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${c.env.STRIPE_SECRET_KEY}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams(params).toString(),
-    });
-    
-    if (!stripeResponse.ok) {
-      const errorData = await stripeResponse.json() as { error?: { message?: string } };
-      console.error('Stripe error:', errorData);
-      return c.json({ error: errorData.error?.message || 'Failed to create checkout session' }, 500);
-    }
-    
-    const session = await stripeResponse.json() as { id: string; url: string };
-
-    return c.json({
-      url: session.url,
-      sessionId: session.id,
-      tier: normalizedTier,
-      billingCycle,
-      currency,
-      finalPrice,
-    });
-  } catch (error) {
-    console.error('Stripe checkout error:', error);
-    return c.json({ error: 'Failed to create checkout session' }, 500);
-  }
-});
-
-// Change plan - redirects to new checkout (for plan upgrades/downgrades)
-billingRoutes.post('/change-plan', async (c) => {
-  const userId = c.get('userId');
-  const { tier, billingCycle } = await c.req.json();
-  const normalizedTier = normalizeTier(tier);
-  
-  // Get current subscription
-  const sub = await c.env.DB.prepare('SELECT stripe_subscription_id FROM subscriptions WHERE user_id = ?').bind(userId).first();
-  
-  // If user has an active Stripe subscription, cancel it first and create new checkout
-  if (sub?.stripe_subscription_id && c.env.STRIPE_SECRET_KEY) {
-    try {
-      // Cancel the existing subscription at period end
-      await fetch(`https://api.stripe.com/v1/subscriptions/${sub.stripe_subscription_id}`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${c.env.STRIPE_SECRET_KEY}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: 'cancel_at_period_end=true',
-      });
-    } catch (error) {
-      console.error('Failed to cancel existing subscription:', error);
-    }
-  }
-  
-  // Redirect user to checkout for the new plan
-  return c.json({ 
-    success: true, 
-    message: 'Please complete checkout for your new plan',
-    redirectToCheckout: true,
-    tier: normalizedTier,
-    billingCycle: billingCycle || 'monthly',
-  });
-});
+billingRoutes.post('/change-plan', offSale);
 
 // Cancel subscription - updates both Stripe and local DB
 billingRoutes.post('/cancel', async (c) => {

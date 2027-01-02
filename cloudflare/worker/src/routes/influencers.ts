@@ -7,8 +7,7 @@
 
 import { Hono } from 'hono';
 import type { Env, Variables } from '../index';
-import { sendEmail } from '../utils/email';
-import { influencerApplicationReceivedEmail, adminInfluencerApplicationEmail } from '../email-templates';
+import { offSale } from '../lib/offSale';
 
 export const influencerRoutes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -16,245 +15,21 @@ export const influencerRoutes = new Hono<{ Bindings: Env; Variables: Variables }
 // CONSTANTS
 // =============================================================================
 
-// Commission structure by tier (in cents)
-const COMMISSION_RATES = {
-  STARTER: { yearly: 1000, monthly: 200 },  // $10 yearly, $2 monthly
-  FAMILY: { yearly: 2000, monthly: 400 },   // $20 yearly, $4 monthly
-  LEGACY: { yearly: 4000, monthly: 800 },   // $40 yearly, $8 monthly
-};
-
-// Discount percentages by influencer tier
-const DISCOUNT_BY_TIER = {
-  NANO: 10,    // <1K followers
-  MICRO: 15,   // 1K-10K followers
-  MID: 20,     // 10K-100K followers
-  MACRO: 25,   // 100K-1M followers
-  MEGA: 30,    // 1M+ followers
-};
-
-// =============================================================================
-// HELPERS
-// =============================================================================
-
-function generateInfluencerCode(name: string): string {
-  const cleanName = name.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
-  const randomSuffix = Math.random().toString(36).substring(2, 4).toUpperCase();
-  return `${cleanName}${randomSuffix}`;
-}
-
-function generateLandingPageSlug(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').slice(0, 20);
-}
-
-function calculateCommission(tier: string, billingCycle: string): number {
-  const rates = COMMISSION_RATES[tier as keyof typeof COMMISSION_RATES] || COMMISSION_RATES.STARTER;
-  return billingCycle === 'yearly' ? rates.yearly : rates.monthly;
-}
-
 // =============================================================================
 // PUBLIC ROUTES (No auth required)
 // =============================================================================
 
 // Apply to become an influencer
-influencerRoutes.post('/apply', async (c) => {
-  const body = await c.req.json();
-  
-  const {
-    name, email, instagramHandle, tiktokHandle, youtubeChannel,
-    twitterHandle, websiteUrl, followerCount, niche
-  } = body;
-  
-  if (!name || !email) {
-    return c.json({ error: 'Name and email are required' }, 400);
-  }
-  
-  // Check if already applied
-  const existing = await c.env.DB.prepare(`
-    SELECT id, status FROM influencers WHERE email = ?
-  `).bind(email).first();
-  
-  if (existing) {
-    return c.json({ 
-      error: 'An application with this email already exists',
-      status: existing.status,
-    }, 400);
-  }
-  
-  // Determine tier based on follower count
-  let tier = 'MICRO';
-  if (followerCount < 1000) tier = 'NANO';
-  else if (followerCount < 10000) tier = 'MICRO';
-  else if (followerCount < 100000) tier = 'MID';
-  else if (followerCount < 1000000) tier = 'MACRO';
-  else tier = 'MEGA';
-  
-  // Generate unique discount code and landing page slug
-  let discountCode = generateInfluencerCode(name);
-  let landingPageSlug = generateLandingPageSlug(name);
-  
-  // Ensure uniqueness
-  let attempts = 0;
-  while (attempts < 10) {
-    const existingCode = await c.env.DB.prepare(`
-      SELECT id FROM influencers WHERE discount_code = ? OR landing_page_slug = ?
-    `).bind(discountCode, landingPageSlug).first();
-    
-    if (!existingCode) break;
-    discountCode = generateInfluencerCode(name);
-    landingPageSlug = generateLandingPageSlug(name) + Math.random().toString(36).substring(2, 4);
-    attempts++;
-  }
-  
-  const id = crypto.randomUUID();
-  const discountPercent = DISCOUNT_BY_TIER[tier as keyof typeof DISCOUNT_BY_TIER] || 15;
-  
-  await c.env.DB.prepare(`
-    INSERT INTO influencers (
-      id, name, email, instagram_handle, tiktok_handle, youtube_channel,
-      twitter_handle, website_url, follower_count, tier, niche,
-      discount_code, discount_percent, landing_page_slug, status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')
-  `).bind(
-    id, name, email, instagramHandle || null, tiktokHandle || null,
-    youtubeChannel || null, twitterHandle || null, websiteUrl || null,
-    followerCount || 0, tier, niche || null, discountCode, discountPercent, landingPageSlug
-  ).run();
-  
-  // Send confirmation email to applicant
-  const applicantEmail = influencerApplicationReceivedEmail(name);
-  await sendEmail(c.env, {
-    from: 'Heirloom <noreply@heirloom.blue>',
-    to: email,
-    subject: applicantEmail.subject,
-    html: applicantEmail.html,
-  }, 'influencer_application_received');
-  
-  // Send notification to admin
-  const adminEmail = adminInfluencerApplicationEmail(
-    name,
-    instagramHandle || tiktokHandle || youtubeChannel || 'N/A',
-    instagramHandle || tiktokHandle || youtubeChannel || twitterHandle || 'N/A',
-    followerCount || 0
-  );
-  await sendEmail(c.env, {
-    from: 'Heirloom <noreply@heirloom.blue>',
-    to: c.env.ADMIN_NOTIFICATION_EMAIL || 'admin@heirloom.blue',
-    subject: adminEmail.subject,
-    html: adminEmail.html,
-  }, 'admin_influencer_application');
-  
-  return c.json({
-    success: true,
-    message: 'Application submitted successfully. We will review and get back to you within 48 hours.',
-    applicationId: id,
-  });
-});
+influencerRoutes.post('/apply', offSale);
 
 // Validate influencer discount code (for checkout)
-influencerRoutes.get('/validate-code/:code', async (c) => {
-  const code = c.req.param('code')?.toUpperCase();
-  
-  const influencer = await c.env.DB.prepare(`
-    SELECT id, name, discount_code, discount_percent, status
-    FROM influencers WHERE discount_code = ? AND status = 'ACTIVE'
-  `).bind(code).first();
-  
-  if (!influencer) {
-    return c.json({ valid: false, error: 'Invalid or inactive discount code' }, 404);
-  }
-  
-  return c.json({
-    valid: true,
-    code: influencer.discount_code,
-    discountPercent: influencer.discount_percent,
-    influencerName: influencer.name,
-  });
-});
+influencerRoutes.get('/validate-code/:code', offSale);
 
 // Get influencer landing page data
-influencerRoutes.get('/landing/:slug', async (c) => {
-  const slug = c.req.param('slug')?.toLowerCase();
-  
-  const influencer = await c.env.DB.prepare(`
-    SELECT id, name, discount_code, discount_percent, niche, status
-    FROM influencers WHERE landing_page_slug = ? AND status = 'ACTIVE'
-  `).bind(slug).first();
-  
-  if (!influencer) {
-    return c.json({ error: 'Influencer not found' }, 404);
-  }
-  
-  // Track landing page visit
-  await c.env.DB.prepare(`
-    UPDATE influencers SET total_clicks = total_clicks + 1, last_activity_at = datetime('now') WHERE id = ?
-  `).bind(influencer.id).run();
-  
-  return c.json({
-    name: influencer.name,
-    discountCode: influencer.discount_code,
-    discountPercent: influencer.discount_percent,
-    niche: influencer.niche,
-  });
-});
+influencerRoutes.get('/landing/:slug', offSale);
 
 // Track conversion (called during checkout with influencer code)
-influencerRoutes.post('/track-conversion', async (c) => {
-  const body = await c.req.json();
-  const {
-    discountCode, userId, userEmail, subscriptionTier,
-    billingCycle, subscriptionValue, attributionMethod
-  } = body;
-  
-  if (!discountCode || !userEmail || !subscriptionTier) {
-    return c.json({ error: 'Missing required fields' }, 400);
-  }
-  
-  const influencer = await c.env.DB.prepare(`
-    SELECT id, commission_type, commission_rate FROM influencers 
-    WHERE discount_code = ? AND status = 'ACTIVE'
-  `).bind(discountCode.toUpperCase()).first();
-  
-  if (!influencer) {
-    return c.json({ error: 'Invalid influencer code' }, 404);
-  }
-  
-  // Calculate commission
-  let commissionAmount = calculateCommission(subscriptionTier, billingCycle);
-  if (influencer.commission_type === 'PERCENTAGE') {
-    commissionAmount = Math.round(subscriptionValue * (influencer.commission_rate as number) / 100);
-  }
-  
-  // Record the conversion
-  const id = crypto.randomUUID();
-  await c.env.DB.prepare(`
-    INSERT INTO influencer_conversions (
-      id, influencer_id, user_id, user_email, subscription_tier,
-      subscription_billing_cycle, subscription_value, commission_amount,
-      attribution_method, discount_code_used
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).bind(
-    id, influencer.id, userId || null, userEmail, subscriptionTier,
-    billingCycle, subscriptionValue, commissionAmount,
-    attributionMethod || 'DISCOUNT_CODE', discountCode.toUpperCase()
-  ).run();
-  
-  // Update influencer stats
-  await c.env.DB.prepare(`
-    UPDATE influencers SET 
-      total_conversions = total_conversions + 1,
-      total_revenue_generated = total_revenue_generated + ?,
-      total_commission_earned = total_commission_earned + ?,
-      last_activity_at = datetime('now'),
-      updated_at = datetime('now')
-    WHERE id = ?
-  `).bind(subscriptionValue, commissionAmount, influencer.id).run();
-  
-  return c.json({
-    success: true,
-    conversionId: id,
-    commissionAmount,
-  });
-});
+influencerRoutes.post('/track-conversion', offSale);
 
 // =============================================================================
 // INFLUENCER DASHBOARD ROUTES (Authenticated influencer)

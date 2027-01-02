@@ -3,6 +3,8 @@ package blue.heirloom.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.util.Base64
@@ -35,6 +37,21 @@ fun bookNames(pages: List<BookPage>): String {
 
 fun bookBy(p: BookPage): String = "${p.open.toName}, ${askedOn(p.ask.answeredAt.orEmpty())}"
 
+/** Answers a bound book needs: ANSWERS_FOR_A_BOOK on the web (lib/bookOffer.ts). */
+const val BOOK_ENOUGH = 10
+
+/** The link a code in the book opens. ref=book, as the web's codes carry: a scan of a printed code is counted, as a total and nothing more. */
+fun bookLink(p: BookPage): String = AskCrypto.link(p.ask.token, p.ask.key!!).replace("#", "?ref=book#")
+
+/**
+ * The book is set in spreads: a question has the left page to itself. The cover is page 1, a right page, so a left
+ * page is an even one. For each answer, whether one empty page goes in before its question. As lib/bookSpread.ts.
+ */
+fun blankBefore(answerPages: List<Int>): List<Boolean> {
+    var printed = 1
+    return answerPages.map { n -> (printed % 2 == 0).also { printed += (if (it) 1 else 0) + 1 + maxOf(1, n) } }
+}
+
 fun bookCount(pages: List<BookPage>): String = "${pages.size} ${if (pages.size == 1) "answer" else "answers"}"
 
 /** The cover wears the first voice in the book that left a shape. */
@@ -45,10 +62,12 @@ fun bookSpoken(p: BookPage): String = if (p.open.transcript != null) "These are 
 fun bookLeftOut(between: Int): String =
     if (between == 1) "1 answer was left out, because the person asked to keep it between you." else "$between answers were left out, because the person asked to keep them between you."
 
+const val BOOK_CODES = "Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can\u00A0listen, so mind who you give it to."
+
 /** What the book says about itself: under the cover on screen, on the last page in print. The count comes first. Pages must not be empty. */
 fun bookNotes(pages: List<BookPage>, locked: Int, between: Int): List<String> = listOfNotNull(
     "${bookCount(pages)}, collected up to ${askedOn(pages.last().ask.answeredAt.orEmpty())}.",
-    if (pages.any { it.open.hasAudio }) "Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can\u00A0listen, so mind who you give it to." else null,
+    if (pages.any { it.open.hasAudio }) BOOK_CODES else null,
     if (between > 0) bookLeftOut(between) else null,
     if (locked > 0) "$locked more ${if (locked == 1) "answer is" else "answers are"} not included: this device does not hold the key." else null,
 )
@@ -81,6 +100,9 @@ fun esc(s: String): String = buildString(s.length) {
 
 // The page as the printer cuts it, as AskBook.tsx sets it (the last page is 195mm, not the web's 196: at the full 196 this WebView spills an empty page after it): text 12 on 17pt, captions 12 on 16pt, and nothing
 // under 12pt but the page number. Every mark on it is solid ink: a grey prints as dots.
+// A spread to an answer, as the web: the question has the left page to itself and starts a third of the way down the text block
+// (11 lines of the 17pt grid, 187pt); the words start at the top of the right page. An empty page, switched on by [setBlanks],
+// carries no number. Each answer is set once more where nothing sees it, in columns one page tall, to count the pages it takes.
 // The measure is the web's to the pixel, 461px: Chrome lays the page out 589px wide less two margins of 64, and this WebView keeps the
 // page's fraction (461.44px), which let one more short word onto a line. A question is set as tight as the web sets its own (-0.008em).
 private const val CSS = """
@@ -96,8 +118,15 @@ h1, h2 { text-wrap: balance; overflow-wrap: anywhere; }
 h1 { font-size: 34pt; line-height: 38pt; letter-spacing: -0.015em; margin: 0; }
 .made { display: flex; align-items: center; gap: 8px; font-size: 18pt; line-height: 1; letter-spacing: -0.01em; margin: 0; }
 .made svg { flex: none; }
-.entry, .colophon { break-before: page; page-break-before: always; }
-h2 { font-size: 18pt; line-height: 22pt; letter-spacing: -0.008em; margin: 0 0 4pt; }
+.question, .entry, .blank, .colophon { break-before: page; page-break-before: always; }
+.question { padding-top: 187pt; }
+.blank { display: none; }
+.blank.on { display: block; height: 1pt; page: empty; }
+@page empty { @bottom-center { content: none; } }
+.measure { position: absolute; left: -10000px; top: 0; visibility: hidden; }
+.measure > div { width: 461px; height: 196mm; columns: 1; column-gap: 0; column-fill: auto; overflow: hidden; }
+@media print { .measure { display: none; } }
+h2 { font-size: 18pt; line-height: 22pt; letter-spacing: -0.008em; margin: 0; }
 .by { font-style: italic; font-size: 12pt; line-height: 16pt; margin: 0 0 10pt; }
 .text { white-space: pre-wrap; margin: 0; orphans: 4; widows: 4; }
 .said { margin-bottom: 15pt; }
@@ -111,7 +140,7 @@ h2 { font-size: 18pt; line-height: 22pt; letter-spacing: -0.008em; margin: 0 0 4
 
 /** Whose voice the cover wears, said on the last page. Null when no voice in the book left a shape. */
 fun bookCoverNote(pages: List<BookPage>): String? =
-    pages.firstOrNull { shaped(it.open.levels) != null }?.let { "The shape on the cover is ${it.open.toName}’s voice, answering the first question in this book." }
+    pages.firstOrNull { shaped(it.open.levels) != null }?.let { "The shape on the cover is ${it.open.toName}’s voice, answering the first question ${if (it === pages.first()) "" else "answered aloud "}in this book." }
 
 /**
  * The print document. [qr] turns an ask link into a data: image, so the page loads nothing.
@@ -130,25 +159,32 @@ fun bookHtml(pages: List<BookPage>, locked: Int, between: Int, fonts: String = "
     append("<h1 dir=\"auto\">").append(esc(bookNames(pages))).append("</h1></div>")
     append(made)
     append("</section>")
-    for (p in pages) {
-        append("<section class=\"entry\"><h2 dir=\"auto\">").append(esc(p.open.question)).append("</h2>")
-        append("<p class=\"by\">").append(esc(bookBy(p))).append("</p>")
-        // A spoken answer that was written down prints its words, and keeps its code beside them.
-        // As the web: 15pt under the spoken words, and no gap over the code where none were written down.
-        p.open.answerText?.let { append("<p class=\"text\" dir=\"auto\">").append(esc(it)).append("</p>") }
-        p.open.transcript?.let { append("<p class=\"text said\" dir=\"auto\">").append(esc(it)).append("</p>") }
-        val key = p.ask.key
-        if (p.open.hasAudio && key != null) {
-            append("<div class=\"listen\">").append(inkShape(p.open.levels, 132)).append("<img width=\"132\" height=\"132\" alt=\"Code that opens the recording\" src=\"")
-            append(esc(qr(AskCrypto.link(p.ask.token, key)))).append("\"><span>")
-            append(esc(bookSpoken(p))).append("<br>Scan to listen.</span></div>")
+    // The right page of a spread: who answered and when, the words, the code, and what the family said back.
+    val answers = pages.map { p ->
+        buildString {
+            append("<p class=\"by\">").append(esc(bookBy(p))).append("</p>")
+            // A spoken answer that was written down prints its words, and keeps its code beside them.
+            // As the web: 15pt under the spoken words, and no gap over the code where none were written down.
+            p.open.answerText?.let { append("<p class=\"text\" dir=\"auto\">").append(esc(it)).append("</p>") }
+            p.open.transcript?.let { append("<p class=\"text said\" dir=\"auto\">").append(esc(it)).append("</p>") }
+            if (p.open.hasAudio && p.ask.key != null) {
+                append("<div class=\"listen\">").append(inkShape(p.open.levels, 132)).append("<img width=\"132\" height=\"132\" alt=\"Code that opens the recording\" src=\"")
+                append(esc(qr(bookLink(p)))).append("\"><span>")
+                append(esc(bookSpoken(p))).append("<br>Scan to listen.</span></div>")
+            }
+            for (r in p.open.replies) {
+                val body = r.body ?: continue // spoken: there are no words to print
+                append("<p class=\"reply\" dir=\"auto\"><strong>").append(esc(r.name)).append(":</strong> ").append(esc(body)).append("</p>")
+            }
         }
-        for (r in p.open.replies) {
-            val body = r.body ?: continue // spoken: there are no words to print
-            append("<p class=\"reply\" dir=\"auto\"><strong>").append(esc(r.name)).append(":</strong> ").append(esc(body)).append("</p>")
-        }
-        append("</section>")
     }
+    pages.forEachIndexed { i, p ->
+        append("<div class=\"blank\"></div><section class=\"question\"><h2 dir=\"auto\">").append(esc(p.open.question)).append("</h2></section>")
+        append("<section class=\"entry\">").append(answers[i]).append("</section>")
+    }
+    append("<div class=\"measure\" aria-hidden=\"true\">")
+    answers.forEach { append("<div>").append(it).append("</div>") }
+    append("</div>")
     // The last page, set at its foot.
     append("<section class=\"colophon\">")
     (listOfNotNull(bookCoverNote(pages)) + bookNotes(pages, locked, between)).forEach { append("<p class=\"note\">").append(esc(it)).append("</p>") }
@@ -209,18 +245,37 @@ fun printBook(context: Context, title: String, html: String): WebView {
             // The book's own paper is asked for. The print screen offers only the papers it knows (Letter, A4 and so on),
             // so it sets the page whole, at its true size, in the middle of the sheet it chooses. Asked for nothing,
             // its preview fails on a page that sets its own size ("Sorry, that didn't work"): BookPrintTest walks it.
-            (context.getSystemService(Context.PRINT_SERVICE) as PrintManager)
-                .print(title, view.createPrintDocumentAdapter(title), PrintAttributes.Builder().setMediaSize(BOOK_PAPER).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build())
+            setBlanks(view) {
+                (context.getSystemService(Context.PRINT_SERVICE) as PrintManager)
+                    .print(title, view.createPrintDocumentAdapter(title), PrintAttributes.Builder().setMediaSize(BOOK_PAPER).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build())
+            }
         }
     }
     web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
     return web
 }
 
-/** The page the book is laid out in: no scripts, no network, no files. */
+/**
+ * Counts the pages each answer takes, as the web does, and switches on the empty page before each question that would
+ * otherwise fall on a right page. Call once the page has finished loading; [done] is given the counts, on the main thread.
+ */
+// ponytail: counted at the printed measure, as on the web; an answer ending within a line of a page's foot could
+// count one page out. If that is ever seen, set the pages in fixed boxes instead of letting the WebView break them.
+fun setBlanks(web: WebView, done: (List<Int>) -> Unit) {
+    // Measuring asks for the faces. They are in the page itself, but a count taken while one is still being read is asked for again.
+    web.evaluateJavascript("(c=>document.fonts.status=='loaded'?c:'')([...document.querySelectorAll('.measure>div')].map(e=>Math.max(1,Math.round(e.scrollWidth/e.clientWidth))).join())") { said ->
+        val counts = said.trim('"').split(',').mapNotNull { it.toIntOrNull() }
+        // Not the view's own queue: this page is never attached to a window, and that queue waits for one.
+        if (counts.isEmpty()) { Handler(Looper.getMainLooper()).postDelayed({ setBlanks(web, done) }, 50); return@evaluateJavascript }
+        val on = blankBefore(counts).withIndex().filter { it.value }.map { it.index }
+        web.evaluateJavascript("[${on.joinToString(",")}].forEach(i=>document.querySelectorAll('.blank')[i].className='blank on')") { done(counts) }
+    }
+}
+
+/** The page the book is laid out in: no network, no files, and no script of its own (its policy allows none). The app alone asks it things: see [setBlanks]. */
 fun bookPage(context: Context): WebView = WebView(context).apply {
     settings.apply {
-        javaScriptEnabled = false
+        javaScriptEnabled = true
         blockNetworkLoads = true
         allowFileAccess = false
         allowContentAccess = false

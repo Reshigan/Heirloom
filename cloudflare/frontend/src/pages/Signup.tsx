@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { usePageMeta } from '../lib/usePageMeta';
 import { safeRedirect } from '../lib/safeRedirect';
-import { billingApi } from '../services/api';
 import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
 import { signupSource } from '../lib/attribution';
@@ -11,23 +10,10 @@ import { signupSource } from '../lib/attribution';
 /**
  * Signup — one short form for everyone: first name, email, password, terms.
  * Everything else can be given later, from inside. It ends at the question
- * the visitor came to send, or at checkout when they came from a paid plan.
+ * the visitor came to send.
  */
 
 interface SignupErrors { firstName?: string; email?: string; password?: string; acceptedTerms?: string; submit?: string }
-
-/** Stripe's address for the plan picked on /pricing, or null to carry on for free. */
-async function checkoutFor(params: URLSearchParams): Promise<string | null> {
-  const tier = params.get('tier')?.toUpperCase();
-  if (params.get('redirect') || (tier !== 'FAMILY' && tier !== 'DEEP')) return null;
-  try {
-    // Some regions sell yearly plans only; asking for a monthly one there is refused.
-    const pricing: any = await billingApi.getPricing().catch(() => null);
-    const annualOnly = (pricing?.data ?? pricing)?.isAnnualOnly;
-    const billingCycle = annualOnly || params.get('cycle') === 'annual' ? 'yearly' : 'monthly';
-    return (await billingApi.checkout({ tier, billingCycle })).data.url || null;
-  } catch { return null; } // never trap a new member at a dead end: billing is in settings
-}
 
 export function Signup() {
   usePageMeta('Create your account', 'Create your account, then ask someone you love a question.');
@@ -41,7 +27,6 @@ export function Signup() {
   const [accepted, setAccepted] = useState(false);
   const [errors, setErrors] = useState<SignupErrors>({});
   const [isLoading, setIsLoading] = useState(false);
-  const paid = !searchParams.get('redirect') && /^(family|deep)$/i.test(searchParams.get('tier') ?? '');
 
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -67,8 +52,6 @@ export function Signup() {
         marketingConsentAt: null,
         source: signupSource() ?? searchParams.get('ref') ?? undefined,
       });
-      const pay = await checkoutFor(searchParams);
-      if (pay) { window.location.href = pay; return; }
       navigate(safeRedirect(searchParams.get('redirect'), '/ask'), { replace: true });
     } catch (err: any) {
       setErrors({ submit: err.response?.data?.error || 'Your account was not created. Check your connection and try again.' });
@@ -104,8 +87,8 @@ export function Signup() {
       <div className="fa-auth-col">
         <div>
           <h1 className="fa-auth-h1">Create your account</h1>
-          <p className="fa-lede" style={{ marginTop: 10 }}>{paid ? 'Then you can choose how to pay.' : 'Then your question is ready to send.'}</p>
-            {!paid && <p className="fa-note">In a chat, an answer can get buried. Here you hear it beside your question, and you can save the recording.</p>}
+          <p className="fa-lede" style={{ marginTop: 10 }}>Then your question is ready to send.</p>
+            <p className="fa-note">In a chat, an answer can get buried. Here you hear it beside your question, and you can save the recording.</p>
         </div>
         <form onSubmit={submit} noValidate style={{ display: 'grid', gap: 16 }}>
           {field('ss-name', 'First name', 'firstName', {
@@ -143,7 +126,7 @@ export function Signup() {
             {isLoading ? 'Creating your account…' : 'Create my account'}
           </button>
           {isLoading ? <ProgressHair label="This takes a few seconds." /> : null}
-          {paid ? null : <p className="fa-note">Free to start. No card needed.</p>}
+          <p className="fa-note">Asking is free. No card is asked for.</p>
         </form>
         <p className="fa-note">
           <Link className="fa-link" to={`/login?${keep}`}>I already have an account</Link>
