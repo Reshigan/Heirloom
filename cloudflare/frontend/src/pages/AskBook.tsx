@@ -1,11 +1,12 @@
 import { countVisit } from '../lib/attribution';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import qrcode from 'qrcode-generator';
 import { askApi } from '../services/api';
-import { askKeyFor, askLink, openText } from '../lib/askCrypto';
+import { askKeyFor, askLink, openText, sealText } from '../lib/askCrypto';
+import { ANSWERS_FOR_A_BOOK } from '../lib/bookOffer';
 import { RINGS, decodeShape, ringPath } from '../lib/voiceShape';
 import small from '../loom/mark/mark-small.svg?raw';
 
@@ -162,6 +163,22 @@ const CSS = `
 .ask-book-listen { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; font-size: 1.125rem; color: #3d382f; }
 .ask-book-reply { font-size: 1.125rem; line-height: 1.6; margin: 0.75rem 0 0; padding-left: 1rem; border-left: 2px solid #070d14; }
 .ask-book-note { color: #3d382f; font-size: 1.125rem; line-height: 1.6; margin: 0 0 0.75rem; }
+/* For the member only, never printed: how many answers there are, what printing means, and her words to type. */
+.ask-book-aside { border-bottom: 1px solid rgba(7, 13, 20, 0.46); padding-bottom: 1.5rem; margin-bottom: 2.5rem; }
+.ask-book-aside p { color: #070d14; font-size: 1.125rem; line-height: 1.6; margin: 0 0 0.75rem; max-width: 34rem; }
+.loom .ask-book-aside a, .loom .ask-book-words a { color: #070d14 !important; text-decoration: underline !important; text-underline-offset: 4px; }
+.loom .ask-book-aside a:focus-visible, .loom .ask-book-words a:focus-visible, .loom .ask-book-words button:focus-visible { outline: 3px solid #070d14; outline-offset: 3px; }
+.ask-book-words { margin-top: 1.5rem; padding: 1rem 0 0; border-top: 1px solid rgba(7, 13, 20, 0.46); font-size: 1.125rem; line-height: 1.5; }
+.ask-book-words label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.ask-book-words p { margin: 0 0 0.75rem; color: #3d382f; }
+.loom .ask-book-words textarea { display: block; width: 100%; box-sizing: border-box; min-height: 9rem; padding: 12px 14px !important; resize: vertical;
+  font: inherit; font-size: 1.1875rem !important; line-height: 1.55; color: #070d14 !important; caret-color: #070d14;
+  background: transparent !important; border: 2px solid #070d14 !important; border-radius: 0; }
+.loom .ask-book-words textarea:focus, .loom .ask-book-words textarea:focus-visible { outline: 3px solid #070d14 !important; outline-offset: 3px; box-shadow: none !important; }
+.ask-book-words-row { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin-top: 0.75rem; }
+.ask-book-words button { font: inherit; font-weight: 600; min-height: 48px; padding: 10px 24px; cursor: pointer; border-radius: 0; color: #f4ecdc; background: #070d14; border: 2px solid #070d14; }
+.ask-book-words button:disabled { color: #3d382f; background: transparent; border-color: #3d382f; cursor: default; }
+.ask-book-words .ask-book-said { color: #070d14; font-weight: 600; margin: 0; }
 @media print {
   /* Print only the book: the app's ambient layers and chrome stay off paper. */
   body * { visibility: hidden !important; }
@@ -174,7 +191,7 @@ const CSS = `
   /* Headings in the static Fraunces file both phones embed, so all three books set a heading to the same width.
      !important because the app's own heading rule (.loom h1) is. */
   .loom .ask-book h1, .loom .ask-book h2, .ask-book-imprint { font-family: 'Heirloom Book Display', var(--font-display, Georgia, serif) !important; font-variation-settings: normal; }
-  .ask-book-bar { display: none !important; }
+  .ask-book-bar, .ask-book-aside, .ask-book-words { display: none !important; }
   /* The app hides decoration on paper. Here the shape is the voice. */
   .ask-book svg[aria-hidden="true"] { display: block !important; }
   /* Solid ink only. */
@@ -198,7 +215,61 @@ const CSS = `
 }
 `;
 
+const MAX_WORDS = 6000; // as MAX_TRANSCRIPT in worker/src/routes/asks.ts
+
+/**
+ * Her words, typed or corrected by the member, for a spoken answer. They are
+ * sealed here with the ask's own key (lib/askCrypto, as the phone apps do) and
+ * only the sealed text is sent, so the server never holds a readable word.
+ * Nothing listens on her behalf: no speech recognition runs in the browser.
+ */
+function Words({ page, onSaved }: { page: Page; onSaved: (text: string | null) => void }) {
+  const [text, setText] = useState(page.transcript ?? '');
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const changed = text.trim() !== (page.transcript ?? '');
+  const id = `words-${page.id}`;
+  const save = async () => {
+    const key = askKeyFor(page.id);
+    if (!key) { setState('error'); return; }
+    setState('saving');
+    try {
+      const words = text.trim();
+      await askApi.saveTranscript(page.id, words ? await sealText(key, words) : null);
+      onSaved(words || null);
+      setState('saved');
+    } catch {
+      setState('error');
+    }
+  };
+  return (
+    <div className="ask-book-words">
+      <label htmlFor={id}><bdi>{page.toName}</bdi>’s words, written down</label>
+      <p id={`${id}-hint`}>
+        {page.transcript
+          ? 'Correct anything that is not what was said. '
+          : `Nothing is written down yet, so this page prints with the code alone. Listen, then type what ${page.toName} said. `}
+        <a href={page.listenUrl!} target="_blank" rel="noreferrer">Listen to the recording</a>
+      </p>
+      <textarea id={id} dir="auto" value={text} maxLength={MAX_WORDS} aria-describedby={`${id}-hint ${id}-status`}
+        onChange={(e) => { setText(e.target.value); setState('idle'); }} />
+      <div className="ask-book-words-row">
+        <button type="button" onClick={save} disabled={!changed || state === 'saving'}>
+          {state === 'saving' ? 'Saving…' : 'Save these words'}
+        </button>
+        <p id={`${id}-status`} className="ask-book-said" role={state === 'error' ? 'alert' : 'status'}>
+          {state === 'saved' ? (page.transcript ? 'Saved. They are on the page above.' : 'Removed. The page prints with the code alone.')
+            : state === 'error' ? 'That did not save. Your words are still here. Please check your connection and try again.'
+            : text.length >= MAX_WORDS - 200 ? `${text.length.toLocaleString()} of ${MAX_WORDS.toLocaleString()} characters. That is all one page can hold.`
+            : ''}
+        </p>
+      </div>
+      <p style={{ marginTop: '0.75rem', marginBottom: 0 }}>The words are encrypted on this device before they are saved. We cannot read them.</p>
+    </div>
+  );
+}
+
 export function AskBook() {
+  const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery({ queryKey: ['ask-book'], queryFn: loadPages, retry: false });
   const pages = data?.pages ?? [];
   const names = [...new Set(pages.map((p) => p.toName))];
@@ -230,10 +301,31 @@ export function AskBook() {
           <p className="ask-book-note">
             {data?.locked
               ? 'Your answered questions are encrypted, and this device does not hold their keys. Open this page on the device you asked from.'
-              : 'There are no answers yet. When someone answers a question you asked, it will appear here as a page of your book.'}
+              : 'There are no answers yet. When someone answers a question you asked, it will appear here as a page of your book. A bound book needs ten answers.'}
           </p>
         ) : (
           <>
+            <div className="ask-book-aside">
+              {pages.length < ANSWERS_FOR_A_BOOK ? (
+                <p>
+                  <strong>{pages.length} of {ANSWERS_FOR_A_BOOK} answers.</strong> A bound book needs ten.
+                  You can print these pages at home whenever you like, and that is free.
+                </p>
+              ) : (
+                <p>
+                  <strong>{pages.length} answers.</strong> That is enough for a bound book.{' '}
+                  <Link to="/book-of-answers">About the printed book</Link>
+                </p>
+              )}
+              {pages.some((p) => p.listenUrl) && (
+                <p>
+                  Before you print this, or send the file to anyone to print: each code carries the key to its recording.
+                  Whoever prints the book, and anyone who holds it afterwards, can play the recordings as well as read the pages.
+                  To switch a code off, <Link to="/ask/voices">remove that question</Link>. Its recording is then deleted for everyone, and the code plays nothing.
+                </p>
+              )}
+            </div>
+
             <section className="ask-book-cover">
               <div className="ask-book-face">
                 <InkShape levels={cover} size={360} cover />
@@ -251,13 +343,18 @@ export function AskBook() {
                 {p.listenUrl && (
                   <div className="ask-book-listen">
                     <InkShape levels={p.levels} size={132} />
-                    <Qr value={p.listenUrl} />
+                    {/* ref=book: a scan of a printed code is counted, as a total and nothing more. */}
+                    <Qr value={p.listenUrl.replace('#', '?ref=book#')} />
                     <span>{p.transcript ? `These are ${p.toName}’s spoken words.` : `${p.toName} answered this out loud.`}<br />Scan to listen.</span>
                   </div>
                 )}
                 {p.replies.filter((r) => r.body).map((r, i) => (
                   <p key={i} className="ask-book-reply"><strong>{r.name}:</strong> {r.body}</p>
                 ))}
+                {p.listenUrl && (
+                  <Words page={p} onSaved={(transcript) => queryClient.setQueryData<Awaited<ReturnType<typeof loadPages>>>(['ask-book'],
+                    (d) => d && { ...d, pages: d.pages.map((x) => (x.id === p.id ? { ...x, transcript } : x)) })} />
+                )}
               </section>
             ))}
 
