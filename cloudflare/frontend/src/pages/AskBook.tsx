@@ -1,5 +1,5 @@
 import { countVisit } from '../lib/attribution';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import qrcode from 'qrcode-generator';
 import { askApi } from '../services/api';
 import { askKeyFor, askLink, openText, sealText } from '../lib/askCrypto';
 import { ANSWERS_FOR_A_BOOK } from '../lib/bookOffer';
+import { blankBefore } from '../lib/bookSpread';
 import { RINGS, decodeShape, ringPath } from '../lib/voiceShape';
 import small from '../loom/mark/mark-small.svg?raw';
 
@@ -24,8 +25,10 @@ import small from '../loom/mark/mark-small.svg?raw';
  * This is paper, so it leaves the dark house surface on purpose: ink on the
  * paper ground, the page the size it prints at (156 x 234 mm, a 2:3 portrait),
  * and nothing that needs a screen. The cover is the shape of the first voice
- * in the book, the name under it, and the mark at the foot. Each answer starts
- * its own page, and the last page says what the book is and when it was made.
+ * in the book, the name under it, and the mark at the foot. Each answer is a
+ * spread: the question has the left page to itself, and the words and the code
+ * are on the right page facing it (lib/bookSpread.ts). The last page says what
+ * the book is and when it was made.
  *
  * Printed, everything is solid ink: a tinted hairline prints as dots. On the
  * screen the dot is the voice brown, as on the relative's page.
@@ -132,6 +135,14 @@ async function loadPages(): Promise<{ pages: Page[]; locked: number; between: nu
 // The printed body is set in the static Source Serif 4 files the Android app embeds (public/fonts, copied from
 // native/android/app/src/main/res/font), so the web and the phone break a line at the same word. Used in print only.
 const BOOK_FACES = ['12pt "Heirloom Book"', 'italic 12pt "Heirloom Book"', '600 12pt "Heirloom Book"', '18pt "Heirloom Book Display"'];
+// The type of a printed answer page. Print uses it, and so does the hidden copy that counts an answer's pages.
+const SET = (p: string) => `
+${p} { font-family: 'Heirloom Book', var(--serif, Georgia, serif); font-size: 12pt; line-height: 17pt; }
+${p} .ask-book-by, ${p} .ask-book-note, ${p} .ask-book-listen, ${p} .ask-book-reply { font-size: 12pt; line-height: 16pt; }
+${p} .ask-book-by { margin-bottom: 10pt; }
+${p} .ask-book-text { orphans: 4; widows: 4; }
+${p} .ask-book-listen { break-inside: avoid; }
+`;
 const CSS = `
 @font-face { font-family: 'Heirloom Book'; src: url('/fonts/source_serif_4.ttf') format('truetype'); font-weight: 400; font-style: normal; }
 @font-face { font-family: 'Heirloom Book'; src: url('/fonts/source_serif_4_it.ttf') format('truetype'); font-weight: 400; font-style: italic; }
@@ -156,7 +167,14 @@ const CSS = `
 .ask-book-colophon { padding-top: 3rem; }
 .ask-book-colophon .ask-book-imprint { margin-top: 2rem; }
 .ask-book h1 { font-size: clamp(2rem, 9vw, 2.75rem); line-height: 1.08; letter-spacing: -0.015em; margin: 0; }
-.ask-book-entry { padding-top: 3rem; }
+/* On a screen the pages run one under another: the question alone, then the words. */
+.ask-book-question { padding: 6rem 0 5rem; }
+.ask-book-question h2 { margin: 0; }
+.ask-book-blank { display: none; }
+/* Never seen: each answer set at the printed measure, in columns one page tall, to count the pages it takes. */
+.ask-book-measure { position: absolute; left: -10000px; top: 0; visibility: hidden; pointer-events: none; }
+.ask-book-measure > div { width: 122mm; height: 196mm; columns: 1; column-gap: 0; column-fill: auto; overflow: hidden; }
+${SET('.ask-book-measure')}
 .ask-book h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; }
 .ask-book-by { font-style: italic; color: #3d382f; margin: 0 0 1.25rem; font-size: 1.125rem; }
 .ask-book-text { white-space: pre-wrap; margin: 0; }
@@ -187,11 +205,13 @@ const CSS = `
   /* The page as the printer cuts it. Text 12 on 17pt, captions 12 on 16pt, and nothing under 12pt but the page number. */
   @page { size: 156mm 234mm; margin: 18mm 17mm 20mm; @bottom-center { content: counter(page); font-family: 'Source Serif 4 Variable', 'Source Serif 4', serif; font-variant-numeric: lining-nums; font-size: 9pt; color: #070d14; } }
   @page :first { @bottom-center { content: none; } }
-  .ask-book { position: absolute; left: 0; top: 0; width: 100%; background: none; font-family: 'Heirloom Book', var(--serif, Georgia, serif); font-size: 12pt; line-height: 17pt; }
+  /* In the normal flow, not lifted out of it: a page named in CSS (the blank page below) is only honoured there. */
+  .ask-book { width: 100%; background: none; min-height: 0; }
+  ${SET('.ask-book')}
   /* Headings in the static Fraunces file both phones embed, so all three books set a heading to the same width.
      !important because the app's own heading rule (.loom h1) is. */
   .loom .ask-book h1, .loom .ask-book h2, .ask-book-imprint { font-family: 'Heirloom Book Display', var(--font-display, Georgia, serif) !important; font-variation-settings: normal; }
-  .ask-book-bar, .ask-book-aside, .ask-book-words { display: none !important; }
+  .ask-book-bar, .ask-book-aside, .ask-book-words, .ask-book-measure { display: none !important; }
   /* The app hides decoration on paper. Here the shape is the voice. */
   .ask-book svg[aria-hidden="true"] { display: block !important; }
   /* Solid ink only. */
@@ -202,16 +222,17 @@ const CSS = `
   .ask-book-face > svg { width: 78mm; }
   .ask-book h1 { font-size: 34pt; line-height: 38pt; }
   .ask-book-imprint { font-size: 18pt; }
-  /* One answer to a page, its question at the top. */
-  .ask-book-entry, .ask-book-colophon { padding-top: 0; break-before: page; }
-  .ask-book h2 { font-size: 18pt; line-height: 22pt; margin-bottom: 4pt; }
-  .ask-book-by, .ask-book-note, .ask-book-listen, .ask-book-reply { font-size: 12pt; line-height: 16pt; }
-  .ask-book-by { margin-bottom: 10pt; }
+  /* A spread to an answer. The question has the left page to itself and starts a third of the way down the
+     text block: 11 lines of the 17pt grid, 187pt. The words start at the top of the right page. */
+  .ask-book-question, .ask-book-entry, .ask-book-blank, .ask-book-colophon { padding: 0; break-before: page; }
+  .ask-book-question { padding-top: 187pt; }
+  /* The empty right page that keeps the next question on a left page. It carries no page number. */
+  .ask-book-blank { display: block; height: 1pt; page: empty; }
+  @page empty { @bottom-center { content: none; } }
+  .ask-book h2 { font-size: 18pt; line-height: 22pt; }
   .ask-book-by, .ask-book-note, .ask-book-listen { color: #070d14; }
-  .ask-book-text { orphans: 4; widows: 4; }
   /* The last page: what the book is, set at the foot. 195mm, as the cover: at the full 196mm Chrome adds an empty page. */
   .ask-book-colophon { height: 195mm; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; }
-  .ask-book-listen { break-inside: avoid; }
 }
 `;
 
@@ -268,6 +289,28 @@ function Words({ page, onSaved }: { page: Page; onSaved: (text: string | null) =
   );
 }
 
+/** The right page of a spread: who answered and when, the words, the code, and what the family said back. */
+function Answer({ p }: { p: Page }) {
+  return (
+    <>
+      <p className="ask-book-by">{p.toName}, {day(p.answeredAt)}</p>
+      {p.answerText && <p className="ask-book-text">{p.answerText}</p>}
+      {p.transcript && <p className="ask-book-text" style={{ marginBottom: '1.25rem' }}>{p.transcript}</p>}
+      {p.listenUrl && (
+        <div className="ask-book-listen">
+          <InkShape levels={p.levels} size={132} />
+          {/* ref=book: a scan of a printed code is counted, as a total and nothing more. */}
+          <Qr value={p.listenUrl.replace('#', '?ref=book#')} />
+          <span>{p.transcript ? `These are ${p.toName}’s spoken words.` : `${p.toName} answered this out loud.`}<br />Scan to listen.</span>
+        </div>
+      )}
+      {p.replies.filter((r) => r.body).map((r, i) => (
+        <p key={i} className="ask-book-reply"><strong>{r.name}:</strong> {r.body}</p>
+      ))}
+    </>
+  );
+}
+
 export function AskBook() {
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery({ queryKey: ['ask-book'], queryFn: loadPages, retry: false });
@@ -276,8 +319,24 @@ export function AskBook() {
   // The cover wears the first voice in the book.
   const coverPage = pages.find((p) => p.levels);
   const cover = coverPage?.levels ?? null;
-  // Fetched as soon as there is a book, so they are there however the print dialog is opened.
-  useEffect(() => { if (pages.length) BOOK_FACES.forEach((f) => void document.fonts?.load(f).catch(() => {})); }, [pages.length]);
+  // The print faces are fetched as soon as there is a book, so they are there however the print dialog is opened.
+  // Then each answer's pages are counted, to know where a blank page keeps the next question on a left page.
+  // ponytail: counted on screen at the printed measure; an answer ending within a line of a page's foot could
+  // count one page out. If that is ever seen, set the pages in fixed boxes instead of letting the browser break them.
+  const measure = useRef<HTMLDivElement>(null);
+  const [blanks, setBlanks] = useState<boolean[]>([]);
+  const book = data?.pages;
+  useEffect(() => {
+    if (!book?.length) return;
+    let live = true;
+    void Promise.all(BOOK_FACES.map((f) => document.fonts?.load(f).catch(() => {}))).then(() => {
+      if (!live || !measure.current) return;
+      const counts = [...measure.current.children].map((el) => Math.max(1, Math.round(el.scrollWidth / el.clientWidth)));
+      measure.current.dataset.pages = counts.join(',');
+      setBlanks(blankBefore(counts));
+    });
+    return () => { live = false; };
+  }, [book]);
 
   return (
     <div className="ask-book">
@@ -314,7 +373,7 @@ export function AskBook() {
               ) : (
                 <p>
                   <strong>{pages.length} answers.</strong> That is enough for a bound book.{' '}
-                  <Link to="/book-of-answers">About the printed book</Link>
+                  <Link to="/book-of-answers">Ask for the printed book</Link>
                 </p>
               )}
               {pages.some((p) => p.listenUrl) && (
@@ -334,29 +393,24 @@ export function AskBook() {
               <Imprint />
             </section>
 
-            {pages.map((p) => (
-              <section key={p.id} className="ask-book-entry">
-                <h2>{p.question}</h2>
-                <p className="ask-book-by">{p.toName}, {day(p.answeredAt)}</p>
-                {p.answerText && <p className="ask-book-text">{p.answerText}</p>}
-                {p.transcript && <p className="ask-book-text" style={{ marginBottom: '1.25rem' }}>{p.transcript}</p>}
-                {p.listenUrl && (
-                  <div className="ask-book-listen">
-                    <InkShape levels={p.levels} size={132} />
-                    {/* ref=book: a scan of a printed code is counted, as a total and nothing more. */}
-                    <Qr value={p.listenUrl.replace('#', '?ref=book#')} />
-                    <span>{p.transcript ? `These are ${p.toName}’s spoken words.` : `${p.toName} answered this out loud.`}<br />Scan to listen.</span>
-                  </div>
-                )}
-                {p.replies.filter((r) => r.body).map((r, i) => (
-                  <p key={i} className="ask-book-reply"><strong>{r.name}:</strong> {r.body}</p>
-                ))}
-                {p.listenUrl && (
-                  <Words page={p} onSaved={(transcript) => queryClient.setQueryData<Awaited<ReturnType<typeof loadPages>>>(['ask-book'],
-                    (d) => d && { ...d, pages: d.pages.map((x) => (x.id === p.id ? { ...x, transcript } : x)) })} />
-                )}
-              </section>
+            {pages.map((p, i) => (
+              <Fragment key={p.id}>
+                {blanks[i] && <div className="ask-book-blank" />}
+                <section className="ask-book-question">
+                  <h2>{p.question}</h2>
+                </section>
+                <section className="ask-book-entry">
+                  <Answer p={p} />
+                  {p.listenUrl && (
+                    <Words page={p} onSaved={(transcript) => queryClient.setQueryData<Awaited<ReturnType<typeof loadPages>>>(['ask-book'],
+                      (d) => d && { ...d, pages: d.pages.map((x) => (x.id === p.id ? { ...x, transcript } : x)) })} />
+                  )}
+                </section>
+              </Fragment>
             ))}
+            <div ref={measure} className="ask-book-measure" aria-hidden="true">
+              {pages.map((p) => <div key={p.id}><Answer p={p} /></div>)}
+            </div>
 
             <section className="ask-book-colophon">
               {coverPage && (
