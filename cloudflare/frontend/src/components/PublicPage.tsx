@@ -1,37 +1,36 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { ClothShell } from '../loom/components/ClothShell';
-import { HLogo } from '../loom/components/HLogo';
-import { useAuthStore } from '../stores/authStore';
+import { SiteFoot, SiteNav, useSite } from '../site/Site';
 
 /**
  * Every public page that is not the home page or the book: one heading, one
  * column, the same header as Sign in. `doc` is the wider column for reading.
  */
 export function PublicPage({ title, sub, doc = false, children }: { title: string; sub?: ReactNode; doc?: boolean; children?: ReactNode }) {
-  const signedIn = useAuthStore((s) => s.isAuthenticated);
+  useSite();
   return (
     <ClothShell noTopbar>
-      <div className="fa-page fa-veil fa-auth">
-        <nav className="fa-wrap fa-nav" aria-label="Site">
-          <HLogo size="md" wordmark href="/" />
-          <Link className="fa-link" to={signedIn ? '/ask' : '/login'}>{signedIn ? 'Your people' : 'Sign in'}</Link>
-        </nav>
+      <div className="fa-page fa-auth site" data-sleeve={doc ? 'white' : 'pink'}>
+        <SiteNav />
         <div className={doc ? 'fa-auth-col fa-doc' : 'fa-auth-col'}>
           <h1 className="fa-auth-h1">{title}</h1>
           {sub ? <p className="fa-lede">{sub}</p> : null}
           {children}
         </div>
-        {doc ? (
-          <nav className="fa-wrap fa-foot" aria-label="About Heirloom">
-            <Link className="fa-link" to="/privacy">Privacy</Link>
-            <Link className="fa-link" to="/terms">Terms</Link>
-            <Link className="fa-link" to="/security">Security</Link>
-            <Link className="fa-link" to="/contact">Contact</Link>
-          </nav>
-        ) : null}
+        <SiteFoot />
       </div>
     </ClothShell>
+  );
+}
+
+/** The rules of the archive some members kept before questions by link. Set apart, so nobody reads them as the rules for a question. */
+export function OlderArchive({ sections }: { sections: { h: string; b: string }[] }) {
+  return (
+    <div className="site-older">
+      <h2>If you also use the older family archive</h2>
+      <p>Some members wrote entries and letters here before questions could be sent by link. These points are about those, and not about a question or its answer.</p>
+      {sections.map((s) => <section key={s.h}><h3>{s.h}</h3><p>{s.b}</p></section>)}
+    </div>
   );
 }
 

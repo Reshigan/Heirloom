@@ -1,5 +1,8 @@
 # Heirloom — Art Direction
 
+> Scope, 2 January 2027: this document rules the member screens, the relative's page and print. The public website
+> has its own design; see "The public site" in CLAUDE.md.
+
 This is the design constitution. Every visual decision answers to it.
 
 > **Current brand: The Deep.** The home surface is living deep water (ground `#070d14`), seeded by

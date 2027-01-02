@@ -6,12 +6,13 @@ import { VaultModal } from '../components/VaultModal';
 import { encryptionService } from '../services/encryptionService';
 import { ClothShell } from '../loom/components/ClothShell';
 import { ProgressHair } from '../loom/components/ProgressHair';
-import { HLogo } from '../loom/components/HLogo';
+import { SiteNav, useSite } from '../site/Site';
 import { safeRedirect } from '../lib/safeRedirect';
 import { useOpenWaterBloom } from '../loom/water/useOpenWater';
 
 // Login — a single calm centered column over the global filament backdrop.
 export function Login() {
+  useSite();
   // open water: visible drift + the memories-bloom, randomized per arrival
   useOpenWaterBloom();
   usePageMeta('Sign in', 'Sign in to Heirloom.');
@@ -51,10 +52,8 @@ export function Login() {
 
   return (
     <ClothShell noTopbar>
-      <main className="fa-page fa-veil fa-auth">
-        <nav className="fa-wrap fa-nav" aria-label="Site">
-          <HLogo size="md" wordmark href="/" />
-        </nav>
+      <main className="fa-page fa-auth site" data-sleeve="pink">
+        <SiteNav />
         <div className="fa-auth-col">
           <h1 className="fa-auth-h1">Sign in</h1>
 
