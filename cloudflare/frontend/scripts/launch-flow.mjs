@@ -150,9 +150,26 @@ await button(rose, 'See my answers').click();
 await button(rose, 'Yes, it may be printed').first().click();
 await rose.waitForTimeout(800);
 await shot(rose, '09-her-answers');
+// One taken back is not asked for again, and it is not announced. Nor is her own reply.
+const sunday = rose.locator('section').filter({ hasText: 'cook on a Sunday' });
+if (await button(sunday, 'Change this').count()) await button(sunday, 'Change this').click();
+await button(sunday, 'Take my answer back').click();
+await button(sunday, 'Yes, remove it').click();
+await rose.getByText('Chicken and yellow rice').waitFor({ state: 'detached' });
+await button(rose, 'Back').click();
+await rose.getByText('There is nothing you need to do').waitFor();
+await rose.goto(hers.split('#')[0]);
+await button(rose, 'See my answers').click();
+await button(rose, 'Yes, it may be printed').first().click();
+await rose.waitForTimeout(600);
+// The address of the page without its key can do nothing.
+const bareToken = hers.split('#')[0].split('/').pop();
+const { asks: onPage } = await (await fetch(`${API}/ask-pages/open/${bareToken}`)).json();
+assert.equal((await fetch(`${API}/ask-pages/open/${bareToken}/choice`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ askId: onPage[0].id, choice: 'remove' }) })).status, 403);
 await maya.goto(`${WEB}/ask/book?bound=1`);
 await maya.getByText('The bound book.').waitFor();
 await maya.getByText('2 answers that may be printed.').waitFor();
+assert.equal(await maya.getByText('Ben wants to know what Simba ate.').count(), 0, 'no reply she was not asked about');
 await maya.goto(`${WEB}/ask/book`);
 await maya.waitForTimeout(1200);
 await shot(maya, '10-book-screen');

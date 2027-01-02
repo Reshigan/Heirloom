@@ -20,6 +20,7 @@ import { deleteAskAudio } from '../lib/askAudio';
 import { MAX_ACCOUNT_AUDIO_BYTES } from '../routes/asks';
 import { runBackup, restoreTable } from '../crons/backup';
 import { isAskKey, newAskKey, openBytes, openText, sealBytes, sealText, hashOf } from '../../../frontend/src/lib/askCrypto';
+import { pageProof, seenAs } from '../../../frontend/src/lib/herPage';
 
 const API = 'http://localhost';
 
@@ -656,12 +657,15 @@ describe('her page', () => {
     const pageKey = newAskKey();
     const item = async (x: { id: string; key: string }) => ({ id: x.id, key: await sealText(pageKey, x.key) });
     const name = await sealText(pageKey, 'Grandma Rose');
+    const proof = await pageProof(pageKey);
+    const proofHash = await hashOf(proof);
 
-    expect((await call(null, '', { name, asks: [await item(a)] })).status).toBe(401);
-    expect((await call(member, '', { name: 'Grandma Rose', asks: [await item(a)] })).status).toBe(400);
-    expect((await call(member, '', { name, asks: [{ id: a.id, key: a.key }] })).status).toBe(400); // a readable key
-    expect((await call(member, '', { name, asks: [await item(a), await item(theirs)] })).status).toBe(400);
-    const made = await call(member, '', { name, asks: [await item(a)] });
+    expect((await call(member, '', { name, asks: [await item(a)] })).status).toBe(400); // no proof
+    expect((await call(null, '', { name, proofHash, asks: [await item(a)] })).status).toBe(401);
+    expect((await call(member, '', { name: 'Grandma Rose', proofHash, asks: [await item(a)] })).status).toBe(400);
+    expect((await call(member, '', { name, proofHash, asks: [{ id: a.id, key: a.key }] })).status).toBe(400); // a readable key
+    expect((await call(member, '', { name, proofHash, asks: [await item(a), await item(theirs)] })).status).toBe(400);
+    const made = await call(member, '', { name, proofHash, asks: [await item(a)] });
     expect(made.status).toBe(201);
     const page = ((await made.json()) as any).page as { id: string; token: string };
     expect((await call(other, `/${page.id}/asks`, { asks: [await item(theirs)] })).status).toBe(404);
@@ -678,18 +682,31 @@ describe('her page', () => {
     expect(await openText(await openText(pageKey, first.key), first.answerText)).toBe('Peaches.');
     expect(first.printOk).toBeNull();
 
-    const choose = (askId: string, choice: string, token = page.token) => call(null, `/open/${token}/choice`, { askId, choice });
+    const choose = (askId: string, choice: string, token = page.token, extra = {}) => call(null, `/open/${token}/choice`, { askId, choice, proof, ...extra });
+    const seen1 = { seen: await seenAs(first) };
     const now = async () => (await read()).asks.find((x: any) => x.id === a.id);
     expect((await choose(a.id, 'burn')).status).toBe(400);
     expect((await choose(theirs.id, 'print')).status).toBe(404);
     expect((await choose(b.id, 'print')).status).toBe(409);
-    expect((await choose(a.id, 'print')).status).toBe(200);
+    // The address alone, as a log might hold it, can do nothing. Nor can a yes to other words.
+    expect((await choose(a.id, 'remove', page.token, { proof: undefined })).status).toBe(403);
+    expect((await choose(a.id, 'remove', page.token, { proof: proofHash })).status).toBe(403);
+    expect((await choose(a.id, 'print')).status).toBe(409);
+    expect((await choose(a.id, 'print', page.token, seen1)).status).toBe(200);
     expect(await now()).toMatchObject({ printOk: true, justUs: false });
     expect((await choose(a.id, 'between')).status).toBe(200);
     expect(await now()).toMatchObject({ printOk: false, justUs: true });
 
+    // Another device that does not know of this page cannot empty it, by making one or by adding.
+    expect((await call(member, '', { name, proofHash, asks: [await item(a)] })).status).toBe(409);
+    const c3 = await createAsk(member);
+    const second = ((await (await call(member, '', { name, proofHash, asks: [await item(c3)] })).json()) as any).page;
+    await call(member, `/${second.id}/asks`, { asks: [await item(a)] });
+    expect((await read(second.token)).asks.map((x: any) => x.id)).toEqual([c3.id]);
+    expect((await read()).asks).toHaveLength(2);
+
     // The link got out: a new page takes everything, and the old link is dead.
-    const fresh = ((await (await call(member, '', { name, asks: [await item(a), await item(b)], replaces: page.id })).json()) as any).page;
+    const fresh = ((await (await call(member, '', { name, proofHash, asks: [await item(a), await item(b)], replaces: page.id })).json()) as any).page;
     expect((await call(null, `/open/${page.token}`)).status).toBe(404);
     expect((await choose(a.id, 'remove')).status).toBe(404);
     expect((await read(fresh.token)).asks).toHaveLength(2);

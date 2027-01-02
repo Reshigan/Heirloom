@@ -12,6 +12,8 @@ import { decodeShape, encodeShape } from '../lib/voiceShape';
 import { canRecord, useRecorder, type RecordProblem, type Take } from '../lib/useRecorder';
 import { dropDraft, findDraft, keepDraft } from '../lib/voiceDraft';
 import { marked, personOf, setMark } from '../lib/people';
+import { setClosed } from '../lib/askPages';
+import { sawReplies } from '../lib/herPage';
 import { savedCode } from '../lib/askBackup';
 import { opensOnPaper } from '../lib/paper';
 import { nextQuestion } from '../lib/questions';
@@ -609,6 +611,8 @@ function Mine({ room, onChanged, onGone, onNotMe }: { room: Room; onChanged: () 
   const { token, ask, words, say } = room;
   const [answering, setAnswering] = useState(false);
   const [sent, setSent] = useState(false);
+  // Everything here has now been on her screen, her own reply included: her page need not announce it.
+  useEffect(() => { sawReplies(token, ask.replies[ask.replies.length - 1]?.id); }, [token, ask.replies]);
   const last = [...ask.replies].reverse().find((r) => r.name && r.name !== ask.toName);
   return (
     <article>
@@ -711,7 +715,7 @@ function Answered({ room, onChanged, onMine }: { room: Room; onChanged: () => vo
           {asker && !died && <Next ask={ask} hard={hard} ready={Boolean(said) || heardBefore} onHard={() => {
             setHard(true); setMark('hard', token);
             // The other phones stop suggesting more too. If this does not get through, the next visit to /ask sends it.
-            void askApi.list().then(({ data }) => { const a = data.asks.find((x) => x.token === token); return a && askApi.close([a.id], 1); }).catch(() => {});
+            void askApi.list().then(({ data }) => { const a = data.asks.find((x) => x.token === token); return a && setClosed([a], 1); }).catch(() => {});
           }} />}
 
           <section className="qa-section qa-stack">

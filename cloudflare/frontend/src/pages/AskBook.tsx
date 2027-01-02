@@ -305,7 +305,7 @@ function Words({ page, onSaved }: { page: Page; onSaved: (text: string | null) =
 }
 
 /** The right page of a spread: who answered and when, the words, the code, and what the family said back. */
-function Answer({ p }: { p: Page }) {
+function Answer({ p, bound }: { p: Page; bound: boolean }) {
   return (
     <>
       {/* The voice heads its own page, and the words start level with the question they answer. */}
@@ -320,7 +320,8 @@ function Answer({ p }: { p: Page }) {
           <span>{p.transcript ? `${p.toName}’s own words, as spoken.` : `${p.toName} answered this out loud.`}<br />Scan to listen.</span>
         </div>
       )}
-      {p.replies.filter((r) => r.body).map((r, i) => (
+      {/* Not in the bound book: she was asked about her answer, not about what was said after it. */}
+      {!bound && p.replies.filter((r) => r.body).map((r, i) => (
         <p key={i} className="ask-book-reply"><strong>{r.name}:</strong> {r.body}</p>
       ))}
     </>
@@ -431,7 +432,7 @@ export function AskBook() {
                   <h2 dir="auto" className={p.question.length > 110 ? 'long' : undefined}>{p.question}</h2>
                 </section>
                 <section className={`ask-book-entry${single[i] ? ' one' : ''}`}>
-                  <Answer p={p} />
+                  <Answer p={p} bound={bound} />
                   {p.listenUrl && (
                     <Words page={p} onSaved={(transcript) => queryClient.setQueryData<Awaited<ReturnType<typeof loadPages>>>(['ask-book'],
                       (d) => d && { ...d, pages: d.pages.map((x) => (x.id === p.id ? { ...x, transcript } : x)) })} />
@@ -440,7 +441,7 @@ export function AskBook() {
               </Fragment>
             ))}
             <div ref={measure} className="ask-book-measure" aria-hidden="true">
-              {pages.map((p) => <div key={p.id}><Answer p={p} /></div>)}
+              {pages.map((p) => <div key={p.id}><Answer p={p} bound={bound} /></div>)}
             </div>
 
             <section className="ask-book-colophon">

@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS ask_pages (
   token TEXT NOT NULL UNIQUE,
   user_id TEXT NOT NULL,
   name TEXT NOT NULL,
+  -- Hash of a proof made from the page's key. The link's address alone, as a log
+  -- might hold it, must not be enough to choose or remove anything.
+  proof_hash TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_ask_pages_user ON ask_pages (user_id);

@@ -336,15 +336,15 @@ export interface SealedPageAsk {
   id: string; token: string; key: string; question: string; forName: string | null;
   answeredAt: string | null; answerText: string | null; transcript: string | null;
   hasAudio: boolean; audioType: string | null; shape: string | null; outcome: AskOutcome;
-  justUs: boolean; closed: number; printOk: boolean | null; replies: number;
+  justUs: boolean; closed: number; printOk: boolean | null; /** The newest reply's id. */ lastReply: string | null;
 }
 export const askPagesApi = {
-  list: () => api.get<{ pages: { id: string; token: string; name: string; asks: string[] }[] }>('/ask-pages'),
-  make: (page: { name: string; asks: { id: string; key: string }[]; replaces?: string }) =>
+  list: () => api.get<{ pages: { id: string; token: string; name: string; createdAt: string; asks: string[] }[] }>('/ask-pages'),
+  make: (page: { name: string; proofHash: string; asks: { id: string; key: string }[]; replaces?: string }) =>
     api.post<{ page: { id: string; token: string } }>('/ask-pages', page),
   add: (id: string, asks: { id: string; key: string }[]) => api.post(`/ask-pages/${id}/asks`, { asks }),
   open: (token: string) => api.get<{ name: string; fromName: string; asks: SealedPageAsk[] }>(`/ask-pages/open/${token}`),
-  choose: (token: string, askId: string, choice: PrintChoice) => api.post(`/ask-pages/open/${token}/choice`, { askId, choice }),
+  choose: (token: string, body: { askId: string; choice: PrintChoice; proof: string; seen: string }) => api.post(`/ask-pages/open/${token}/choice`, body),
 };
 
 export const shareApi = {

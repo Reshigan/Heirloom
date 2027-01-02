@@ -169,6 +169,7 @@ export const en = {
   herWillPrint: 'You said this may be printed.',
   herWillKeep: 'This stays between you. It will not be in the bound book.',
   herChange: 'Change this',
+  herChanged: 'The words of this answer were changed just now. Please read them again, then choose.',
   herSaving: 'Removing it…',
   herVoiceOnly: 'Nothing is written down for this one. The book would show the question, and a code that plays your voice.',
   herPaper: 'You can change your mind until a book is printed. After that, we cannot take words off the paper, and anyone holding the book can play the recordings that are still here. Removing an answer here stops its recording from playing.',

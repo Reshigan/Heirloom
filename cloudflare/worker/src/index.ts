@@ -781,7 +781,8 @@ app.post('/api/metrics/visit', async (c) => {
     const b = (await c.req.json().catch(() => ({}))) as { ref?: string; path?: string };
     const ref = typeof b.ref === 'string' && /^[a-z0-9_-]{1,32}$/i.test(b.ref) ? b.ref : '';
     const rawPath = typeof b.path === 'string' ? b.path : '/';
-    const path = (rawPath.startsWith('/') ? rawPath : '/').slice(0, 64);
+    // Never the token of a family's link: an address in a table of counts is an address that can leak.
+    const path = (rawPath.startsWith('/') ? rawPath : '/').replace(/^\/([qp])\/.*/, '/$1').slice(0, 64);
     const day = new Date().toISOString().slice(0, 10);
     await c.env.DB.prepare(
       `INSERT INTO site_visits (day, ref, path, hits) VALUES (?, ?, ?, 1)

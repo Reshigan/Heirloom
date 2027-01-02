@@ -85,7 +85,7 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
   const me = useAuthStore((s) => s.user?.firstName) || 'me';
   const news = people.filter((p) => !p.rest).flatMap((p) => p.asks).find(unheard);
   const voices = people.filter((p) => !p.rest).flatMap((p) => p.answered).filter((a) => a.hasAudio && !a.justUs);
-  const week = news ? undefined : thisWeek(people, daysSince, (a) => marked('hard', a.token));
+  const week = news ? undefined : thisWeek(people, daysSince, (a) => marked('hard', a.token) || a.closed > 0);
   const weekly = week && freshQuestion(week.asks.map((a) => a.question), personOf(week.name).relation ?? guessRelation(week.name));
   const navigate = useNavigate();
   const answers = people.reduce((n, p) => n + p.answered.length, 0);

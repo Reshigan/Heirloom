@@ -63,9 +63,11 @@ export function byPerson(asks: MyAsk[]): PersonAsks[] {
   for (const a of asks) { // newest first, as the server sends them
     const p = people.find((x) => samePerson(x.name, a.toName));
     if (p) p.asks.push(a);
-    else people.push({ name: a.toName, id: a.id, asks: [a], answered: [], rest: personOf(a.toName).rest ?? (a.closed === 2 ? 'died' : undefined), latest: a });
+    else people.push({ name: a.toName, id: a.id, asks: [a], answered: [], rest: personOf(a.toName).rest, latest: a });
   }
   for (const p of people) {
+    // Another device may have said so. What the server holds wins over a rest from asking set here.
+    if (p.asks.some((a) => a.closed === 2)) p.rest = 'died';
     p.answered = p.asks.filter((a) => a.answeredAt);
     p.latest = p.answered.find((a) => a.levels) ?? p.answered[0] ?? p.asks[0];
   }

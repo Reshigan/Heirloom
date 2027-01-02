@@ -8,6 +8,7 @@ import { ProgressHair } from '../loom/components/ProgressHair';
 import { askApi, askPagesApi, type PrintChoice } from '../services/api';
 import { askLink, isAskKey, openBytes, openText } from '../lib/askCrypto';
 import { decodeShape } from '../lib/voiceShape';
+import { hasNewReply, pageProof, seenAs } from '../lib/herPage';
 import { setMark } from '../lib/people';
 import { VoicePlayer } from '../voice/VoicePlayer';
 import { en as words, fill } from '../voice/answerWords';
@@ -30,14 +31,17 @@ interface HerAsk {
   question: string; child: string | null;
   answeredAt: string | null; text: string | null;
   hasAudio: boolean; audioType: string | null; levels: number[] | null;
-  declined: boolean; justUs: boolean; closed: number; printOk: boolean | null; replies: number;
+  /** She said no to it, or took her answer back. Asked once is enough; its own link still works. */
+  settled: boolean;
+  justUs: boolean; closed: number; printOk: boolean | null; lastReply: string | null;
+  /** Hash of what is on her screen, sent with her yes. */
+  seen: string;
 }
 interface Hers { name: string; fromName: string; asks: HerAsk[] }
 
 const get = (store: () => Storage, k: string) => { try { return store().getItem(k) ?? ''; } catch { return ''; } };
 const put = (store: () => Storage, k: string, v: string) => { try { store().setItem(k, v); } catch { /* private mode: the link is needed again */ } };
 const phone = () => localStorage;
-const seenStore = (a: HerAsk) => `ask-replies-seen:${a.token}`;
 
 export function HerPage() {
   const { token = '' } = useParams<{ token: string }>();
@@ -96,7 +100,7 @@ export function HerPage() {
             answeredAt: a.answeredAt, text: await open(a.answerText ?? a.transcript),
             hasAudio: a.hasAudio, audioType: a.audioType,
             levels: a.shape ? decodeShape(await openText(k, a.shape).catch(() => null)) : null,
-            declined: a.outcome === 'declined', justUs: a.justUs, closed: a.closed, printOk: a.printOk, replies: a.replies,
+            settled: a.outcome !== null, justUs: a.justUs, closed: a.closed, printOk: a.printOk, lastReply: a.lastReply, seen: await seenAs(a),
           };
         } catch { return null; } // one that cannot be opened must not cost her the rest
       }));
@@ -126,7 +130,7 @@ export function HerPage() {
                 <h1 role="alert" className="qa-question">{words.herNoSignal}</h1>
                 <button type="button" className="qa-btn primary" style={{ marginTop: 24 }} onClick={() => refetch()}>{words.tryAgain}</button>
               </div>
-            ) : view === 'answers' ? <Answers page={data} token={token} onBack={() => setView('now')} onChanged={() => queryClient.invalidateQueries({ queryKey: ['her-page', token] })} />
+            ) : view === 'answers' ? <Answers page={data} token={token} pageKey={key} onBack={() => setView('now')} onChanged={() => queryClient.invalidateQueries({ queryKey: ['her-page', token] })} />
               : <Now page={data} onLeave={() => put(() => sessionStorage, 'from-page', token)} onAnswers={() => setView('answers')} />}
         <footer className="qa-foot"><HLogo size="md" /></footer>
       </div>
@@ -138,15 +142,15 @@ export function HerPage() {
 function Now({ page, onAnswers, onLeave }: { page: Hers; onAnswers: () => void; onLeave: () => void }) {
   const say = (t: string, child?: string | null) => fill(t, { to: page.name, from: page.fromName, child: child ?? '' });
   const answered = page.asks.filter((a) => a.answeredAt);
-  const reply = answered.find((a) => a.closed < 2 && a.replies > Number(get(phone, seenStore(a)) || 0));
-  const next = reply ? undefined : page.asks.find((a) => !a.answeredAt && !a.declined && a.closed < 2);
+  const reply = answered.find((a) => a.closed < 2 && hasNewReply(a));
+  const next = reply ? undefined : page.asks.find((a) => !a.answeredAt && !a.settled && a.closed < 2);
   return (
     <article>
       {reply ? (
         <>
           <h1 dir="auto" className="qa-question">{say(words.herReply)}</h1>
           <p dir="auto" className="qa-quiet" style={{ margin: '14px 0 24px' }}>{say(words.herReplyTo)} {reply.question}</p>
-          <a className="qa-btn primary big" href={askLink(reply.token, reply.key)} onClick={() => { onLeave(); put(phone, seenStore(reply), String(reply.replies)); setMark('mine', reply.token); }}>{words.herOpenReply}</a>
+          <a className="qa-btn primary big" href={askLink(reply.token, reply.key)} onClick={() => { onLeave(); setMark('mine', reply.token); }}>{words.herOpenReply}</a>
         </>
       ) : next ? (
         <>
@@ -168,7 +172,7 @@ function Now({ page, onAnswers, onLeave }: { page: Hers; onAnswers: () => void; 
   );
 }
 
-function Answers({ page, token, onBack, onChanged }: { page: Hers; token: string; onBack: () => void; onChanged: () => Promise<unknown> }) {
+function Answers({ page, token, pageKey, onBack, onChanged }: { page: Hers; token: string; pageKey: string; onBack: () => void; onChanged: () => Promise<unknown> }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { document.getElementById('main-content')?.scrollTo(0, 0); heading.current?.focus({ preventScroll: true }); }, []);
   const answered = page.asks.filter((a) => a.answeredAt);
@@ -177,28 +181,32 @@ function Answers({ page, token, onBack, onChanged }: { page: Hers; token: string
       <button type="button" className="qa-btn plain" onClick={onBack}>{words.herBack}</button>
       <h1 ref={heading} tabIndex={-1} className="qa-question qa-focus" style={{ marginTop: 8 }}>{words.herAnswers}</h1>
       <p style={{ marginTop: 14 }}>{answered.length ? fill(words.herChoose, { from: page.fromName }) : words.herNone}</p>
-      {answered.map((a) => <One key={a.id} ask={a} page={page} token={token} onChanged={onChanged} />)}
+      {answered.map((a) => <One key={a.id} ask={a} page={page} token={token} pageKey={pageKey} onChanged={onChanged} />)}
       {answered.length > 0 && <p className="qa-quiet qa-section">{words.herPaper}</p>}
     </article>
   );
 }
 
 /** One answer, as it would be printed, and what she wants done with it. */
-function One({ ask, page, token, onChanged }: { ask: HerAsk; page: Hers; token: string; onChanged: () => Promise<unknown> }) {
+function One({ ask, page, token, pageKey, onChanged }: { ask: HerAsk; page: Hers; token: string; pageKey: string; onChanged: () => Promise<unknown> }) {
   const standing = ask.justUs || ask.printOk === false ? 'between' : ask.printOk ? 'print' : null;
   const [changing, setChanging] = useState(false);
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const status = useRef<HTMLParagraphElement>(null);
   const choose = async (choice: PrintChoice) => {
-    setBusy(true); setFailed(false);
+    setBusy(true); setFailed(null);
     try {
-      await askPagesApi.choose(token, ask.id, choice);
+      await askPagesApi.choose(token, { askId: ask.id, choice, proof: await pageProof(pageKey), seen: ask.seen });
       await onChanged();
       setChanging(false); setSure(false);
       requestAnimationFrame(() => status.current?.focus());
-    } catch { setFailed(true); } finally { setBusy(false); }
+    } catch (e) {
+      const changed = (e as { response?: { status?: number } }).response?.status === 409;
+      if (changed) await onChanged();
+      setFailed(changed ? words.herChanged : words.takeBackFailed);
+    } finally { setBusy(false); }
   };
   const asking = !standing || changing;
   return (
@@ -229,7 +237,7 @@ function One({ ask, page, token, onChanged }: { ask: HerAsk; page: Hers; token: 
           <button type="button" className="qa-btn plain" onClick={() => setChanging(true)}>{words.herChange}</button>
         </>
       )}
-      {failed && <p role="alert" className="qa-warn">{words.takeBackFailed}</p>}
+      {failed && <p role="alert" className="qa-warn">{failed}</p>}
     </section>
   );
 }

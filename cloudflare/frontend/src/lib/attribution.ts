@@ -22,7 +22,7 @@ export function captureRef(): void {
       navigator.sendBeacon?.(
         `${base}/metrics/visit`,
         new Blob(
-          [JSON.stringify({ ref: ref ?? localStorage.getItem(KEY) ?? '', path: window.location.pathname })],
+          [JSON.stringify({ ref: ref ?? localStorage.getItem(KEY) ?? '', path: window.location.pathname.replace(/^\/([qp])\/.*/, '/$1') })],
           { type: 'application/json' },
         ),
       );

@@ -9,7 +9,7 @@ import { askApi } from '../services/api';
 import { forgetAskKey } from '../lib/askCrypto';
 import { byPerson, day, daysSince, unheard, useAsks, voiceOf, type MyAsk } from '../lib/asks';
 import { marked, setMark, setPerson } from '../lib/people';
-import { closedFor } from '../lib/askPages';
+import { closedFor, setClosed } from '../lib/askPages';
 import { useAuthStore } from '../stores/authStore';
 import { VoicePlayer } from '../voice/VoicePlayer';
 import { VoiceShape } from '../voice/VoiceShape';
@@ -85,11 +85,11 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
   const [unsaved, setUnsaved] = useState(false);
   const rest = async (r: 'died' | 'quiet' | undefined) => {
     setPerson(name, { rest: r }); setSettling(false); setUnsaved(false); onChange();
-    if (r === 'quiet') return;
+    // A rest from asking is this member's own affair, beginning and end.
+    if (r === 'quiet' || (!r && !died)) return;
     try {
       for (const level of [0, 1, 2] as const) {
-        const ids = person.asks.filter((a) => closedFor(a) === level && a.closed !== level).map((a) => a.id);
-        if (ids.length) await askApi.close(ids, level);
+        await setClosed(person.asks.filter((a) => closedFor(a) === level && a.closed !== level), level);
       }
       await queryClient.invalidateQueries({ queryKey: ['asks'] });
     } catch { setUnsaved(true); }
