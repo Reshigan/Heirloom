@@ -1825,7 +1825,7 @@ adminRoutes.get('/analytics/ask-loop', adminAuth, async (c) => {
 // who writes to them by hand. This one is not a total: it names the member, and is read by an admin only.
 adminRoutes.get('/book-requests', adminAuth, async (c) => {
   const rows = await c.env.DB.prepare(
-    `SELECT r.id, u.email, u.first_name AS firstName, r.relative, r.copies, r.country, r.created_at AS createdAt
+    `SELECT r.id, u.email, u.first_name AS firstName, r.copies, r.country, r.created_at AS createdAt
      FROM book_requests r LEFT JOIN users u ON u.id = r.user_id ORDER BY r.created_at DESC LIMIT 500`,
   ).all();
   return c.json({ requests: rows.results });

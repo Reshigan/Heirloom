@@ -372,14 +372,12 @@ asksRoutes.post('/gift-interest', async (c) => {
 // POST /api/asks/book-request — a member with ten answers asks for the printed
 // book. Nothing is charged and nothing is ordered: the row is a note for the
 // person who writes back by email about the price, the address and payment.
-// The relative's name arrives readable on purpose, typed for that person to read.
+// It holds no relative's name: names are sealed everywhere else, so that person asks whose book it is.
 asksRoutes.post('/book-request', requireAuth, async (c) => {
   const userId = c.get('userId');
-  const b = await c.req.json().catch(() => ({})) as { relative?: unknown; copies?: unknown; country?: unknown };
+  const b = await c.req.json().catch(() => ({})) as { copies?: unknown; country?: unknown };
   const short = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
-  const relative = short(b.relative);
   const country = short(b.country);
-  if (!relative || relative.length > MAX_NAME) return c.json({ error: 'Please say whose book it is.' }, 400);
   if (!country || country.length > MAX_NAME) return c.json({ error: 'Please say which country the book would be posted to.' }, 400);
   if (!Number.isInteger(b.copies) || (b.copies as number) < 1 || (b.copies as number) > MAX_COPIES) {
     return c.json({ error: `Please choose between 1 and ${MAX_COPIES} copies.` }, 400);
@@ -394,8 +392,8 @@ asksRoutes.post('/book-request', requireAuth, async (c) => {
     return c.json({ error: 'We already have your request. Someone will write to you by email.' }, 429);
   }
 
-  await c.env.DB.prepare(`INSERT INTO book_requests (id, user_id, relative, copies, country) VALUES (?, ?, ?, ?, ?)`)
-    .bind(crypto.randomUUID(), userId, relative, b.copies as number, country).run();
+  await c.env.DB.prepare(`INSERT INTO book_requests (id, user_id, copies, country) VALUES (?, ?, ?, ?)`)
+    .bind(crypto.randomUUID(), userId, b.copies as number, country).run();
   return c.json({ success: true }, 201);
 });
 

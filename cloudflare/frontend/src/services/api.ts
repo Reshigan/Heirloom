@@ -300,7 +300,7 @@ export const askApi = {
   putBackup: (blob: string, version: number) => api.put('/asks/backup', { blob, version }),
   giftInterest: (body: { email?: string; ref?: string }) => api.post('/asks/gift-interest', body),
   /** Ask for the printed book. Nothing is charged: a person writes back by email. */
-  bookRequest: (body: { relative: string; copies: number; country: string }) => api.post('/asks/book-request', body),
+  bookRequest: (body: { copies: number; country: string }) => api.post('/asks/book-request', body),
   publicGet: (token: string) => api.get<SealedPublicAsk>(`/asks/public/${token}`, { params: { v: 2 } }),
   /** `undoHash`: hash of the secret that lets this phone, and only it, take the answer back. */
   publicAnswer: (token: string, answer: { text: string } | SealedVoice, opt: { undoHash: string; justUs: boolean; together: boolean }) => {

@@ -581,7 +581,7 @@ describe('asking for the printed book', () => {
     const want = (token: string | null, body: unknown) => SELF.fetch(`${API}/api/asks/book-request`, {
       method: 'POST', headers: token ? authed(token) : json, body: JSON.stringify(body),
     });
-    const good = { relative: '  Grandma   Rose ', copies: 2, country: 'South Africa' };
+    const good = { relative: 'Grandma Rose', copies: 2, country: '  South   Africa ' };
     expect((await want(null, good)).status).toBe(401);
 
     // Nine answers are not a book.
@@ -596,15 +596,15 @@ describe('asking for the printed book', () => {
     await env.DB!.prepare(`INSERT INTO asks (id, token, user_id, question, to_name, answered_at) VALUES (?, ?, ?, '', '', datetime('now'))`)
       .bind(crypto.randomUUID(), crypto.randomUUID(), userId).run();
 
-    for (const bad of [{ ...good, relative: ' ' }, { ...good, relative: 'x'.repeat(61) }, { ...good, copies: 0 }, { ...good, copies: 1.5 },
+    for (const bad of [{ ...good, country: 'x'.repeat(61) }, { ...good, copies: 0 }, { ...good, copies: 1.5 },
       { ...good, copies: '2' }, { ...good, copies: 21 }, { ...good, country: '' }, {}]) {
       expect((await want(member, bad)).status).toBe(400);
     }
     expect((await want(member, good)).status).toBe(201);
     const row = await env.DB!.prepare(`SELECT * FROM book_requests WHERE user_id = ?`).bind(userId).first<Record<string, unknown>>();
-    expect(row).toMatchObject({ relative: 'Grandma Rose', copies: 2, country: 'South Africa' });
-    // Only what was asked: no address, no card, no amount.
-    expect(Object.keys(row!).sort()).toEqual(['copies', 'country', 'created_at', 'id', 'relative', 'user_id']);
+    expect(row).toMatchObject({ copies: 2, country: 'South Africa' });
+    // Only what was asked: no address, no card, no amount. A relative's name is not kept even when one is sent.
+    expect(Object.keys(row!).sort()).toEqual(['copies', 'country', 'created_at', 'id', 'user_id']);
 
     // Three a day from one member, then a plain refusal.
     expect((await want(member, good)).status).toBe(201);
@@ -618,7 +618,8 @@ describe('asking for the printed book', () => {
     expect((await SELF.fetch(`${API}/api/admin/book-requests`)).status).toBe(401);
     const list = (await (await SELF.fetch(`${API}/api/admin/book-requests`, { headers: admin })).json()) as any;
     expect(list.requests).toHaveLength(3);
-    expect(list.requests[0]).toMatchObject({ relative: 'Grandma Rose', copies: 2, country: 'South Africa' });
+    expect(list.requests[0]).toMatchObject({ copies: 2, country: 'South Africa' });
+    expect(JSON.stringify(list)).not.toContain('Rose');
     expect(list.requests[0].email).toMatch(/@heirloom\.test$/);
   });
 });

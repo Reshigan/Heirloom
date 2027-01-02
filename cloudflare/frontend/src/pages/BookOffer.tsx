@@ -5,7 +5,6 @@ import { HLogo } from '../loom/components/HLogo';
 import { askApi } from '../services/api';
 import { countVisit, signupSource } from '../lib/attribution';
 import { useAuthStore } from '../stores/authStore';
-import { askKeyFor, openText } from '../lib/askCrypto';
 import { ANSWERS_FOR_A_BOOK, BOOK_PRICES, FREE_FOR_EVER, IF_WE_CLOSE, MONEY_RULES, PRICES_PUBLISHED } from '../lib/bookOffer';
 
 /**
@@ -15,8 +14,8 @@ import { ANSWERS_FOR_A_BOOK, BOOK_PRICES, FREE_FOR_EVER, IF_WE_CLOSE, MONEY_RULE
  * Nothing is charged on this page and there is no checkout: the first books are
  * sold by hand. Until the printer's costs are real it shows no number
  * (lib/bookOffer.ts) and takes an email address instead. A signed-in member
- * with ten answers can ask for the book here: whose it is, how many copies and
- * which country. That is a note to a person, who writes back by email about the
+ * with ten answers can ask for the book here: how many copies and which
+ * country (no relative's name: those stay sealed). That is a note to a person, who writes back by email about the
  * price, the address and payment. No address and no card is taken on this page.
  *
  * Words this page never uses near a price: year, plan, membership, unlock,
@@ -31,28 +30,16 @@ export function BookOffer() {
   // Every visit, not only the first page of a session (lib/attribution counts that one).
   useEffect(() => { countVisit('/book-of-answers/view'); }, []);
 
-  // Asking for the book: open to a member with ten answers. The name is the person most of them came from.
+  // Asking for the book: open to a member with ten answers. No relative's name is sent: names stay sealed.
   const myEmail = useAuthStore((s) => s.user?.email);
   const [answers, setAnswers] = useState(0);
-  const [want, setWant] = useState({ relative: '', copies: '1', country: '' });
+  const [want, setWant] = useState({ copies: '1', country: '' });
   const [asked, setAsked] = useState<'idle' | 'sending' | 'done'>('idle');
-  const [problem, setProblem] = useState<{ field?: 'relative' | 'copies' | 'country'; text: string } | null>(null);
+  const [problem, setProblem] = useState<{ field?: 'copies' | 'country'; text: string } | null>(null);
   useEffect(() => {
     if (!isAuthenticated) return;
     let live = true;
-    void askApi.list().then(async ({ data }) => {
-      const answered = data.asks.filter((a) => a.answeredAt);
-      const tally = new Map<string, number>();
-      for (const a of answered) {
-        const key = askKeyFor(a.id);
-        const name = key && await openText(key, a.toName).catch(() => null);
-        if (name) tally.set(name, (tally.get(name) ?? 0) + 1);
-      }
-      if (!live) return;
-      setAnswers(answered.length);
-      const most = [...tally].sort((x, y) => y[1] - x[1])[0]?.[0];
-      if (most) setWant((w) => (w.relative ? w : { ...w, relative: most }));
-    }).catch(() => {});
+    void askApi.list().then(({ data }) => { if (live) setAnswers(data.asks.filter((a) => a.answeredAt).length); }).catch(() => {});
     return () => { live = false; };
   }, [isAuthenticated]);
   const canAsk = isAuthenticated && answers >= ANSWERS_FOR_A_BOOK;
@@ -60,15 +47,14 @@ export function BookOffer() {
   const askForBook = async (e: React.FormEvent) => {
     e.preventDefault();
     const copies = Number(want.copies);
-    const bad = !want.relative.trim() ? { field: 'relative' as const, text: 'Please say whose book it is.' }
-      : !Number.isInteger(copies) || copies < 1 || copies > 20 ? { field: 'copies' as const, text: 'Please choose between 1 and 20 copies.' }
+    const bad = !Number.isInteger(copies) || copies < 1 || copies > 20 ? { field: 'copies' as const, text: 'Please choose between 1 and 20 copies.' }
       : !want.country.trim() ? { field: 'country' as const, text: 'Please say which country the book would be posted to.' }
       : null;
     if (bad) { setProblem(bad); document.getElementById(`book-${bad.field}`)?.focus(); return; }
     setProblem(null);
     setAsked('sending');
     try {
-      await askApi.bookRequest({ relative: want.relative.trim(), copies, country: want.country.trim() });
+      await askApi.bookRequest({ copies, country: want.country.trim() });
       setAsked('done');
     } catch (err) {
       const said = (err as { response?: { data?: { error?: unknown } } }).response?.data?.error;
@@ -76,7 +62,7 @@ export function BookOffer() {
       setAsked('idle');
     }
   };
-  const field = (name: 'relative' | 'copies' | 'country', label: string, extra: React.InputHTMLAttributes<HTMLInputElement>) => (
+  const field = (name: 'copies' | 'country', label: string, extra: React.InputHTMLAttributes<HTMLInputElement>) => (
     <div>
       <label className="fa-label" htmlFor={`book-${name}`}>{label}</label>
       <input
@@ -127,7 +113,7 @@ export function BookOffer() {
           ) : asked === 'done' ? (
             <div role="status" style={{ display: 'grid', gap: 10, maxWidth: 460 }}>
               <p style={{ margin: 0, fontSize: 18, lineHeight: 1.45, fontWeight: 600, color: 'var(--bone)' }}>
-                We have your request for <bdi>{want.relative.trim()}</bdi>’s book.
+                We have your request.
               </p>
               <p className="fa-note" style={{ color: 'var(--bone)' }}>
                 A person will write to you{myEmail ? <> at <bdi>{myEmail}</bdi></> : ' by email'} about the price, the address and payment.
@@ -138,7 +124,6 @@ export function BookOffer() {
           ) : (
             <form onSubmit={askForBook} noValidate className="fa-form">
               <p className="fa-note" style={{ color: 'var(--bone)' }}>You have {answers} answers. That is enough for a bound book.</p>
-              {field('relative', 'Whose book is it?', { type: 'text', maxLength: 60, autoComplete: 'off' })}
               {field('copies', 'How many copies?', { type: 'number', min: 1, max: 20, inputMode: 'numeric' })}
               {field('country', 'Which country would it be posted to?', { type: 'text', maxLength: 60, autoComplete: 'country-name' })}
               {problem && <p id="book-ask-err" role="alert" className="fa-error" style={{ margin: 0 }}>{problem.text}</p>}
