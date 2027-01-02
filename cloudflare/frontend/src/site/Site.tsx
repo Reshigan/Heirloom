@@ -5,6 +5,7 @@ import { RINGS, STILL, ringRadius } from '../lib/voiceShape';
 import { useAuthStore } from '../stores/authStore';
 import { CODE_PATH, CODE_SIZE } from './exampleCode';
 import './site.css';
+import './member.css';
 
 /**
  * The public site: everything a visitor sees before they are a member.
@@ -15,14 +16,25 @@ import './site.css';
  * page is a paper sleeve of one strong colour (`data-sleeve`, site.css).
  */
 
+export type Sleeve = 'pink' | 'marigold' | 'green' | 'plum' | 'white';
+const SLEEVES: Sleeve[] = ['pink', 'marigold', 'green', 'plum'];
+
+/** The sleeve a person's voice is kept in: the same colour for the same name, every time and on every device. */
+export function sleeveOf(name: string): Sleeve {
+  let h = 0;
+  for (const c of name.trim().toLocaleLowerCase()) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return SLEEVES[Math.abs(h) % SLEEVES.length];
+}
+
 /** Tells the document it is showing the site: its ground, and no water behind it (ClothBackdrop). theme-boot.js sets the same mark for the first paint. */
-export function useSite() {
+export function useSite(on = true) {
   useLayoutEffect(() => {
+    if (!on) return;
     const root = document.documentElement;
     root.setAttribute('data-site', '');
     window.dispatchEvent(new Event('hl:paper'));
     return () => { root.removeAttribute('data-site'); window.dispatchEvent(new Event('hl:paper')); };
-  }, []);
+  }, [on]);
 }
 
 // The mark's own levels (brand/mark/make.mjs): written by hand to follow the word "Heirloom", not a recording.
@@ -42,8 +54,8 @@ function groove(levels: number[], f: number): string {
 }
 
 /** A record. Its grooves are a voice: the visitor's own once they have said the question aloud, and the mark's until then. */
-export function Disc({ levels, children, still = false }: { levels?: number[] | null; children?: ReactNode; still?: boolean }) {
-  const grooves = useMemo(() => Array.from({ length: GROOVES }, (_, i) => groove(levels ?? WORD, i / (GROOVES - 1))), [levels]);
+export function Disc({ levels, children, still = false, grooves: count = GROOVES }: { levels?: number[] | null; children?: ReactNode; still?: boolean; grooves?: number }) {
+  const grooves = useMemo(() => Array.from({ length: count }, (_, i) => groove(levels ?? WORD, i / (count - 1))), [levels, count]);
   return (
     <div className="disc">
       <svg viewBox="-104 -104 208 208" aria-hidden="true">
@@ -70,6 +82,20 @@ export function SiteNav() {
   );
 }
 
+/**
+ * The two stores' own badges, unaltered. Each shows only when its link is filled in, and a link is
+ * filled in only when the app can be downloaded from it: Google Play's will be
+ * https://play.google.com/store/apps/details?id=blue.heirloom.app, and Apple gives its number when the app record is made.
+ */
+const STORES: { name: string; badge: string; width: number; url: string }[] = [
+  { name: 'Download on the App Store', badge: '/badges/app-store.svg', width: 156, url: '' },
+  { name: 'Get it on Google Play', badge: '/badges/google-play.png', width: 175, url: '' },
+];
+export function StoreBadges() {
+  const open = STORES.filter((s) => s.url);
+  return open.length ? <div className="stores">{open.map((s) => <a key={s.name} href={s.url}><img src={s.badge} alt={s.name} width={s.width} /></a>)}</div> : null;
+}
+
 export function SiteFoot() {
   return (
     <footer className="site-foot" data-sleeve="plum">
@@ -80,6 +106,7 @@ export function SiteFoot() {
             <Link key={l} className="fa-link" to={to}>{l}</Link>
           ))}
         </nav>
+        <StoreBadges />
       </div>
     </footer>
   );

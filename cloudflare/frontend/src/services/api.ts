@@ -430,7 +430,7 @@ export const settingsApi = {
     api.post('/settings/change-password', data),
   changeEmail: (data: { newEmail: string; password: string }) =>
     api.post('/settings/change-email', data),
-  deleteAccount: (password: string) => api.delete('/settings/account', { data: { password } }),
+  deleteAccount: (password: string) => api.delete('/settings/account', { data: { password, confirmation: 'DELETE' } }),
   getUploadUrl: (data: { filename: string; contentType: string }) =>
     api.post('/settings/upload-url', data),
   getNotifications: () => api.get('/settings/notifications'),

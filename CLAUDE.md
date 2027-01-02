@@ -49,7 +49,20 @@ privacy, security, password, email and invitation pages). Code: `cloudflare/fron
 - **Pictures:** `SITE=http://localhost:3000 node brand/render.mjs` cuts the home link card, the two post pictures and
   the install screenshots from the running site.
 
-Member screens and the page a relative opens are unchanged and follow the rules below.
+### Member screens (2 January 2027)
+
+People, Ask, one person, everyone together, the asker's view of an answer, Keep, You and Billing share the site's look:
+give `ClothShell` a `sleeve` (`src/site/member.css`). The constitution below now covers the older archive (`/loom/*` and its
+rooms, dark water) only; the page a relative opens, her lasting page and the printed book stay on paper.
+
+- **A person is a record in a sleeve.** `sleeveOf(name)` gives one of four colours from the name, used on the shelf and as
+  the ground of their page. The grooves are their own voice; with no voice they are plain circles (`STILL`), never invented.
+- **Calm elsewhere:** You, Keep and Billing are white; Ask is pink, as the home page. One filled button a screen.
+- **You** (`/settings`, `pages/You.tsx`) is the account page. Once `/archive` has been opened, the same address shows the
+  archive's longer `Settings.tsx`.
+- **Words:** sizes are in rem; the size chosen under You scales the root. Stronger contrast turns every light sleeve white.
+- **Store badges** (`StoreBadges` in `Site.tsx`, files in `public/badges/`, the stores' own artwork, unaltered) sit in the
+  site's foot. Each shows only once its `url` is filled in, which is when the app can be downloaded.
 
 ## Repository map
 
@@ -75,15 +88,15 @@ surface. Everything else (ask, answer, people, book, settings) sits on top of it
 4. Motion has meaning or it's removed. One curve `cubic-bezier(0.16,1,0.3,1)`; durations 180/360/720/1400ms only. The relative's answer page has no entrance motion.
 5. Outside time. If a visual move signals "this is 2026," cut it.
 
-**The dark ground** (every screen a member uses; canonical in `src/styles/globals.css`): ground `--ink #070d14`, text `--bone #f2e6d0`, amber `--warm #e0a062`. Secondary text on the ask pages and the home page is one solid colour, `#ccc3b2` (`.qa` and `.fa-page` set `--bone-dim`/`--bone-faint` to it); do not add opacity tiers of bone for text. The water is held no lighter than `#1f3a4a` in its shader. Tailwind utility classes (`text-paper`/`bg-gold`/`font-display`) read from `tailwind.config.js`, NOT globals.css: keep both in sync.
+**The dark ground** (the older archive; canonical in `src/styles/globals.css`): ground `--ink #070d14`, text `--bone #f2e6d0`, amber `--warm #e0a062`. Secondary text on the ask pages and the home page is one solid colour, `#ccc3b2` (`.qa` and `.fa-page` set `--bone-dim`/`--bone-faint` to it); do not add opacity tiers of bone for text. The water is held no lighter than `#1f3a4a` in its shader. Tailwind utility classes (`text-paper`/`bg-gold`/`font-display`) read from `tailwind.config.js`, NOT globals.css: keep both in sync.
 
-**Paper** is for the person who did not choose the product and for what prints: the page a relative opens from a message (`/q/:token`, class `qa-paper` in `src/voice/voice.css`), its link card, and the book preview (`src/pages/AskBook.tsx`). Paper `#f4ecdc`, ink `#070d14`, second ink `#3d382f`, voice brown `#8a4f1c` (the dot and the part of a voice already heard, on a screen; in print everything is ink), rule `rgba(7,13,20,0.46)` (3.1:1); the main button is filled ink with a paper label. The bottom bar (`BottomNav`) is hidden on paper routes. No water is mounted on a paper page (`src/lib/paper.ts`, `ClothBackdrop`). The asker opening their own link stays dark.
+**Paper** is for the person who did not choose the product and for what prints: the page a relative opens from a message (`/q/:token`, class `qa-paper` in `src/voice/voice.css`), its link card, and the book preview (`src/pages/AskBook.tsx`). Paper `#f4ecdc`, ink `#070d14`, second ink `#3d382f`, voice brown `#8a4f1c` (the dot and the part of a voice already heard, on a screen; in print everything is ink), rule `rgba(7,13,20,0.46)` (3.1:1); the main button is filled ink with a paper label. The bottom bar (`BottomNav`) is hidden on paper routes. No water is mounted on a paper page (`src/lib/paper.ts`, `ClothBackdrop`). The asker opening their own link sees a member screen.
 
 **The wordmark** is "Heirloom" in Fraunces 400, capital H then lowercase, tracking -0.01em, bone on dark and `#070d14` on paper, never amber or dimmed. `HLogo` draws the mark (small cut at 24px and under) and the wordmark; use it and nothing else. Fields and buttons are square with 2px lines; targets are at least 48px. Full rules: `brand/BRAND.md` sections 6 and 8.
 
 **The 10-stop natural-dye palette** (`src/loom/dye.ts`) is the family's identity system — each member
 owns a dye that travels as signal: left-margin thread (3px left-border). Dyes are signal only — no dye backgrounds, buttons, or fills.
-Held for the owner's decision. Until then the only place a dye shows is the 3px stripe beside a person. Its dye
+Held for the owner's decision. On the web a person is now shown by their sleeve; the 3px stripe beside a person remains in the iPhone and Android apps. Its dye
 is hashed off the person's name, the same on web, iPhone and Android (`personDye` in `src/loom/dye.ts`).
 
 **Anti-patterns (kill on sight):**

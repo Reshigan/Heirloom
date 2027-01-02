@@ -15,7 +15,7 @@ import { handleRadioArrowKeys } from '../hooks/useRadioArrowKeys';
 
 /** Inline status error — one shared style across every error span in this page. */
 const ERROR_STYLE: React.CSSProperties = {
-  fontSize: 15,
+  fontSize: 16,
   color: 'var(--bone)',
   margin: '0 0 10px',
 };
@@ -252,8 +252,6 @@ export function Settings() {
   const checkoutSucceeded = searchParams.get('success') === 'true';
   const checkoutCanceled = searchParams.get('canceled') === 'true';
   useLoomTheme();
-  // The Deep is water-only — the native date picker always reads in dark.
-  const resolvedScheme: 'light' | 'dark' = 'dark';
   const { textScale, setTextScale, highContrast, setHighContrast } = useDisplayPreferences();
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
@@ -443,7 +441,7 @@ export function Settings() {
   const prefs = ((notifData as any)?.preferences ?? {}) as Record<string, boolean>;
 
   return (
-    <ClothShell
+    <ClothShell sleeve="white"
       topbarLeft={<Breadcrumbs trail={[{ label: 'heirloom', to: '/loom' }, { label: 'settings' }]} />}
     >
       <style>{RESPONSIVE_CSS}</style>
@@ -452,7 +450,7 @@ export function Settings() {
           <CosmicHeader title="Settings" align="left" />
 
           {profileLoadError && !profileData && (
-            <p className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', margin: '0 0 20px' }}>
+            <p className="hl-mono" style={{ fontSize: 16, color: 'var(--bone)', margin: '0 0 20px' }}>
               Could not load settings — try refreshing
             </p>
           )}
@@ -488,7 +486,7 @@ export function Settings() {
               max={(() => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; })()}
               onChange={(e) => { setBirthDate(e.target.value); setSavedFlash(false); }}
               onClick={(e) => { try { (e.currentTarget as any).showPicker?.(); } catch {} }}
-              style={{ ...FIELD_INPUT_STYLE, colorScheme: resolvedScheme }}
+              style={{ ...FIELD_INPUT_STYLE, colorScheme: 'light' }}
             />
           </div>
           <div className="hl-fieldrow">
@@ -501,7 +499,7 @@ export function Settings() {
               style={FIELD_INPUT_STYLE}
             />
           </div>
-          <p className="hl-serif" style={{ fontSize: 15, color: 'var(--bone-dim)', margin: '10px 0 0', lineHeight: 1.6, maxWidth: '52ch' }}>
+          <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '10px 0 0', lineHeight: 1.6, maxWidth: '52ch' }}>
             Used only to tailor the Listener's prompts to your life — never shown to anyone, never required.
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, margin: '14px 0 6px', flexWrap: 'wrap' }}>
@@ -509,7 +507,7 @@ export function Settings() {
               {save.isPending ? 'Saving…' : 'Save'}
             </Verb>
             {savedFlash && (
-              <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>Saved</span>
+              <span className="hl-mono" style={{ fontSize: 16, color: 'var(--bone)' }}>Saved</span>
             )}
             {saveError && (
               <span role="alert" className="hl-mono" style={{ ...ERROR_STYLE, margin: 0 }}>{saveError}</span>
@@ -637,16 +635,6 @@ export function Settings() {
           {/* ════════ APPEARANCE ════════ */}
           <SectionLabel>Appearance</SectionLabel>
 
-          <LedgerRow
-            label="Theme"
-            hint="The Deep is deep water — it only reads one way"
-            value={
-              <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
-                Deep water
-              </span>
-            }
-          />
-
           {/* Text Size — for elderly / low-vision readers (multi-generational positioning) */}
           <LedgerRow
             label="Text Size"
@@ -770,10 +758,10 @@ export function Settings() {
                   Close
                 </button>
                 {guardianSaved && (
-                  <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>Saved</span>
+                  <span className="hl-mono" style={{ fontSize: 16, color: 'var(--bone)' }}>Saved</span>
                 )}
               </div>
-              <p className="hl-serif" style={{ fontSize: 15, color: 'var(--bone-dim)', margin: '10px 0 0', lineHeight: 1.5, maxWidth: '52ch' }}>
+              <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '10px 0 0', lineHeight: 1.5, maxWidth: '52ch' }}>
                 They receive a notification if your account goes 6+ months inactive. No access to your entries — only authority to ensure delivery.
               </p>
             </div>
@@ -825,7 +813,7 @@ export function Settings() {
                 { key: 'grace',    label: 'grace period (days)',     val: dmGrace,    set: setDmGrace,    min: 1,  max: 30,  valid: dmGraceValid,    ariaLabel: 'Grace period in days (1 to 30)' },
               ] as const).map((f) => (
                 <label key={f.key} style={{ display: 'block', marginBottom: 8 }}>
-                  <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)', display: 'block', marginBottom: 2 }}>{f.label}</span>
+                  <span className="hl-mono" style={{ fontSize: 16, color: 'var(--bone-dim)', display: 'block', marginBottom: 2 }}>{f.label}</span>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -883,7 +871,7 @@ export function Settings() {
             </div>
           )}
           {checkoutCanceled && (
-            <p className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)', margin: '0 0 16px' }}>
+            <p className="hl-mono" style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '0 0 16px' }}>
               Checkout canceled — nothing changed
             </p>
           )}

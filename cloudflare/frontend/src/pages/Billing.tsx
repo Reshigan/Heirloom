@@ -3,7 +3,6 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { billingApi } from '../services/api';
 import { ClothShell } from '../loom/components/ClothShell';
-import { Breadcrumbs } from '../loom/components/Breadcrumbs';
 import { CosmicHeader, SectionLabel, WaxSeal } from '../loom/cosmic/CosmicUI';
 import { planLabel, isPaidTier, isFounderTier, isFreeTier, isDeepTier, PLAN_LIMITS, PLAN_PRICE } from '../lib/plans';
 
@@ -27,7 +26,7 @@ const LABEL: React.CSSProperties = {
 
 const VALUE_STATIC: React.CSSProperties = {
   fontFamily: 'var(--serif)',
-  fontSize: 15,
+  fontSize: 16,
   color: 'var(--bone-dim)',
   whiteSpace: 'nowrap',
   textAlign: 'right',
@@ -105,8 +104,8 @@ export function Billing() {
   const limits = PLAN_LIMITS[currentTier?.toUpperCase()] ?? PLAN_LIMITS['STARTER'];
 
   return (
-    <ClothShell
-      topbarLeft={<Breadcrumbs trail={[{ label: 'heirloom', to: '/loom' }, { label: 'billing' }]} />}
+    <ClothShell sleeve="white"
+      topbarLeft={<Link to="/settings" className="qa-back">Back</Link>}
     >
       <style>{`
         .billing-action:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
@@ -114,12 +113,12 @@ export function Billing() {
       <div style={{ maxWidth: '46rem', margin: '0 auto', padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)' }}>
 
         {subscriptionError && (
-          <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', margin: '0 0 16px' }}>
+          <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)', margin: '0 0 16px' }}>
             Could not load subscription — try refreshing
           </p>
         )}
         {billingError && (
-          <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', margin: '0 0 16px' }}>
+          <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)', margin: '0 0 16px' }}>
             {billingError}
           </p>
         )}
@@ -164,6 +163,9 @@ export function Billing() {
           </p>
         )}
 
+        {isFreeTier(currentTier) ? (
+          <p style={NOTE}>If you paid for a plan before and need a receipt, <Link to="/contact" style={{ color: 'var(--bone)', textDecoration: 'underline' }}>write to us</Link>.</p>
+        ) : <>
         <SectionLabel>What's included</SectionLabel>
         <div>
           {limits.map(([n, u]) => (
@@ -207,7 +209,7 @@ export function Billing() {
         <p style={{ ...NOTE }}>
           If Heirloom ends, our bylaws commit the archive to a named successor non-profit and the export tooling is open-sourced on day one. The family export is always free.
         </p>
-        <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', marginTop: 12 }}>
+        <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)', marginTop: 12 }}>
           Pledge no. 0001
         </div>
 
@@ -221,6 +223,8 @@ export function Billing() {
             {portal.isPending ? 'Opening…' : 'Cancel · gentle exit'}
           </button>
         </div>
+
+        </>}
 
         <div style={{ marginTop: 64 }}>
           <WaxSeal />

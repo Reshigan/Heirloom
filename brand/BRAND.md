@@ -209,6 +209,9 @@ height across and stands half a cap height from the word. The one place the word
 
 There are two grounds, the dark one and paper, and three colours on each.
 
+> Since 2 January 2027 the web member screens use the record sleeves described under "Member screens" in CLAUDE.md.
+> What follows still holds for the iPhone and Android apps, the older archive, the relative's page and print.
+
 **The dark ground** is every screen a member uses: the home page, asking, listening, their people,
 their code.
 

@@ -2,7 +2,7 @@
    same tokens the forms already read: --ink the ground, --bone the words, --warm the main button. Doubled
    class: these come after .qa and .fa-page, which set the dark water's values on the same element. */
 html[data-site] { background: #f7b3c8; }
-.site.site, .site [data-sleeve], .site[data-sleeve] {
+html .site.site, html .site [data-sleeve], html .site[data-sleeve] {
   --plum: #34091c; --pink: #f7b3c8; --marigold: #ffc02e; --green: #0c5a45; --red: #bf2016;
   --serif: 'Hanken Grotesk Variable', system-ui, sans-serif; --font-body: var(--serif);
   --serif-display: 'Besley Variable', Georgia, serif; --font-display: var(--serif-display);
@@ -39,7 +39,7 @@ html[data-site] { background: #f7b3c8; }
 .site .qa-btn, .site .fa-btn { border-radius: 999px; font-family: var(--serif); font-weight: 700; }
 .site .qa-btn.plain { border-radius: 0; font-weight: 600; }
 .site .qa-btn.primary, .site .fa-btn, .site .qa-btn.primary.busy:disabled { background: var(--warm); border-color: var(--warm); color: var(--on-warm); }
-.loom .site.qa a.qa-btn.primary, .loom .site a.qa-btn.primary, .loom .site a.fa-btn { color: var(--on-warm) !important; text-decoration: none !important; }
+.loom.site.site .qa a.qa-btn.primary, .loom .site.qa a.qa-btn.primary, .loom .site a.qa-btn.primary, .loom .site a.fa-btn { color: var(--on-warm) !important; text-decoration: none !important; }
 .loom .site.site .qa-field, .loom .site.site :is(input, textarea).fa-input { background: var(--field) !important; border: 2px solid var(--bone) !important; border-radius: 12px !important; font-family: var(--serif) !important; }
 .site .qa-label, .site .fa-label { font-size: 1.0625rem; font-weight: 700; color: var(--bone); }
 .site .qa-choice { border-radius: 999px; }
