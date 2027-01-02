@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQueryClient } from '@tanstack/react-query';
 import { ClothShell } from '../loom/components/ClothShell';
-import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
 import { hasBackup, openBackup, savedCode, startBackup } from '../lib/askBackup';
 import { everything, saveFile } from '../lib/everything';
@@ -41,7 +40,7 @@ export function Keep() {
   const answered = data?.asks.filter((a) => a.answeredAt) ?? [];
 
   return (
-    <ClothShell topbarCenter={<HLogo size={22} />} topbarLeft={<Link to="/ask" className="qa-back">Back</Link>}>
+    <ClothShell sleeve="white" topbarLeft={<Link to="/ask" className="qa-back">Back</Link>}>
       <Helmet><title>Keep your voices safe — Heirloom</title></Helmet>
       <div className="qa qa-page">
         <h1 className="qa-question">Keep your voices safe</h1>
@@ -103,7 +102,7 @@ export function Keep() {
             {data!.locked.length > 0 && <p className="qa-warn">{data!.locked.length} more cannot be opened on this device, so {data!.locked.length === 1 ? 'it is' : 'they are'} not in the file.</p>}
           </section>
         )}
-        <p className="qa-quiet">Made memories or letters here before? <Link to="/archive">Open the older archive</Link>. Nothing in it was removed.</p>
+        <p className="qa-section qa-quiet">Made memories or letters here before? <Link to="/archive">Open the older archive</Link>. Nothing in it was removed.</p>
       </div>
     </ClothShell>
   );

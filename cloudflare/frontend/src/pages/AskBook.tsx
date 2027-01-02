@@ -154,11 +154,12 @@ const CSS = `
 @font-face { font-family: 'Heirloom Book'; src: url('/fonts/source_serif_4_semibold.ttf') format('truetype'); font-weight: 600 700; font-style: normal; }
 @font-face { font-family: 'Heirloom Book Display'; src: url('/fonts/fraunces.ttf') format('truetype'); font-weight: 400; }
 .ask-book { background: #f4ecdc; color: #070d14; min-height: 100vh; font-family: var(--serif, Georgia, serif); font-size: 1.1875rem; line-height: 1.6; }
-.ask-book-bar { display: flex; gap: 8px 24px; flex-wrap: wrap; align-items: center; padding: 16px 24px; border-bottom: 1px solid rgba(7, 13, 20, 0.28); font-size: 1.125rem; }
+.ask-book-bar { background: #0c5a45; font-family: 'Hanken Grotesk Variable', system-ui, sans-serif; display: flex; gap: 8px 24px; flex-wrap: wrap; align-items: center; padding: 16px 24px; border-bottom: 1px solid rgba(7, 13, 20, 0.28); font-size: 1.125rem; }
 .ask-book-bar a, .ask-book-bar button { display: inline-flex; align-items: center; font: inherit; min-height: 48px; cursor: pointer; border-radius: 0; }
-.loom .ask-book-bar a { color: #070d14 !important; text-decoration: underline !important; text-underline-offset: 4px; }
-.ask-book-bar button { font-weight: 600; color: #f4ecdc; background: #070d14; border: 2px solid #070d14; padding: 10px 24px; }
-.loom .ask-book-bar a:focus-visible, .loom .ask-book-bar button:focus-visible { outline: 3px solid #070d14; outline-offset: 3px; }
+.loom .ask-book-bar a { color: #fff0f3 !important; font-weight: 600; text-decoration: underline !important; text-underline-offset: 4px; }
+.ask-book-bar button { font-weight: 600; color: #34091c; background: #ffc02e; border: 0; padding: 10px 28px; }
+.loom .ask-book-bar button { border-radius: 999px; }
+.loom .ask-book-bar a:focus-visible, .loom .ask-book-bar button:focus-visible { outline: 3px solid #fff0f3; outline-offset: 3px; }
 .ask-book h1, .ask-book h2 { text-shadow: none; color: #070d14; font-family: var(--font-display, Georgia, serif); font-weight: 400; text-wrap: balance; overflow-wrap: anywhere; }
 .ask-book-sheet { max-width: 38rem; margin: 0 auto; padding: 40px 24px 96px; }
 /* The cover: one printed page, 2:3, and on screen drawn at that shape. No frame: the paper is its own edge. */

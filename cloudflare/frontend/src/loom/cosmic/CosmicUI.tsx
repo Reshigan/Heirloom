@@ -199,7 +199,7 @@ export function EntryRow({
 
 /** A group's label. */
 export function SectionLabel({ children }: { children: ReactNode; tone?: 'muted' | 'copper' }) {
-  return <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', margin: '34px 0 8px' }}>{children}</div>;
+  return <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', margin: '34px 0 8px' }}>{children}</div>;
 }
 
 /** A closed ring on the surface — the small water-native "sealed" signal.

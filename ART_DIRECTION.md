@@ -1,7 +1,7 @@
 # Heirloom — Art Direction
 
-> Scope, 2 January 2027: this document rules the member screens, the relative's page and print. The public website
-> has its own design; see "The public site" in CLAUDE.md.
+> Scope, 2 January 2027: this document rules the older archive, the relative's page and print. The public website
+> and the web member screens share another design; see "The public site" and "Member screens" in CLAUDE.md.
 
 This is the design constitution. Every visual decision answers to it.
 

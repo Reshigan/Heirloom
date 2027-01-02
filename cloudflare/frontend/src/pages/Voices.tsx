@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQueryClient } from '@tanstack/react-query';
 import { ClothShell } from '../loom/components/ClothShell';
-import { HLogo } from '../loom/components/HLogo';
+import { sleeveOf } from '../site/Site';
 import { ProgressHair } from '../loom/components/ProgressHair';
 import { askApi } from '../services/api';
 import { forgetAskKey } from '../lib/askCrypto';
@@ -34,7 +34,7 @@ export function Voices() {
   const people = byPerson(data?.asks ?? []);
   const person = id ? people.find((p) => p.asks.some((a) => a.id === id)) : null;
   return (
-    <ClothShell topbarCenter={<HLogo size={22} />} topbarLeft={<Link to="/ask" className="qa-back">Back</Link>}>
+    <ClothShell sleeve={person ? sleeveOf(person.name) : id ? 'white' : 'marigold'} topbarLeft={<Link to="/ask" className="qa-back">Back</Link>}>
       <Helmet><title>Voices — Heirloom</title></Helmet>
       <div className="qa qa-page">
         {isLoading ? <div style={{ paddingTop: '16vh' }}><ProgressHair /></div>
@@ -56,11 +56,11 @@ function Everyone({ asks }: { asks: MyAsk[] }) {
   const list = useMemo(() => asks.filter((a) => a.hasAudio && !a.justUs).sort((a, b) => (a.answeredAt! < b.answeredAt! ? -1 : 1)), [asks]);
   const [at, setAt] = useState(0);
   const now = list[at] ?? list[0];
-  if (!now) return <p style={{ paddingTop: '16vh', textAlign: 'center' }}>When people answer aloud, you can hear them together here.</p>;
+  if (!now) return <div className="qa-stack"><h1 className="qa-question">Everyone together</h1><p>When people answer aloud, you can hear them together here.</p><Link to="/ask/new" className="qa-btn primary">Ask a question</Link></div>;
   return (
     <div className="qa-stack">
-      <h1 className="qa-h2" style={{ textAlign: 'center' }}>Everyone together</h1>
-      <div style={{ textAlign: 'center' }} aria-live="polite">
+      <h1 className="qa-h2">Everyone together</h1>
+      <div aria-live="polite">
         <p dir="auto" className="qa-name" style={{ fontFamily: 'var(--font-display)' }}>{now.toName}</p>
         <p dir="auto" style={{ marginTop: 10 }}>{now.question}</p>
       </div>
@@ -128,13 +128,12 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
 
   return (
     <article>
-      <h1 dir="auto" className="qa-name" style={{ textAlign: 'center', marginBottom: 12 }}>{name}</h1>
-      {spoken.length > 1 ? <VoicePlayer items={[...spoken].reverse().map(voiceOf)} primary={!died} play={`Hear all ${spoken.length}`} halt="Pause" {...WORDS} />
-        : !answered.length && <VoiceShape levels={null} />}
+      <h1 dir="auto" className="qa-name" style={{ marginBottom: 20 }}>{name}</h1>
+      {spoken.length > 1 ? <VoicePlayer items={[...spoken].reverse().map(voiceOf)} primary={!died} play={`Hear all ${spoken.length}`} halt="Pause" {...WORDS} /> : null}
 
       {answered.map((a) => (
         <section key={a.id} className={spoken.length > 1 || a !== answered[0] ? 'qa-section' : undefined} style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
-          <VoiceShape levels={a.levels} small />
+          {a.hasAudio && <VoiceShape levels={a.levels} small />}
           <div style={{ minWidth: 0, flex: 1 }}>
             <h2 dir="auto" className="qa-h2">{a.question}</h2>
             <p className="qa-quiet" style={{ marginTop: 4 }}>

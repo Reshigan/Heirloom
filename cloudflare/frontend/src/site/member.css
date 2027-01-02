@@ -1,0 +1,80 @@
+/* A member's own screens (ClothShell `sleeve`), in the site's look. Calmer than the site: one sleeve a screen,
+   smaller headings, and the strong colour is the people. The older archive keeps the dark water. */
+.member.member { font-size: 1.1875rem; min-height: 0; }
+.site.site[data-sleeve='plum'], .site.site [data-sleeve='plum'] { --disc: #190310; }
+.member .hl-topbar { background: var(--ink) !important; border-bottom-color: transparent !important; padding-inline: max(var(--page-pad-x), env(safe-area-inset-left, 0px)) !important; }
+.member .qa { color: var(--bone); font-family: var(--serif); --bone-dim: inherit; --bone-faint: inherit; }
+.member .qa-page { max-width: 42rem; padding-top: clamp(12px, 3vw, 32px); }
+.site.member h1 { font-weight: 800 !important; font-size: clamp(2.25rem, 9vw, 3.5rem); line-height: 1.02; }
+.site.member h1.qa-name, .member .qa-name { font-weight: 800; font-size: clamp(2.25rem, 11.2vw, 5rem); line-height: 0.98; letter-spacing: -0.035em; }
+.site.member h1 > span:not(.qa-name) { font-weight: 500; letter-spacing: 0; }
+.site.member h2 { font-weight: 700; font-size: clamp(1.5rem, 5.4vw, 1.875rem); line-height: 1.14; letter-spacing: -0.02em; }
+.site.member h1.qa-h2 { font-size: clamp(1.5rem, 5.4vw, 1.875rem); line-height: 1.14; }
+.member .qa p > a, .member .qa-quiet > a { color: var(--bone) !important; text-decoration: underline !important; text-underline-offset: 4px; font-weight: 600; }
+.loom.member .hl-topbar a.qa-back { text-decoration: underline !important; text-underline-offset: 4px; font-weight: 600; font-size: 1.125rem; }
+.loom.member .qa a.qa-btn.plain, .member .qa-btn.plain { text-align: left; }
+.member .qa p.qa-section { margin-top: 40px; }
+.loom.member .qa .qa-tick input[type='checkbox'], .loom.member .qa .qa-tick input[type='checkbox']:checked { background: #fff; border-radius: 5px; box-shadow: none; }
+.loom.member .qa .qa-tick input[type='checkbox']::before { content: ''; width: 14px; height: 7px; margin-top: -4px; border: solid #34091c; border-width: 0 0 3px 3px; transform: rotate(-45deg); opacity: 0; }
+.loom.member .qa .qa-tick input[type='checkbox']:checked::before { opacity: 1; }
+.member .qa-section { border-top-width: 2px; border-top-color: var(--rule); }
+.member .qa-code { font-weight: 700; }
+.member .qa-shape:not(.small) { max-width: min(380px, 42vh); }
+.member .progress-hair { --rule: color-mix(in srgb, var(--bone) 30%, transparent); }
+
+/* The bar at the foot, on every screen that is not the dark archive. */
+html[data-site] nav[aria-label='Main'] { --ink: #34091c; --bone: #ffc02e; --nav-idle: #ffe3ea; --rule: #34091c; --serif: 'Hanken Grotesk Variable', system-ui, sans-serif; font-weight: 600; }
+
+/* Your people: each one's record, in its sleeve. */
+.member .shelf-page { max-width: 1120px; }
+.shelf { list-style: none; margin: 24px 0 32px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(150px, 22%)), 1fr)); gap: 16px; }
+.shelf > li:only-child { grid-column: 1 / -1; max-width: 420px; }
+.loom .shelf a.shelf-sleeve { position: relative; display: flex; flex-direction: column; gap: 4px; aspect-ratio: 1; padding: 16px; box-sizing: border-box; overflow: hidden; border-radius: 4px; background: var(--ink); color: var(--bone) !important; text-decoration: none !important; }
+.shelf-name { font-family: var(--serif-display); font-weight: 800; font-size: clamp(1.2rem, 5.2vw, 1.75rem); line-height: 1.04; letter-spacing: -0.025em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-bottom: 0.08em; }
+.shelf-name.long { font-size: 1.0625rem; line-height: 1.1; }
+.shelf-says { font-size: 1rem; line-height: 1.25; font-weight: 600; }
+.shelf-disc { position: absolute; width: 92%; left: 40%; top: 56%; }
+.shelf-disc .disc-groove { stroke-width: 1.5; }
+@media (hover: hover) and (pointer: fine) { .shelf-disc { transition: transform 360ms var(--ease); } .shelf a:hover .shelf-disc { transform: translate(-5%, -6%) rotate(-24deg); } }
+@media (prefers-reduced-motion: reduce) { .shelf-disc { transition: none; } }
+@media (min-width: 700px) { .shelf-do { max-width: 26rem; } }
+
+/* An answer nobody has heard yet. It is the whole top of the screen. */
+.news { position: relative; overflow: hidden; margin: calc(-1 * clamp(12px, 3vw, 32px)) calc(50% - 50vw) 36px; padding: 28px max(var(--page-pad-x), calc(50vw - 560px + var(--page-pad-x))) 0; }
+.news-disc { width: min(88vw, 420px); margin: 28px auto -44%; }
+@media (min-width: 900px) {
+  .news { min-height: 420px; display: grid; align-items: center; padding-block: 40px; }
+  .news > .qa-stack { width: 46%; }
+  .news-disc { position: absolute; margin: 0; width: 640px; left: 54%; top: -60px; }
+}
+
+/* You. */
+.you-links { display: grid; justify-items: start; }
+.you-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--rule); padding: 8px 0; }
+.you-row:last-child { border-bottom: 0; }
+.you-row > div { min-width: 0; display: grid; gap: 2px; }
+.you-row span { overflow-wrap: anywhere; color: var(--bone-dim); font-size: 1.0625rem; }
+.you-row .qa-btn { flex: none; font-weight: 600; }
+.you-form { border: 2px solid var(--bone); border-radius: 12px; padding: 20px; }
+
+.stores { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.stores a { display: inline-flex; min-height: 48px; align-items: center; }
+
+/* Stronger contrast, chosen under You: black on white, and no colour a word has to be read on. */
+.loom.site.site[data-contrast='true'], .loom[data-contrast='true'] .site.site, .loom.site[data-contrast='true'] [data-sleeve] { --ink: #fff; --bone: #000; --bone-dim: #000; --bone-faint: #000; --field: #fff; --warm: #8f0f08; --warm-bright: #6d0a05; --on-warm: #fff; --rule: #000; }
+
+/* On a dark sleeve, red cannot be told from the ground. */
+.site :is([data-sleeve='green'], [data-sleeve='plum']), .site:is([data-sleeve='green'], [data-sleeve='plum']) { --alert: #ffd15f; --on-alert: #34091c; }
+.loom .site.site :is(.qa-field, .fa-input)[aria-invalid='true'], .loom.site.site :is(.qa-field, .fa-input)[aria-invalid='true'] { border-color: var(--alert, var(--red)) !important; }
+.site :is(.qa-warn, .fa-error)::before { background: var(--alert, var(--red)); color: var(--on-alert, #fff); }
+
+/* The size of the words, chosen under You. Every size here is in rem, so the root carries it. */
+html[data-site]:has(.loom[data-text-scale='80']) { font-size: 90%; }
+html[data-site]:has(.loom[data-text-scale='120']) { font-size: 115%; }
+html[data-site]:has(.loom[data-text-scale='140']) { font-size: 130%; }
+html[data-site]:has(.loom[data-text-scale='160']) { font-size: 150%; }
+
+/* The archive's longer settings page, on the same white: its labels and its date field were set for dark water. */
+.member.member { --text-warm: var(--bone); }
+.loom.site.member input[type='date'] { color: var(--bone) !important; color-scheme: light; }
+.loom.site.member input[type='date']::-webkit-datetime-edit, .loom.site.member input[type='date']::-webkit-datetime-edit-fields-wrapper, .loom.site.member input[type='date']::-webkit-datetime-edit-text, .loom.site.member input[type='date']:is(*)::-webkit-datetime-edit-year-field, .loom.site.member input[type='date']::-webkit-datetime-edit-month-field, .loom.site.member input[type='date']::-webkit-datetime-edit-day-field { color: var(--bone) !important; -webkit-text-fill-color: var(--bone); }

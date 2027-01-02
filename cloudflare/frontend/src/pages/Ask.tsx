@@ -7,18 +7,17 @@ import { HLogo } from '../loom/components/HLogo';
 import { ProgressHair } from '../loom/components/ProgressHair';
 import { askApi } from '../services/api';
 import { askLink, newAskKey, rememberAskKey, sealBytes, sealText } from '../lib/askCrypto';
-import { dyeVar, personDye } from '../loom/dye';
+import { Disc, sleeveOf } from '../site/Site';
 import { byPerson, day, daysSince, unheard, useAsks, type PersonAsks } from '../lib/asks';
 import { dropOrigin, origin } from '../lib/attribution';
 import { dropFirstAsk, leaveFirstAsk, readFirstAsk } from '../lib/firstAsk';
 import { marked, personOf, setMark } from '../lib/people';
 import { freshQuestion, guessRelation, thisWeek } from '../lib/questions';
 import { savedCode } from '../lib/askBackup';
-import { encodeShape } from '../lib/voiceShape';
+import { STILL, encodeShape } from '../lib/voiceShape';
 import type { Take } from '../lib/useRecorder';
 import { useAuthStore } from '../stores/authStore';
 import { SayIt } from '../voice/Recorder';
-import { VoiceShape } from '../voice/VoiceShape';
 import { HEADLINE, WhoAndWhat, missing, type Missing } from '../voice/WhoAndWhat';
 import { ShareAsk, TellMe, askMessage } from '../voice/ShareAsk';
 import '../voice/voice.css';
@@ -50,10 +49,10 @@ export function Ask() {
   // link and all, the moment the first question is saved.
   if (nobody && !composing) return <Navigate to="/ask/new" replace />;
   return (
-    <ClothShell topbarCenter={<HLogo size={22} />}
-      topbarLeft={composing && !nobody ? <Link to="/ask" className="qa-back">Back</Link> : undefined}>
+    <ClothShell sleeve={composing || nobody ? 'pink' : 'white'}
+      topbarLeft={composing && !nobody ? <Link to="/ask" className="qa-back">Back</Link> : <HLogo size={22} />}>
       <Helmet><title>{composing || nobody ? 'Ask a question' : 'Your people'} — Heirloom</title></Helmet>
-      <div className="qa qa-page">
+      <div className={`qa qa-page${composing || nobody ? '' : ' shelf-page'}`}>
         {composing || nobody ? <Compose people={people} />
           : isLoading ? <div style={{ paddingTop: '16vh' }}><ProgressHair /></div>
             : isError ? (
@@ -71,7 +70,7 @@ export function Ask() {
 export function standing(p: PersonAsks): string {
   const n = p.answered.length;
   if (p.rest === 'died') return n ? `${n} ${n === 1 ? 'answer' : 'answers'}, kept` : 'Kept here';
-  if (p.asks.some(unheard)) return 'A new answer to hear';
+  if (p.asks.some(unheard)) return 'A new answer';
   const open = p.asks.find((a) => !a.answeredAt);
   if (open && open === p.asks[0] && !p.rest) {
     if (open.outcome === 'declined') return 'Would rather not answer the last one';
@@ -95,12 +94,14 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
   return (
     <>
       {news && (
-        <section className="qa-stack qa-rise" style={{ marginBottom: 44 }}>
-          <VoiceShape levels={news.levels} />
-          <h1 className="qa-name" style={{ textAlign: 'center' }}><bdi>{news.toName}</bdi> answered</h1>
-          <p dir="auto" style={{ textAlign: 'center' }}>{news.question}</p>
-          <a className="qa-btn primary" href={news.url}>{news.hasAudio ? 'Listen' : 'Read it'}</a>
-          <p className="qa-quiet" style={{ textAlign: 'center' }}>Kept. You can {news.hasAudio ? 'hear' : 'read'} it any time.</p>
+        <section className="news" data-sleeve={sleeveOf(news.toName)}>
+          <div className="qa-stack">
+            <h1 className="qa-name"><bdi>{news.toName}</bdi> answered</h1>
+            <p dir="auto" className="site-lede">{news.question}</p>
+            <a className="qa-btn primary" href={news.url}>{news.hasAudio ? 'Listen' : 'Read it'}</a>
+            <p className="qa-quiet">Kept. You can {news.hasAudio ? 'hear' : 'read'} it any time.</p>
+          </div>
+          <div className="news-disc" aria-hidden="true"><Disc levels={news.levels ?? STILL} /></div>
         </section>
       )}
       {unsent && (
@@ -111,16 +112,14 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
         </section>
       )}
       {news ? <h2 className="qa-h2">Your people</h2> : <h1 className="qa-question">Your people</h1>}
-      <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 28px' }}>
+      <ul className="shelf">
         {people.map((p) => (
           <li key={p.id}>
-            {/* Their dye, as a thread beside the name: the same colour for this person on every device. */}
-            <Link to={`/ask/voices/${p.id}`} className="qa-person" style={p.answered.length ? { borderLeft: `3px solid ${dyeVar(personDye(p.name))}`, paddingLeft: 14 } : undefined}>
-              <VoiceShape levels={p.latest.levels} small />
-              <span style={{ minWidth: 0 }}>
-                <span dir="auto" style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: 28, lineHeight: 1.15, overflowWrap: 'anywhere', textAlign: 'left' }}>{p.name}</span>
-                <span className="qa-quiet">{standing(p)}</span>
-              </span>
+            {/* Their record in its sleeve. Nobody's voice yet: the grooves are plain circles. */}
+            <Link to={`/ask/voices/${p.id}`} className="shelf-sleeve" data-sleeve={sleeveOf(p.name)}>
+              <span dir="auto" className={`shelf-name${p.name.length > 16 ? ' long' : ''}`}>{p.name}</span>
+              <span className="shelf-says">{standing(p)}</span>
+              <span className="shelf-disc" aria-hidden="true"><Disc still grooves={9} levels={p.latest.levels ?? STILL} /></span>
             </Link>
           </li>
         ))}
@@ -138,7 +137,7 @@ function Home({ people, locked }: { people: PersonAsks[]; locked: number }) {
           <button type="button" className="qa-btn" onClick={() => void leaveFirstAsk({ toName: week.name, question: weekly, take: null }).then(() => navigate('/ask/new'))}><span>Ask <bdi>{week.name}</bdi> this</span></button>
         </section>
       )}
-      <div className="qa-stack">
+      <div className="qa-stack shelf-do">
         <Link to="/ask/new" className={`qa-btn${news ? '' : ' primary'}`}>Ask a question</Link>
         {voices.length > 1 && <Link to="/ask/voices" className="qa-btn">Hear everyone together</Link>}
         {answers > 0 && <Link to="/ask/book" className="qa-btn">Make a book of the answers</Link>}

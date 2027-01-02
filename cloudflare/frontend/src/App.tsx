@@ -41,6 +41,7 @@ const Capture = lazy(() => import('./pages/Capture').then(m => ({ default: m.Cap
 const PhotoQuick = lazy(() => import('./pages/PhotoQuick').then(m => ({ default: m.PhotoQuick })));
 const Family = lazy(() => import('./pages/Family').then(m => ({ default: m.Family })));
 const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
+const You = lazy(() => import('./pages/You').then(m => ({ default: m.You })));
 const Billing = lazy(() => import('./pages/Billing').then(m => ({ default: m.Billing })));
 const Letters = lazy(() => import('./pages/Letters').then(m => ({ default: m.Letters })));
 const AdminLogin = lazy(() => import('./pages/AdminLogin').then(m => ({ default: m.AdminLogin })));
@@ -148,10 +149,18 @@ const ARCHIVE = 'heirloom:archive';
 function OneProduct({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const { isAuthenticated } = useAuthStore();
-  if (pathname === '/archive') { try { localStorage.setItem(ARCHIVE, '1'); } catch { /* private mode */ } return <Navigate to="/loom" replace />; }
+  if (pathname === '/archive') { try { localStorage.setItem(ARCHIVE, '1'); } catch { /* private mode */ } return <Navigate to="/loom/profile" replace />; }
   let open = false; try { open = localStorage.getItem(ARCHIVE) === '1'; } catch { /* private mode */ }
+  // Help for the older archive is about the older archive. Everybody else writes to a person.
+  if (!open && pathname === '/help') return <Navigate to="/contact" replace />;
   if (!open && !isKept(pathname)) return <Navigate to={isAuthenticated ? '/ask' : '/'} replace />;
   return <>{children}</>;
+}
+
+/** The account page of today, unless this member has opened the older archive, whose settings are more. */
+function MySettings() {
+  let open = false; try { open = localStorage.getItem(ARCHIVE) === '1'; } catch { /* private mode */ }
+  return open ? <Settings /> : <You />;
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -493,7 +502,7 @@ export default function App() {
             path="/settings"
             element={
               <ProtectedRoute>
-                <Settings />
+                <MySettings />
               </ProtectedRoute>
             }
           />

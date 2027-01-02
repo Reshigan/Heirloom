@@ -15,7 +15,7 @@ const NAV = [
   { label: 'People',  href: '/ask' },
   { label: 'Ask',     href: '/ask/new' },
   { label: 'Book',    href: '/ask/book' },
-  { label: 'You',     href: '/loom/profile' },
+  { label: 'You',     href: '/settings' },
 ] as const;
 
 // Public / chrome-free surfaces where the persistent nav must not appear.
@@ -83,7 +83,7 @@ export function BottomNav() {
               justifyContent: 'center',
               gap: 6,
               textDecoration: 'none',
-              color: isActive ? 'var(--bone)' : '#ccc3b2',
+              color: isActive ? 'var(--bone)' : 'var(--nav-idle, #ccc3b2)',
               fontFamily: 'var(--serif)',
               fontSize: 17,
               lineHeight: 1,

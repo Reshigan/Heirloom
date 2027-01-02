@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { CLOTH_BG_ENTRIES } from './ClothBackdrop';
 import { BOTTOM_NAV_CLEARANCE } from './BottomNav';
+import { useSite, type Sleeve } from '../../site/Site';
 
 // Re-exported for back-compat — the canonical source now lives in ClothBackdrop.
 export { CLOTH_BG_ENTRIES };
@@ -15,6 +16,8 @@ interface ClothShellProps {
   noTopbar?: boolean;
   /** Added to the shell's root, e.g. `qa-paper` (voice.css). */
   className?: string;
+  /** A member's screen in the site's own look, on a sleeve of this colour (site/member.css). Left out: the older archive's dark water, or paper. */
+  sleeve?: Sleeve;
   /** @deprecated cloth is now a single global backdrop (LoomShellRoot) */
   entries?: unknown[];
 }
@@ -26,7 +29,9 @@ export function ClothShell({
   topbarRight,
   noTopbar = false,
   className,
+  sleeve,
 }: ClothShellProps) {
+  useSite(Boolean(sleeve));
   // Each room mounts its own shell; a new room starts at the surface.
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('deep:depth', { detail: 0 }));
@@ -34,8 +39,9 @@ export function ClothShell({
 
   return (
     <div
-      className={className ? `loom ${className}` : 'loom'}
-      style={{ position: 'fixed', inset: 0, background: 'transparent', overflow: 'hidden' }}
+      className={['loom', className, sleeve && 'site member'].filter(Boolean).join(' ')}
+      data-sleeve={sleeve}
+      style={{ position: 'fixed', inset: 0, ...(sleeve ? {} : { background: 'transparent' }), overflow: 'hidden' }}
     >
       {/* Skip link — first focusable element; lets keyboard/SR users jump past
           the topbar chrome straight to <main>. Off-screen until focused

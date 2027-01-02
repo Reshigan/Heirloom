@@ -16,6 +16,7 @@ import { setClosed } from '../lib/askPages';
 import { sawReplies } from '../lib/herPage';
 import { savedCode } from '../lib/askBackup';
 import { opensOnPaper } from '../lib/paper';
+import { sleeveOf } from '../site/Site';
 import { nextQuestion } from '../lib/questions';
 import { useAuthStore } from '../stores/authStore';
 import { Live, SayIt, takeItem } from '../voice/Recorder';
@@ -853,7 +854,7 @@ export function AskAnswer() {
     const root = document.documentElement;
     const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
     root.toggleAttribute('data-paper', paper);
-    metas.forEach((m) => { m.content = paper ? '#f4ecdc' : '#070d14'; });
+    metas.forEach((m) => { m.content = paper ? '#f4ecdc' : '#f7b3c8'; });
     window.dispatchEvent(new Event('hl:paper'));
     return () => {
       root.removeAttribute('data-paper');
@@ -863,7 +864,7 @@ export function AskAnswer() {
   }, [paper]);
 
   return (
-    <ClothShell noTopbar={paper} className={paper ? 'qa-paper' : undefined} topbarCenter={<HLogo size={22} />}
+    <ClothShell noTopbar={paper} className={paper ? 'qa-paper' : undefined} sleeve={paper ? undefined : room ? sleeveOf(room.ask.toName) : 'white'}
       topbarLeft={room?.ask.asker ? <Link to="/ask" className="qa-back">People</Link> : undefined}>
       <Helmet>
         {/* The title stays generic: titles reach browser history and sync. */}

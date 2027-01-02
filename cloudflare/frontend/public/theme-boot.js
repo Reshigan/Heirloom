@@ -26,8 +26,9 @@
   // The page a relative keeps (/p/…) is paper on every phone.
   if (location.pathname.indexOf('/p/') === 0) paper = true;
   if (paper) document.documentElement.setAttribute('data-paper', '');
-  // The public site opens on its own pink (src/site/Site.tsx, useSite, keeps this true afterwards).
-  var site = /^\/(book-of-answers|login|signup|forgot-password|reset-password|verify-email|contact|terms|privacy|security|unsubscribe|join|gift\/redeem)?\/?$/.test(location.pathname);
+  // The public site opens on its own pink and so does a member's own screen (src/site/Site.tsx, useSite, keeps this true afterwards).
+  var site = /^\/(book-of-answers|login|signup|forgot-password|reset-password|verify-email|contact|terms|privacy|security|unsubscribe|join|gift\/redeem|settings|billing|delete-account|ask|ask\/(?!book\/?$).+)?\/?$/.test(location.pathname) ||
+    (!paper && location.pathname.indexOf('/q/') === 0);
   if (site) document.documentElement.setAttribute('data-site', '');
   // Keep the mobile status-bar tint honest with the ground.
   try {
