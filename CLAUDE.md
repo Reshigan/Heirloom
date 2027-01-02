@@ -2,18 +2,18 @@
 
 > Heirloom is **the Deep** — the deep water a family keeps the conversation in across
 > generations: a perpetual, append-only, multi-author, multi-generational archive owned by a
-> bloodline, not a single user. Hero line: *"Some things only get deeper."* The durability proof
+> bloodline, not a single user. First line everywhere: "Ask someone you love one question." The durability proof
 > *"Start your family's thousand-year thread"* stays true but is **demoted to a proof-point —
 > never the first thing anyone reads** (see brand/BRAND.md §3). Web at `heirloom.blue` +
 > installable PWA. The authoritative design constitution is [ART_DIRECTION.md](ART_DIRECTION.md)
 > — read it before touching UI.
 >
-> **Brand: The Deep.** The user-facing surface is deep water (ground `#070d14`), and the
-> user-facing word for the family archive is **the Deep** — entries *settle* / are *lowered*
-> into it. The capture verb is *"let it settle."* The word "cloth" is retired from user copy.
-> The mark is the **Sounding mark** — concentric depth-rings crossed by one warm surface-line
-> (never a glowing filament web). Internally the rendering subsystem keeps its `Cloth*`/`loom`
-> names and `/loom/*` routes — those are code, not copy.
+> **Brand: The Deep.** The surface a member uses is deep water (ground `#070d14`), and the
+> Deep is the internal name of the dark water surface; no screen says it. The word "cloth" is retired from user
+> copy. There is one mark: an amber dot and three bone rings, drawn the way the product draws a voice (its levels follow the word "Heirloom" and are not yet a recording), cut by
+> `node brand/mark/make.mjs` into `brand/identity/` and carried into the site by
+> `node brand/render.mjs`. Nothing draws it by hand. Internally the rendering subsystem keeps its
+> `Cloth*`/`loom` names and `/loom/*` routes: those are code, not copy.
 
 ## Repository map
 
@@ -29,27 +29,31 @@
 
 The interface is built on **the Deep** — a living water surface (`WaterCanvas`, seeded by the
 family's member dyes) with a quiet token-woven ambient ground (`Filament`). The Deep is the home
-surface. Everything else (Composer, Rooms, Letters, Voice, Settings) sits on top of it via
+surface. Everything else (ask, answer, people, book, settings) sits on top of it via
 `ClothShell` + `ClothBackdrop`.
 
-**The five rules (from ART_DIRECTION.md):**
-1. Type is the hero — Fraunces (display only, ≥~24px — turns unreadable smaller; token `--font-display`/`--serif-display`), Source Serif 4 (body/prose/reading/inputs — the readable workhorse; token `--serif`/`--font-body`, and the hand/italic voice), JetBrains Mono (labels/archival, uppercase letterspaced; token `--mono`).
-2. One color has emotion — a single accent at <3% surface area, **user-chosen** from 5 hues (copper `#e0a062`, seafoam `#7fd4c4` = default, glacial, jade, moonstone). Device-local (`heirloom-accent` localStorage), signal only. Dark-theme only for v1 (light keeps AA copper-browns). Derived from one `--accent`/`--accent-bright` pair via `color-mix`; `[data-accent]` on `<html>` swaps it (set by `theme-boot.js` + `useLoomAccent`). Everything else is cream `#f2e6d0` on ground `#070d14` (The Deep's deep water).
-3. Negative space is the composition — 60–70% of any view is empty.
-4. Motion has meaning or it's removed — one curve `cubic-bezier(0.16,1,0.3,1)`; durations 180/360/720/1400ms only.
-5. Outside time — if a visual move signals "this is 2026," cut it.
+**The five rules:**
+1. Type is the hero. Fraunces is for display only, 24px and up (it turns unreadable smaller; token `--font-display`/`--serif-display`). Source Serif 4 is everything else: body, buttons, labels, fields (token `--serif`/`--font-body`). JetBrains Mono (`--mono`) is for the recovery code and nothing else. Sentence case; no tracked capitals.
+2. One colour has emotion. Amber `#e0a062` is on a voice (the dot, the rings already heard) and on the one filled main button of a screen, and nowhere else. It is not a user choice. Links, numbers and warnings are bone; a link has an underline.
+3. Negative space is the composition.
+4. Motion has meaning or it's removed. One curve `cubic-bezier(0.16,1,0.3,1)`; durations 180/360/720/1400ms only. The relative's answer page has no entrance motion.
+5. Outside time. If a visual move signals "this is 2026," cut it.
 
-**Color tokens** (canonical in `src/styles/globals.css`):
-`ink #070d14` · `bone #f2e6d0` · `bone-dim rgba(242,230,208,0.72)` · `bone-faint rgba(242,230,208,0.62)` (lifted from 0.44 for legibility over water) · `rule rgba(242,230,208,0.11)` · `warm #e0a062` · `warm-bright #f0c074` · `warm-dim #b07a3e`. Tailwind utility classes (`text-paper`/`bg-gold`/`font-display`) read from `tailwind.config.js`, NOT globals.css — keep both files in sync or old palette bleeds into the bundle.
+**The dark ground** (every screen a member uses; canonical in `src/styles/globals.css`): ground `--ink #070d14`, text `--bone #f2e6d0`, amber `--warm #e0a062`. Secondary text on the ask pages and the home page is one solid colour, `#ccc3b2` (`.qa` and `.fa-page` set `--bone-dim`/`--bone-faint` to it); do not add opacity tiers of bone for text. The water is held no lighter than `#1f3a4a` in its shader. Tailwind utility classes (`text-paper`/`bg-gold`/`font-display`) read from `tailwind.config.js`, NOT globals.css: keep both in sync.
+
+**Paper** is for the person who did not choose the product and for what prints: the page a relative opens from a message (`/q/:token`, class `qa-paper` in `src/voice/voice.css`), its link card, and the book preview (`src/pages/AskBook.tsx`). Paper `#f4ecdc`, ink `#070d14`, second ink `#3d382f`, voice brown `#8a4f1c` (the dot and the part of a voice already heard, on a screen; in print everything is ink), rule `rgba(7,13,20,0.46)` (3.1:1); the main button is filled ink with a paper label. The bottom bar (`BottomNav`) is hidden on paper routes. No water is mounted on a paper page (`src/lib/paper.ts`, `ClothBackdrop`). The asker opening their own link stays dark.
+
+**The wordmark** is "Heirloom" in Fraunces 400, capital H then lowercase, tracking -0.01em, bone on dark and `#070d14` on paper, never amber or dimmed. `HLogo` draws the mark (small cut at 24px and under) and the wordmark; use it and nothing else. Fields and buttons are square with 2px lines; targets are at least 48px. Full rules: `brand/BRAND.md` sections 6 and 8.
 
 **The 10-stop natural-dye palette** (`src/loom/dye.ts`) is the family's identity system — each member
-owns a dye that travels as signal: left-margin thread (3px left-border), name color (`DYE_TEXT`
-variants). Dyes are signal only — no dye backgrounds, buttons, or fills.
+owns a dye that travels as signal: left-margin thread (3px left-border). Dyes are signal only — no dye backgrounds, buttons, or fills.
+Held for the owner's decision. Until then the only place a dye shows is the 3px stripe beside a person. Its dye
+is hashed off the person's name, the same on web, iPhone and Android (`personDye` in `src/loom/dye.ts`).
 
 **Anti-patterns (kill on sight):**
 - Glassmorphism, frosted glass, blurred backgrounds
 - Gradient meshes, conic gradients, animated noise
-- Icon libraries — the product has no icons; `∞` is the only mark
+- Icon libraries — the product has no icons; the mark from `brand/identity/` is the only glyph
 - Decorative emoji
 - Loading spinners — use the `ProgressHair` hairline progress bar
 - Toast notifications — inline status only
@@ -61,9 +65,9 @@ variants). Dyes are signal only — no dye backgrounds, buttons, or fills.
 
 > ⚠️ The **`cloudflare/frontend/src/loom/`** subsystem is the canonical product implementation.
 > `WaterCanvas` renders the Deep (deep water, seeded by member dyes). `Filament` is the quiet
-> token-woven ambient ground (no copper glow — copper is signal only). `ClothShell` is the app
+> token-woven ambient ground (no glow). `ClothShell` is the app
 > chrome. `ClothBackdrop` is the global ambient surface layer. When building new screens, extend
-> these — never add a global nav bar, tab bar, or dashboard grid on top of the Deep.
+> these — the web member pages have one four-word bottom bar (`BottomNav`); add no other navigation.
 
 ## Commands
 
@@ -84,7 +88,7 @@ npm run typecheck
 
 ## Testing — current reality
 
-- **Live frontend (`cloudflare/frontend`):** `tsc --noEmit` / `npm run build` pass clean (0 errors). Component tests TBD.
+- **Live frontend (`cloudflare/frontend`):** `tsc --noEmit` / `npm run build` pass clean (0 errors). `node scripts/check-voice-shape.mjs` pins the ring radii the web and both phones share. Component tests TBD.
 - **Worker:** `cloudflare/worker/src/__tests__/utils.test.ts`; typecheck via `npx tsc --noEmit`.
 - Verify before claiming done: run the actual command and read the output. No "should pass."
 
@@ -101,5 +105,5 @@ creds → that platform is skipped (graceful). `ANTHROPIC_API_KEY` (or `CLOUDFLA
 ## Conventions
 
 - TS strict throughout. Pages are lazy-loaded in `App.tsx` (Landing eager). Auth via `useAuthStore` (Zustand).
-- Match the surrounding file's idiom. Canonical user-facing vocabulary: **the Deep** (entries *settle* / are *lowered* in), the Wall, the Sealed Note, the Composer, the Bloodline. Capture verb is *"let it settle"*. Code/component names keep the `Cloth*`/`loom` lineage.
+- Match the surrounding file's idiom. Canonical user-facing vocabulary is the words the screens use: ask, answer, listen, your people, book, recovery code. Code/component names keep the `Cloth*`/`loom` lineage.
 - Extend the Deep system (`WaterCanvas`, `Filament`, `ClothShell`, `ClothBackdrop`, room components) rather than building outside it.

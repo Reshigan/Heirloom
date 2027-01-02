@@ -20,8 +20,7 @@ struct DeleteAccountView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                // Staying is the one warm thing on this screen.
-                Button("Keep my account") { dismiss() }.buttonStyle(QuietButton(color: Deep.warm)).disabled(busy)
+                Button("Keep my account") { dismiss() }.buttonStyle(QuietButton()).disabled(busy)
                 Text("Delete my account").font(Deep.display(32)).foregroundStyle(Deep.bone).heading()
                 VStack(alignment: .leading, spacing: 8) {
                     Text("This deletes, for good:").font(Deep.body()).foregroundStyle(Deep.bone)

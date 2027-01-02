@@ -23,7 +23,7 @@ import { BottomNav } from './loom/components/BottomNav';
 import { ClothBackdrop } from './loom/components/ClothBackdrop';
 import { WarpThreads } from './loom/components/WarpThreads';
 import { OfflineGate } from './pages/Offline';
-import { useLoomTheme, useLoomAccent } from './loom/theme';
+import { useLoomTheme } from './loom/theme';
 import { useDisplayPreferences } from './loom/useDisplayPreferences';
 
 import { Login } from './pages/Login';
@@ -268,9 +268,6 @@ function PushNotificationHandler() {
 function LoomShellRoot({ children }: { children: React.ReactNode }) {
   // The Deep is water-only — useLoomTheme pins data-theme="dark" app-wide.
   useLoomTheme();
-  // Mount the accent hook app-wide: applies data-accent on <html> and keeps it
-  // synced across tabs (theme-boot cold-boots it; Settings drives live changes).
-  useLoomAccent();
   const { textScale, highContrast } = useDisplayPreferences();
   // The Deep is deep water only — always 'dark'. `theme` is retained for the
   // hook contract but is always 'dark' now (see src/loom/theme.ts).

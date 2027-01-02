@@ -9,11 +9,16 @@ export function Live({ rec, maxSeconds, words = en }: { rec: ReturnType<typeof u
   const line = useRef<HTMLParagraphElement>(null);
   const all = useRef<HTMLDivElement>(null);
   // The ripples and the way to stop must both be in view, wherever this opens.
-  useEffect(() => { line.current?.focus({ preventScroll: true }); all.current?.scrollIntoView({ block: 'center' }); }, []);
+  // A short buzz as it starts and as it stops, for a phone held away from the eyes. No sound.
+  useEffect(() => {
+    line.current?.focus({ preventScroll: true }); all.current?.scrollIntoView({ block: 'center' });
+    navigator.vibrate?.(40);
+    return () => { navigator.vibrate?.(40); };
+  }, []);
   return (
     <div ref={all} className="qa-stack">
       {/* The word and the clock say it is recording. The ripples are not relied on to. */}
-      <p ref={line} tabIndex={-1} className="qa-focus" style={{ fontSize: '1.625rem', fontVariantNumeric: 'tabular-nums', display: 'flex', flexWrap: 'wrap', gap: '0 16px', alignItems: 'center' }}>
+      <p ref={line} tabIndex={-1} className="qa-focus qa-live">
         <span className="qa-mark" aria-hidden="true" />
         <span>{words.recording}</span>
         <span style={{ marginInlineStart: 'auto' }}>{clock(rec.seconds)}</span>
@@ -23,7 +28,8 @@ export function Live({ rec, maxSeconds, words = en }: { rec: ReturnType<typeof u
         {rec.quiet ? words.cannotHear : words.waterMoves}
       </p>
       {rec.seconds >= maxSeconds - 60 && maxSeconds > 60 && <p className="qa-warn" role="status">{words.oneMinute}</p>}
-      <button type="button" className="qa-btn primary qa-stop" onClick={rec.stop}>{words.finished}</button>
+      {/* 24px under the caption: 8 on top of the stack's 16. */}
+      <button type="button" className="qa-btn primary qa-stop" style={{ marginTop: 8 }} onClick={rec.stop}>{words.finished}</button>
     </div>
   );
 }

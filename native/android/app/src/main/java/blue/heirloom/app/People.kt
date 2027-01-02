@@ -77,6 +77,19 @@ data class Person(val relation: String? = null, val rest: String? = null, val at
 /** One person under one name, however it was typed. */
 fun nameKey(name: String): String = name.trim().lowercase(Locale.getDefault())
 
+// The ten dyes, on the dark ground, in the order of cloudflare/frontend/src/loom/dye.ts.
+private val DYES = longArrayOf(
+    0xFFD94F38, 0xFF8A5578, 0xFFC46A7A, 0xFFD4A32F, 0xFFC9941F, // madder, cochineal, kermes, saffron, weld
+    0xFF7D5635, 0xFF6D8A56, 0xFF4F8A8A, 0xFF46679C, 0xFF56707A, // walnut, oakgall, woad, indigo, iron
+)
+
+/**
+ * The 3dp stripe beside a person: the one place a dye shows. Hashed off their name key as the web's
+ * personDye does (h = h * 31 + c over UTF-16 units, wrapped to 32 bits, which is String.hashCode; then |h| mod 10),
+ * so the same person is the same colour on the web and on both phones. ARGB.
+ */
+fun personDye(name: String): Long = DYES[(kotlin.math.abs(nameKey(name).hashCode().toLong()) % DYES.size).toInt()]
+
 /** One-word marks kept per ask, spelled as the web spells them so the recovery code can carry them. */
 fun mark(kind: String, token: String) = "ask-$kind:$token"
 

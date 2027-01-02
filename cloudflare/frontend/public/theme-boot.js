@@ -12,24 +12,22 @@
   var resolved = 'dark';
   document.documentElement.setAttribute('data-theme', resolved);
 
-  // Accent cold-boot — the single emotion hue ([data-accent] swaps --accent).
-  // Default 'copper'; keep the valid set in sync with LoomAccent in theme.ts.
-  var ACCENT_KEY = 'heirloom-accent';
-  var accent = 'copper';
+  // A question link (/q/…) opened on a phone that has never asked anything is
+  // the relative's: it opens on paper. A first guess for the first paint only;
+  // src/lib/paper.ts and pages/AskAnswer.tsx settle it.
+  var paper = false;
   try {
-    var savedAccent = localStorage.getItem(ACCENT_KEY);
-    if (savedAccent === 'copper' || savedAccent === 'seafoam' || savedAccent === 'glacial' ||
-        savedAccent === 'jade' || savedAccent === 'moonstone') {
-      accent = savedAccent;
-    }
+    paper = location.pathname.indexOf('/q/') === 0 && !localStorage.getItem('token') &&
+      !Object.keys(localStorage).some(function (k) { return k.indexOf('heirloom-ask-keys') === 0; });
   } catch (e) {
-    /* localStorage blocked — keep the copper default */
+    /* localStorage blocked: nobody has asked from here */
+    paper = location.pathname.indexOf('/q/') === 0;
   }
-  document.documentElement.setAttribute('data-accent', accent);
-  // Keep the mobile status-bar tint honest with the deep-water theme.
+  if (paper) document.documentElement.setAttribute('data-paper', '');
+  // Keep the mobile status-bar tint honest with the ground.
   try {
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', '#070d14');
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', paper ? '#f4ecdc' : '#070d14');
     var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (bar) bar.setAttribute('content', 'black-translucent');
   } catch (e) {

@@ -13,7 +13,12 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -36,6 +41,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.io.File
 import java.io.FileInputStream
 import kotlinx.coroutines.CoroutineScope
@@ -211,13 +218,16 @@ private fun Live(rec: Recorder, maxSeconds: Int) {
     LaunchedEffect(Unit) { here.bringIntoView() } // the ripples and the way to stop, wherever this opens
     Column(Modifier.bringIntoViewRequester(here), horizontalAlignment = Alignment.CenterHorizontally) {
         // The word and the clock say it is recording. The ripples are not relied on to.
-        Row(Modifier.fillMaxWidth()) {
-            BasicText("Recording", Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, Subtitle)
-            BasicText(clock(rec.seconds), style = Subtitle.copy(fontFeatureSettings = "tnum"))
+        // As the web's row: a 10dp amber dot (amber is a voice), then the word and the clock in Fraunces 24.
+        val row = Title.copy(fontSize = 24.sp, lineHeight = 30.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).background(Warm, CircleShape))
+            BasicText("Recording", Modifier.padding(start = 10.dp).weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, row)
+            BasicText(clock(rec.seconds), style = row.copy(fontFeatureSettings = "tnum"))
         }
         VoiceShape(null, live = rec.samples)
         if (rec.quiet) Status("I cannot hear you yet. Hold the phone a little closer.")
-        else BasicText("The water moves when your phone hears you.", style = Quiet.copy(textAlign = TextAlign.Center))
+        else BasicText("The lines move when your phone hears you.", style = Quiet.copy(textAlign = TextAlign.Center))
         if (maxSeconds > 60 && rec.seconds >= maxSeconds - 60) Status("One minute left. Finish what you are saying, then tap the button.")
         Gap(16)
         Btn("I am finished", Modifier.fillMaxWidth()) { rec.stop() }

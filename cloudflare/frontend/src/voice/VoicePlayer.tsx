@@ -26,6 +26,8 @@ interface Props {
   /** Length in seconds when known: a fresh recording often reports none. */
   total?: number;
   primary?: boolean; small?: boolean;
+  /** While what it plays is being sent: the button is off, and a voice that was playing stops. */
+  disabled?: boolean;
   cannotOpen: string; cannotPlay: string; opening: string;
   /** Offers the recording as a file, named so, in the format it really is. */
   save?: { name: string; label: string };
@@ -33,7 +35,7 @@ interface Props {
   onStuck?: () => void; /** Stopped part way: not the same as heard. */ onPaused?: () => void; onStart?: () => void; onEnded?: () => void; onItem?: (index: number) => void;
 }
 
-export function VoicePlayer({ items, play, halt, total, primary, small, cannotOpen, cannotPlay, opening, save, onStuck, onPaused, onStart, onEnded, onItem }: Props) {
+export function VoicePlayer({ items, play, halt, total, primary, small, disabled, cannotOpen, cannotPlay, opening, save, onStuck, onPaused, onStart, onEnded, onItem }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const [index, setIndex] = useState(0);
   const [url, setUrl] = useState<string | null>(null);
@@ -104,6 +106,8 @@ export function VoicePlayer({ items, play, halt, total, primary, small, cannotOp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, id, found]);
 
+  useEffect(() => { if (disabled) audio.current?.pause(); }, [disabled]);
+
   const ended = () => {
     setPlaying(false); setAt(0);
     if (index + 1 < items.length) { goOn.current = true; setIndex(index + 1); onItem?.(index + 1); return; }
@@ -123,7 +127,7 @@ export function VoicePlayer({ items, play, halt, total, primary, small, cannotOp
   const levels = item.levels ?? found[item.id] ?? null;
   return (
     <div className={small ? undefined : 'qa-stack'}>
-      {!small && <VoiceShape levels={levels} progress={progress} />}
+      {!small && <VoiceShape levels={levels} progress={progress} pending={!item.levels && found[item.id] === undefined && !failed} />}
       <audio
         ref={audio} src={url ?? undefined} preload="metadata"
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
@@ -140,7 +144,7 @@ export function VoicePlayer({ items, play, halt, total, primary, small, cannotOp
             <p role="alert" className="qa-warn">{cannotOpen}</p>
           ) : (
             <>
-              <button type="button" className={`qa-btn${primary ? ' primary' : ''}`} onClick={toggle}>{playing ? halt : play}</button>
+              <button type="button" className={`qa-btn${primary ? ' primary' : ''}`} disabled={disabled} onClick={toggle}>{playing ? halt : play}</button>
               {failed ? <p role="alert" className="qa-warn" style={{ marginTop: 10 }}>{cannotPlay}</p>
                 : <p className="qa-time" style={{ marginTop: 10 }}>{clock(at)}{length >= 1 ? ` / ${clock(length)}` : ''}</p>}
               {save && url && <a className="qa-btn plain" href={url} download={`${save.name.replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 60) || 'voice'}.${/mp4|aac/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : 'webm'}`}>{save.label}</a>}

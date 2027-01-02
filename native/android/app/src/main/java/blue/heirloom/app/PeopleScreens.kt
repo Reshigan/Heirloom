@@ -24,12 +24,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -89,7 +92,7 @@ private fun News(vm: AppViewModel, ask: MyAsk) = Rise {
         Gap(20)
         Btn(if (ask.hasAudio) "Listen" else "Read it", Modifier.fillMaxWidth()) { vm.openAnswer(ask) }
         Gap(12)
-        BasicText("${ask.toName.orEmpty()}’s ${if (ask.hasAudio) "voice" else "answer"} is now part of your water.", style = Quiet.copy(textAlign = TextAlign.Center))
+        BasicText(if (ask.hasAudio) "Kept. You can hear it any time." else "Kept. You can read it any time.", style = Quiet.copy(textAlign = TextAlign.Center))
     }
 }
 
@@ -109,10 +112,8 @@ private fun Everybody(vm: AppViewModel, people: List<PersonAsks>, news: MyAsk?) 
     people.forEach { p ->
         // One thing to touch, and one thing to a screen reader.
         Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { vm.go(Place.One(p.name)) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Their colour in the water, as a thread beside the name.
-            if (p.answered.isNotEmpty()) colourOfLink(p.asks.last().token).let { (r, g, b) ->
-                Box(Modifier.padding(end = 14.dp).height(56.dp).width(3.dp).background(androidx.compose.ui.graphics.Color(r.toFloat(), g.toFloat(), b.toFloat())))
-            }
+            // Their dye, as a thread beside the name: the same colour for this person on every device.
+            if (p.answered.isNotEmpty()) Box(Modifier.padding(end = 14.dp).height(56.dp).width(3.dp).background(androidx.compose.ui.graphics.Color(personDye(p.name))))
             VoiceShape(p.latest.levels, small = true)
             Column(Modifier.weight(1f).padding(start = 18.dp)) {
                 BasicText(p.name, style = Subtitle.copy(fontSize = 28.sp, lineHeight = 33.sp))
@@ -167,6 +168,7 @@ fun Line() = Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline))
 /** The account, at the very bottom and away from the voices. */
 @Composable
 private fun Foot(vm: AppViewModel) {
+    if (vm.recorder.into != null) return // while a voice is being recorded, nothing but the recording
     Gap(72)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         Btn("Sign out", kind = Kind.Plain) { vm.signOut() }
@@ -193,9 +195,9 @@ fun AskScreen(vm: AppViewModel) {
 
 /** Who, and what: the same two fields before there is an account and after. */
 @Composable
-fun ColumnScope.AskFields(vm: AppViewModel) {
+fun ColumnScope.AskFields(vm: AppViewModel, needs: Needs, starters: Int = 0) { // [starters]: more room over the questions to start from
     val name = vm.toName.trim()
-    Field("Who would you like to ask?", vm.toName, { vm.toName = it }, max = AppViewModel.MAX_NAME, hint = "Their name, or what you call them", capitalize = KeyboardCapitalization.Words)
+    Field(WHO, vm.toName, { vm.toName = it }, max = AppViewModel.MAX_NAME, hint = "Their name", capitalize = KeyboardCapitalization.Words, needs = needs)
     val known = vm.people.filter { it.rest == null }.map { it.name }.take(6)
     if (name.isEmpty() && known.isNotEmpty()) {
         Gap(10)
@@ -222,20 +224,33 @@ fun ColumnScope.AskFields(vm: AppViewModel) {
         }
     }
     Gap(24)
-    Field("Your question", vm.question, { vm.question = it }, max = AppViewModel.MAX_QUESTION, lines = 2, hint = "Write it as you would say it")
-    if (vm.question.isEmpty()) vm.questions.starters(relation).take(4).forEach { q ->
-        Btn(q, Modifier.fillMaxWidth(), Kind.Plain, style = Prose) { vm.question = q }
-        Line()
+    Field(WHAT, vm.question, { vm.question = it }, max = AppViewModel.MAX_QUESTION, lines = 2, hint = "Write it as you would say it", needs = needs)
+    // Under the headline at ordinary sizes: see the first screen.
+    if (LocalDensity.current.fontScale >= 1.3f) { Gap(10); BasicText(HELPER, style = Quiet) }
+    // Two to start from, so the button under them stays near. The rest are one tap away.
+    var more by rememberSaveable { mutableStateOf(false) }
+    if (vm.question.isEmpty()) {
+        Gap(starters)
+        val all = vm.questions.starters(relation)
+        all.take(if (more) all.size else 2).forEach { q ->
+            Btn(q, Modifier.fillMaxWidth(), Kind.Plain, style = Prose) { needs.clear(WHAT); vm.question = q }
+            Line()
+        }
+        if (!more && all.size > 2) Btn("More questions", kind = Kind.Plain) { more = true }
     }
 }
+
+const val WHO = "Who would you like to ask?"
+const val WHAT = "Your question"
 
 @Composable
 private fun ColumnScope.Asking(vm: AppViewModel) {
     val name = vm.toName.trim()
     val written = name.isNotEmpty() && vm.question.isNotBlank()
+    val needs = remember { Needs() }
     Heading("Ask someone a question")
     Gap(24)
-    AskFields(vm)
+    AskFields(vm, needs)
     if (written) {
         Gap(24)
         Field("Why you are asking them. You can leave this out.", vm.why, { vm.why = it }, max = AppViewModel.MAX_WHY)
@@ -248,9 +263,12 @@ private fun ColumnScope.Asking(vm: AppViewModel) {
     }
     Gap(28)
     // Not while they are speaking: the one button then is the one that ends it.
-    if (vm.recorder.into == null) Btn(if (vm.sending) "Saving…" else "Get the link", Modifier.fillMaxWidth(), enabled = !vm.sending && written) { vm.create() }
+    if (vm.recorder.into == null) Btn(if (vm.sending) "Saving…" else "Ask this question", Modifier.fillMaxWidth(), enabled = !vm.sending) {
+        if (needs.met(Triple(vm.toName.isNotBlank(), WHO, "Write who you would like to\u00A0ask."), Triple(vm.question.isNotBlank(), WHAT, "Write your question, or tap one of the questions below."))) vm.create()
+    }
     if (vm.sending) ProgressLine()
     vm.askError?.let { Status(it) }
+    if (vm.recorder.into != null) return // nor this: the recording is the whole screen until it ends
     Gap(20)
     BasicText("The question and the answer are encrypted on your devices. Only people with the link can open them, and we cannot.", style = Quiet)
 }
@@ -352,14 +370,15 @@ private fun ColumnScope.Person(vm: AppViewModel, person: PersonAsks, big: TextSt
         if (vm.removeFailed == a.id) Status("That did not work. Please check your connection and try again.")
     }
 
-    Heading(name, big)
+    // As on the iPhone: the name in the middle, their voices under it, one filled button, then each answer.
+    BasicText(name, Modifier.fillMaxWidth().semantics { heading() }, big.copy(textAlign = TextAlign.Center))
     Gap(16)
     if (person.spoken.size > 1) Player(vm.deck, person.spoken.reversed().map(vm::voiceOf), "Hear all ${person.spoken.size}", primary = !died)
     else if (person.answered.isEmpty()) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { VoiceShape(null) }
 
     person.answered.forEachIndexed { i, a ->
         if (i > 0 || person.spoken.size > 1) Rule()
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.Top) {
             VoiceShape(a.levels, small = true)
             Column(Modifier.weight(1f).padding(start = 18.dp)) {
                 Heading(a.question.orEmpty(), Subtitle)
@@ -400,7 +419,8 @@ private fun ColumnScope.Person(vm: AppViewModel, person: PersonAsks, big: TextSt
     }
 
     Rule()
-    if (person.rest == null) Btn("Ask $name another question", Modifier.fillMaxWidth()) { vm.askAgain(name) }
+    // Outlined under a filled "Hear all": a screen has one filled button.
+    if (person.rest == null) Btn("Ask $name another question", Modifier.fillMaxWidth(), if (person.spoken.size > 1) Kind.Ghost else Kind.Solid) { vm.askAgain(name) }
     when {
         person.rest != null -> Btn(if (died) "Undo “$name has died”" else "Start asking $name again", kind = Kind.Plain) { vm.setPerson(name, vm.personOf(name).copy(rest = null)) }
         settling -> {

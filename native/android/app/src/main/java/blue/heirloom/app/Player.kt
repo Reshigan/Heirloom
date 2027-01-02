@@ -134,7 +134,9 @@ class Deck(private val scope: CoroutineScope, private val onOver: (id: String, h
             sound = Sound.Ready
             if (wanted) toggle()
             if (track.id !in measured && (track.levels == null || mp.duration <= 0)) {
-                withContext(Dispatchers.Default) { measure(Recorded(bytes)) { isActive && mine == turn } }?.let { measured[track.id] = it }
+                withContext(Dispatchers.Default) { measure(Recorded(bytes)) { isActive && mine == turn } }
+                    // One that cannot be measured is known too: it is its dot, and is not tried again.
+                    .let { if (isActive && mine == turn) measured[track.id] = it ?: Measured(null, 0) }
             }
         }
     }
@@ -238,7 +240,10 @@ fun Player(
     val moving = on && deck.playing
     val haptic = LocalHapticFeedback.current
     val shape = @Composable {
-        VoiceShape(track.levels ?: deck.measured[track.id]?.levels, small = small, moving = moving, progress = { if (on) deck.progress() else null })
+        VoiceShape(
+            track.levels ?: deck.measured[track.id]?.levels, small = small, moving = moving, progress = { if (on) deck.progress() else null },
+            pending = on && track.levels == null && track.id !in deck.measured && deck.sound != Sound.Failed,
+        )
     }
     val controls: @Composable (Modifier) -> Unit = { m ->
         Column(m) {
@@ -246,7 +251,7 @@ fun Player(
                 haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                 deck.tap(tracks)
             }
-            if (on && deck.sound == Sound.Failed) Status("The recording could not be opened. Please check your connection and try again.")
+            if (on && deck.sound == Sound.Failed) Status("The recording could not be opened. Check your connection and try again.")
             else if (on && deck.wanted) {
                 ProgressLine()
                 BasicText("Getting the recording…", style = Quiet)
@@ -261,7 +266,8 @@ fun Player(
                 val whole = if (at.second > 0) at.second / 1000 else seconds
                 BasicText(clock(at.first / 1000) + if (whole > 0) " / ${clock(whole)}" else "", Modifier.padding(top = 10.dp), Quiet.copy(fontFeatureSettings = "tnum"))
             }
-            if (save != null) SaveFile(deck, track, save)
+            // A recording that did not open offers nothing but the button above, which tries again.
+            if (save != null && !(on && deck.sound == Sound.Failed)) SaveFile(deck, track, save)
         }
     }
     if (small) Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

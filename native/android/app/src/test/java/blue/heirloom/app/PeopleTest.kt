@@ -54,6 +54,17 @@ class PeopleTest {
         assertEquals(listOf("0.8184", "0.2541", "-0.9612", "0.6651"), listOf(c.x, c.y, c.swirl, breath(c, 10.0)).map { String.format(java.util.Locale.ROOT, "%.4f", it) })
     }
 
+    /** The web's own worked examples (cloudflare/frontend/src/loom/dye.ts personDye): one person, one stripe colour, everywhere. */
+    @Test fun aPersonsStripeIsTheWebsDye() {
+        assertEquals(3506511, nameKey("Rose").hashCode())
+        assertEquals(0xFF8A5578, personDye("Rose"))      // cochineal
+        assertEquals(-988409067, nameKey(" Pieter").hashCode())
+        assertEquals(0xFF4F8A8A, personDye(" Pieter"))   // woad: a negative hash takes its size
+        assertEquals(0xFFC9941F, personDye("Maya"))      // weld
+        assertEquals(0xFFD94F38, personDye("Søren Æ"))   // madder
+        assertEquals(personDye("rose "), personDye("Rose"))
+    }
+
     @Test fun oneLineSaysWhatIsTrue() {
         val answered = ask("a", "Rose", "2026-03-02 10:00:00")
         val heard = setOf(mark("heard", "a"))

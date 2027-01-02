@@ -7,14 +7,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -29,8 +33,12 @@ import java.net.URLEncoder
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -50,6 +58,8 @@ class AskLoopTest {
     @get:Rule val rule = createEmptyComposeRule()
     private val api = "http://10.0.2.2:8787/api"
     private val first = "What did the house you grew up in smell of?"
+    /** The one level string the web's and the iPhone's fixtures use, so the three draw the same voice. */
+    private val shared = "850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740"
 
     @Before fun setUp() {
         assumeTrue("no local worker on :8787", runCatching { status("GET", "/asks") }.getOrNull() == 401)
@@ -70,19 +80,31 @@ class AskLoopTest {
     /** Signed out, the first screen is the question. It is kept through making the account, and is there to send. */
     @Test fun theQuestionComesBeforeTheAccount() {
         val app = launch()
-        see("Ask someone you love one question.")
+        see(HEADLINE)
         see("They tap a link and talk. They need no app and no account.")
         rule.waitUntil(10_000) { rule.onAllNodes(field("Your question")).fetchSemanticsNodes().isNotEmpty() }
-        assertEquals(0, rule.onAllNodes(field("Password")).fetchSemanticsNodes().size)
-        assertTrue(!enabled("Ask this question"))
+        assertEquals(0, rule.onAllNodes(field(NEW_PASSWORD)).fetchSemanticsNodes().size)
+        assertTrue(enabled("Ask this question"))
         shot("entry-question")
         // The other way in has fields only, and comes back.
         tap("I already have an account")
         see("Welcome back.")
         shot("entry-sign-in")
         tap("I am new here")
+        // The button is never dimmed: with nothing written it says what is missing, and why.
+        tap("Ask this question")
+        see("Write who you would like to\u00A0ask.")
+        see("Now somewhere for the answer to come back to.", gone = true)
+        assertTrue(rule.onNode(field("Who would you like to ask?")).fetchSemanticsNode().config[SemanticsProperties.Focused])
+        assertEquals("Write who you would like to\u00A0ask.", rule.onNode(field("Who would you like to ask?")).fetchSemanticsNode().config[SemanticsProperties.Error])
+        see("More questions")
+        shot("entry-missing")
+        keyboardDown()
+        shot("entry-missing-no-keyboard")
         type("Who would you like to ask?", "Rose")
         type("Your question", first)
+        keyboardDown()
+        shot("entry-filled")
         tap("Ask this question")
         see("Now somewhere for the answer to come back to.")
         shot("entry-account")
@@ -93,7 +115,7 @@ class AskLoopTest {
         val (_, password) = signUp(keep = true, written = true)
         assertEquals("Rose", typed("Who would you like to ask?"))
         assertEquals(first, typed("Your question"))
-        tap("Get the link")
+        tap("Ask this question")
         see("Ready for Rose")
         tap("Your people")
         deleteAccount(password)
@@ -110,7 +132,7 @@ class AskLoopTest {
         var (token, key) = ask("What did your mother cook on Sundays?")
         tap("Your people")
         see("Asked ", part = true)
-        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav", "application/octet-stream", AskCrypto.sealBytes(key, wav(2))))
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav&shape=" + enc(AskCrypto.sealText(key, shared)), "application/octet-stream", AskCrypto.sealBytes(key, wav(2))))
         app.close(); app = launch()
         see("Rose answered") // unheard: it leads the screen
         see("A new answer to hear")
@@ -160,7 +182,7 @@ class AskLoopTest {
 
         // The book holds both.
         tap("Make a book of the answers")
-        see("Rose, in their own words") // the cover
+        see("Rose") // the cover: the name alone
         see("2 answers, collected up to", part = true)
         see("Print, or save as PDF")
         shot("book-cover")
@@ -177,7 +199,7 @@ class AskLoopTest {
         see("Where were you born?", gone = true)
         assertEquals(404, status("GET", "/asks/public/$token"))
         see("What did your mother cook on Sundays?") // the other one stays, and so does the screen
-        shot("person")
+        shot("person-one-answer")
         tap("Ask Rose another question")
         rule.waitUntil(10_000) { rule.onAllNodes(field("Who would you like to ask?")).fetchSemanticsNodes().isNotEmpty() }
         assertEquals("Rose", typed("Who would you like to ask?"))
@@ -224,7 +246,7 @@ class AskLoopTest {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             system("Don’t allow")
             see("The microphone is switched off for Heirloom.", part = true)
-            assertTrue(enabled("Get the link")) // the written question is enough
+            assertTrue(enabled("Ask this question")) // the written question is enough
             shot("mic-refused")
             see("Say it aloud", gone = true) // the way to allow it comes first
             tap("Allow the microphone")
@@ -232,7 +254,16 @@ class AskLoopTest {
             tap("Say it aloud")
         }
         see("I am finished")
+        // Nothing but the recording while it runs: the account's links and the line about encryption wait until it ends.
+        see("Sign out", gone = true)
+        see("Delete my account", gone = true)
+        see("The question and the answer are encrypted", part = true, gone = true)
         Thread.sleep(3000)
+        // The emulator has no microphone, so for the picture alone the shared voice is put where the microphone's levels go
+        // (each level four times: the recorder's own silence, added after it, is then a sliver). Only when pictures are kept.
+        if (InstrumentationRegistry.getArguments().getString("shots") != null) {
+            app.onActivity { a -> ViewModelProvider(a)[AppViewModel::class.java].recorder.samples.addAll(decodeShape(shared)!!.flatMap { l -> List(4) { l * 0.2 } }) }
+        }
         shot("recording")
         assertEquals("a voice is lying in a file", 0, context.cacheDir.walk().count { it.isFile && it.name.startsWith("voice") })
         tap("I am finished")
@@ -241,7 +272,7 @@ class AskLoopTest {
         tap("Listen to it")
         see("Pause")
         see("Listen to it")
-        tap("Get the link")
+        tap("Ask this question")
         val (token, key) = link()
         assertTrue(typed("The message. Change it so it sounds like you.").contains("I recorded myself asking it."))
         shot("ready")
@@ -251,18 +282,19 @@ class AskLoopTest {
         heardIn(key, "/asks/public/$token/audio/question", sent.str("questionShape"))
 
         // Answered, as the web page does: sealed, with its shape, and asked to stay between them.
-        val shape = "013653772440266499478313539a59b645128a5ad96961585aea7da44348db8f"
-        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4&justUs=1&shape=" + enc(AskCrypto.sealText(key, shape)), "application/octet-stream", AskCrypto.sealBytes(key, asset("spoken.m4a"))))
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4&justUs=1&shape=" + enc(AskCrypto.sealText(key, shared)), "application/octet-stream", AskCrypto.sealBytes(key, asset("spoken.m4a"))))
         app.close(); app = launch()
         see("Rose answered")
         shot("voice-home")
         openAnswer()
         tap("Listen")
         see("Pause")
-        Thread.sleep(1500)
+        // A third of the way through, so the part already heard is there to see in amber.
+        rule.waitUntil(30_000) { var at = 0.0; app.onActivity { at = ViewModelProvider(it)[AppViewModel::class.java].deck.progress() ?: 0.0 }; at >= 0.31 }
         shot("voice-playing")
         tap("Pause") // stopping always opens the next step
         see("Say something back to Rose")
+        shot("voice-paused") // stopped part of the way: the part heard stays amber on the rings
         see("Rose asked to keep this between you.")
         see("Share this answer", gone = true)
         tap("Answer with my voice")
@@ -312,10 +344,51 @@ class AskLoopTest {
         app.close(); app = launch()
         openAnswer()
         see("Mei: Lovely")
-        see("The recording could not be opened.", part = true)
+        see("The recording could not be opened. Check your connection and try again.")
         see("Say something back to Rose") // nobody is left waiting
+        shot("answer-not-opened") // no shape came with it and none can be measured: the dot alone, no rings
         tap("Back")
         see("Rose answered") // and it still leads, because nobody has heard it
+        deleteAccount(password)
+    }
+
+    /**
+     * One person's page, as the iPhone draws it: the name, their voices together under one filled button, then each answer,
+     * with asking again outlined. And a recording that left no shape is its dot alone, and plays all the same.
+     */
+    @Test fun aPersonsVoicesTogetherAndAVoiceWithNoShape() {
+        var app = launch()
+        val (_, password) = signUp()
+        listOf("Where did you grow up?", "What do you look forward to?").forEach { q ->
+            val (token, key) = ask(q)
+            assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav&shape=" + enc(AskCrypto.sealText(key, shared)), "application/octet-stream", AskCrypto.sealBytes(key, wav(2))))
+            tap("Your people")
+        }
+        app.close(); app = launch()
+        see("Rose answered")
+        tap("Rose")
+        see("Hear all 2")
+        see("Ask Rose another question")
+        shot("person")
+        tap("Hear all 2")
+        see("Pause")
+        tap("Pause")
+        tap("Back")
+
+        // Silence: it opens and plays, and there is nothing to draw but the dot.
+        val (token, key) = ask("Where were you born?")
+        assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/wav", "application/octet-stream", AskCrypto.sealBytes(key, wav(2, loud = 0))))
+        app.close(); app = launch()
+        see("Rose answered")
+        see("Where were you born?")
+        shot("home-no-levels")
+        openAnswer()
+        rule.waitUntil(20_000) { var n = 0; app.onActivity { n = ViewModelProvider(it)[AppViewModel::class.java].deck.measured.size }; n > 0 } // measured, and still no shape
+        shot("answer-silent")
+        tap("Listen")
+        see("Say something back to Rose") // it played to its end
+        see("The recording could not be opened.", part = true, gone = true)
+        tap("Back")
         deleteAccount(password)
     }
 
@@ -503,7 +576,22 @@ class AskLoopTest {
         val m4a = InstrumentationRegistry.getInstrumentation().context.assets.open("spoken.m4a").use { it.readBytes() }
         assertEquals(201, status("POST", "/asks/public/$token/answer?type=audio/mp4", "application/octet-stream", AskCrypto.sealBytes(key, m4a)))
         app.close(); app = launch()
-        openAnswer()
+        see("Rose answered")
+        shot("home-no-levels-alone") // her only answer has no levels: the row in the list is the dot, as on the iPhone
+        // It came with no shape: its dot alone until this phone has measured it, and then its rings.
+        // For the first picture the measuring is kept waiting: every thread it could run on is held.
+        val hold = CountDownLatch(1)
+        repeat(Runtime.getRuntime().availableProcessors().coerceAtLeast(2)) { CoroutineScope(Dispatchers.Default).launch { hold.await() } }
+        fun shapes(): List<Measured> { var m = emptyList<Measured>(); app.onActivity { m = ViewModelProvider(it)[AppViewModel::class.java].deck.measured.values.toList() }; return m }
+        try {
+            openAnswer()
+            shot("answer-no-levels")
+            assertTrue(shapes().isEmpty())
+        } finally {
+            hold.countDown()
+        }
+        rule.waitUntil(30_000) { shapes().any { shaped(it.levels) != null } }
+        shot("answer-no-levels-measured")
         tap("Listen")
         see("Pause")
         tap("Pause")
@@ -623,11 +711,21 @@ class AskLoopTest {
     /** The app's alarms still to come. A cancelled one stays in the dump's history, which has no "Alarm{" line. */
     private fun reminders() = shell("dumpsys alarm").lines().count { "Alarm{" in it && it.trim().endsWith(" blue.heirloom.app}") }
 
+    /** For a picture only: puts the keyboard away, if it is up. Back with no keyboard would leave the app. */
+    private fun keyboardDown() {
+        if (InstrumentationRegistry.getArguments().getString("shots") == null) return
+        Thread.sleep(800)
+        if ("mInputShown=true" in shell("dumpsys input_method")) shell("input keyevent 4")
+    }
+
     /** With `-Pandroid.testInstrumentationRunnerArguments.shots=1`, keeps a picture of the screen in the device's Download folder. */
     private fun shot(name: String) {
         if (InstrumentationRegistry.getArguments().getString("shots") == null) return
         runCatching { rule.waitForIdle() }
         Thread.sleep(1200) // the rise, and the keyboard
+        // Under this rule the page only moves while the test waits on it: what the risen keyboard scrolled into view needs its frames too.
+        runCatching { rule.waitForIdle() }
+        Thread.sleep(300)
         shell("screencap -p /sdcard/Download/heirloom-$name.png")
     }
 
@@ -644,15 +742,15 @@ class AskLoopTest {
         val email = "ui-${UUID.randomUUID().toString().take(8)}@example.test"
         val password = UUID.randomUUID().toString()
         type("Email", email)
-        type("Password", password)
-        val drawn = { typed("Password") }
+        type(NEW_PASSWORD, password)
+        val drawn = { typed(NEW_PASSWORD) }
         assertTrue(password != drawn()) // dots
         tap("Show password")
         see("Hide password")
         assertEquals(password, drawn())
         tap("Hide password")
         rule.onNode(isToggleable()).performScrollTo().performClick()
-        tap("Keep my question and go on")
+        tap("Keep my question")
         see("Ask someone a question")
         if (!keep) listOf("Who would you like to ask?", "Your question").forEach { rule.onNode(field(it)).performTextReplacement("") }
         return email to password
@@ -662,6 +760,7 @@ class AskLoopTest {
         tap("Delete my account")
         see("This cannot be undone", part = true)
         type("Your password", password)
+        shot("delete-keyboard") // the button after the field shows above the keyboard
         tap("Delete my account and everything in it")
         tap("Yes, delete it all for good")
         see("Your account has been deleted.")
@@ -687,13 +786,30 @@ class AskLoopTest {
             rule.waitUntil(wait) { rule.onAllNodes(m).fetchSemanticsNodes().isEmpty() == gone }
         } catch (e: Throwable) {
             shot("failed") // what was on the screen instead
+            // And in words, under the tag SEEFAIL: a picture does not say what was scrolled out of sight.
+            runCatching { rule.onAllNodes(isRoot(), useUnmergedTree = true).printToString(99).lines().forEach { Log.e("SEEFAIL", it) } }
             throw AssertionError("${if (gone) "still there" else "not seen"}: $s", e)
         }
     }
 
     private fun tap(s: String) {
         see(s)
-        rule.onAllNodes(text(s))[0].performScrollTo().performClick()
+        val node = rule.onAllNodes(text(s))[0]
+        // After typing, the keyboard rises over a moment and the page above it shrinks, which scrolls the
+        // field back into view and the button out of it. A tap sent meanwhile lands on nothing, and nothing
+        // says so. So: scroll to it until it, and everything it sits in, has held still for three looks, and only then tap.
+        var before: List<Rect>? = null
+        var held = 0
+        rule.waitUntil(15_000) {
+            node.performScrollTo()
+            // What is left of it after clipping, and of each thing around it: the page's own box shrinks as the keyboard rises.
+            val now = generateSequence(node.fetchSemanticsNode()) { it.parent }.map { it.boundsInWindow }.toList()
+            held = if (now == before && now[0].height > 0f) held + 1 else 0
+            before = now
+            if (held < 2) Thread.sleep(150)
+            held >= 2
+        }
+        node.performClick()
     }
 
     private fun field(label: String) =
@@ -709,9 +825,11 @@ class AskLoopTest {
         // The first question is asked from home. Later ones are a tap away.
         rule.waitUntil(30_000) { rule.onAllNodes(field("Who would you like to ask?") or text("Ask a question")).fetchSemanticsNodes().isNotEmpty() }
         if (rule.onAllNodes(text("Ask a question")).fetchSemanticsNodes().isNotEmpty()) tap("Ask a question")
-        type("Who would you like to ask?", "Rose")
+        // Replaced, not added to: asking twice without leaving keeps the last name in the box.
+        rule.waitUntil(10_000) { rule.onAllNodes(field("Who would you like to ask?")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(field("Who would you like to ask?")).performScrollTo().performTextReplacement("Rose")
         type("Your question", question)
-        tap("Get the link")
+        tap("Ask this question")
         val made = link()
         if (question.startsWith("What did your mother")) shot("share-card")
         return made
@@ -749,14 +867,14 @@ class AskLoopTest {
         inputStream.use { it.readBytes().decodeToString() }
     }
 
-    /** A quiet 440 Hz tone: 8 kHz, 16-bit mono PCM. */
-    private fun wav(seconds: Int): ByteArray {
+    /** A quiet 440 Hz tone: 8 kHz, 16-bit mono PCM. With [loud] at 0 it is silence. */
+    private fun wav(seconds: Int, loud: Int = 3000): ByteArray {
         val rate = 8000; val n = rate * seconds
         val b = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray()).putInt(36 + n * 2).put("WAVEfmt ".toByteArray())
         b.putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
         b.put("data".toByteArray()).putInt(n * 2)
-        for (i in 0 until n) b.putShort((3000 * sin(i * 2 * PI * 440 / rate)).toInt().toShort())
+        for (i in 0 until n) b.putShort((loud * sin(i * 2 * PI * 440 / rate)).toInt().toShort())
         return ByteArrayOutputStream().apply { write(b.array()) }.toByteArray()
     }
 }

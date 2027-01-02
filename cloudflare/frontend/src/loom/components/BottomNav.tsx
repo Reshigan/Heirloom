@@ -13,7 +13,6 @@ import { useAuthStore } from '../../stores/authStore';
  */
 const NAV = [
   { label: 'People',  href: '/ask' },
-  { label: 'Letters', href: '/letters' },
   { label: 'Ask',     href: '/ask/new' },
   { label: 'Book',    href: '/ask/book' },
   { label: 'You',     href: '/loom/profile' },
@@ -21,7 +20,7 @@ const NAV = [
 
 // Public / chrome-free surfaces where the persistent nav must not appear.
 const HIDE_EXACT = new Set(['/']);
-const HIDE_PREFIXES = ['/login', '/signup', '/pricing', '/privacy', '/terms', '/admin', '/onboarding', '/loom/marketing', '/q'];
+const HIDE_PREFIXES = ['/login', '/signup', '/pricing', '/privacy', '/terms', '/admin', '/onboarding', '/loom/marketing', '/q', '/ask/book'];
 
 /** The shell reserves this much bottom space so content clears the nav. */
 // 76px bar + 20px so content clears the capture tile that rises 16px above it.
@@ -84,7 +83,7 @@ export function BottomNav() {
               justifyContent: 'center',
               gap: 6,
               textDecoration: 'none',
-              color: isActive ? 'var(--bone)' : 'var(--bone-dim)',
+              color: isActive ? 'var(--bone)' : '#ccc3b2',
               fontFamily: 'var(--serif)',
               fontSize: 17,
               lineHeight: 1,
@@ -92,12 +91,12 @@ export function BottomNav() {
             }}
           >
             {item.label}
-            {/* Active = a single copper underdot (the brand's activity signal),
+            {/* Active = a single bone underdot (amber is for a voice and the main button),
                 reserved space when idle so the bar never shifts. */}
             <span aria-hidden style={{
               width: 5,
               height: 5,
-              background: isActive ? 'var(--warm)' : 'transparent',
+              background: isActive ? 'var(--bone)' : 'transparent',
               transition: 'background 180ms var(--ease)',
             }} />
           </Link>

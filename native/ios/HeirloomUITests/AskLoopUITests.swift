@@ -8,6 +8,8 @@ import XCTest
 final class AskLoopUITests: XCTestCase {
     let api = "http://localhost:8787/api"
     let app = XCUIApplication()
+    /// The app says "this device" on an iPad.
+    let device = UIDevice.current.userInterfaceIdiom == .pad ? "this device" : "this phone"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -95,6 +97,7 @@ final class AskLoopUITests: XCTestCase {
         button("Pause").tap()
         XCTAssertTrue(button("Answer with my voice").waitForExistence(timeout: 5), "stopping did not release the next step")
         XCTAssertTrue(button("Type my reply").exists)
+        XCTAssertTrue(button("Write down what they said").exists, "a recording this phone has open cannot be written down")
         XCTAssertTrue(button("This was a hard one to hear").exists)
         XCTAssertFalse(app.staticTexts["When you are ready, you could ask"].exists, "another question is offered before a reply")
         button("Save this recording").tap()
@@ -129,10 +132,10 @@ final class AskLoopUITests: XCTestCase {
         snap("13-home-heard")
         button("I told them myself").tap()
 
-        // The book has the shape, and says that a voice answered back.
+        // The book has the shape. A reply that was spoken has no words for paper: it is left out.
         button("Make a book of the answers").tap()
-        XCTAssertTrue(app.staticTexts["Rose, in their own words"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Maya answered back out loud."].exists)
+        XCTAssertTrue(app.staticTexts["Rose"].waitForExistence(timeout: 10), "the cover is not titled with the name")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Maya'")).firstMatch.exists, "a spoken reply is in the book")
         sleep(1)
         snap("14-book")
         button("Back").tap()
@@ -238,7 +241,7 @@ final class AskLoopUITests: XCTestCase {
         try answerAloud(token, key)
         relaunch()
         XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
-        button("If you lose this phone, you lose these voices. Make a recovery code").tap()
+        button("If you lose \(device), you lose these voices. Make a recovery code").tap()
         button("Make my code").tap()
         XCTAssertTrue(app.staticTexts["Your recovery code"].waitForExistence(timeout: 10))
         let shown = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "([0-9A-Z-] ){28}[0-9A-Z]")).firstMatch
@@ -262,7 +265,7 @@ final class AskLoopUITests: XCTestCase {
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + code.lowercased().replacingOccurrences(of: "-", with: " "))
         button("Open my voices").tap()
-        XCTAssertTrue(app.staticTexts["Your voices are back on this phone."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Your voices are back on \(device)."].waitForExistence(timeout: 10))
         button("Back").tap()
         XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
         // Reading the code again shows the same one; then it is lost, on a third phone.
@@ -288,7 +291,8 @@ final class AskLoopUITests: XCTestCase {
     func testStoppingIsNotHearing() throws {
         let password = try signUp()
         let (token, key) = try ask("Mei", "What do you look forward to?")
-        try answerAloud(token, key)
+        // 30 seconds: it cannot end by itself before "Back", and heard is set only when playback ends.
+        try answerAloud(token, key, seconds: 30)
         relaunch()
         XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
         button("Listen").tap()
@@ -300,10 +304,107 @@ final class AskLoopUITests: XCTestCase {
         button("Listen").tap()
         XCTAssertTrue(button("Go on without listening").waitForExistence(timeout: 10))
         button("Listen").tap()
-        XCTAssertTrue(button("Answer with my voice").waitForExistence(timeout: 15), "the end of the voice did not release the next step")
+        XCTAssertTrue(button("Answer with my voice").waitForExistence(timeout: 50), "the end of the voice did not release the next step")
+        snap("15-answer-heard")
         button("Back").tap()
         XCTAssertTrue(app.staticTexts["Your people"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Mei answered"].exists, "a heard answer still leads")
+        try deleteAccount(password)
+    }
+
+    /// A recording that came with no levels, and that this phone cannot measure:
+    /// the screens stand with the dot and the name. Looked at in the screenshots.
+    func testAnAnswerWithNoShape() throws {
+        let password = try signUp()
+        let (token, key) = try ask("Mei", "What do you look forward to?")
+        try post("/asks/public/\(token)/answer?type=audio/webm", "application/octet-stream",
+                 try AskCrypto.seal(Data(repeating: 7, count: 4000), key: key))
+        relaunch()
+        XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+        sleep(1)
+        snap("16-home-no-levels")
+        button("Listen").tap()
+        // It is WebM, which an iPhone does not play: said in words, with the browser as the way on.
+        XCTAssertTrue(button("Open it in the browser").waitForExistence(timeout: 10))
+        // Still to be had as a file; not to be written down by a phone that cannot read it.
+        XCTAssertTrue(button("Save this recording").exists)
+        XCTAssertFalse(button("Write down what they said").exists, "writing down is offered for a recording this phone cannot play")
+        sleep(1)
+        snap("17-answer-cannot-play")
+        button("Back").tap()
+        button("Make a book of the answers").tap()
+        XCTAssertTrue(app.staticTexts["Mei answered this out loud."].waitForExistence(timeout: 10))
+        sleep(1)
+        snap("18-book-no-levels")
+        button("Back").tap()
+        try deleteAccount(password)
+    }
+
+    /// A recording that came with no levels and that this phone can play: at home
+    /// the dot and Listen; opened, the phone measures the shape itself.
+    func testAnAnswerWithNoShapeThatPlays() throws {
+        let password = try signUp()
+        let (token, key) = try ask("Mei", "What do you look forward to?")
+        try post("/asks/public/\(token)/answer?type=audio/wav", "application/octet-stream", try AskCrypto.seal(wav(seconds: 6), key: key))
+        relaunch()
+        XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Listen").exists)
+        sleep(1)
+        snap("16b-no-levels")
+        button("Listen").tap()
+        XCTAssertTrue(button("Go on without listening").waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Listen").exists)
+        sleep(2)
+        snap("17b-no-levels-measured")
+        button("Back").tap()
+        try deleteAccount(password)
+    }
+
+    /// Listen is in one place whether the shape came with the recording or is measured here:
+    /// the shape's room is held while the phone measures, so nothing moves when the rings arrive.
+    func testListenDoesNotMoveWhenTheShapeIsMeasured() throws {
+        func listenTop(levels: Bool) throws -> [CGFloat] {
+            let password = try signUp()
+            let (token, key) = try ask("Mei", "What do you look forward to?")
+            if levels { try answerAloud(token, key) } else {
+                try post("/asks/public/\(token)/answer?type=audio/wav", "application/octet-stream", try AskCrypto.seal(wav(seconds: 6), key: key))
+            }
+            relaunch()
+            XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+            button("Listen").tap()
+            XCTAssertTrue(button("Go on without listening").waitForExistence(timeout: 10))
+            // Once it has risen into place, and again once any measuring is long over.
+            usleep(500_000)
+            let first = button("Listen").frame.minY
+            snap(levels ? "17c-listen-with-levels" : "17d-listen-no-levels")
+            sleep(2)
+            let settled = button("Listen").frame.minY
+            button("Back").tap()
+            try deleteAccount(password)
+            return [first, settled]
+        }
+        let with = try listenTop(levels: true), without = try listenTop(levels: false)
+        XCTAssertEqual(with[0], with[1], accuracy: 0.5)
+        XCTAssertEqual(without[0], with[1], accuracy: 0.5, "Listen is somewhere else while a recording with no levels is measured")
+        XCTAssertEqual(without[1], with[1], accuracy: 0.5, "Listen moved when the shape was measured")
+    }
+
+    /// A recording that does not open (here, sealed with another key): said in words, and Listen stays to try again.
+    func testARecordingThatCannotBeOpened() throws {
+        let password = try signUp()
+        let (token, _) = try ask("Mei", "What do you look forward to?")
+        try post("/asks/public/\(token)/answer?type=audio/wav", "application/octet-stream", try AskCrypto.seal(wav(seconds: 6), key: AskCrypto.newKey()))
+        relaunch()
+        XCTAssertTrue(app.staticTexts["Mei answered"].waitForExistence(timeout: 10))
+        button("Listen").tap()
+        XCTAssertTrue(app.staticTexts["The recording could not be opened. Check your connection and try again."].waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Listen").exists)
+        // Nothing is offered on a recording that is not here.
+        XCTAssertFalse(button("Write down what they said").exists)
+        XCTAssertFalse(button("Save this recording").exists)
+        sleep(1)
+        snap("19-answer-could-not-open")
+        button("Back").tap()
         try deleteAccount(password)
     }
 
@@ -339,7 +440,18 @@ final class AskLoopUITests: XCTestCase {
     func testQuestionComesBeforeTheAccount() throws {
         if button("Sign out").waitForExistence(timeout: 3) { button("Sign out").tap() }
         XCTAssertTrue(button("I already have an account").waitForExistence(timeout: 10))
-        XCTAssertFalse(button("Ask this question").isEnabled, "nothing written, yet it can be asked")
+        snap("0-question-empty")
+        // Nothing written: the button stays as it is, and says what is missing.
+        button("Ask this question").tap()
+        XCTAssertTrue(app.staticTexts["Write who you would like to\u{00A0}ask."].waitForExistence(timeout: 5), "nothing written, and nothing said about it")
+        XCTAssertFalse(app.staticTexts["Now somewhere for the answer to come back to."].exists, "nothing written, yet it was asked")
+        XCTAssertEqual(app.textFields["Who would you like to ask?"].value(forKey: "hasKeyboardFocus") as? Bool, true, "the empty field was not given the keyboard")
+        snap("0b-question-missing")
+        XCTAssertTrue(button("More questions").exists)
+        // With the keyboard up. This tap used to leave the runner waiting 60 seconds at every step after it
+        // ("App animations complete notification not received"), now and then, at any text size: the step changed
+        // while the keyboard slid away, and UIKit started 32 animations on the old page and ended only 30. The
+        // app itself was quiet (main thread asleep, no view redrawn). AuthView.go now drops the keyboard unanimated.
         button("I already have an account").tap()
         XCTAssertTrue(app.staticTexts["Welcome back."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.secureTextFields["Password"].exists)
@@ -350,7 +462,7 @@ final class AskLoopUITests: XCTestCase {
         let asked = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == 'Your question' AND (elementType == 49 OR elementType == 52)")).firstMatch
         XCTAssertEqual(asked.value as? String, "What was your first job?", "the question was not carried over")
-        XCTAssertTrue(button("Get the link").isEnabled)
+        XCTAssertTrue(button("Ask this question").isEnabled)
         snap("4-compose-filled")
 
         // Sampled while the app starts: the signed-out screen must not pass by.
@@ -386,6 +498,9 @@ final class AskLoopUITests: XCTestCase {
             app.buttons["Close"].tap()
             field.tap()
         }
+        // On a busy machine the keyboard can arrive after the tap returns; typing before it does fails.
+        let focused = { XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)], timeout: 5) == .completed }
+        if !focused() { field.tap(); _ = focused() }
         field.typeText(text)
     }
 
@@ -403,7 +518,10 @@ final class AskLoopUITests: XCTestCase {
         if stay { snap("1b-question-filled") }
         button("Ask this question").tap()
         XCTAssertTrue(app.staticTexts["Now somewhere for the answer to come back to."].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Your question for Nan: What was your first job?"].exists, "the question is not shown back")
+        // At the accessibility sizes the headline has the room and the question is not drawn.
+        if !UIScreen.main.traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
+            XCTAssertTrue(app.staticTexts["Your question for Nan: What was your first job?"].exists, "the question is not shown back")
+        }
         if stay {
             snap("2-account")
             // Back keeps what was written.
@@ -416,15 +534,18 @@ final class AskLoopUITests: XCTestCase {
         type("Email", "ui-\(UUID().uuidString.prefix(8).lowercased())@example.test")
         let password = UUID().uuidString
         type("Choose a password (8 characters or more)", password, secure: true)
-        app.switches.firstMatch.switches.firstMatch.tap()
-        if stay { snap("2b-account-filled") }
-        button("Keep my question and go on").tap()
+        let accept = button("I accept the terms and the privacy notice")
+        accept.tap()
+        XCTAssertEqual(accept.value as? String, "Ticked", "the tick box did not take the tap")
+        // At rest: a shot taken mid-press shows the box grey.
+        if stay { usleep(500_000); snap("2b-account-filled") }
+        button("Keep my question").tap()
         let who = app.textFields["Who would you like to ask?"]
         if !who.waitForExistence(timeout: 10) { snap("x-signup-stuck") }
         XCTAssertEqual(who.value as? String, "Nan", "the name was not carried over")
         if !stay {
             button("Back").tap()
-            XCTAssertTrue(app.staticTexts["Ask someone a question"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["Ask someone you\u{00A0}love one\u{00A0}question."].waitForExistence(timeout: 5))
             XCTAssertNotEqual(who.value as? String, "Nan")
         }
         return password
@@ -442,7 +563,7 @@ final class AskLoopUITests: XCTestCase {
     }
 
     private func getLink(_ name: String) throws -> (String, String) {
-        button("Get the link").tap()
+        button("Ask this question").tap()
         let link = app.staticTexts["ask-link"]
         if !link.waitForExistence(timeout: 10) { snap("x-no-link") }
         XCTAssertTrue(link.exists, "no link was made")
@@ -516,11 +637,12 @@ final class AskLoopUITests: XCTestCase {
         XCTAssertTrue((200..<300).contains(try status(r)))
     }
 
-    private func answerAloud(_ token: String, _ key: String, _ flags: String = "") throws {
-        let levels = (0..<64).map { String(Int(7.5 + 7.4 * sin(Double($0) / 3) * cos(Double($0) / 11)), radix: 16) }.joined()
+    private func answerAloud(_ token: String, _ key: String, _ flags: String = "", seconds: Int = 6) throws {
+        // The one level string the web, iPhone and Android fixtures share, so the shapes can be compared.
+        let levels = "850a61adaca5398524ebdca850ada951bcacfd718fc9ba849cddc751cbcba740"
         let shape = try AskCrypto.sealText(levels, key: key).addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
         try post("/asks/public/\(token)/answer?type=audio/wav&shape=\(shape)\(flags)", "application/octet-stream",
-                 try AskCrypto.seal(wav(seconds: 6), key: key))
+                 try AskCrypto.seal(wav(seconds: seconds), key: key))
     }
 
     private func body(_ path: String) throws -> Data {

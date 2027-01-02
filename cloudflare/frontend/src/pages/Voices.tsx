@@ -43,7 +43,7 @@ export function Voices() {
             </div>
           ) : !id ? <Everyone asks={people.filter((p) => !p.rest).flatMap((p) => p.answered)} />
             : person ? <One key={person.id} person={person} onChange={() => again((n) => n + 1)} />
-              : <p style={{ paddingTop: '16vh', textAlign: 'center' }}>This is not here any more. <Link to="/ask" style={{ color: 'var(--warm)' }}>Back to your people</Link></p>}
+              : <p style={{ paddingTop: '16vh', textAlign: 'center' }}>This is not here any more. <Link to="/ask" className="qa-back">Back to your people</Link></p>}
       </div>
     </ClothShell>
   );
@@ -126,7 +126,7 @@ function One({ person, onChange }: { person: ReturnType<typeof byPerson>[number]
             <p className="qa-quiet" style={{ marginTop: 4 }}>
               {day(a.answeredAt!)}{a.replies ? `, ${a.replies} ${a.replies === 1 ? 'reply' : 'replies'}` : ''}{a.justUs ? '. Kept between you' : ''}
             </p>
-            <a className="qa-btn plain" href={a.url} style={{ color: 'var(--warm)' }}>{unheard(a) ? 'New. Hear it' : a.hasAudio ? 'Listen' : 'Read it'}</a>
+            <a className="qa-btn plain" href={a.url}>{unheard(a) ? 'New. Hear it' : a.hasAudio ? 'Listen' : 'Read it'}</a>
           </div>
         </section>
       ))}

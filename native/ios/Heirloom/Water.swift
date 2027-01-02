@@ -181,6 +181,7 @@ final class WaterView: MTKView, MTKViewDelegate {
     float veil = mix(mix(0.74, 0.58, own), mix(0.50, 0.24, own), smoothstep(0.35, 0.95, length((uv - float2(0.5,0.62)) * float2(1.0,1.1))));
         veil = mix(veil, 1.0, smoothstep(0.86, 1.0, uv.y)) * (1.0 - facts.w);
         c = mix(c, float3(0.027,0.051,0.078), veil);
+        c = min(c, float3(0.122, 0.227, 0.290)); // never lighter than #1f3a4a, so #ccc3b2 keeps 6.8:1
         return float4(c, 1.0);
     }
     """

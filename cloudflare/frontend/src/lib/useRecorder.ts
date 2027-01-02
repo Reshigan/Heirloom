@@ -63,7 +63,10 @@ export function useRecorder({ maxSeconds, onTake, onProblem, onPart }: {
     starting.current = true;
     cut.current = false;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // One channel: Chrome's AAC encoder fails to start on a two-channel track about one take in ten
+      // (EncodingError), which shows as an empty take. A voice needs one channel; a phone that cannot
+      // give one ignores the hint.
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
       if (gone.current) { stream.getTracks().forEach((t) => t.stop()); return; }
       // AAC in MP4 first: it is the one format every phone and both apps can play.
       const type = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']

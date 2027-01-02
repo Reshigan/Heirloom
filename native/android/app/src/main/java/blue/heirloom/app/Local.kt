@@ -19,8 +19,15 @@ private fun utc(at: String): Instant? = try {
     null
 }
 
+/** The phone's own order for a day, a month in full and a year: "1 December 2026" in en-ZA, where the long style prints "01". */
+private fun dayMonthYear(): DateTimeFormatter = try {
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMMMy"))
+} catch (e: RuntimeException) { // off the device (the unit tests) there is no android.text: the locale's long date
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
+}
+
 internal fun askedOn(createdAt: String): String =
-    utc(createdAt)?.atZone(ZoneId.systemDefault())?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)) ?: createdAt.take(10)
+    utc(createdAt)?.atZone(ZoneId.systemDefault())?.format(dayMonthYear()) ?: createdAt.take(10)
 
 /** "30 December", with the year once it is not this one. */
 internal fun day(at: String): String {

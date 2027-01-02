@@ -36,11 +36,13 @@ enum VoiceShape {
         return s.map { Double($0.hexDigitValue!) / 15 }
     }
 
-    /// The level at a turn of the circle, eased between neighbours, with no seam at the top.
+    /// The level at a turn of the circle, a smooth curve through its neighbours, with no seam at the top.
     private static func level(_ levels: [Double], _ turn: Double) -> Double {
         let x = (turn - turn.rounded(.down)) * Double(count)
-        let i = Int(x), f = x - Double(i), t = f * f * (3 - 2 * f)
-        return levels[i % count] * (1 - t) + levels[(i + 1) % count] * t
+        // Catmull-Rom through four neighbours: no corner at each level.
+        let i = Int(x), f = x - Double(i)
+        let p0 = levels[(i + count - 1) % count], p1 = levels[i % count], p2 = levels[(i + 1) % count], p3 = levels[(i + 2) % count]
+        return max(0, 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f))
     }
 
     /// The radius of one ring at one turn, where 1 is the edge of the drawing.
@@ -54,32 +56,70 @@ enum VoiceShape {
     }
 
     /// One ring, or the first part of it, around the middle of a square.
+    /// A whole ring is a closed path, so it has no seam at the top. The points
+    /// are joined by curves through the middle of each step, not by straight
+    /// lines, so a crest is round at any size.
     static func path(_ levels: [Double], ring: Double, size: Double, steps: Int = 180, to: Double = 1, scale: Double = 1) -> Path {
-        Path { p in
-            for i in 0...Int((to * Double(steps)).rounded(.up)) {
-                let turn = min(to, Double(i) / Double(steps))
-                let a = turn * 2 * .pi - .pi / 2
-                let r = radius(levels, ring: ring, turn: turn) * size / 2 * scale
-                let at = CGPoint(x: size / 2 + cos(a) * r, y: size / 2 + sin(a) * r)
-                if i == 0 { p.move(to: at) } else { p.addLine(to: at) }
+        let whole = to >= 1
+        func point(_ turn: Double) -> CGPoint {
+            let a = turn * 2 * .pi - .pi / 2
+            let r = radius(levels, ring: ring, turn: turn) * size / 2 * scale
+            return CGPoint(x: size / 2 + cos(a) * r, y: size / 2 + sin(a) * r)
+        }
+        let points = (0...(whole ? steps - 1 : Int((to * Double(steps)).rounded(.up)))).map { point(min(to, Double($0) / Double(steps))) }
+        func mid(_ i: Int) -> CGPoint {
+            let a = points[i % points.count], b = points[(i + 1) % points.count]
+            return CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+        }
+        return Path { p in
+            guard points.count > 2 else { return p.addLines(points) }
+            if whole {
+                p.move(to: mid(points.count - 1))
+                for i in points.indices { p.addQuadCurve(to: mid(i), control: points[i]) }
+                p.closeSubpath()
+            } else {
+                // From where the whole ring starts, so the part heard lies on it at the top.
+                let q = point(Double(steps - 1) / Double(steps))
+                p.move(to: CGPoint(x: (q.x + points[0].x) / 2, y: (q.y + points[0].y) / 2))
+                for i in 0..<points.count - 1 { p.addQuadCurve(to: mid(i), control: points[i]) }
+                p.addLine(to: points[points.count - 1])
             }
         }
     }
 
-    /// The same ripples in ink, for the printed book.
-    static func ink(_ levels: [Double]?, size: CGFloat) -> UIImage {
+    /// Whether there is a voice to draw. A recording that came with no levels
+    /// is a dot and a name: rings nobody's voice bent would be a made-up portrait.
+    static func has(_ levels: [Double]?) -> Bool { levels?.contains { $0 > 0 } ?? false }
+
+    static let inkColour = UIColor(red: 0x07 / 255, green: 0x0D / 255, blue: 0x14 / 255, alpha: 1)
+
+    /// The same ripples for the printed book, in solid ink: a tinted hairline
+    /// prints dotted. The cover's lines are a little finer than a page's, and
+    /// none is under 0.45 points at the sizes the book uses. The dot is brown
+    /// on a screen and ink on paper.
+    static func ink(_ levels: [Double]?, size: CGFloat, cover: Bool = false, dot: UIColor = inkColour) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 4
         return UIGraphicsImageRenderer(size: CGSize(width: size, height: size), format: format).image { _ in
-            for k in 0..<rings {
-                UIColor(white: 0.07, alpha: 0.95 - Double(k) * 0.07).setStroke()
-                let line = UIBezierPath(cgPath: path(levels ?? still, ring: Double(k), size: size).cgPath)
-                line.lineWidth = (0.9 - Double(k) * 0.05) * size / 200
-                line.stroke()
-            }
-            UIColor(white: 0.07, alpha: 1).setFill()
-            UIBezierPath(ovalIn: CGRect(x: size * 0.485, y: size * 0.485, width: size * 0.03, height: size * 0.03)).fill()
+            inked(levels, in: CGRect(x: 0, y: 0, width: size, height: size), cover: cover, dot: dot)
         }
+    }
+
+    /// The same, drawn as lines into whatever is being drawn on: the book's PDF keeps them as lines.
+    static func inked(_ levels: [Double]?, in box: CGRect, cover: Bool = false, dot: UIColor = inkColour) {
+        let size = box.width
+        inkColour.setStroke()
+        for k in 0..<(has(levels) ? rings : 0) {
+            let line = UIBezierPath(cgPath: path(levels ?? still, ring: Double(k), size: size).cgPath)
+            line.apply(CGAffineTransform(translationX: box.minX, y: box.minY))
+            line.lineWidth = max(0.45, (cover ? 1.0 - Double(k) * 0.04 : 1.3 - Double(k) * 0.05) * size / 200)
+            line.lineJoinStyle = .round
+            line.stroke()
+        }
+        // The web's dot: 3 of a box of 200 on the cover, 4 on a page.
+        let r = size * (cover ? 0.015 : 0.02)
+        dot.setFill()
+        UIBezierPath(ovalIn: CGRect(x: box.midX - r, y: box.midY - r, width: r * 2, height: r * 2)).fill()
     }
 
     /// Loudness of a recording that came with no shape, a short stretch at a
@@ -138,7 +178,9 @@ enum VoiceShape {
 
 /// A voice as ripples. Still when nobody is speaking. While a voice is live or
 /// playing, rings leave the centre and open outwards, and the part already
-/// heard is lit. Hidden from VoiceOver: the words beside it say what is happening.
+/// heard is lit. The rings are bone; amber is only the dot and what has been
+/// heard. With no levels and no microphone there are no rings, only the dot.
+/// Hidden from VoiceOver: the words beside it say what is happening.
 struct VoiceShapeView: View {
     var levels: [Double]? = nil
     /// 0 to 1 while playing, nil otherwise. Read each frame.
@@ -146,6 +188,8 @@ struct VoiceShapeView: View {
     /// Samples growing from a live microphone. Read each frame.
     var live: (() -> [Double])? = nil
     var small = false
+    /// Being measured: the full box is held, so what is under it does not move when the rings arrive.
+    var pending = false
     /// Whether anything is moving. Still water costs no frames.
     var running = false
 
@@ -154,6 +198,9 @@ struct VoiceShapeView: View {
 
     /// Carried from frame to frame, outside the view's own state.
     private final class Motion { var flow = 0.0, swell = 0.0, before: Date? }
+
+    /// A saved recording with no levels: the dot alone, in the room the small shape takes.
+    private var bare: Bool { live == nil && !VoiceShape.has(levels) }
 
     var body: some View {
         Group {
@@ -167,8 +214,8 @@ struct VoiceShapeView: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: small ? 84 : 340)
-        .frame(maxWidth: small ? 84 : .infinity)
+        .frame(maxWidth: small || bare && !pending ? 84 : 340)
+        .frame(maxWidth: small || bare && !pending ? 84 : .infinity)
         .accessibilityHidden(true)
     }
 
@@ -199,23 +246,29 @@ struct VoiceShapeView: View {
 
     private func draw(_ ctx: GraphicsContext, _ size: Double, _ levels: [Double], at: Double?) {
         let last = Double(VoiceShape.rings - 1), flow = motion.flow, swell = motion.swell
-        let rings = small ? 5 : VoiceShape.rings, steps = small ? 72 : 180
-        for k in 0..<rings {
+        let small = small || bare
+        // 180 points round at any size, as the web: fewer show as facets on a small shape.
+        let rings = small ? 5 : VoiceShape.rings, steps = 180
+        for k in 0..<(bare ? 0 : rings) {
             // Each ring travels one place outwards per turn of `flow`, born and gone faint.
             let ring = (Double(k) + flow) * last / Double(rings - (flow > 0 ? 0 : 1))
             let out = ring / last
             guard out <= 1 else { continue }
             let edge = flow > 0 ? min(1, out * 5) * min(1, (1 - out) * 4) : 1
-            let base = (0.92 - out * 0.62) * edge
+            // The outermost still ring is 0.62, and nothing that moves goes under 0.46: 3 to 1 on the ground.
+            let base = max(0.46, (0.92 - out * 0.30) * edge)
             let scale = 0.98 * (0.94 + swell * 0.06)
-            let width = (small ? 1 : 1.7 - out * 0.7) * size / (small ? 84 : 340)
+            let width = small ? 1.5 : 2.0 - out * 0.5
             func ripple(_ to: Double) -> Path {
                 VoiceShape.path(levels, ring: ring, size: size, steps: steps, to: to, scale: scale)
             }
-            ctx.stroke(ripple(1), with: .color((out < 0.34 ? Deep.warm : Deep.bone).opacity(at == nil ? base : base * 0.42)), lineWidth: width)
-            if let at, at > 0 { ctx.stroke(ripple(min(1, at)), with: .color(Deep.warm.opacity(min(1, base * 1.25))), lineWidth: width) }
+            // Round ends and corners: the part heard stops softly, and no ring shows a joint.
+            let pen = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+            ctx.stroke(ripple(1), with: .color(Deep.bone.opacity(at == nil ? base : 0.46)), style: pen)
+            if let at, at > 0 { ctx.stroke(ripple(min(1, at)), with: .color(Deep.warm), style: pen) }
         }
-        let r = size * (small ? 0.035 : 0.018 + swell * 0.012)
+        // With no levels the dot stands alone, 10 points across, as on the web and Android.
+        let r = bare && !self.small ? 5 : size * (small ? 0.035 : 0.018 + swell * 0.012)
         ctx.fill(Path(ellipseIn: CGRect(x: size / 2 - r, y: size / 2 - r, width: r * 2, height: r * 2)), with: .color(Deep.warm))
     }
 }

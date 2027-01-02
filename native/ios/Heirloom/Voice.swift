@@ -74,9 +74,11 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var elapsed = 0.0
     @Published private(set) var audio: Data?
     /// Shapes measured here, for recordings that came without one.
-    @Published private var measured: [String: [Double]] = [:]
+    @Published private var measured: [String: [Double]?] = [:]
 
     var items: [VoiceItem] = []
+    /// The recording is here and this phone can play it.
+    var onReady: () -> Void = {}
     /// The voice was heard to its end.
     var onEnded: () -> Void = {}
     /// It was stopped, or cannot be played. Not heard, but nobody is ever left waiting.
@@ -88,7 +90,9 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var ticker: Timer?
 
     var item: VoiceItem? { items.indices.contains(index) ? items[index] : nil }
-    var levels: [Double]? { item.flatMap { $0.levels ?? measured[$0.id] } }
+    var levels: [Double]? { item.flatMap { $0.levels ?? measured[$0.id] ?? nil } }
+    /// No shape came with it and it has not been measured yet. Over once it is measured, or did not open.
+    var pending: Bool { item.map { $0.levels == nil && measured[$0.id] == nil } ?? false && failed == nil }
     var duration: Double { player?.duration ?? item?.seconds ?? 0 }
     var progress: Double? {
         guard let player, playing || player.currentTime > 0, player.duration > 0 else { return nil }
@@ -115,10 +119,11 @@ final class VoicePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 p.delegate = self
                 p.prepareToPlay()
                 player = p
+                onReady()
                 if item.levels == nil {
                     let found = await Task.detached { VoiceShape.samples(audio).flatMap(VoiceShape.levels) }.value
                     guard !Task.isCancelled else { return }
-                    measured[item.id] = found
+                    measured[item.id] = .some(found)
                 }
                 if thenPlay || wanted { wanted = false; play() }
             } catch {
@@ -225,16 +230,21 @@ struct VoicePlayerView: View {
     var eager = false
     /// Offers the recording as a file of this name.
     var saveAs: String? = nil
+    /// Said under "Save this recording", when there is a reason to.
+    var saveNote: String? = nil
     /// Kept between two people: it can be saved on this device, not passed on.
     var between = false
     /// Where a recording this phone cannot play can still be heard.
     var link: URL? = nil
+    var onReady: () -> Void = {}
     var onEnded: () -> Void = {}
     var onReleased: () -> Void = {}
     var onItem: (Int) -> Void = { _ in }
 
     @StateObject private var player = VoicePlayer()
     @Environment(\.openURL) private var openURL
+    @Environment(\.page) private var page
+    @Namespace private var button
 
     var body: some View {
         Group {
@@ -248,22 +258,27 @@ struct VoicePlayerView: View {
         .onDisappear { player.close() }
         .onChange(of: items.map(\.id)) { _, _ in player.close(); attach() }
         .onChange(of: player.index) { _, now in onItem(now) }
+        // The control that is playing is whole on screen, never cut by the edge of the page.
+        .onChange(of: player.playing) { _, now in if now { withAnimation(Deep.swap) { page?.scrollTo(button) } } }
         .onChange(of: player.failed) { _, now in Deep.announce(now.map(trouble)) }
     }
 
     private func attach() {
         player.items = items
+        player.onReady = onReady
         player.onEnded = onEnded
         player.onReleased = onReleased
         if eager { player.prepare() }
     }
 
     private var shape: some View {
-        VoiceShapeView(levels: player.levels ?? items.first?.levels, progress: { player.progress }, small: small, running: player.playing)
+        VoiceShapeView(levels: player.levels ?? items.first?.levels, progress: { player.progress }, small: small,
+                       // Only the one voice a screen is about: it is fetched and measured without a tap.
+                       pending: eager && player.pending, running: player.playing)
     }
 
     private func trouble(_ f: VoicePlayer.Failure) -> String {
-        f == .fetch ? "The recording could not be opened. Please check your connection and try again."
+        f == .fetch ? "The recording could not be opened. Check your connection and try again."
             : "\(Deep.Device) cannot play the recording."
     }
 
@@ -273,10 +288,10 @@ struct VoicePlayerView: View {
                 Button(player.playing ? "Pause" : play) { player.toggle() }.buttonStyle(BigButton(filled: filled))
             }
             if let f = player.failed {
-                Text(trouble(f)).font(Deep.body()).foregroundStyle(Deep.warm).padding(.top, 6)
+                Text(trouble(f)).font(Deep.body()).foregroundStyle(Deep.bone).padding(.top, 6)
                 // Never a dead end: the link plays in the browser.
                 if f == .play, let link {
-                    Button("Open it in the browser") { openURL(link); onEnded() }.buttonStyle(BigButton())
+                    Button("Open it in the browser") { openURL(link); onEnded() }.buttonStyle(BigButton()).padding(.top, 8)
                 }
             } else if player.loading {
                 ProgressHair().padding(.top, 8)
@@ -286,9 +301,15 @@ struct VoicePlayerView: View {
                     .font(Deep.body()).monospacedDigit().foregroundStyle(Deep.boneDim).padding(.top, 6)
                     .accessibilityLabel("\(clock(player.elapsed)) of \(clock(player.duration))")
             }
-            if let saveAs, let audio = player.audio { SaveButton(audio: audio, name: saveAs, between: between) }
+            if let saveAs, let audio = player.audio {
+                SaveButton(audio: audio, name: saveAs, between: between)
+                // Only under the button it is about: with nothing to save, it is not said.
+                if let saveNote { Text(saveNote).font(Deep.body()).foregroundStyle(Deep.boneDim).padding(.top, 8) }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // The button and its clock together: what `page` brings into view while it plays.
+        .id(button)
     }
 }
 
@@ -468,13 +489,13 @@ struct SayIt: View {
             if let take {
                 if take.cut {
                     Text("The recording stopped by itself. What you said up to then is kept. Listen to it, or record it again.")
-                        .font(Deep.body()).foregroundStyle(Deep.warm)
+                        .font(Deep.body()).foregroundStyle(Deep.bone)
                 }
                 VoicePlayerView(items: [take.item], play: "Listen to it")
                 if again { Button("Record it again") { self.take = nil }.buttonStyle(QuietButton()) }
             } else {
                 if let problem = recorder.problem {
-                    Text(problem.words).font(Deep.body()).foregroundStyle(Deep.warm)
+                    Text(problem.words).font(Deep.body()).foregroundStyle(Deep.bone)
                     if problem == .denied, let settings = URL(string: UIApplication.openSettingsURLString) {
                         Link("Open Settings", destination: settings).buttonStyle(BigButton(filled: true))
                     }
@@ -503,20 +524,22 @@ private struct Live: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text(about).font(Deep.display(28)).foregroundStyle(Deep.bone).padding(.top, 32)
                 // The word and the clock say it is recording. The ripples are not relied on to.
-                HStack {
+                // The amber dot is the voice, as it is at the centre of the ripples.
+                HStack(spacing: 10) {
+                    Circle().fill(Deep.warm).frame(width: 10, height: 10)
                     Text("Recording")
                     Spacer()
                     Text(clock(recorder.seconds)).monospacedDigit()
                 }
-                .font(Deep.body(24)).foregroundStyle(Deep.bone)
+                .font(Deep.display(24)).foregroundStyle(Deep.bone)
                 .accessibilityElement(children: .combine)
                 VoiceShapeView(live: { recorder.samples }, running: true)
                 Text(recorder.quiet ? "I cannot hear you yet. Hold \(Deep.device) a little closer."
-                    : "The water moves when \(Deep.device) hears you.")
-                    .font(Deep.body()).foregroundStyle(recorder.quiet ? Deep.warm : Deep.boneDim)
+                    : "The lines move when your \(UIDevice.current.userInterfaceIdiom == .pad ? "device" : "phone") hears you.")
+                    .font(Deep.body()).foregroundStyle(recorder.quiet ? Deep.bone : Deep.boneDim)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 if maxSeconds > 60, recorder.seconds >= maxSeconds - 60 {
-                    Text("One minute left. Finish what you are saying, then tap the button.").font(Deep.body()).foregroundStyle(Deep.warm)
+                    Text("One minute left. Finish what you are saying, then tap the button.").font(Deep.body()).foregroundStyle(Deep.bone)
                 }
             }
             .deepPage()
@@ -597,6 +620,6 @@ struct SaveButton: View {
             if between { Sheet.keep(file) { Scratch.remove(file) } } else { Sheet.share(file) { _ in Scratch.remove(file) } }
         }
         .buttonStyle(QuietButton())
-        if failed { Text("That could not be saved. Please try again.").font(Deep.body()).foregroundStyle(Deep.warm) }
+        if failed { Text("That could not be saved. Please try again.").font(Deep.body()).foregroundStyle(Deep.bone) }
     }
 }

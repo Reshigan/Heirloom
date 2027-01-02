@@ -3,5 +3,7 @@
     <style name="Launch" parent="AppTheme">
         <item name="android:windowSplashScreenBackground">@color/ground</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/mark</item>
+        <!-- The name, in the system's own slot under the mark. -->
+        <item name="android:windowSplashScreenBrandingImage">@drawable/wordmark</item>
     </style>
 </resources>

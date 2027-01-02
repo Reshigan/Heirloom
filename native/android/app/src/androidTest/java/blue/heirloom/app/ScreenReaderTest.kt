@@ -42,9 +42,9 @@ class ScreenReaderTest {
             type("Your last name", "Tester")
             type("Email", "ui-${UUID.randomUUID().toString().take(8)}@example.test")
             val password = UUID.randomUUID().toString()
-            type("Password", password)
+            type(NEW_PASSWORD, password)
             find { it.isCheckable }.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            tap("Keep my question and go on")
+            tap("Keep my question")
             find { said(it) == "Ask someone a question" }
 
             type("Who would you like to ask?", name)
@@ -55,7 +55,7 @@ class ScreenReaderTest {
             tap("I am finished")
             find { said(it) == "Listen to it" }
             shot("said")
-            tap("Get the link")
+            tap("Ask this question")
             find { said(it) == "Ready for $name" }
             shot("ready")
 
