@@ -118,8 +118,9 @@ enum Book {
     }
 
     /// The book laid out: what to draw on each sheet, and every word said, in order.
-    /// The cover, then one answer to a sheet with its question at the top, then
-    /// the last page. The measures are the web's print sheet (AskBook.tsx), in points.
+    /// The cover, then a spread to an answer (the question alone on the left sheet,
+    /// the words on the right), then the last page. A sheet left empty keeps the next
+    /// question on a left sheet. The measures are the web's print sheet (AskBook.tsx), in points.
     static func sheets(_ pages: [BookPage]) -> (sheets: [[Ink]], words: [String]) {
         var sheets: [[Ink]] = [[]], words: [String] = []
         var y = box.minY
@@ -182,10 +183,15 @@ enum Book {
         imprint(centred: true)
 
         for p in pages {
+            // The cover is sheet 1, a right one: after an even count the next sheet is a right one too, so it stays empty.
+            if sheets.count % 2 == 0 { turn() }
             turn()
             let name = p.toName.fenced
+            // The question has the left sheet to itself, a third of the way down: 11 lines of the 17 point grid.
+            y = box.minY + 187
             flow(set(p.question, 18), line: 22, balance: true)
-            flow(set("\(name), \(day(p.answeredAt))", 12, italic: true), line: 16, before: 4)
+            turn()
+            flow(set("\(name), \(day(p.answeredAt))", 12, italic: true), line: 16)
             // The room above what comes next, as the web's margins leave it.
             var gap: CGFloat = 10
             // An answer turns the page with four lines or more on each side.
@@ -198,7 +204,8 @@ enum Book {
                 let under = lines(caption, width: box.width)
                 if y > box.minY { y += gap }
                 if y + 108 + CGFloat(under.count) * 16 > box.maxY + 0.01, y > box.minY { turn() }
-                let at = y, code = qr(link.absoluteString)
+                // ref=book, as the web's codes carry: a scan of a printed code is counted, as a total and nothing more.
+                let at = y, code = qr(link.absoluteString.replacingOccurrences(of: "#", with: "?ref=book#"))
                 ink { c in
                     VoiceShape.inked(p.levels, in: CGRect(x: box.minX, y: at, width: 99, height: 99))
                     guard let code else { return }
@@ -222,7 +229,7 @@ enum Book {
         // The last page says what the book is, at its foot, over the mark and the name.
         turn()
         var notes: [String] = []
-        if let first { notes.append("The shape on the cover is \(first.toName.fenced)’s voice, answering the first question in this book.") }
+        if let first { notes.append("The shape on the cover is \(first.toName.fenced)’s voice, answering the first question \(first.id == pages.first?.id ? "" : "answered aloud ")in this book.") }
         notes.append("\(count(pages)), collected up to \(day(pages.last?.answeredAt ?? "")).")
         if pages.contains(where: { $0.listenLink != nil }) {
             notes.append("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can\u{00A0}listen, so mind who you give it to.")
@@ -245,6 +252,9 @@ enum Book {
         return names.count <= 3 ? names.joined(separator: ", ") : names.prefix(3).joined(separator: ", ") + " and others"
     }
 
+    /// Answers a bound book needs: ANSWERS_FOR_A_BOOK on the web (lib/bookOffer.ts).
+    static let enough = 10
+
     static func count(_ pages: [BookPage]) -> String { "\(pages.count) \(pages.count == 1 ? "answer" : "answers")" }
 
     /// The small cut of the mark in ink, for paper, with its dot in the colour given.
@@ -264,14 +274,14 @@ enum Book {
     }
 
     /// The whole book as a PDF at the book's own page size, whatever paper the printer holds.
-    /// Every sheet after the cover carries its number at the foot.
+    /// Every sheet after the cover carries its number at the foot; an empty one carries nothing.
     static func pdf(_ pages: [BookPage]) -> Data {
         let sheets = sheets(pages).sheets
         return mapped(UIGraphicsPDFRenderer(bounds: paper).pdfData { c in
             for (i, sheet) in sheets.enumerated() {
                 c.beginPage()
                 for draw in sheet { draw(c.cgContext) }
-                guard i > 0 else { continue }
+                guard i > 0, !sheet.isEmpty else { continue }
                 let number = CTLineCreateWithAttributedString(set("\(i + 1)", 9))
                 write(number, at: CGPoint(x: paper.midX - width(number) / 2, y: 638.25), on: c.cgContext)
             }
@@ -332,7 +342,7 @@ struct BookView: View {
                     Text("The answers could not be loaded. Please check your connection and try again.")
                         .font(Deep.body()).foregroundStyle(Deep.bone)
                 } else if !loading, pages.isEmpty {
-                    Text("There are no answers to print yet. When someone answers a question you asked, it will appear here as a page of your book.")
+                    Text("There are no answers yet. When someone answers a question you asked, it will appear here as a page of your book. A bound book needs ten answers.")
                         .font(Deep.body()).foregroundStyle(Deep.bone)
                 }
                 if !pages.isEmpty {
@@ -361,8 +371,16 @@ struct BookView: View {
                     .rise()
                     Text("\(Book.count(pages)), collected up to \(Book.day(pages.last?.answeredAt ?? "")).").font(Deep.body()).foregroundStyle(Deep.boneDim)
                     Button("Print, or save as PDF") { printBook() }.buttonStyle(BigButton(filled: true))
-                    Text("Where an answer was spoken, a code beside it plays the recording. Point a phone camera at it. Anyone with this book can\u{00A0}listen, so mind who you give it to.")
-                        .font(Deep.body()).foregroundStyle(Deep.boneDim)
+                    // For the member only, never printed, in the web's words (AskBook.tsx): how many answers there are, and what printing means.
+                    (Text(pages.count < Book.enough ? "\(pages.count) of \(Book.enough) answers. " : "\(pages.count) answers. ").font(Deep.strong(18))
+                        + Text(Deep.linked(pages.count < Book.enough
+                            ? "A bound book needs ten. You can print these pages at home whenever you like, and that is free."
+                            : "That is enough for a bound book. [Ask for the printed book](https://heirloom.blue/book-of-answers)")))
+                        .font(Deep.body()).foregroundStyle(Deep.bone)
+                    if pages.contains(where: { $0.listenLink != nil }) {
+                        Text("Before you print this, or send the file to anyone to print: each code carries the key to its recording. Whoever prints the book, and anyone who holds it afterwards, can play the recordings as well as read the pages. To switch a code off, remove that question. Its recording is then deleted for everyone, and the code plays nothing.")
+                            .font(Deep.body()).foregroundStyle(Deep.bone)
+                    }
                 }
                 if between > 0 {
                     Text("\(between) \(between == 1 ? "answer was" : "answers were") left out, because the person asked to keep \(between == 1 ? "it" : "them") between you.")

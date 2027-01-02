@@ -57,7 +57,7 @@ final class AskCryptoTests: XCTestCase {
         // Render to PDF the way the print sheet does.
         let pdf = Book.pdf([page, typed])
         let doc = try XCTUnwrap(CGPDFDocument(CGDataProvider(data: pdf as CFData)!))
-        XCTAssertEqual(doc.numberOfPages, 4, "a cover, one sheet for each answer, and the last page")
+        XCTAssertEqual(doc.numberOfPages, 6, "a cover, a spread for each answer, and the last page")
         XCTAssertEqual(doc.page(at: 1)?.getBoxRect(.mediaBox).size, CGSize(width: 442, height: 663), "156 x 234 mm, as the web and Android print it")
         if let out = ProcessInfo.processInfo.environment["BOOK_PDF_OUT"] { try pdf.write(to: URL(fileURLWithPath: out)) }
 
@@ -94,9 +94,9 @@ final class AskCryptoTests: XCTestCase {
         let to = try XCTUnwrap((0..<read.pageCount).first { holds($0, "with the window open.") })
         XCTAssertGreaterThan(to, from, "the long answer does not turn the page")
         for i in from...to {
-            // Its first sheet also carries the question and the name.
+            // Its first sheet also carries the name.
             let lines = (read.page(at: i)?.string ?? "").split(separator: "\n").filter { $0.count > 3 }.count
-            XCTAssertGreaterThanOrEqual(lines, i == from ? 6 : 4, "sheet \(i + 1) holds \(lines) lines of the long answer")
+            XCTAssertGreaterThanOrEqual(lines, i == from ? 5 : 4, "sheet \(i + 1) holds \(lines) lines of the long answer")
         }
         // Every face in the file carries the map from its glyphs to letters.
         let raw = try XCTUnwrap(String(data: book, encoding: .isoLatin1))
@@ -110,8 +110,8 @@ final class AskCryptoTests: XCTestCase {
             let p = BookPage(id: "w", question: "q", toName: "Rose", answeredAt: "2026-12-04 10:00:00",
                              answerText: long + String(repeating: "One more line of words to move the end of the answer along the page. ", count: extra), listenLink: nil, replies: [])
             let doc = try XCTUnwrap(PDFDocument(data: Book.pdf([p])))
-            // Sheet 2 and 3 hold the answer: count the lines of it on each (12 point lines; the number at the foot is 9).
-            for i in 1..<doc.pageCount - 1 {
+            // Sheet 2 is the question. Sheets 3 and 4 hold the answer: count the lines of it on each (12 point lines; the number at the foot is 9).
+            for i in 2..<doc.pageCount - 1 {
                 let lines = (doc.page(at: i)?.string ?? "").split(separator: "\n").filter { $0.count > 3 }.count
                 XCTAssertGreaterThanOrEqual(lines, 4, "sheet \(i + 1) of \(doc.pageCount) holds \(lines) lines with \(extra) more")
             }
@@ -127,6 +127,37 @@ final class AskCryptoTests: XCTestCase {
         XCTAssertTrue(VoiceShape.has(page.levels))
         // The button face ships: a missing font falls back without a word.
         XCTAssertNotNil(UIFont(name: "SourceSerif4-Semibold", size: 20))
+    }
+
+    /// The book is set in spreads (lib/bookSpread.ts on the web): a question is always on a left sheet, an even one,
+    /// however many sheets the answer before it took, and the sheet left empty for that carries no number.
+    func testEveryQuestionIsOnALeftPage() throws {
+        let line = "We lived at the top of the hill, and every Sunday my mother was up before the light to start the bread. "
+        // Short answers, and long ones of three lengths.
+        let pages = [1, 40, 1, 75, 110, 1, 40, 40, 1].enumerated().map { i, n in
+            BookPage(id: "\(i)", question: "Question number \(i + 1) of the book?", toName: "Rose", answeredAt: "2026-12-04 10:00:00",
+                     answerText: String(repeating: line, count: n), listenLink: nil, replies: [])
+        }
+        let doc = try XCTUnwrap(PDFDocument(data: Book.pdf(pages)))
+        func said(_ i: Int) -> String { (doc.page(at: i)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        var empty = 0, full = 0, before = 0
+        for n in 1...pages.count {
+            let at = try XCTUnwrap((0..<doc.pageCount).first { said($0).hasPrefix("Question number \(n) of") }, "question \(n) is not in the book")
+            XCTAssertEqual((at + 1) % 2, 0, "question \(n) is on page \(at + 1), a right page")
+            XCTAssertEqual(said(at), "Question number \(n) of the book?\n\(at + 1)", "the question does not have its page to itself")
+            // An answer that took an even number of sheets, and only that, is followed by one empty sheet with no number on it.
+            if n > 1 {
+                let blank = said(at - 1).isEmpty, answer = at - before - 1 - (blank ? 1 : 0)
+                XCTAssertEqual(blank, answer % 2 == 0, "answer \(n - 1) took \(answer) pages and page \(at) is \(blank ? "empty" : "not empty")")
+                if blank { empty += 1 } else if answer > 1 { full += 1 }
+            }
+            before = at
+        }
+        XCTAssertGreaterThan(empty, 0, "no long answer here took an even number of pages")
+        XCTAssertGreaterThan(full, 0, "no long answer here took an odd number of pages")
+        XCTAssertEqual((0..<doc.pageCount).filter { said($0).isEmpty }.count, empty, "a page is empty that is not before a question")
+        XCTAssertNotEqual(said(doc.pageCount - 1), "", "nothing is left empty before the last page")
+        XCTAssertTrue(said(doc.pageCount - 2).contains("Sunday"), "the last page follows the last answer")
     }
 
     // What browsers hand us. MediaRecorder writes fragmented MP4 (AAC); the
