@@ -93,7 +93,7 @@ export function GiftReceive() {
   // ── Loading state ─────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <ClothShell topbarCenter="a gift">
+      <ClothShell topbarCenter="A gift">
         <LoadingHair />
       </ClothShell>
     );
@@ -102,7 +102,7 @@ export function GiftReceive() {
   // ── Error state ───────────────────────────────────────────────────────────
   if (error && !gift) {
     return (
-      <ClothShell topbarCenter="a gift">
+      <ClothShell topbarCenter="A gift">
         <div
           style={{
             position: 'absolute',
@@ -117,15 +117,13 @@ export function GiftReceive() {
             <WaxSeal size={40} />
             <p
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--copper-label)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
                 margin: '26px 0 22px',
               }}
             >
-              gift not found
+              Gift not found
             </p>
             <h1
               style={{
@@ -153,19 +151,16 @@ export function GiftReceive() {
             <button
               onClick={() => navigate('/')}
               style={{
-                fontFamily: 'var(--mono)',
+                textDecoration: 'underline', fontFamily: 'var(--serif)',
                 background: 'transparent',
                 border: 0,
                 padding: 0,
-                fontSize: 11,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontSize: 15,
+                color: 'var(--bone)',
                 cursor: 'pointer',
               }}
             >
-              go to heirloom →
-            </button>
+              Go to heirloom</button>
           </div>
         </div>
       </ClothShell>
@@ -175,7 +170,7 @@ export function GiftReceive() {
   // ── Claimed success state ─────────────────────────────────────────────────
   if (claimed) {
     return (
-      <ClothShell topbarCenter="a gift">
+      <ClothShell topbarCenter="A gift">
         <div
           style={{
             position: 'absolute',
@@ -199,15 +194,13 @@ export function GiftReceive() {
             <WaxSeal size={44} />
             <p
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--copper-label)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
                 margin: '28px 0 22px',
               }}
             >
-              claimed
+              Claimed
             </p>
             <h1
               style={{
@@ -236,19 +229,16 @@ export function GiftReceive() {
             <button
               onClick={() => navigate('/signup')}
               style={{
-                fontFamily: 'var(--mono)',
+                textDecoration: 'underline', fontFamily: 'var(--serif)',
                 background: 'transparent',
                 border: 0,
                 padding: 0,
-                fontSize: 11,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontSize: 15,
+                color: 'var(--bone)',
                 cursor: 'pointer',
               }}
             >
-              begin a thread →
-            </button>
+              Begin a thread</button>
           </div>
         </div>
       </ClothShell>
@@ -262,7 +252,7 @@ export function GiftReceive() {
   const headline = gift?.content?.title || 'Someone gave you a Deep.';
 
   return (
-    <ClothShell topbarCenter="a gift">
+    <ClothShell topbarCenter="A gift">
       <div style={{ position: 'relative', padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)', minHeight: '100%' }}>
         <article
           style={{
@@ -292,11 +282,9 @@ export function GiftReceive() {
           {/* Mono warm subline — A GIFT FROM <SENDER> [· A <KIND>] */}
           <p
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--warm)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               margin: '20px 0 0',
             }}
           >
@@ -370,10 +358,9 @@ export function GiftReceive() {
             <p
               role="alert"
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                color: 'var(--warm)',
-                letterSpacing: '0.04em',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
                 margin: '0 0 16px',
               }}
             >
@@ -386,44 +373,39 @@ export function GiftReceive() {
             onClick={handleClaim}
             disabled={claiming}
             style={{
-              fontFamily: 'var(--mono)',
+              textDecoration: 'underline', fontFamily: 'var(--serif)',
               marginTop: 24,
               background: 'transparent',
               border: 0,
               padding: '12px 0',
               minHeight: 44,
-              fontSize: 11,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
-              color: 'var(--warm)',
+              fontSize: 15,
+              color: 'var(--bone)',
               opacity: claiming ? 0.5 : 1,
               cursor: claiming ? 'default' : 'pointer',
               transition: `opacity 180ms ${EASE}`,
               display: 'block',
             }}
           >
-            {claiming ? 'accepting…' : 'accept the gift →'}
+            {claiming ? 'Accepting…' : 'Accept the gift'}
           </button>
 
           {/* Create account link */}
           <p
             style={{
-              fontFamily: 'var(--mono)',
+              fontFamily: 'var(--serif)',
               marginTop: 20,
-              fontSize: 10.5,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
+              fontSize: 15,
             }}
           >
             <Link
               to="/signup"
               style={{
-                color: 'var(--warm)',
-                textDecoration: 'none',
+                color: 'var(--bone)',
+                textDecoration: 'underline',
               }}
             >
-              create an account →
-            </Link>
+              Create an account</Link>
           </p>
 
           {/* WaxSeal foot */}

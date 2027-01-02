@@ -115,14 +115,14 @@ export function ThreadDetail() {
     return (
       <ClothShell
         topbarLeft={<Breadcrumbs trail={[{ label: 'threads', to: '/threads' }, { label: 'thread' }]} />}
-        topbarRight={<Link to="/threads" className="hl-link warm">threads →</Link>}
+        topbarRight={<Link to="/threads" className="hl-link warm">Threads</Link>}
       >
         <div style={{ padding: '56px clamp(20px, 5vw, 56px)' }}>
           <p
             className="hl-mono"
-            style={{ fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}
+            style={{ fontSize: 15, color: 'var(--bone-dim)' }}
           >
-            gathering the Deep…
+            Gathering the Deep…
           </p>
         </div>
       </ClothShell>
@@ -133,11 +133,10 @@ export function ThreadDetail() {
     return (
       <ClothShell
         topbarLeft={<Breadcrumbs trail={[{ label: 'threads', to: '/threads' }, { label: 'thread' }]} />}
-        topbarRight={<Link to="/threads" className="hl-link warm">threads →</Link>}
+        topbarRight={<Link to="/threads" className="hl-link warm">Threads</Link>}
       >
         <div style={{ padding: '56px clamp(20px, 5vw, 56px)', maxWidth: 560 }}>
           <CosmicHeader
-            eyebrow="the wall"
             title="Thread not available."
             sub="You may not be a member of this thread, or it may have been archived."
           />
@@ -199,7 +198,7 @@ export function ThreadDetail() {
   return (
     <ClothShell
       topbarLeft={<Breadcrumbs trail={[{ label: 'threads', to: '/threads' }, { label: threadName ?? 'thread' }]} />}
-      topbarRight={<Link to="/threads" className="hl-link warm">threads →</Link>}
+      topbarRight={<Link to="/threads" className="hl-link warm">Threads</Link>}
     >
       {/* ── Full-screen Wall ledger ── */}
       <div
@@ -218,9 +217,7 @@ export function ThreadDetail() {
             <div
               className="hl-mono"
               style={{
-                fontSize: 12,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
+                fontSize: 15,
                 color: 'var(--bone-dim)',
               }}
             >
@@ -238,7 +235,7 @@ export function ThreadDetail() {
           ) : entryRows.length === 0 ? (
             /* Empty state — a quiet listener prompt */
             <div style={{ padding: '24px 0 64px' }}>
-              <p className="hl-serif" style={{ fontStyle: 'italic', color: 'var(--bone-dim)', fontSize: 18, margin: 0 }}>
+              <p className="hl-serif" style={{ color: 'var(--bone-dim)', fontSize: 18, margin: 0 }}>
                 The first entry starts the thread.
               </p>
               <Link
@@ -246,7 +243,7 @@ export function ThreadDetail() {
                 className="hl-btn"
                 style={{ textDecoration: 'none', display: 'inline-block', marginTop: 24 }}
               >
-                add the first entry
+                Add the first entry
               </Link>
             </div>
           ) : (
@@ -257,9 +254,8 @@ export function ThreadDetail() {
                   <div
                     className="hl-mono"
                     style={{
-                      fontSize: 12,
-                      letterSpacing: '0.16em',
-                      color: 'var(--muted-4)',
+                      fontSize: 15,
+                      color: 'var(--bone-dim)',
                       margin: '34px 0 6px',
                     }}
                   >
@@ -280,7 +276,7 @@ export function ThreadDetail() {
                         {e.title ?? 'Sealed entry'}
                       </>
                     ) : (
-                      e.title ?? <em style={{ color: 'var(--bone-faint)', fontStyle: 'italic' }}>Untitled entry</em>
+                      e.title ?? <em style={{ color: 'var(--bone-dim)' }}>Untitled entry</em>
                     );
 
                     const sub = sealed
@@ -318,7 +314,7 @@ export function ThreadDetail() {
 
           {/* ── Members ── */}
           <div style={{ marginTop: 24 }}>
-            <SectionLabel>members</SectionLabel>
+            <SectionLabel>Members</SectionLabel>
 
             {/* Invite — a quiet mono affordance, never an icon button */}
             {canInvite && (
@@ -328,22 +324,20 @@ export function ThreadDetail() {
                   onClick={() => setInviteOpen((v) => !v)}
                   className="hl-mono"
                   style={{
-                    background: 'transparent',
+                    textDecoration: 'underline', background: 'transparent',
                     border: 0,
                     padding: '12px 0',
                     minHeight: 44,
                     cursor: 'pointer',
-                    fontSize: 10,
-                    letterSpacing: '0.18em',
-                    textTransform: 'uppercase',
-                    color: 'var(--bone-faint)',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                     marginBottom: inviteOpen ? 20 : 0,
                     transition: 'color 180ms var(--ease)',
                   }}
                   onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--warm)')}
                   onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--bone-faint)')}
                 >
-                  {inviteOpen ? 'close ×' : 'invite member +'}
+                  {inviteOpen ? 'Close ×' : 'Invite member +'}
                 </button>
 
                 {inviteOpen && (
@@ -366,8 +360,8 @@ export function ThreadDetail() {
                   >
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 20 }}>
                       <FieldInput id="m-name" label="Display name" value={inviteName} onChange={setInviteName} placeholder="Aunt Faiza" />
-                      <FieldInput id="m-email" label="Email — optional" type="email" value={inviteEmail} onChange={setInviteEmail} placeholder="faiza@example.com" />
-                      <FieldInput id="m-rel" label="Relation" value={inviteRelation} onChange={setInviteRelation} placeholder="aunt, son, grandchild" />
+                      <FieldInput id="m-email" label="Email — optional" type="email" value={inviteEmail} onChange={setInviteEmail} placeholder="Faiza@example.com" />
+                      <FieldInput id="m-rel" label="Relation" value={inviteRelation} onChange={setInviteRelation} placeholder="Aunt, son, grandchild" />
                       <div>
                         <label htmlFor="m-role" className="hl-eyebrow" style={{ display: 'block', marginBottom: 8 }}>
                           Role
@@ -399,7 +393,7 @@ export function ThreadDetail() {
                         />
                         <p
                           className="hl-mono"
-                          style={{ margin: '6px 0 0', fontSize: 9, letterSpacing: '0.06em', color: 'var(--bone-faint)' }}
+                          style={{ margin: '6px 0 0', fontSize: 15, color: 'var(--bone-dim)' }}
                         >
                           0 = you · +1 = your children · -1 = your parents
                         </p>
@@ -407,7 +401,7 @@ export function ThreadDetail() {
                     </div>
 
                     {inviteError ? (
-                      <p role="alert" className="hl-mono" style={{ margin: 0, fontSize: 11, letterSpacing: '0.12em', color: 'var(--warm)' }}>
+                      <p role="alert" className="hl-mono" style={{ margin: 0, fontSize: 15, color: 'var(--bone)' }}>
                         {inviteError}
                       </p>
                     ) : null}
@@ -419,10 +413,10 @@ export function ThreadDetail() {
                         className="hl-btn"
                         style={{ opacity: invite.isPending || !inviteName.trim() ? 0.5 : 1 }}
                       >
-                        {invite.isPending ? 'adding…' : 'add member'}
+                        {invite.isPending ? 'Adding…' : 'Add member'}
                       </button>
                       <button type="button" onClick={() => setInviteOpen(false)} style={ghostActionStyle}>
-                        cancel
+                        Cancel
                       </button>
                     </div>
                   </form>
@@ -431,7 +425,7 @@ export function ThreadDetail() {
             )}
 
             {memberRows.length === 0 ? (
-              <p className="hl-serif" style={{ fontStyle: 'italic', color: 'var(--bone-faint)', fontSize: 15 }}>
+              <p className="hl-serif" style={{ color: 'var(--bone-dim)', fontSize: 16 }}>
                 Just you so far.
               </p>
             ) : (
@@ -444,7 +438,7 @@ export function ThreadDetail() {
                           {m.display_name}
                         </p>
                         {(m.relation_label || m.email) ? (
-                          <p className="hl-mono" style={{ margin: '4px 0 0', fontSize: 11, color: 'var(--muted-2)', letterSpacing: '0.04em' }}>
+                          <p className="hl-mono" style={{ margin: '4px 0 0', fontSize: 15, color: 'var(--bone-dim)' }}>
                             {m.relation_label}{m.relation_label && m.email ? ' · ' : ''}{m.email}
                           </p>
                         ) : null}
@@ -452,26 +446,26 @@ export function ThreadDetail() {
                           <div style={{ display: 'flex', gap: 16, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                             {confirmRevokeId === m.id ? (
                               <>
-                                <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>
-                                  revoke access?
+                                <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
+                                  Revoke access?
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => revoke.mutate(m.id)}
                                   disabled={revoke.isPending}
-                                  style={{ ...ghostActionStyle, color: 'var(--warm)' }}
+                                  style={{ textDecoration: 'underline', ...ghostActionStyle, color: 'var(--bone)' }}
                                 >
-                                  {revoke.isPending ? 'revoking…' : 'confirm'}
+                                  {revoke.isPending ? 'Revoking…' : 'Confirm'}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => { setConfirmRevokeId(null); setRevokeError(null); }}
                                   style={ghostActionStyle}
                                 >
-                                  cancel
+                                  Cancel
                                 </button>
                                 {revokeError && (
-                                  <span className="hl-mono" style={{ fontSize: 9.5, color: 'var(--warm)', letterSpacing: '0.1em' }}>{revokeError}</span>
+                                  <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>{revokeError}</span>
                                 )}
                               </>
                             ) : (
@@ -483,7 +477,7 @@ export function ThreadDetail() {
                                 onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                                 onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
                               >
-                                revoke
+                                Revoke
                               </button>
                             )}
                             {m.role !== 'SUCCESSOR' && m.role !== 'PLACEHOLDER' ? (
@@ -497,16 +491,16 @@ export function ThreadDetail() {
                                 onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                                 onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
                               >
-                                make successor
+                                Make successor
                               </button>
                             ) : null}
                             {designateError && (
-                              <span className="hl-mono" style={{ fontSize: 9.5, color: 'var(--warm)', letterSpacing: '0.1em' }}>{designateError}</span>
+                              <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>{designateError}</span>
                             )}
                           </div>
                         ) : null}
                       </div>
-                      <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--muted-3)' }}>
+                      <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
                         {(m.role ?? '').toLowerCase()}
                       </span>
                     </div>
@@ -519,10 +513,10 @@ export function ThreadDetail() {
           {/* ── Succession line ── */}
           {((successors?.successors.length ?? 0) > 0 || canGovern) && (
             <div style={{ marginTop: 24 }}>
-              <SectionLabel>succession line</SectionLabel>
+              <SectionLabel>Succession line</SectionLabel>
               <p
                 className="hl-prose"
-                style={{ fontSize: 14, color: 'var(--bone-dim)', maxWidth: 560, margin: '8px 0 20px' }}
+                style={{ fontSize: 16, color: 'var(--bone-dim)', maxWidth: 560, margin: '8px 0 20px' }}
               >
                 If the Founder steps away or dies, the highest-ranked active Successor takes over — keeping the thread going without breaking continuity.
               </p>
@@ -540,20 +534,20 @@ export function ThreadDetail() {
                         borderBottom: '1px solid var(--rule)',
                       }}
                     >
-                      <span className="hl-mono" style={{ fontSize: 10, color: 'var(--copper-label)', letterSpacing: '0.1em' }}>
+                      <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>
                         #{s.rank}
                       </span>
                       <span className="hl-serif" style={{ fontSize: 18, fontWeight: 400, color: 'var(--bone)' }}>
                         {s.display_name}
                       </span>
-                      <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--muted-3)' }}>
+                      <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
                         {(s.role ?? '').toLowerCase()}
                       </span>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <p className="hl-serif" style={{ fontStyle: 'italic', color: 'var(--bone-faint)', fontSize: 15 }}>
+                <p className="hl-serif" style={{ color: 'var(--bone-dim)', fontSize: 16 }}>
                   None designated yet. Use "make successor" on a member above to begin the chain.
                 </p>
               )}
@@ -568,7 +562,7 @@ export function ThreadDetail() {
                 className="hl-btn"
                 style={{ textDecoration: 'none', display: 'inline-block' }}
               >
-                add entry
+                Add entry
               </Link>
             </div>
           )}
@@ -594,8 +588,8 @@ const fieldInputStyle: React.CSSProperties = {
   borderBottom: '1px solid var(--rule)',
   color: 'var(--bone)',
   caretColor: 'var(--warm)',
-  fontFamily: 'var(--mono)',
-  fontSize: 13,
+  fontFamily: 'var(--serif)',
+  fontSize: 16,
   padding: '7px 0',
   outline: 'none',
   boxSizing: 'border-box',
@@ -613,11 +607,9 @@ const ghostActionStyle: React.CSSProperties = {
   padding: '12px 0',
   minHeight: 44,
   cursor: 'pointer',
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
-  letterSpacing: '0.18em',
-  textTransform: 'uppercase',
-  color: 'var(--bone-faint)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
   transition: 'color 180ms var(--ease)',
 };
 

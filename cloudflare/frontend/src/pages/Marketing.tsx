@@ -22,7 +22,7 @@ const SECTIONS: [string, React.ReactNode][] = [
   ['Closed to everyone else.',
     'Questions and answers are encrypted on your devices. Only people with the link can open them. We cannot. And we never imitate anyone’s voice.'],
   ['Kept until you remove it.',
-    <>The person who answers can take an answer back too. Asking is free. You pay once, only for <Link className="fa-link" style={{ minHeight: 0, display: 'inline' }} to="/book-of-answers">the book</Link>.</>],
+    <>The person who answers can take an answer back too. Asking is free. You pay once, only for <Link className="fa-link" style={{ minHeight: 0, display: 'inline' }} to="/book-of-answers">The book</Link>.</>],
 ];
 
 export function Marketing() {
@@ -58,7 +58,7 @@ export function Marketing() {
 
   return (
     <main className="fa-page qa">
-      <div className={`fa-veil fa-water${!isAuthenticated && answers >= 2 ? ' fa-lit' : ''}`}>
+      <div className={`fa-veil fa-water${!isAuthenticated && answers >= 2 ? 'fa-lit' : ''}`}>
         <nav className="fa-wrap fa-nav" aria-label="Site">
           <HLogo size="md" wordmark href="/" />
           <Link className="fa-link" to={isAuthenticated ? '/ask' : '/login'}>

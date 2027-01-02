@@ -48,13 +48,11 @@ export function Threshold() {
           <div
             className="hl-mono"
             style={{
-              fontSize: 11,
-              letterSpacing: '0.32em',
-              textTransform: 'uppercase',
-              color: 'var(--copper-label)',
+              fontSize: 15,
+              color: 'var(--bone)',
             }}
           >
-            the threshold
+            The threshold
           </div>
 
           {/* Negative space holds the glowing ∞ from the global backdrop. */}
@@ -79,7 +77,6 @@ export function Threshold() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontWeight: 300,
               fontSize: 16,
               lineHeight: 1.5,
@@ -98,13 +95,11 @@ export function Threshold() {
             style={{
               marginTop: 'clamp(48px, 9vh, 88px)',
               marginBottom: 16,
-              fontSize: 10,
-              letterSpacing: '0.32em',
-              textTransform: 'uppercase',
-              color: 'var(--bone-faint)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
             }}
           >
-            entry ceremony
+            Entry ceremony
           </div>
 
           <button
@@ -114,20 +109,18 @@ export function Threshold() {
               width: '100%',
               padding: '16px 24px',
               background: 'transparent',
-              border: '1px solid var(--warm)',
+              border: '1px solid var(--bone-dim)',
               borderRadius: 0,
-              color: 'var(--warm)',
-              fontFamily: 'var(--mono)',
-              fontSize: 12,
-              letterSpacing: '0.3em',
-              textTransform: 'uppercase',
+              color: 'var(--bone)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
               cursor: 'pointer',
               transition: 'border-color 180ms var(--ease), color 180ms var(--ease)',
             }}
             onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--warm-bright)'; e.currentTarget.style.color = 'var(--warm-bright)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--warm)'; e.currentTarget.style.color = 'var(--warm)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--bone)'; e.currentTarget.style.color = 'var(--warm)'; }}
           >
-            enter
+            Enter
           </button>
         </div>
       </div>

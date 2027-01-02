@@ -69,8 +69,8 @@ export function AddRelationshipPicker({
   return (
     <div style={{ padding: '4px 0 18px 0', display: 'grid', gap: 10 }}>
       <label style={{ display: 'block' }}>
-        <span className="hl-mono" style={{ display: 'block', fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)', marginBottom: 8 }}>
-          link to
+        <span className="hl-mono" style={{ display: 'block', fontSize: 15, color: 'var(--bone-dim)', marginBottom: 8 }}>
+          Link to
         </span>
         <select
           value={targetId}
@@ -80,12 +80,12 @@ export function AddRelationshipPicker({
           style={{
             width: '100%', background: 'transparent', border: 0,
             borderBottom: '1px solid var(--rule)', outline: 'none', padding: '6px 0',
-            fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)',
+            fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)',
             borderRadius: 0, boxSizing: 'border-box',
             appearance: 'none', WebkitAppearance: 'none',
           }}
         >
-          <option value="" disabled style={{ color: 'var(--bone-faint)', background: 'var(--ink)' }}>
+          <option value="" disabled style={{ color: 'var(--bone-dim)', background: 'var(--ink)' }}>
             {targets.length === 0 ? 'no other members yet' : 'choose a name'}
           </option>
           {targets.map((m) => (
@@ -107,10 +107,10 @@ export function AddRelationshipPicker({
             onClick={() => { setType(t.key); setError(null); }}
             onKeyDown={(e) => handleRadioArrowKeys(e, i, arr.length, (next) => setType(arr[next].key))}
             style={{
-              background: 'transparent', border: 0, padding: '4px 0', cursor: 'pointer',
-              borderBottom: type === t.key ? '1px solid var(--warm)' : '1px solid transparent',
-              fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.18em',
-              textTransform: 'uppercase', color: type === t.key ? 'var(--warm)' : 'var(--bone-dim)',
+              textDecoration: 'underline', background: 'transparent', border: 0, padding: '4px 0', cursor: 'pointer',
+              borderBottom: type === t.key ? '1px solid var(--bone-dim)' : '1px solid transparent',
+              fontFamily: 'var(--serif)', fontSize: 15, 
+              color: type === t.key ? 'var(--bone)' : 'var(--bone-dim)',
               transition: 'color 180ms var(--ease)', touchAction: 'manipulation', minHeight: 44,
             }}
           >
@@ -120,27 +120,27 @@ export function AddRelationshipPicker({
       </div>
 
       <label style={{ display: 'block' }}>
-        <span className="hl-mono" style={{ display: 'block', fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)', marginBottom: 8 }}>
-          label — optional
+        <span className="hl-mono" style={{ display: 'block', fontSize: 15, color: 'var(--bone-dim)', marginBottom: 8 }}>
+          Label — optional
         </span>
         <input
           value={label}
           onChange={(e) => { setLabel(e.target.value); setError(null); }}
-          placeholder="mother · step-father · chosen sister"
+          placeholder="Mother · step-father · chosen sister"
           aria-label="Relationship label"
           style={{
             width: '100%', background: 'transparent', border: 0,
             borderBottom: '1px solid var(--rule)', outline: 'none', padding: '6px 0',
-            fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)',
+            fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)',
             boxSizing: 'border-box',
           }}
-          onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--warm)'; }}
+          onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--bone)'; }}
           onBlur={(e) => { e.currentTarget.style.borderBottomColor = 'var(--rule)'; }}
         />
       </label>
 
       {error && (
-        <p role="alert" className="hl-mono" style={{ fontSize: 11, color: 'var(--warm)', letterSpacing: '0.14em', margin: 0 }}>{error}</p>
+        <p role="alert" className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', margin: 0 }}>{error}</p>
       )}
 
       <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginTop: 2 }}>
@@ -149,16 +149,16 @@ export function AddRelationshipPicker({
           className="hl-btn"
           onClick={submit}
           disabled={add.isPending}
-          style={{ fontSize: 13, padding: '8px 16px', opacity: add.isPending ? 0.5 : 1 }}
+          style={{ fontSize: 16, padding: '8px 16px', opacity: add.isPending ? 0.5 : 1 }}
         >
-          {add.isPending ? 'linking…' : 'lower the link →'}
+          {add.isPending ? 'Linking…' : 'Lower the link'}
         </button>
         <button
           type="button"
           onClick={onClose}
-          style={{ background: 'transparent', border: 0, fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--bone-faint)', letterSpacing: '0.18em', textTransform: 'uppercase', cursor: 'pointer', padding: '8px 0', touchAction: 'manipulation' }}
+          style={{ textDecoration: 'underline', background: 'transparent', border: 0, fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', cursor: 'pointer', padding: '8px 0', touchAction: 'manipulation' }}
         >
-          cancel
+          Cancel
         </button>
       </div>
     </div>

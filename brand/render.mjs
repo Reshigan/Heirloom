@@ -1,4 +1,4 @@
-// Puts the mark where the website needs it, draws the two link cards, and prints the mark's proof sheet.
+// Puts the mark where the website needs it, draws the link cards, and prints the mark's proof sheet.
 //
 //   node brand/mark/make.mjs    cuts the mark into brand/identity (run that first if the mark changed)
 //   node brand/render.mjs       copies it into the site, renders the icons, the cards and brand/identity/proof.png
@@ -46,9 +46,11 @@ ${css}</style>${body}`;
 //    the wordmark at the foot. The question card is paper, as the page it opens
 //    is, with the mark's dot in the voice brown. It names nobody: the question
 //    and who asked stay behind the link.
+// The ink mark on a screen's paper: the dot is the voice brown.
+const onPaper = inline('mark-ink.svg').replace(/(<circle[^>]*fill=")#070d14/, '$1#8a4f1c');
 const cards = {
   'og/ask.png': page(
-    `<main>${inline('mark-ink.svg').replace(/(<circle[^>]*fill=")#070d14/, '$1#8a4f1c')}<h1>A question from your family.</h1><p>Tap to answer out loud. No app, no account.</p><b>Heirloom</b></main>`,
+    `<main>${onPaper}<h1>A question from your family.</h1><p>Tap to answer out loud. No app, no account.</p><b>Heirloom</b></main>`,
     `body { background: ${PAPER}; color: ${INK}; }
      main { height: 630px; padding: 64px 90px; display: flex; flex-direction: column; }
      svg { width: 120px; height: 120px; margin-left: -5px; }
@@ -64,16 +66,35 @@ const cards = {
      p { font-family: Fraunces; font-weight: 400; font-size: 40px; letter-spacing: -0.01em; margin-top: auto; }`),
 };
 
+// The same dark card for everything else a family shares, and for posts. None of them names anybody.
+const dark = (h1, w = 1200, h = 630) => page(
+  `<main>${inline('mark.svg')}<h1>${h1}</h1><p>Heirloom</p></main>`,
+  `body { width: ${w}px; height: ${h}px; background: ${GROUND}; color: ${BONE}; }
+   main { height: ${h}px; padding: ${h > 700 ? '110px 90px' : '64px 90px'}; display: flex; flex-direction: column; }
+   svg { width: ${h > 700 ? 190 : 120}px; height: ${h > 700 ? 190 : 120}px; margin-left: -5px; }
+   h1 { font-size: ${h > 700 ? 116 : 76}px; line-height: 1.06; margin-top: ${h > 700 ? 80 : 44}px; max-width: 900px; font-variation-settings: 'opsz' 30; }
+   p { font-family: Fraunces; font-weight: 400; font-size: ${h > 700 ? 52 : 40}px; letter-spacing: -0.01em; margin-top: auto; }`);
+Object.assign(cards, {
+  'og/entry.png': dark('A family story, shared with&nbsp;you.'),
+  'og/inherit.png': dark('Someone kept this for&nbsp;you.'),
+  'og/milestone.png': dark('Remembered by their&nbsp;family.'),
+  'og/wrapped.png': dark('A year of their&nbsp;stories.'),
+  'social-square.png': dark('Ask someone you love one&nbsp;question.', 1080, 1080),
+  'social-vertical.png': dark('Ask someone you love one&nbsp;question.', 1080, 1920),
+});
+
 // 3. The icons: the cut svg at each size a phone or a browser asks for.
 const icons = [
   ['icons/icon-192.png', 'icon.svg', 192], ['icons/icon-512.png', 'icon.svg', 512],
   ['icons/icon-maskable-192.png', 'icon-maskable.svg', 192], ['icons/icon-maskable-512.png', 'icon-maskable.svg', 512],
   ['icons/apple-touch-icon.png', 'icon.svg', 180], ['brand/mark.png', 'icon.svg', 1024],
+  ['../../../native/store/play-icon-512.png', 'icon.svg', 512],
 ];
 
 const browser = await chromium.launch({ channel: 'chrome' });
 const tab = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 for (const [out, html] of Object.entries(cards)) {
+  await tab.setViewportSize(out === 'social-square.png' ? { width: 1080, height: 1080 } : out === 'social-vertical.png' ? { width: 1080, height: 1920 } : { width: 1200, height: 630 });
   await tab.setContent(html);
   await tab.evaluate(() => document.fonts.ready);
   // The one check: a card set in a fallback face is not the card.
@@ -89,6 +110,25 @@ for (const [out, svg, size] of icons) {
   await tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await tab.screenshot({ path: pub(out) });
   console.log(out);
+}
+
+// The mark at the head of an email, which is paper. Mail programs do not draw svg.
+await tab.setViewportSize({ width: 144, height: 144 });
+await tab.setContent(`<body style="margin:0;background:${PAPER}">${onPaper.replace('<svg ', '<svg width="144" height="144" style="display:block" ')}`);
+await tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+await tab.screenshot({ path: pub('brand/mark-paper.png') });
+
+// The pictures a browser shows when it offers to install the site, from the running site:
+//   SITE=http://localhost:3000 node brand/render.mjs
+if (process.env.SITE) {
+  for (const [out, path, width, height, deviceScaleFactor] of [['screenshot-wide', '/', 1280, 800, 1], ['screenshot-narrow', '/', 390, 844, 2], ['screenshot-book', '/book-of-answers', 390, 844, 2]]) {
+    const shot = await browser.newPage({ viewport: { width, height }, deviceScaleFactor, reducedMotion: 'reduce' });
+    await shot.goto(process.env.SITE + path, { waitUntil: 'load' });
+    await shot.waitForTimeout(2500);
+    await shot.screenshot({ path: pub(`${out}.png`) });
+    await shot.close();
+    console.log(`${out}.png`);
+  }
 }
 
 // 4. The proof sheet: every cut at the sizes it has to hold, on the grounds it meets, at one pixel to the

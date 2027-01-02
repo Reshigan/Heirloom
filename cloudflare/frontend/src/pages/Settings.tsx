@@ -15,10 +15,8 @@ import { handleRadioArrowKeys } from '../hooks/useRadioArrowKeys';
 
 /** Inline status error — one shared style across every error span in this page. */
 const ERROR_STYLE: React.CSSProperties = {
-  fontSize: 10,
-  color: 'var(--warm)',
-  letterSpacing: '0.12em',
-  textTransform: 'uppercase',
+  fontSize: 15,
+  color: 'var(--bone)',
   margin: '0 0 10px',
 };
 
@@ -38,8 +36,8 @@ const RESPONSIVE_CSS = `
   border-bottom: 1px solid var(--rule);
 }
 .hl-ledgerrow-label {
-  font-family: var(--mono);
-  font-size: 13px;
+  font-family: var(--serif);
+  font-size: 16px;
   font-weight: 400;
   color: var(--text-warm);
   line-height: 1.3;
@@ -48,24 +46,24 @@ const RESPONSIVE_CSS = `
 .hl-ledgerrow-hint {
   display: block;
   font-family: var(--serif);
-  font-style: italic;
-  font-size: 12px;
+  font-style: normal;
+  font-size: 16px;
   font-weight: 400;
   color: var(--bone-faint);
   line-height: 1.5;
   margin-top: 2px;
 }
 .hl-ledgerrow-value {
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--bone-dim);
   white-space: nowrap;
   flex-shrink: 0;
   text-align: right;
 }
-.hl-ledgerrow-value--warm { color: var(--warm); }
+.hl-ledgerrow-value--warm { color: var(--bone); }
 
 /* Word-value action — quiet dim serif on the right (Edit / Request / Clear / Manage). */
 .hl-wordaction {
@@ -74,28 +72,28 @@ const RESPONSIVE_CSS = `
   padding: 0;
   margin: 0;
   cursor: pointer;
-  font-family: var(--mono);
-  font-size: 12px;
+  font-family: var(--serif);
+  font-size: 16px;
   font-weight: 400;
-  letter-spacing: 0.06em;
-  color: var(--copper-label);
+  letter-spacing: 0;
+  color: var(--bone);
   text-decoration: none;
   white-space: nowrap;
   line-height: 1.3;
   transition: color 360ms var(--ease);
 }
-.hl-wordaction:hover { color: var(--warm); }
-.hl-wordaction:disabled { color: var(--muted-3); cursor: default; }
-.hl-wordaction--warm { color: var(--warm); }
-.hl-wordaction--warm:hover { color: var(--warm-bright); }
+.hl-wordaction:hover { color: var(--bone); }
+.hl-wordaction:disabled { color: var(--bone-dim); cursor: default; }
+.hl-wordaction--warm { color: var(--bone); }
+.hl-wordaction--warm:hover { color: var(--bone); }
 
 /* Static word value — quiet mono, not actionable (e.g. "Every Day", "user@example.com"). */
 .hl-wordvalue {
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--serif);
+  font-size: 16px;
   font-weight: 400;
-  letter-spacing: 0.06em;
-  color: var(--muted-2);
+  letter-spacing: 0;
+  color: var(--bone-dim);
   white-space: nowrap;
   line-height: 1.3;
   text-align: right;
@@ -108,17 +106,17 @@ const RESPONSIVE_CSS = `
   padding: 0;
   margin: 0;
   cursor: pointer;
-  font-family: var(--mono);
-  font-size: 12px;
+  font-family: var(--serif);
+  font-size: 16px;
   font-weight: 400;
-  letter-spacing: 0.18em;
-  color: var(--muted-3);
+  letter-spacing: 0;
+  color: var(--bone-dim);
   white-space: nowrap;
   transition: color 360ms var(--ease);
 }
-.hl-statetoggle[aria-checked="true"] { color: var(--warm); }
+.hl-statetoggle[aria-checked="true"] { color: var(--bone); }
 .hl-statetoggle:hover { color: var(--bone); }
-.hl-statetoggle[aria-checked="true"]:hover { color: var(--warm-bright); }
+.hl-statetoggle[aria-checked="true"]:hover { color: var(--bone); }
 
 /* Mono action — the warm right-side actionable value (VIEW / MANAGE / CHANGE). */
 .hl-monoaction {
@@ -127,16 +125,16 @@ const RESPONSIVE_CSS = `
   padding: 0;
   margin: 0;
   cursor: pointer;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--warm);
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--bone);
   text-decoration: none;
   white-space: nowrap;
   transition: color 360ms var(--ease);
 }
-.hl-monoaction:hover { color: var(--warm-bright); }
+.hl-monoaction:hover { color: var(--bone); }
 .hl-monoaction:disabled { opacity: 0.5; cursor: default; }
 .hl-monoaction--quiet { color: var(--bone-dim); }
 .hl-monoaction--quiet:hover { color: var(--bone); }
@@ -155,11 +153,11 @@ const RESPONSIVE_CSS = `
   .hl-ledgerrow { gap: 16px; }
 }
 .hl-field-label {
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--muted-4);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-family: var(--serif);
+  font-size: 16px;
+  color: var(--bone-dim);
+  letter-spacing: 0;
+  text-transform: none;
   padding-top: 2px;
 }
 .hl-field-input {
@@ -191,16 +189,16 @@ const RESPONSIVE_CSS = `
   border: 0;
   padding: 22px 0;
   cursor: pointer;
-  font-family: var(--mono);
-  font-size: 10px;
+  font-family: var(--serif);
+  font-size: 16px;
   font-weight: 400;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   text-decoration: none;
-  color: var(--muted-3);
+  color: var(--bone-dim);
   transition: color 360ms var(--ease);
 }
-.hl-signout:hover { color: var(--warm); }
+.hl-signout:hover { color: var(--bone); }
 
 `;
 
@@ -451,11 +449,11 @@ export function Settings() {
       <style>{RESPONSIVE_CSS}</style>
         <div style={{ maxWidth: 'var(--page-max-prose)', margin: '0 auto', padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)' }}>
 
-          <CosmicHeader eyebrow="THE KEEPING" title="Settings" align="left" />
+          <CosmicHeader title="Settings" align="left" />
 
           {profileLoadError && !profileData && (
-            <p className="hl-mono" style={{ fontSize: 11, color: 'var(--warm-dim)', letterSpacing: '0.16em', margin: '0 0 20px', textTransform: 'uppercase' }}>
-              could not load settings — try refreshing
+            <p className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', margin: '0 0 20px' }}>
+              Could not load settings — try refreshing
             </p>
           )}
 
@@ -463,7 +461,7 @@ export function Settings() {
           <SectionLabel>Account</SectionLabel>
 
           <div className="hl-fieldrow">
-            <div className="hl-field-label">first name</div>
+            <div className="hl-field-label">First name</div>
             <input
               aria-label="First name"
               value={firstName}
@@ -472,7 +470,7 @@ export function Settings() {
             />
           </div>
           <div className="hl-fieldrow">
-            <div className="hl-field-label">last name</div>
+            <div className="hl-field-label">Last name</div>
             <input
               aria-label="Last name"
               value={lastName}
@@ -481,7 +479,7 @@ export function Settings() {
             />
           </div>
           <div className="hl-fieldrow">
-            <div className="hl-field-label">date of birth</div>
+            <div className="hl-field-label">Date of birth</div>
             <input
               type="date"
               className="hl-datefield"
@@ -494,24 +492,24 @@ export function Settings() {
             />
           </div>
           <div className="hl-fieldrow">
-            <div className="hl-field-label">gender</div>
+            <div className="hl-field-label">Gender</div>
             <input
               aria-label="Gender"
               value={gender}
-              placeholder="optional — e.g. woman, man, nonbinary"
+              placeholder="Optional — e.g. woman, man, nonbinary"
               onChange={(e) => { setGender(e.target.value); setSavedFlash(false); }}
               style={FIELD_INPUT_STYLE}
             />
           </div>
-          <p className="hl-serif" style={{ fontSize: 12, fontStyle: 'italic', color: 'var(--bone-faint)', margin: '10px 0 0', lineHeight: 1.6, maxWidth: '52ch' }}>
+          <p className="hl-serif" style={{ fontSize: 15, color: 'var(--bone-dim)', margin: '10px 0 0', lineHeight: 1.6, maxWidth: '52ch' }}>
             Used only to tailor the Listener's prompts to your life — never shown to anyone, never required.
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, margin: '14px 0 6px', flexWrap: 'wrap' }}>
             <Verb onClick={() => save.mutate()} disabled={save.isPending} size={18}>
-              {save.isPending ? 'saving…' : 'save'}
+              {save.isPending ? 'Saving…' : 'Save'}
             </Verb>
             {savedFlash && (
-              <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--warm)' }}>saved</span>
+              <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>Saved</span>
             )}
             {saveError && (
               <span role="alert" className="hl-mono" style={{ ...ERROR_STYLE, margin: 0 }}>{saveError}</span>
@@ -522,19 +520,19 @@ export function Settings() {
           {emailStage === 'idle' ? (
             <LedgerRow
               label="Email"
-              hint="primary identifier"
+              hint="Primary identifier"
               valueClassName="hl-ledgerrow-value--free"
               value={
                 <span style={{ display: 'flex', alignItems: 'baseline', gap: 16, minWidth: 0, maxWidth: '100%' }}>
                   <span className="hl-wordvalue" title={user?.email ?? undefined} style={{ flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{user?.email ?? '—'}</span>
                   <button type="button" className="hl-wordaction hl-wordaction--warm" style={{ flexShrink: 0 }} aria-expanded={false} aria-controls="change-email-form" onClick={() => { setEmailStage('form'); setEmailFlash(false); }}>Change</button>
-                  {emailFlash && <span className="hl-wordvalue" style={{ color: 'var(--warm)', flexShrink: 0 }}>updated</span>}
+                  {emailFlash && <span className="hl-wordvalue" style={{ color: 'var(--bone)', flexShrink: 0 }}>Updated</span>}
                 </span>
               }
             />
           ) : (
             <div id="change-email-form" style={{ padding: '14px 0', borderBottom: '1px solid var(--rule)', maxWidth: 360 }}>
-              <div className="hl-field-label" style={{ marginBottom: 10 }}>change email</div>
+              <div className="hl-field-label" style={{ marginBottom: 10 }}>Change email</div>
               {([
                 { label: 'new email',         val: newEmail,       set: setNewEmail,       type: 'email',    placeholder: 'new email address',       ariaLabel: 'New email address' },
                 { label: 'current password',  val: emailPassword,  set: setEmailPassword,  type: 'password', placeholder: 'confirm your identity',    ariaLabel: 'Current password' },
@@ -555,10 +553,10 @@ export function Settings() {
               <div style={{ display: 'flex', gap: 14, marginTop: 4, alignItems: 'center' }}>
                 <button type="button" onClick={handleChangeEmail} disabled={!newEmail || !emailPassword || changeEmail.isPending}
                   className="hl-monoaction" style={{ opacity: (!newEmail || !emailPassword || changeEmail.isPending) ? 0.5 : 1 }}>
-                  {changeEmail.isPending ? 'updating…' : 'update email →'}
+                  {changeEmail.isPending ? 'Updating…' : 'Update email'}
                 </button>
                 <button type="button" className="hl-monoaction hl-monoaction--quiet" onClick={() => { setEmailStage('idle'); setNewEmail(''); setEmailPassword(''); setEmailError(null); }}>
-                  cancel
+                  Cancel
                 </button>
               </div>
             </div>
@@ -570,15 +568,15 @@ export function Settings() {
               label="Password"
               value={
                 <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 16 }}>
-                  <span className="hl-wordvalue" style={{ letterSpacing: '0.12em' }}>••••••••</span>
+                  <span className="hl-wordvalue" style={{ }}>••••••••</span>
                   <button type="button" className="hl-wordaction hl-wordaction--warm" aria-expanded={false} aria-controls="change-pw-form" onClick={() => setPwStage('form')}>Change</button>
-                  {pwFlash && <span className="hl-wordvalue" style={{ color: 'var(--warm)' }}>updated</span>}
+                  {pwFlash && <span className="hl-wordvalue" style={{ color: 'var(--bone)' }}>Updated</span>}
                 </span>
               }
             />
           ) : (
             <div id="change-pw-form" style={{ padding: '14px 0', borderBottom: '1px solid var(--rule)', maxWidth: 360 }}>
-              <div className="hl-field-label" style={{ marginBottom: 10 }}>change password</div>
+              <div className="hl-field-label" style={{ marginBottom: 10 }}>Change password</div>
               {([
                 { label: 'current', val: pwCurrent, set: setPwCurrent, type: 'password', placeholder: 'current password',      ariaLabel: 'Current password' },
                 { label: 'new',     val: pwNew,     set: setPwNew,     type: 'password', placeholder: 'new password (min 8)',   ariaLabel: 'New password' },
@@ -600,10 +598,10 @@ export function Settings() {
               <div style={{ display: 'flex', gap: 14, marginTop: 4, alignItems: 'center' }}>
                 <button type="button" onClick={handleChangePw} disabled={!pwCurrent || !pwNew || !pwConfirm || changePw.isPending}
                   className="hl-monoaction" style={{ opacity: (!pwCurrent || !pwNew || !pwConfirm || changePw.isPending) ? 0.5 : 1 }}>
-                  {changePw.isPending ? 'updating…' : 'update password →'}
+                  {changePw.isPending ? 'Updating…' : 'Update password'}
                 </button>
                 <button type="button" className="hl-monoaction hl-monoaction--quiet" onClick={() => { setPwStage('idle'); setPwCurrent(''); setPwNew(''); setPwConfirm(''); setPwError(null); }}>
-                  cancel
+                  Cancel
                 </button>
               </div>
             </div>
@@ -641,10 +639,10 @@ export function Settings() {
 
           <LedgerRow
             label="Theme"
-            hint="the Deep is deep water — it only reads one way"
+            hint="The Deep is deep water — it only reads one way"
             value={
-              <span className="hl-mono" style={{ fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--bone-dim)' }}>
-                deep water
+              <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
+                Deep water
               </span>
             }
           />
@@ -652,7 +650,7 @@ export function Settings() {
           {/* Text Size — for elderly / low-vision readers (multi-generational positioning) */}
           <LedgerRow
             label="Text Size"
-            hint="larger type for easier reading — carries across the thread"
+            hint="Larger type for easier reading — carries across the thread"
             value={
               <span role="radiogroup" aria-label="Text Size" style={{ display: 'inline-flex', gap: 16 }}>
                 {([80, 100, 120, 140, 160] as const).map((pct, i, arr) => (
@@ -665,7 +663,7 @@ export function Settings() {
                     aria-checked={textScale === pct}
                     tabIndex={textScale === pct ? 0 : -1}
                     className="hl-monoaction"
-                    style={{ color: textScale === pct ? 'var(--warm)' : 'var(--bone-dim)', borderBottom: textScale === pct ? '1px solid var(--warm)' : '1px solid transparent', paddingBottom: 2 }}
+                    style={{ textDecoration: 'underline', color: textScale === pct ? 'var(--bone)' : 'var(--bone-dim)', borderBottom: textScale === pct ? '1px solid var(--bone-dim)' : '1px solid transparent', paddingBottom: 2 }}
                   >
                     {pct}%
                   </button>
@@ -677,7 +675,7 @@ export function Settings() {
           {/* High Contrast — for low-vision readers */}
           <LedgerRow
             label="High Contrast"
-            hint="stronger ink-on-ground for easier reading"
+            hint="Stronger ink-on-ground for easier reading"
             value={
               <StateToggle
                 ariaLabel="Enable high contrast display"
@@ -692,7 +690,7 @@ export function Settings() {
 
           <LedgerRow
             label="Successors"
-            hint="ordered · cascade on triggered switch"
+            hint="Ordered · cascade on triggered switch"
             value={<Link to="/threads" className="hl-wordaction hl-wordaction--warm">Manage</Link>}
           />
           <LedgerRow
@@ -702,15 +700,15 @@ export function Settings() {
           />
           <LedgerRow
             label="Memorial mode"
-            hint="read-only public archive · no new entries after 1 year inactive"
-            value={<span className="hl-wordvalue" style={{ fontStyle: 'italic' }}>Auto · 12 months</span>}
+            hint="Read-only public archive · no new entries after 1 year inactive"
+            value={<span className="hl-wordvalue" style={{ }}>Auto · 12 months</span>}
           />
 
           {/* Letter guardian — ledger row that expands to the designate form */}
           {!guardianOpen ? (
             <LedgerRow
               label="Letter guardian"
-              hint="ensures your sealed letters reach the people you wrote them for"
+              hint="Ensures your sealed letters reach the people you wrote them for"
               value={
                 <button type="button" className="hl-wordaction hl-wordaction--warm" aria-expanded={guardianOpen} aria-controls="guardian-form" onClick={() => setGuardianOpen(true)}>
                   {guardianEmail ? 'Edit' : 'Designate'}
@@ -719,23 +717,23 @@ export function Settings() {
             />
           ) : (
             <div id="guardian-form" style={{ padding: '14px 0', borderBottom: '1px solid var(--rule)' }}>
-              <div className="hl-field-label" style={{ marginBottom: 6 }}>letter guardian</div>
-              <p className="hl-serif" style={{ fontSize: 13, fontStyle: 'italic', color: 'var(--bone-faint)', lineHeight: 1.6, margin: '0 0 16px', maxWidth: '52ch' }}>
+              <div className="hl-field-label" style={{ marginBottom: 6 }}>Letter guardian</div>
+              <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', lineHeight: 1.6, margin: '0 0 16px', maxWidth: '52ch' }}>
                 Designate someone who ensures your sealed letters reach the people you wrote them for — even if you can no longer do it yourself.
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16, marginBottom: 16 }}>
                 <div>
-                  <div className="hl-field-label" style={{ marginBottom: 6 }}>guardian name</div>
+                  <div className="hl-field-label" style={{ marginBottom: 6 }}>Guardian name</div>
                   <input
                     aria-label="Guardian name"
                     value={guardianName}
                     onChange={e => { setGuardianName(e.target.value); setGuardianSaved(false); }}
-                    placeholder="their name"
-                    style={{ ...FIELD_INPUT_STYLE, fontSize: 15 }}
+                    placeholder="Their name"
+                    style={{ ...FIELD_INPUT_STYLE, fontSize: 16 }}
                   />
                 </div>
                 <div>
-                  <div className="hl-field-label" style={{ marginBottom: 6 }}>guardian email</div>
+                  <div className="hl-field-label" style={{ marginBottom: 6 }}>Guardian email</div>
                   <input
                     type="email"
                     aria-label="Guardian email"
@@ -743,8 +741,8 @@ export function Settings() {
                     aria-describedby={guardianEmailError ? 'guardian-email-err' : undefined}
                     value={guardianEmail}
                     onChange={e => { setGuardianEmail(e.target.value); setGuardianSaved(false); }}
-                    placeholder="name@example.com"
-                    style={{ ...FIELD_INPUT_STYLE, fontSize: 15 }}
+                    placeholder="Name@example.com"
+                    style={{ ...FIELD_INPUT_STYLE, fontSize: 16 }}
                   />
                 </div>
               </div>
@@ -755,7 +753,7 @@ export function Settings() {
                 <button
                   type="button"
                   className="hl-monoaction"
-                  style={{ color: guardianEmail ? 'var(--warm)' : 'var(--bone-faint)', cursor: guardianEmail ? 'pointer' : 'default', opacity: saveGuardian.isPending ? 0.5 : 1 }}
+                  style={{ textDecoration: 'underline', color: guardianEmail ? 'var(--bone)' : 'var(--bone-dim)', cursor: guardianEmail ? 'pointer' : 'default', opacity: saveGuardian.isPending ? 0.5 : 1 }}
                   onClick={() => {
                     if (guardianEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guardianEmail)) {
                       setGuardianEmailError('enter a valid email address');
@@ -766,16 +764,16 @@ export function Settings() {
                   }}
                   disabled={!guardianEmail || saveGuardian.isPending}
                 >
-                  {saveGuardian.isPending ? 'saving…' : 'designate guardian →'}
+                  {saveGuardian.isPending ? 'Saving…' : 'Designate guardian'}
                 </button>
                 <button type="button" className="hl-monoaction hl-monoaction--quiet" onClick={() => setGuardianOpen(false)}>
-                  close
+                  Close
                 </button>
                 {guardianSaved && (
-                  <span className="hl-mono" style={{ fontSize: 10, color: 'var(--warm)', letterSpacing: '0.12em' }}>saved</span>
+                  <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)' }}>Saved</span>
                 )}
               </div>
-              <p className="hl-serif" style={{ fontStyle: 'italic', fontSize: 12, color: 'var(--bone-faint)', margin: '10px 0 0', lineHeight: 1.5, maxWidth: '52ch' }}>
+              <p className="hl-serif" style={{ fontSize: 15, color: 'var(--bone-dim)', margin: '10px 0 0', lineHeight: 1.5, maxWidth: '52ch' }}>
                 They receive a notification if your account goes 6+ months inactive. No access to your entries — only authority to ensure delivery.
               </p>
             </div>
@@ -793,11 +791,11 @@ export function Settings() {
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
               <span className="hl-ledgerrow-value">
                 {dmStatus.status === 'active' ? (
-                  <>ARMED · DUE <span style={{ color: 'var(--warm)' }}>{dmStatus.nextCheckInDue ? new Date(dmStatus.nextCheckInDue).toLocaleDateString() : '—'}</span></>
+                  <>On. Next check-in due <span style={{ color: 'var(--bone)' }}>{dmStatus.nextCheckInDue ? new Date(dmStatus.nextCheckInDue).toLocaleDateString() : '—'}</span></>
                 ) : dmStatus.status === 'warning' ? (
-                  <span style={{ color: 'var(--warm)' }}>OVERDUE — CHECK IN</span>
+                  <span style={{ color: 'var(--bone)' }}>OVERDUE — CHECK IN</span>
                 ) : deadmanStatus.isLoading ? (
-                  <span style={{ color: 'var(--bone-faint)' }}>LOADING…</span>
+                  <span style={{ color: 'var(--bone-dim)' }}>LOADING…</span>
                 ) : (
                   'NOT CONFIGURED'
                 )}
@@ -821,13 +819,13 @@ export function Settings() {
           {/* Dead-man's switch — inline configurator */}
           {dmConfigOpen && (
             <div id="dm-configurator" style={{ padding: '14px 0', borderBottom: '1px solid var(--rule)', maxWidth: 360 }}>
-              <div className="hl-field-label" style={{ marginBottom: 10 }}>configure switch</div>
+              <div className="hl-field-label" style={{ marginBottom: 10 }}>Configure switch</div>
               {([
                 { key: 'interval', label: 'check-in interval (days)', val: dmInterval, set: setDmInterval, min: 7,  max: 365, valid: dmIntervalValid, ariaLabel: 'Check-in interval in days (7 to 365)' },
                 { key: 'grace',    label: 'grace period (days)',     val: dmGrace,    set: setDmGrace,    min: 1,  max: 30,  valid: dmGraceValid,    ariaLabel: 'Grace period in days (1 to 30)' },
               ] as const).map((f) => (
                 <label key={f.key} style={{ display: 'block', marginBottom: 8 }}>
-                  <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--bone-faint)', display: 'block', marginBottom: 2 }}>{f.label}</span>
+                  <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)', display: 'block', marginBottom: 2 }}>{f.label}</span>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -847,10 +845,10 @@ export function Settings() {
               <div style={{ display: 'flex', gap: 14, marginTop: 4, alignItems: 'center' }}>
                 <button type="button" onClick={handleConfigureDeadman} disabled={!dmIntervalValid || !dmGraceValid || configureDeadman.isPending}
                   className="hl-monoaction" style={{ opacity: (!dmIntervalValid || !dmGraceValid || configureDeadman.isPending) ? 0.5 : 1 }}>
-                  {configureDeadman.isPending ? 'arming…' : 'arm switch →'}
+                  {configureDeadman.isPending ? 'Arming…' : 'Arm switch'}
                 </button>
                 <button type="button" className="hl-monoaction hl-monoaction--quiet" onClick={() => { setDmConfigOpen(false); setDmConfigError(null); }}>
-                  cancel
+                  Cancel
                 </button>
               </div>
             </div>
@@ -861,7 +859,7 @@ export function Settings() {
               membership. We do NOT surface a printable "recovery phrase" here:
               there is no client-held key to recover, so promising one would be
               false. Account access is recovered the ordinary way, by password. */}
-          <LedgerRow label="Encryption" hint="server-held AES-GCM · access through your account + thread membership" value={<span className="hl-wordvalue" style={{ fontStyle: 'italic' }}>At rest</span>} />
+          <LedgerRow label="Encryption" hint="Server-held AES-GCM · access through your account + thread membership" value={<span className="hl-wordvalue" style={{ }}>At rest</span>} />
 
           {/* Data Export — routes to /export, the durable archive page. A raw
               JSON dump leaves media behind auth-gated URLs that 404 once the
@@ -869,7 +867,7 @@ export function Settings() {
               archive is self-contained and outlives the account. */}
           <LedgerRow
             label="Data Export"
-            hint="a self-contained archive of every entry, letter, recording, and revision — yours to keep"
+            hint="A self-contained archive of every entry, letter, recording, and revision — yours to keep"
             value={<Link to="/export" className="hl-wordaction hl-wordaction--warm">Export</Link>}
           />
 
@@ -878,21 +876,21 @@ export function Settings() {
 
           {checkoutSucceeded && (
             <div style={{ padding: '4px 0 16px' }}>
-              <div className="hl-eyebrow" style={{ color: 'var(--copper-label)', marginBottom: 8 }}>upgrade confirmed</div>
-              <p className="hl-serif" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--bone-dim)', margin: 0, maxWidth: '52ch' }}>
+              <div className="hl-eyebrow" style={{ color: 'var(--bone)', marginBottom: 8 }}>upgrade confirmed</div>
+              <p className="hl-serif" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--bone-dim)', margin: 0, maxWidth: '52ch' }}>
                 Your upgrade is confirmed. Your new entitlements arrive within a moment.
               </p>
             </div>
           )}
           {checkoutCanceled && (
-            <p className="hl-mono" style={{ fontSize: 11, color: 'var(--bone-faint)', letterSpacing: '0.16em', textTransform: 'uppercase', margin: '0 0 16px' }}>
-              checkout canceled — nothing changed
+            <p className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)', margin: '0 0 16px' }}>
+              Checkout canceled — nothing changed
             </p>
           )}
 
           <LedgerRow
             label="Subscription"
-            hint="plan, payment, and invoices"
+            hint="Plan, payment, and invoices"
             value={<Link to="/billing" className="hl-wordaction hl-wordaction--warm">Manage</Link>}
           />
 
@@ -901,8 +899,8 @@ export function Settings() {
 
           <LedgerRow
             label="Write to us"
-            hint="we respond within two business days"
-            value={<a href="mailto:support@heirloom.blue" className="hl-wordaction hl-wordaction--warm" style={{ letterSpacing: 0 }}>support@heirloom.blue</a>}
+            hint="We respond within two business days"
+            value={<a href="mailto:support@heirloom.blue" className="hl-wordaction hl-wordaction--warm" style={{ letterSpacing: 0 }}>Support@heirloom.blue</a>}
           />
 
           {/* ════════ DANGER ════════ */}
@@ -923,16 +921,15 @@ export function Settings() {
 
             {deleteStage === 'confirm' && (
               <div style={{ maxWidth: 480 }}>
-                <div className="hl-eyebrow" style={{ color: 'var(--copper-label)', marginBottom: 14 }}>close account</div>
-                <p className="hl-serif" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--bone-dim)', margin: '0 0 24px' }}>
+                <div className="hl-eyebrow" style={{ color: 'var(--bone)', marginBottom: 14 }}>close account</div>
+                <p className="hl-serif" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--bone-dim)', margin: '0 0 24px' }}>
                   Your thread will be archived for 90 days. During that window you can download a full export of everything you have ever written. After 90 days it is permanently erased.
                 </p>
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                   <button type="button" className="hl-btn" onClick={() => setDeleteStage('quote')}>
-                    continue →
-                  </button>
+                    Continue</button>
                   <button type="button" className="hl-monoaction hl-monoaction--quiet" onClick={() => setDeleteStage('idle')}>
-                    cancel
+                    Cancel
                   </button>
                 </div>
               </div>
@@ -940,27 +937,26 @@ export function Settings() {
 
             {deleteStage === 'quote' && (
               <div style={{ maxWidth: 480 }}>
-                <div className="hl-eyebrow" style={{ color: 'var(--copper-label)', marginBottom: 14 }}>export fee</div>
+                <div className="hl-eyebrow" style={{ color: 'var(--bone)', marginBottom: 14 }}>export fee</div>
                 {exitQuoteQ.isLoading ? (
                   <div style={{ margin: '24px 0' }}>
-                    <ProgressHair label="preparing export…" width={160} />
+                    <ProgressHair label="Preparing export…" width={160} />
                   </div>
                 ) : (
                   <>
-                    <p className="hl-serif" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--bone-dim)', margin: '0 0 10px' }}>
+                    <p className="hl-serif" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--bone-dim)', margin: '0 0 10px' }}>
                       Your archive is <strong style={{ color: 'var(--bone)' }}>{exitQuoteQ.data?.totalMB ?? 0} MB</strong>.
                     </p>
-                    <p className="hl-serif" style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--bone-dim)', margin: '0 0 24px' }}>
+                    <p className="hl-serif" style={{ fontSize: 16, lineHeight: 1.6, color: 'var(--bone-dim)', margin: '0 0 24px' }}>
                       Your full archive exports free — no fee, at any size. It's yours to take.
                     </p>
                   </>
                 )}
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                   <button type="button" className="hl-btn" onClick={() => setDeleteStage('password')}>
-                    archive my account →
-                  </button>
+                    Archive my account</button>
                   <button type="button" className="hl-monoaction hl-monoaction--quiet" onClick={() => setDeleteStage('idle')}>
-                    cancel
+                    Cancel
                   </button>
                 </div>
               </div>
@@ -968,8 +964,8 @@ export function Settings() {
 
             {deleteStage === 'password' && (
               <div style={{ maxWidth: 480 }}>
-                <div className="hl-eyebrow" style={{ color: 'var(--copper-label)', marginBottom: 14 }}>confirm password</div>
-                <p className="hl-serif" style={{ fontSize: 14, color: 'var(--bone-dim)', margin: '0 0 18px', lineHeight: 1.6 }}>
+                <div className="hl-eyebrow" style={{ color: 'var(--bone)', marginBottom: 14 }}>confirm password</div>
+                <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '0 0 18px', lineHeight: 1.6 }}>
                   Enter your password to archive your account. A download link will be emailed to you.
                 </p>
                 <input
@@ -980,19 +976,19 @@ export function Settings() {
                   value={deletePassword}
                   onChange={(e) => { setDeletePassword(e.target.value); setDeleteError(null); }}
                   onKeyDown={(e) => e.key === 'Enter' && deletePassword && archiveMutation.mutate()}
-                  placeholder="your password"
+                  placeholder="Your password"
                   autoFocus
-                  style={{ ...FIELD_INPUT_STYLE, fontSize: 15, padding: '6px 0 8px', boxSizing: 'border-box', marginBottom: 8 }}
+                  style={{ ...FIELD_INPUT_STYLE, fontSize: 16, padding: '6px 0 8px', boxSizing: 'border-box', marginBottom: 8 }}
                 />
                 {deleteError && (
                   <p id="delete-account-err" role="alert" className="hl-mono" style={{ ...ERROR_STYLE, margin: '0 0 14px' }}>{deleteError}</p>
                 )}
                 <div style={{ display: 'flex', gap: 14, marginTop: 20, flexWrap: 'wrap' }}>
                   <button type="button" className="hl-btn" onClick={() => archiveMutation.mutate()} disabled={!deletePassword || archiveMutation.isPending}>
-                    {archiveMutation.isPending ? 'archiving…' : 'archive account'}
+                    {archiveMutation.isPending ? 'Archiving…' : 'Archive account'}
                   </button>
                   <button type="button" className="hl-monoaction hl-monoaction--quiet" onClick={() => { setDeleteStage('idle'); setDeletePassword(''); setDeleteError(null); }}>
-                    cancel
+                    Cancel
                   </button>
                 </div>
               </div>
@@ -1000,8 +996,8 @@ export function Settings() {
 
             {deleteStage === 'archived' && (
               <div style={{ maxWidth: 480 }}>
-                <div className="hl-eyebrow" style={{ color: 'var(--warm)', marginBottom: 14 }}>archived</div>
-                <p className="hl-serif" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--bone-dim)', margin: '0 0 24px' }}>
+                <div className="hl-eyebrow" style={{ color: 'var(--bone)', marginBottom: 14 }}>archived</div>
+                <p className="hl-serif" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--bone-dim)', margin: '0 0 24px' }}>
                   Your account has been archived. Check your email for a download link. Your thread will be permanently erased in 90 days.
                 </p>
                 <button
@@ -1011,7 +1007,7 @@ export function Settings() {
                   disabled={exportLoading}
                   style={{ marginBottom: 14 }}
                 >
-                  {exportLoading ? 'preparing…' : 'download archive now →'}
+                  {exportLoading ? 'Preparing…' : 'Download archive now'}
                 </button>
                 {exportError && (
                   <p role="alert" className="hl-mono" style={{ ...ERROR_STYLE, margin: '8px 0 0' }}>{exportError}</p>
@@ -1019,7 +1015,7 @@ export function Settings() {
                 <br />
                 <button type="button" className="hl-monoaction hl-monoaction--quiet" style={{ marginTop: 8 }}
                   onClick={() => { logout(); navigate('/', { replace: true }); }}>
-                  sign out
+                  Sign out
                 </button>
               </div>
             )}

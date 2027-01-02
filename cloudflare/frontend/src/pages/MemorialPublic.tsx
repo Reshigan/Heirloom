@@ -35,15 +35,13 @@ export function MemorialPublic() {
         <Link
           to="/"
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
-            textDecoration: 'none',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
+            textDecoration: 'underline',
           }}
         >
-          ← heirloom
+          Heirloom
         </Link>
       }
       topbarCenter={<HLogo size={22} />}
@@ -71,7 +69,7 @@ export function MemorialPublic() {
         >
 
           {/* ── LOADING ── */}
-          {isLoading && <ProgressHair label="loading memorial…" />}
+          {isLoading && <ProgressHair label="Loading memorial…" />}
 
           {/* ── ERROR / NOT FOUND ── */}
           {!isLoading && (isError || !data) && (
@@ -82,13 +80,11 @@ export function MemorialPublic() {
                 color: 'var(--bone-dim)',
                 lineHeight: 1.7,
                 margin: '120px auto 0',
-                fontFamily: 'var(--mono)',
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
+                fontFamily: 'var(--serif)',
                 textAlign: 'center',
               }}
             >
-              this memorial could not be found
+              This memorial could not be found
             </p>
           )}
 
@@ -115,7 +111,7 @@ export function MemorialPublic() {
                 />
                 <meta property="og:type" content="article" />
                 <meta property="og:url" content={window.location.href} />
-                <meta property="og:image" content="https://heirloom.blue/og/milestone.png" />
+                <meta property="og:image" content="https://heirloom.blue/og/milestone.png?v=20270102" />
                 <meta property="og:image:width" content="1200" />
                 <meta property="og:image:height" content="630" />
                 <meta name="twitter:card" content="summary_large_image" />
@@ -124,7 +120,7 @@ export function MemorialPublic() {
                   name="twitter:description"
                   content="A memorial kept inside a perpetual family Deep — permanent, in order, and meant to be carried forward."
                 />
-                <meta name="twitter:image" content="https://heirloom.blue/og/milestone.png" />
+                <meta name="twitter:image" content="https://heirloom.blue/og/milestone.png?v=20270102" />
                 <link rel="canonical" href={window.location.href} />
               </Helmet>
               {/*
@@ -147,16 +143,14 @@ export function MemorialPublic() {
                 <p
                   className="hl-mono"
                   style={{
-                    fontFamily: 'var(--mono)',
-                    fontSize: 11,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: 'var(--copper-label)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone)',
                     margin: '0 0 28px',
                     lineHeight: 1,
                   }}
                 >
-                  in memory
+                  In memory
                 </p>
 
                 {/* Name — Fraunces display hero (≥24px) */}
@@ -180,11 +174,9 @@ export function MemorialPublic() {
                   <p
                     className="hl-mono"
                     style={{
-                      fontFamily: 'var(--mono)',
-                      fontSize: 12,
-                      letterSpacing: '0.2em',
-                      textTransform: 'uppercase',
-                      color: 'var(--warm)',
+                      fontFamily: 'var(--serif)',
+                      fontSize: 15,
+                      color: 'var(--bone)',
                       margin: '0 0 36px',
                       lineHeight: 1,
                     }}
@@ -199,7 +191,6 @@ export function MemorialPublic() {
                     className="hl-serif hl-italic"
                     style={{
                       fontFamily: 'var(--serif)',
-                      fontStyle: 'italic',
                       fontWeight: 300,
                       fontSize: 'var(--type-body-lg)',
                       color: 'var(--bone-dim)',
@@ -246,7 +237,7 @@ export function MemorialPublic() {
               {data.tributes && data.tributes.length > 0 && (
                 <div style={{ marginTop: 80, maxWidth: '58ch', marginLeft: 'auto', marginRight: 'auto' }}>
                   <div style={{ textAlign: 'center' }}>
-                    <SectionLabel>remembered moments</SectionLabel>
+                    <SectionLabel>Remembered moments</SectionLabel>
                   </div>
 
                   <div style={{ marginTop: 16 }}>
@@ -263,11 +254,9 @@ export function MemorialPublic() {
                           <p
                             className="hl-mono"
                             style={{
-                              fontFamily: 'var(--mono)',
-                              fontSize: 10,
-                              letterSpacing: '0.2em',
-                              textTransform: 'uppercase',
-                              color: 'var(--bone-faint)',
+                              fontFamily: 'var(--serif)',
+                              fontSize: 15,
+                              color: 'var(--bone-dim)',
                               margin: '0 0 10px',
                             }}
                           >
@@ -278,7 +267,6 @@ export function MemorialPublic() {
                           className="hl-serif hl-italic"
                           style={{
                             fontFamily: 'var(--serif)',
-                            fontStyle: 'italic',
                             fontSize: 'var(--type-body)',
                             color: 'var(--bone-dim)',
                             lineHeight: 1.75,

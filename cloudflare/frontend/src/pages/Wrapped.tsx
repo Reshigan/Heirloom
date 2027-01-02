@@ -79,11 +79,9 @@ function StatBand({
       </div>
       <div
         style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 10,
-          letterSpacing: '0.28em',
-          textTransform: 'uppercase',
-          color: 'var(--muted-2)',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone-dim)',
           marginTop: 'clamp(12px,2vh,20px)',
         }}
       >
@@ -223,11 +221,9 @@ export default function Wrapped() {
         {/* mono eyebrow — the only line of chrome above the figures */}
         <div
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--muted-2)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             textAlign: 'center',
             opacity: visible ? 1 : 0,
             transition: `opacity 720ms ${EASE}`,
@@ -246,7 +242,7 @@ export default function Wrapped() {
               position: 'relative', zIndex: 1,
             }}
           >
-            <ProgressHair label="drawing the year up…" width={200} />
+            <ProgressHair label="Drawing the year up…" width={200} />
           </div>
         ) : isEmpty ? (
           // First-thread state — a single quiet serif line, no zeros.
@@ -273,8 +269,8 @@ export default function Wrapped() {
             </div>
             <div
               style={{
-                fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.2em',
-                textTransform: 'uppercase', color: 'var(--bone-dim)',
+                fontFamily: 'var(--serif)', fontSize: 15, 
+                color: 'var(--bone-dim)',
                 marginTop: 'clamp(16px,3vh,28px)',
               }}
             >
@@ -320,12 +316,12 @@ export default function Wrapped() {
           >
             <span
               style={{
-                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                textTransform: 'uppercase', color: 'var(--warm)',
-                borderBottom: '1px solid var(--warm-dim)', paddingBottom: 3,
+                fontFamily: 'var(--serif)', fontSize: 15, 
+                color: 'var(--bone)',
+                borderBottom: '1px solid var(--bone-dim)', paddingBottom: 3,
               }}
             >
-              {copied ? 'link copied' : 'copy a private link'}
+              {copied ? 'Link copied' : 'Copy a private link'}
             </span>
           </button>
         )}

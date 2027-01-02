@@ -35,7 +35,7 @@ export function FounderWelcome() {
   return (
     <ClothShell
       topbarLeft={<HLogo size="sm" wordmark />}
-      topbarCenter="welcome"
+      topbarCenter="Welcome"
      
     >
       {/* ── Ceremony: centered, vast air ──────────────────────────── */}
@@ -94,10 +94,9 @@ export function FounderWelcome() {
           {/* Mono warm meta — pledge number centrepiece */}
           <div
             style={{
-              fontFamily: 'var(--mono)',
+              fontFamily: 'var(--serif)',
               fontSize: 'clamp(48px, 7vw, 72px)',
-              color: 'var(--warm)',
-              letterSpacing: '0.12em',
+              color: 'var(--bone)',
               fontWeight: 400,
               lineHeight: 1,
               marginBottom: 6,
@@ -109,11 +108,9 @@ export function FounderWelcome() {
           {/* Mono warm meta — sub-label */}
           <div
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--warm)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               opacity: 0.65,
               marginBottom: 32,
             }}
@@ -125,7 +122,6 @@ export function FounderWelcome() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontWeight: 300,
               fontSize: 'clamp(15px, 2.5vw, 17px)',
               color: 'var(--bone-dim)',
@@ -144,14 +140,12 @@ export function FounderWelcome() {
           <Link
             to="/loom"
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 12,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--warm)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               textDecoration: 'none',
               padding: '14px 28px',
-              border: '1px solid var(--copper-border)',
+              border: '1px solid var(--bone-dim)',
               borderRadius: 0,
               minHeight: 44,
               display: 'inline-flex',
@@ -160,20 +154,17 @@ export function FounderWelcome() {
               marginBottom: 20,
             }}
           >
-            BEGIN THE THREAD →
-          </Link>
+            Begin the thread</Link>
 
           {/* Sub-CTA — quiet mono */}
           <span
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.14em',
-              textTransform: 'uppercase',
-              color: 'var(--bone-faint)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
             }}
           >
-            or come back when ready
+            Or come back when ready
           </span>
         </div>
 

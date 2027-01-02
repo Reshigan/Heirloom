@@ -59,10 +59,8 @@ export function RoomRow({ dye, title, meta, href, className }: RoomRowProps) {
         <span
           className="hl-mono"
           style={{
-            fontSize: 9,
-            letterSpacing: '0.16em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             textAlign: 'right',
           }}
         >

@@ -24,10 +24,8 @@ import { EASE } from '../loom/motion';
 const labelStyle: React.CSSProperties = {
   display: 'block',
   fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
-  fontSize: 10,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: 'var(--bone-faint)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
   marginBottom: 12,
 };
 
@@ -40,8 +38,7 @@ const fieldStyle: React.CSSProperties = {
   color: 'var(--bone)',
   caretColor: 'var(--warm)',
   fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
-  fontSize: 13,
-  letterSpacing: '0.04em',
+  fontSize: 16,
   fontWeight: 400,
   padding: '8px 0',
   outline: 'none',
@@ -85,10 +82,8 @@ function pillStyle(warm: boolean, disabled = false): React.CSSProperties {
     minHeight: 44,
     cursor: disabled ? 'default' : 'pointer',
     fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
-    fontSize: 12,
-    letterSpacing: '0.2em',
-    textTransform: 'uppercase',
-    color: warm ? 'var(--warm)' : 'var(--bone-dim)',
+    fontSize: 15,
+    color: warm ? 'var(--bone)' : 'var(--bone-dim)',
     textDecoration: 'none',
     opacity: disabled ? 0.4 : 1,
     transition: `opacity 180ms ${EASE}, border-color 180ms ${EASE}`,
@@ -259,10 +254,10 @@ export function ThreadCompose() {
       </Link>
       {thread?.name && (
         <>
-          <span style={{ color: 'var(--bone-low)' }}>·</span>
+          <span style={{ color: 'var(--bone-dim)' }}>·</span>
           <span
             className="hl-eyebrow"
-            style={{ color: 'var(--bone-dim)', textTransform: 'none', letterSpacing: 0, fontSize: 13 }}
+            style={{ color: 'var(--bone-dim)', textTransform: 'none', letterSpacing: 0, fontSize: 16 }}
           >
             {thread.name}
           </span>
@@ -277,28 +272,26 @@ export function ThreadCompose() {
       onClick={handleSave}
       disabled={!canSave}
       style={{
-        background: 'transparent',
+        textDecoration: 'underline', background: 'transparent',
         border: 0,
         padding: '12px 0',
         minHeight: 44,
         cursor: canSave ? 'pointer' : 'default',
         fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
-        fontSize: 11,
-        letterSpacing: '0.2em',
-        textTransform: 'uppercase',
-        color: 'var(--warm)',
+        fontSize: 15,
+        color: 'var(--bone)',
         opacity: canSave ? 1 : 0.4,
         transition: `opacity 180ms ${EASE}`,
       }}
     >
-      {busy ? 'weaving…' : 'save'}
+      {busy ? 'Weaving…' : 'Save'}
     </button>
   );
 
   return (
     <ClothShell
       topbarLeft={topbarLeftContent}
-      topbarCenter="adding to the thread"
+      topbarCenter="Adding to the thread"
       topbarRight={topbarRightContent}
     >
       {/* ── Scrollable content area ── */}
@@ -325,14 +318,12 @@ export function ThreadCompose() {
             <div
               style={{
                 fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
-                fontSize: 11,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 marginBottom: 18,
               }}
             >
-              weave a new entry
+              Weave a new entry
             </div>
             <h1
               style={{
@@ -346,12 +337,11 @@ export function ThreadCompose() {
               }}
             >
               What will you tell{' '}
-              <span style={{ fontStyle: 'italic', color: 'var(--bone)' }}>them</span>?
+              <span style={{ color: 'var(--bone)' }}>them</span>?
             </h1>
             <p
               style={{
                 fontFamily: "var(--serif, 'Source Serif 4', serif)",
-                fontStyle: 'italic',
                 fontWeight: 300,
                 fontSize: 17,
                 lineHeight: 1.55,
@@ -426,7 +416,7 @@ export function ThreadCompose() {
             {/* Visibility — mono label + underline select */}
             <div>
               <label htmlFor="t-vis" style={labelStyle}>
-                who can read this
+                Who can read this
               </label>
               <select
                 id="t-vis"
@@ -443,7 +433,7 @@ export function ThreadCompose() {
 
             {/* Time-lock — mono label + checkbox row */}
             <div>
-              <span style={labelStyle}>when it opens</span>
+              <span style={labelStyle}>When it opens</span>
               <label
                 style={{ display: 'flex', alignItems: 'flex-start', gap: 14, cursor: 'pointer' }}
               >
@@ -464,7 +454,7 @@ export function ThreadCompose() {
                   <p
                     style={{
                       margin: 0,
-                      fontSize: 14,
+                      fontSize: 16,
                       color: 'var(--bone-dim)',
                       lineHeight: 1.65,
                       fontFamily: "var(--serif, 'Source Serif 4', serif)",
@@ -606,7 +596,7 @@ export function ThreadCompose() {
                           type="text"
                           value={lockEventLabel}
                           onChange={(e) => setLockEventLabel(e.target.value)}
-                          placeholder="wedding, first_child, graduation"
+                          placeholder="Wedding, first_child, graduation"
                           aria-invalid={errorField === 'lockEvent'}
                           aria-describedby={errorField === 'lockEvent' ? 't-lock-error' : undefined}
                           style={fieldStyle}
@@ -639,9 +629,8 @@ export function ThreadCompose() {
                         className="hl-mono"
                         style={{
                           margin: '6px 0 0',
-                          fontSize: 10,
-                          color: 'var(--bone-faint)',
-                          letterSpacing: '0.06em',
+                          fontSize: 15,
+                          color: 'var(--bone-dim)',
                           fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
                         }}
                       >
@@ -661,9 +650,8 @@ export function ThreadCompose() {
                 style={{
                   margin: 0,
                   fontFamily: "var(--serif, 'Source Serif 4', serif)",
-                  fontStyle: 'italic',
-                  fontSize: 14,
-                  color: 'var(--warm)',
+                  fontSize: 16,
+                  color: 'var(--bone)',
                   fontWeight: 300,
                 }}
               >
@@ -688,14 +676,14 @@ export function ThreadCompose() {
                 disabled={!canSave}
                 style={pillStyle(true, !canSave)}
               >
-                {busy ? 'weaving…' : 'weave →'}
+                {busy ? 'Weaving…' : 'Weave'}
               </button>
 
               {/* Read-only seal-state reflection (the checkbox above is the single seal toggle) */}
               {enableLock ? (
                 <span style={{ ...pillStyle(false), cursor: 'default' }}>
                   sealed ·
-                  <span style={{ color: 'var(--warm)', letterSpacing: '0.14em' }}>
+                  <span style={{ color: 'var(--bone)' }}>
                     {lockType === 'DATE'
                       ? lockDate || 'date'
                       : lockType === 'AGE'
@@ -711,11 +699,9 @@ export function ThreadCompose() {
                 to={`/threads/${threadId}`}
                 style={{
                   fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
-                  fontSize: 11,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
-                  textDecoration: 'none',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
+                  textDecoration: 'underline',
                   marginLeft: 'auto',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -730,7 +716,7 @@ export function ThreadCompose() {
                   (e.currentTarget as HTMLAnchorElement).style.color = 'var(--bone-faint)';
                 }}
               >
-                cancel
+                Cancel
               </Link>
             </div>
 
@@ -739,14 +725,12 @@ export function ThreadCompose() {
               className="hl-mono"
               style={{
                 margin: '4px 0 0',
-                fontSize: 10,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
               }}
             >
-              {busy ? 'weaving…' : 'append-only · cannot be altered once woven'}
+              {busy ? 'Weaving…' : 'Append-only · cannot be altered once woven'}
             </p>
 
             <div style={{ marginTop: 40 }}>

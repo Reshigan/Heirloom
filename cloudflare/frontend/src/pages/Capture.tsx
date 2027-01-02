@@ -410,7 +410,7 @@ export function Capture() {
         {/* ── the record ring (idle): one glance, one tap ────────── */}
         {showRecordRing && (
           <>
-            <div style={{ ...mono, fontSize: 10, letterSpacing: '0.32em', color: 'var(--warm)', textAlign: 'center' }}>the listener asks</div>
+            <div style={{ ...mono, fontSize: 15, color: 'var(--bone)', textAlign: 'center' }}>The listener asks</div>
             <h1 style={{
               fontFamily: 'var(--serif-display)', fontWeight: 340,
               fontSize: 'clamp(24px, 5.6vw, 32px)', lineHeight: 1.22,
@@ -418,13 +418,13 @@ export function Capture() {
             }}>
               {capturePrompt ?? 'What should not be forgotten?'}
             </h1>
-            <DropRing label="speak" onClick={startRecording} ariaLabel="Record a voice memory" size={176} />
-            <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 14.5, color: 'var(--bone-faint)', margin: '2px 0 0', textAlign: 'center' }}>
+            <DropRing label="Speak" onClick={startRecording} ariaLabel="Record a voice memory" size={176} />
+            <p style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 16, color: 'var(--bone-dim)', margin: '2px 0 0', textAlign: 'center' }}>
               one tap to speak · it settles itself
             </p>
             <div style={{ display: 'flex', gap: 28, marginTop: 2 }}>
-              <button type="button" onClick={() => { setWriting(true); setTimeout(() => bodyRef.current?.focus(), 40); }} style={ghost}>write instead</button>
-              <button type="button" onClick={() => fileRef.current?.click()} style={ghost}>add a picture</button>
+              <button type="button" onClick={() => { setWriting(true); setTimeout(() => bodyRef.current?.focus(), 40); }} style={ghost}>Write instead</button>
+              <button type="button" onClick={() => fileRef.current?.click()} style={ghost}>Add a picture</button>
             </div>
           </>
         )}
@@ -432,10 +432,10 @@ export function Capture() {
         {/* ── recording / paused ─────────────────────────────────── */}
         {live && (
           <>
-            <div aria-live="polite" style={{ fontFamily: 'var(--mono)', fontSize: 48, letterSpacing: '0.04em', color: 'var(--bone)' }}>{mm}:{ss}</div>
+            <div aria-live="polite" style={{ fontFamily: 'var(--serif)', fontSize: 48, color: 'var(--bone)' }}>{mm}:{ss}</div>
             <div style={{ display: 'flex', gap: 28 }}>
-              <button type="button" onClick={togglePause} style={ghost}>{recState === 'paused' ? 'resume' : 'pause'}</button>
-              <button type="button" onClick={stop} style={{ ...ghost, color: 'var(--warm)' }}>done</button>
+              <button type="button" onClick={togglePause} style={ghost}>{recState === 'paused' ? 'Resume' : 'Pause'}</button>
+              <button type="button" onClick={stop} style={{ textDecoration: 'underline', ...ghost, color: 'var(--bone)' }}>Done</button>
             </div>
           </>
         )}
@@ -443,7 +443,7 @@ export function Capture() {
         {/* ── transcribing / recorded / write / photo ────────────── */}
         {showBody && (
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 18 }}>
-            {transcribing && <p style={{ ...mono, color: 'var(--bone-faint)', textAlign: 'center' }}>listening back…</p>}
+            {transcribing && <p style={{ ...mono, color: 'var(--bone-dim)', textAlign: 'center' }}>Listening back…</p>}
 
             {photoPreview && (
               <img src={photoPreview} alt="" style={{ width: '100%', maxHeight: 320, objectFit: 'cover', border: '1px solid var(--rule)', opacity: uploadingPhoto ? 0.6 : 1 }} />
@@ -465,12 +465,12 @@ export function Capture() {
             {audioUrl && !writing && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
                 <audio src={audioUrl} controls style={{ height: 32 }} />
-                <button type="button" onClick={resetVoice} style={ghost}>re-record</button>
+                <button type="button" onClick={resetVoice} style={ghost}>Re-record</button>
               </div>
             )}
 
             {!photo && (
-              <button type="button" onClick={() => fileRef.current?.click()} style={{ ...ghost, alignSelf: 'flex-start' }}>add a picture</button>
+              <button type="button" onClick={() => fileRef.current?.click()} style={{ ...ghost, alignSelf: 'flex-start' }}>Add a picture</button>
             )}
           </div>
         )}
@@ -480,13 +480,13 @@ export function Capture() {
         {/* ── the fork: what should this become? (hidden for photos) ─ */}
         {showBody && !photo && (
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <p style={{ ...mono, color: 'var(--bone-faint)', textAlign: 'center' }}>let it become…</p>
+            <p style={{ ...mono, color: 'var(--bone-dim)', textAlign: 'center' }}>Let it become…</p>
             <div style={{ display: 'flex', gap: 24, justifyContent: 'center', flexWrap: 'wrap' }}>
               {audioBlob && (
-                <button type="button" onClick={() => setIntent('voice')} style={forkBtn(intent === 'voice')}>keep as voice</button>
+                <button type="button" onClick={() => setIntent('voice')} style={forkBtn(intent === 'voice')}>Keep as voice</button>
               )}
-              <button type="button" onClick={() => setIntent('letter')} style={forkBtn(intent === 'letter')}>a letter</button>
-              <button type="button" onClick={() => setIntent('memory')} style={forkBtn(intent === 'memory')}>a memory</button>
+              <button type="button" onClick={() => setIntent('letter')} style={forkBtn(intent === 'letter')}>A letter</button>
+              <button type="button" onClick={() => setIntent('memory')} style={forkBtn(intent === 'memory')}>A memory</button>
             </div>
 
             {/* Recipient — both a letter (sent) and a memory (about/for someone)
@@ -499,15 +499,15 @@ export function Capture() {
                   name={recipientName}
                   selectedId={recipientId}
                   onChange={(name, id) => { setRecipientName(name); setRecipientId(id); }}
-                  label={intent === 'letter' ? 'to' : 'for'}
-                  placeholder={intent === 'letter' ? 'someone in your bloodline' : 'someone in your bloodline — optional'}
+                  label={intent === 'letter' ? 'To' : 'For'}
+                  placeholder={intent === 'letter' ? 'Someone in your bloodline' : 'Someone in your bloodline — optional'}
                 />
-                <p style={{ ...mono, color: 'var(--bone-faint)', marginTop: 8 }}>
+                <p style={{ ...mono, color: 'var(--bone-dim)', marginTop: 8 }}>
                   {intent === 'letter'
-                    ? 'sent to them, sealed the moment it settles'
+                    ? 'Sent to them, sealed the moment it settles'
                     : recipientName.trim()
-                      ? 'kept for them in the Deep'
-                      : 'leave empty to keep it for the whole family'}
+                      ? 'Kept for them in the Deep'
+                      : 'Leave empty to keep it for the whole family'}
                 </p>
               </div>
             )}
@@ -515,8 +515,8 @@ export function Capture() {
         )}
 
         {/* ── status ─────────────────────────────────────────────── */}
-        {error && <p role="alert" style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--warm)', textAlign: 'center' }}>{error}</p>}
-        {held && <p role="status" style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', textAlign: 'center' }}>Held safely — it will settle once you are back online.</p>}
+        {error && <p role="alert" style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)', textAlign: 'center' }}>{error}</p>}
+        {held && <p role="status" style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', textAlign: 'center' }}>Held safely — it will settle once you are back online.</p>}
 
         {/* ── seal ───────────────────────────────────────────────── */}
         {showBody && (
@@ -531,10 +531,10 @@ export function Capture() {
             style={{
               position: 'relative', overflow: 'hidden', marginTop: 8,
               minWidth: 220, minHeight: 52, padding: '0 28px',
-              border: '1px solid var(--warm)', background: 'transparent',
-              color: submitDisabled ? 'var(--bone-faint)' : 'var(--warm)',
+              border: '1px solid var(--bone-dim)', background: 'transparent',
+              color: submitDisabled ? 'var(--bone-dim)' : 'var(--bone)',
               cursor: submitDisabled ? 'default' : 'pointer',
-              fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 17,
+              fontFamily: 'var(--serif)', fontSize: 17,
               opacity: submitDisabled ? 0.5 : 1,
             }}
           >
@@ -545,7 +545,7 @@ export function Capture() {
           </button>
         )}
 
-        <Link to="/compose" style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 15, color: 'var(--bone-faint)', textDecoration: 'none', marginTop: 4 }}>more options</Link>
+        <Link to="/compose" style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 16, color: 'var(--bone-dim)', textDecoration: 'none', marginTop: 4 }}>More options</Link>
       </div>
     </ClothShell>
   );
@@ -554,18 +554,17 @@ export function Capture() {
 export default Capture;
 
 /* ─── styles ──────────────────────────────────────────────────────────── */
-const mono: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 12.5, letterSpacing: '0.12em', textTransform: 'uppercase' };
-const ghost: React.CSSProperties = { fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 15.5, background: 'none', border: 0, color: 'var(--bone-dim)', cursor: 'pointer', minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: 0 };
+const mono: React.CSSProperties = { fontFamily: 'var(--serif)', fontSize: 15,  };
+const ghost: React.CSSProperties = { fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 16, background: 'none', border: 0, color: 'var(--bone-dim)', cursor: 'pointer', minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: 0 };
 // The fork chips — warm copper hairline + copper text when chosen, faint
 // otherwise. No fill (dyes/copper are signal only, never backgrounds).
 const forkBtn = (active: boolean): React.CSSProperties => ({
   background: 'none',
   border: 0,
   fontFamily: 'var(--serif-display)',
-  fontStyle: 'italic',
   fontWeight: active ? 360 : 300,
   fontSize: active ? 20 : 17,
-  color: active ? 'var(--warm)' : 'var(--bone-faint)',
+  color: active ? 'var(--bone)' : 'var(--bone-dim)',
   cursor: 'pointer',
   minHeight: 44,
   padding: '0 8px',

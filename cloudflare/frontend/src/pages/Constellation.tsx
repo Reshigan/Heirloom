@@ -233,8 +233,6 @@ export function Constellation() {
           style={{
             fontFamily: 'var(--serif-display)',
             fontSize: 24,
-            letterSpacing: '0.3em',
-            textTransform: 'uppercase',
             color: 'var(--bone)',
             textAlign: 'center',
             marginBottom: 'clamp(80px, 16vh, 180px)',
@@ -302,8 +300,7 @@ export function Constellation() {
                 style={{
                   fontFamily: 'var(--serif)',
                   fontSize: 17,
-                  fontStyle: 'italic',
-                  color: 'var(--bone-faint)',
+                  color: 'var(--bone-dim)',
                 }}
               >
                 the bloodline has no threads yet.
@@ -315,16 +312,13 @@ export function Constellation() {
                   alignItems: 'center',
                   minHeight: 44,
                   padding: '12px 0',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
-                  textDecoration: 'none',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
+                  textDecoration: 'underline',
                 }}
               >
-                invite family →
-              </Link>
+                Invite family</Link>
             </div>
           ) : (
             (() => {
@@ -402,12 +396,10 @@ export function Constellation() {
                           />
                           <span
                             style={{
-                              fontFamily: 'var(--mono)',
-                              fontSize: 10,
+                              fontFamily: 'var(--serif)',
+                              fontSize: 15,
                               fontWeight: 400,
                               fontStyle: k.you ? 'italic' : 'normal',
-                              letterSpacing: '0.08em',
-                              textTransform: 'uppercase',
                               color: nameColor,
                               transition: 'color 360ms var(--ease)',
                               whiteSpace: 'nowrap',
@@ -416,7 +408,7 @@ export function Constellation() {
                           >
                             {k.name}
                             {k.picks.length > 0 && (
-                              <span style={{ color: 'var(--warm-dim)', marginLeft: 8, letterSpacing: '0.12em' }}>
+                              <span style={{ color: 'var(--bone)', marginLeft: 8 }}>
                                 {k.picks.length}
                               </span>
                             )}
@@ -435,15 +427,13 @@ export function Constellation() {
         {error && (
           <p
             style={{
-              color: 'var(--warm)',
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
+              color: 'var(--bone)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
               margin: '24px 0 0',
             }}
           >
-            could not load the bloodline
+            Could not load the bloodline
           </p>
         )}
 
@@ -452,9 +442,8 @@ export function Constellation() {
           <div
             className="loom-mono"
             style={{
-              fontSize: 10,
-              letterSpacing: '0.1em',
-              color: 'var(--bone-faint)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               marginTop: 'clamp(40px, 8vh, 80px)',
             }}
           >

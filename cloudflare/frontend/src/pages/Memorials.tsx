@@ -39,12 +39,10 @@ const fieldStyle: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   display: 'block',
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   fontWeight: 500,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: 'var(--bone-faint)',
+  color: 'var(--bone-dim)',
   marginBottom: 10,
 };
 
@@ -57,10 +55,8 @@ const affordanceStyle = (color: string): React.CSSProperties => ({
   display: 'inline-flex',
   alignItems: 'center',
   cursor: 'pointer',
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
-  letterSpacing: '0.14em',
-  textTransform: 'uppercase',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   color,
 });
 
@@ -153,28 +149,25 @@ export function Memorials() {
               type="button"
               onClick={() => setShowCreateModal(true)}
               style={{
-                flexShrink: 0,
+                textDecoration: 'underline', flexShrink: 0,
                 marginTop: 8,
                 background: 'none',
                 border: 0,
                 padding: 0,
                 cursor: 'pointer',
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.16em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
                 minHeight: 44,
               }}
             >
-              create memorial →
-            </button>
+              Create memorial</button>
           )}
         </div>
 
         {/* Memorial list — vertical ledger of EntryRows */}
         {isLoading ? (
-          <ProgressHair label="gathering the names…" width={180} />
+          <ProgressHair label="Gathering the names…" width={180} />
         ) : isError ? (
           /* A failed read must not read as "no names rest here yet" — the names
              are sealed and permanent; this is only a reach failure. */
@@ -201,11 +194,11 @@ export function Memorials() {
                   {/* Quiet mono affordances under the row (same handlers as before) */}
                   <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', padding: '0 0 14px', marginTop: -4 }}>
                     {memorial.location && (
-                      <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>
+                      <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
                         {memorial.location}
                       </span>
                     )}
-                    <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>
+                    <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
                       {memorial.view_count || 0} visits
                     </span>
                     <button
@@ -213,21 +206,20 @@ export function Memorials() {
                       onClick={() => setSelectedMemorial(memorial)}
                       style={affordanceStyle('var(--warm)')}
                     >
-                      view →
-                    </button>
+                      View</button>
                     <button
                       type="button"
                       onClick={() => downloadQR(memorial)}
                       style={affordanceStyle('var(--bone-dim)')}
                     >
-                      download QR
+                      Download QR
                     </button>
                     <button
                       type="button"
                       onClick={() => shareMemorial(memorial)}
                       style={affordanceStyle(copiedId === memorial.id ? 'var(--warm)' : 'var(--bone-dim)')}
                     >
-                      {copiedId === memorial.id ? 'link copied' : 'share'}
+                      {copiedId === memorial.id ? 'Link copied' : 'Share'}
                     </button>
                   </div>
                 </div>
@@ -260,9 +252,9 @@ export function Memorials() {
               { n: '04', h: 'Memories continue.', b: 'Visitors scan and enter. The thread of memory keeps going.' },
             ].map(({ n, h, b }) => (
               <div key={n}>
-                <p className="hl-mono" style={{ fontSize: 11, color: 'var(--warm)', letterSpacing: '0.06em', margin: '0 0 8px' }}>{n}</p>
+                <p className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', margin: '0 0 8px' }}>{n}</p>
                 <p className="hl-serif" style={{ fontSize: 16, fontWeight: 300, color: 'var(--bone)', margin: '0 0 6px' }}>{h}</p>
-                <p className="hl-prose" style={{ fontSize: 14, color: 'var(--bone-faint)', margin: 0 }}>{b}</p>
+                <p className="hl-prose" style={{ fontSize: 16, color: 'var(--bone-dim)', margin: 0 }}>{b}</p>
               </div>
             ))}
           </div>
@@ -306,7 +298,7 @@ export function Memorials() {
             <div style={{ display: 'grid', gap: 20 }}>
               <div>
                 <label style={labelStyle} htmlFor="mem-name">
-                  Name <span style={{ color: 'var(--warm)' }} aria-hidden>*</span>
+                  Name <span style={{ color: 'var(--bone)' }} aria-hidden>*</span>
                 </label>
                 <input
                   id="mem-name"
@@ -391,12 +383,10 @@ export function Memorials() {
                         background: 'transparent',
                         border: `1px solid ${formData.style === style.id ? 'var(--warm)' : 'var(--rule)'}`,
                         borderRadius: 0,
-                        color: formData.style === style.id ? 'var(--warm)' : 'var(--bone-faint)',
-                        fontFamily: 'var(--mono)',
-                        fontSize: 10,
+                        color: formData.style === style.id ? 'var(--bone)' : 'var(--bone-dim)',
+                        fontFamily: 'var(--serif)',
+                        fontSize: 15,
                         fontWeight: 500,
-                        letterSpacing: '0.14em',
-                        textTransform: 'uppercase',
                         padding: '7px 12px',
                         cursor: 'pointer',
                         transition: 'border-color 180ms var(--ease), color 180ms var(--ease)',
@@ -419,7 +409,7 @@ export function Memorials() {
                 <label
                   htmlFor="mem-public"
                   className="hl-prose"
-                  style={{ fontSize: 14, color: 'var(--bone-dim)', cursor: 'pointer' }}
+                  style={{ fontSize: 16, color: 'var(--bone-dim)', cursor: 'pointer' }}
                 >
                   Allow anyone with the QR code to view this memorial
                 </label>
@@ -428,7 +418,7 @@ export function Memorials() {
               {formError && (
                 <p
                   className="hl-mono"
-                  style={{ fontSize: 11, color: 'var(--warm)', margin: 0, letterSpacing: '0.06em' }}
+                  style={{ fontSize: 15, color: 'var(--bone)', margin: 0 }}
                 >
                   {formError}
                 </p>
@@ -444,17 +434,15 @@ export function Memorials() {
                     border: '1px solid var(--rule)',
                     borderRadius: 0,
                     color: 'var(--bone-dim)',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 11,
-                    letterSpacing: '0.12em',
-                    textTransform: 'uppercase',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
                     padding: '12px 20px',
                     minHeight: 44,
                     cursor: 'pointer',
                     transition: 'border-color 180ms var(--ease)',
                   }}
                 >
-                  cancel
+                  Cancel
                 </button>
                 <button
                   type="button"
@@ -470,7 +458,7 @@ export function Memorials() {
                   className="hl-btn"
                   style={{ flex: 1 }}
                 >
-                  {createMutation.isPending ? 'creating…' : 'create memorial'}
+                  {createMutation.isPending ? 'Creating…' : 'Create memorial'}
                 </button>
               </div>
             </div>
@@ -532,10 +520,9 @@ export function Memorials() {
               <p
                 className="hl-mono"
                 style={{
-                  fontSize: 11,
-                  color: 'var(--bone-faint)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   margin: '6px 0 0',
-                  letterSpacing: '0.04em',
                 }}
               >
                 {selectedMemorial.birth_date
@@ -565,7 +552,7 @@ export function Memorials() {
               <p
                 className="hl-prose"
                 style={{
-                  fontSize: 15,
+                  fontSize: 16,
                   color: 'var(--bone-dim)',
                   margin: '16px 0 0',
                   lineHeight: 1.7,
@@ -580,7 +567,7 @@ export function Memorials() {
               <div style={{ borderLeft: '1px solid var(--rule)', paddingLeft: 16, marginTop: 16 }}>
                 <p
                   className="hl-prose hl-italic"
-                  style={{ fontSize: 15, color: 'var(--bone)', margin: 0 }}
+                  style={{ fontSize: 16, color: 'var(--bone)', margin: 0 }}
                 >
                   "{selectedMemorial.epitaph}"
                 </p>
@@ -590,11 +577,11 @@ export function Memorials() {
             {/* Meta */}
             <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginTop: 16 }}>
               {selectedMemorial.location && (
-                <span className="hl-mono" style={{ fontSize: 11, color: 'var(--bone-faint)' }}>
+                <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
                   {selectedMemorial.location}
                 </span>
               )}
-              <span className="hl-mono" style={{ fontSize: 11, color: 'var(--bone-faint)' }}>
+              <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
                 {selectedMemorial.view_count || 0} visits
               </span>
             </div>
@@ -610,17 +597,15 @@ export function Memorials() {
                   border: '1px solid var(--rule)',
                   borderRadius: 0,
                   color: 'var(--bone-dim)',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.12em',
-                  textTransform: 'uppercase',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                   padding: '12px 20px',
                   minHeight: 44,
                   cursor: 'pointer',
                   transition: 'border-color 180ms var(--ease)',
                 }}
               >
-                download QR
+                Download QR
               </button>
               <button
                 type="button"
@@ -628,7 +613,7 @@ export function Memorials() {
                 className="hl-btn"
                 style={{ flex: 1 }}
               >
-                {copiedId === selectedMemorial.id ? 'link copied' : 'share'}
+                {copiedId === selectedMemorial.id ? 'Link copied' : 'Share'}
               </button>
             </div>
 
@@ -638,10 +623,9 @@ export function Memorials() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hl-link warm"
-                style={{ fontSize: 10 }}
+                style={{ fontSize: 15 }}
               >
-                view public page →
-              </a>
+                View public page</a>
             </div>
           </div>
         </div>

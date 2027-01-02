@@ -85,11 +85,9 @@ export function InviteCard() {
       >
         <span
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
           }}
         >
           Invite Card
@@ -100,19 +98,16 @@ export function InviteCard() {
           type="button"
           onClick={() => window.print()}
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--warm)',
+            textDecoration: 'underline', fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone)',
             background: 'none',
             border: 'none',
             cursor: 'pointer',
             padding: '6px 0',
           }}
         >
-          Print →
-        </button>
+          Print</button>
       </div>
 
       {/* ── Ceremonial column — centered composition, generous breathing room ── */}
@@ -142,11 +137,9 @@ export function InviteCard() {
           {/* Mono warm subline — eyebrow label */}
           <div
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--copper-label)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               marginBottom: 28,
             }}
           >
@@ -166,17 +159,15 @@ export function InviteCard() {
             }}
           >
             {senderName} invites you into{' '}
-            <em style={{ fontStyle: 'italic' }}>{threadName}</em>
+            <em style={{ }}>{threadName}</em>
           </h1>
 
           {/* Mono warm subline — sender attribution */}
           <div
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--gold-text)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               marginBottom: 56,
             }}
           >
@@ -187,7 +178,6 @@ export function InviteCard() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontSize: 18,
               lineHeight: 1.8,
               color: 'var(--bone)',
@@ -209,11 +199,9 @@ export function InviteCard() {
           >
             <div
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 marginBottom: 10,
               }}
             >
@@ -222,9 +210,8 @@ export function InviteCard() {
             {inviteUrl ? (
               <div
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 14,
-                  letterSpacing: '0.1em',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 16,
                   color: 'var(--bone-dim)',
                   wordBreak: 'break-all',
                 }}
@@ -234,10 +221,9 @@ export function InviteCard() {
             ) : (
               <div
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 12,
-                  letterSpacing: '0.06em',
-                  color: 'var(--bone-faint)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                 }}
               >
                 Generate a personal invite link below.
@@ -253,13 +239,11 @@ export function InviteCard() {
                 onClick={copyLink}
                 style={{
                   display: 'inline-block',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   background: 'transparent',
-                  border: '1px solid var(--warm)',
+                  border: '1px solid var(--bone-dim)',
                   padding: '13px 28px',
                   borderRadius: 0,
                   cursor: 'pointer',
@@ -267,7 +251,7 @@ export function InviteCard() {
                   lineHeight: 1,
                 }}
               >
-                {copied ? 'Link copied' : 'Copy invite link →'}
+                {copied ? 'Link copied' : 'Copy invite link'}
               </button>
             ) : (
               <div
@@ -282,7 +266,7 @@ export function InviteCard() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="their email"
+                  placeholder="Their email"
                   aria-label="Invitee email"
                   autoComplete="email"
                   style={{
@@ -305,13 +289,11 @@ export function InviteCard() {
                   disabled={generating}
                   style={{
                     display: 'inline-block',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 11,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: 'var(--warm)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone)',
                     background: 'transparent',
-                    border: '1px solid var(--warm)',
+                    border: '1px solid var(--bone-dim)',
                     padding: '13px 28px',
                     borderRadius: 0,
                     cursor: generating ? 'default' : 'pointer',
@@ -320,7 +302,7 @@ export function InviteCard() {
                     lineHeight: 1,
                   }}
                 >
-                  {generating ? 'Generating…' : 'Generate invite link →'}
+                  {generating ? 'Generating…' : 'Generate invite link'}
                 </button>
               </div>
             )}
@@ -328,10 +310,9 @@ export function InviteCard() {
             {error && (
               <p
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.08em',
-                  color: 'var(--warm)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   margin: '16px auto 0',
                   maxWidth: 360,
                   lineHeight: 1.5,
@@ -346,8 +327,7 @@ export function InviteCard() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
-              fontSize: 14,
+              fontSize: 16,
               color: 'var(--bone-dim)',
               margin: 0,
             }}

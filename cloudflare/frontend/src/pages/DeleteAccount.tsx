@@ -9,7 +9,7 @@ const prose = { fontFamily: 'var(--serif)', fontSize: 18, lineHeight: 1.7, color
 export function DeleteAccount() {
   usePageMeta('Delete your account', 'How to delete your Heirloom account and everything in it.');
   return (
-    <ClothShell topbarCenter="delete account">
+    <ClothShell topbarCenter="Delete account">
       <main style={{ maxWidth: '62ch', margin: '0 auto', padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)' }}>
         <h1 style={{ ...heading, fontSize: 'clamp(32px, 5vw, 44px)', margin: 0 }}>Delete your Heirloom account</h1>
         <h2 style={{ ...heading, fontSize: 26, marginTop: 44 }}>In the iPhone or Android app</h2>

@@ -28,10 +28,8 @@ export function RoomSection({ label, children, flush, className }: RoomSectionPr
         <span
           className="hl-mono"
           style={{
-            fontSize: 10,
-            letterSpacing: '0.30em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
           }}
         >
           {label}

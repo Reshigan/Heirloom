@@ -18,19 +18,16 @@ export function RoomError({ onRetry }: RoomErrorProps) {
       <p
         className="hl-mono"
         style={{
-          fontSize: 11,
-          letterSpacing: '0.28em',
-          textTransform: 'uppercase',
-          color: 'var(--bone-faint)',
+          fontSize: 15,
+          color: 'var(--bone-dim)',
           margin: '0 0 12px',
         }}
       >
-        the thread held
+        The thread held
       </p>
       <p
         className="hl-serif"
         style={{
-          fontStyle: 'italic',
           fontSize: 'clamp(18px, 3vw, 22px)',
           lineHeight: 1.6,
           color: 'var(--bone-dim)',
@@ -47,18 +44,15 @@ export function RoomError({ onRetry }: RoomErrorProps) {
               onClick={onRetry}
               className="hl-mono"
               style={{
-                background: 'transparent',
+                textDecoration: 'underline', background: 'transparent',
                 border: 0,
                 padding: 0,
                 cursor: 'pointer',
-                fontSize: 11,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontSize: 15,
+                color: 'var(--bone)',
               }}
             >
-              try again →
-            </button>
+              Try again</button>
           </>
         ) : null}
       </p>

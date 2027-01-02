@@ -50,11 +50,9 @@ import { EASE } from '../loom/motion';
 
 /* ── Mono uppercase eyebrow / label ─────────────────────────────────────────── */
 const monoEyebrow = (extra?: React.CSSProperties): React.CSSProperties => ({
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: 'var(--bone-faint)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
   ...extra,
 });
 
@@ -65,11 +63,9 @@ const monoAction = (active = true, extra?: React.CSSProperties): React.CSSProper
   padding: '12px 0',
   minHeight: 44,
   cursor: 'pointer',
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: active ? 'var(--warm)' : 'var(--bone-faint)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: active ? 'var(--bone)' : 'var(--bone-dim)',
   transition: `color 180ms ${EASE}`,
   ...extra,
 });
@@ -323,7 +319,7 @@ export function Inherit() {
       >
         <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: shellPadding }}>
           <div style={{ textAlign: 'center' }}>
-            <ProgressHair label="unlocking…" width={180} />
+            <ProgressHair label="Unlocking…" width={180} />
           </div>
         </div>
       </div>
@@ -349,7 +345,7 @@ export function Inherit() {
             justifyContent: 'space-between',
             gap: 16,
             padding: isMobile ? '20px' : '24px 56px',
-            ...monoEyebrow({ marginBottom: 0, letterSpacing: '0.2em', fontSize: 10.5 }),
+            ...monoEyebrow({ marginBottom: 0, fontSize: 15 }),
           }}
         >
           <span>inherit</span>
@@ -357,8 +353,8 @@ export function Inherit() {
             <WarmDot size={6} />
             <span>the {threadName} thread</span>
           </span>
-          <Link to={inviteCode ? `/join?code=${inviteCode}` : '/signup?tier=free'} style={monoAction(true, { textDecoration: 'none', letterSpacing: '0.2em', fontSize: 10.5 })}>
-            {inviteCode ? 'add your voice →' : 'create an account →'}
+          <Link to={inviteCode ? `/join?code=${inviteCode}` : '/signup?tier=free'} style={monoAction(true, { textDecoration: 'none', fontSize: 15 })}>
+            {inviteCode ? 'Add your voice' : 'Create an account'}
           </Link>
         </div>
 
@@ -366,12 +362,11 @@ export function Inherit() {
           <div style={{ textAlign: 'center', maxWidth: 440 }}>
             <WaxSeal size={40} />
             <div style={{ marginTop: 28 }}>
-              <CosmicHeader eyebrow="access denied" title={error} align="center" />
+              <CosmicHeader title={error} align="center" />
             </div>
             <p
               style={{
                 fontFamily: 'var(--serif)',
-                fontStyle: 'italic',
                 fontSize: 16,
                 lineHeight: 1.7,
                 color: 'var(--bone-dim)',
@@ -382,8 +377,7 @@ export function Inherit() {
               this with you.
             </p>
             <Link to="/" style={monoAction(true, { textDecoration: 'none' })}>
-              return home →
-            </Link>
+              Return home</Link>
           </div>
         </div>
       </div>
@@ -401,15 +395,13 @@ export function Inherit() {
   const tabBtnStyle = (id: TabType): React.CSSProperties => ({
     background: 'transparent',
     border: 0,
-    borderBottom: activeTab === id ? '1px solid var(--warm)' : '1px solid transparent',
+    borderBottom: activeTab === id ? '1px solid var(--bone-dim)' : '1px solid transparent',
     padding: '8px 0',
     marginRight: 28,
     cursor: 'pointer',
-    fontFamily: 'var(--mono)',
-    fontSize: 10,
-    letterSpacing: '0.2em',
-    textTransform: 'uppercase' as const,
-    color: activeTab === id ? 'var(--bone)' : 'var(--bone-faint)',
+    fontFamily: 'var(--serif)',
+    fontSize: 15,
+    color: activeTab === id ? 'var(--bone)' : 'var(--bone-dim)',
     transition: `color 180ms ${EASE}, border-color 180ms ${EASE}`,
   });
 
@@ -453,11 +445,11 @@ export function Inherit() {
           />
           <meta property="og:type" content="article" />
           <meta property="og:url" content={window.location.href} />
-          <meta property="og:image" content="https://heirloom.blue/og/inherit.png" />
+          <meta property="og:image" content="https://heirloom.blue/og/inherit.png?v=20270102" />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
           <meta name="twitter:card" content="summary_large_image" />
-          <meta name="twitter:image" content="https://heirloom.blue/og/inherit.png" />
+          <meta name="twitter:image" content="https://heirloom.blue/og/inherit.png?v=20270102" />
           <link rel="canonical" href={window.location.href} />
         </Helmet>
       )}
@@ -471,7 +463,7 @@ export function Inherit() {
           gap: 16,
           flexWrap: 'wrap',
           padding: isMobile ? '20px' : '24px 56px',
-          ...monoEyebrow({ marginBottom: 0, letterSpacing: '0.2em', fontSize: 10.5 }),
+          ...monoEyebrow({ marginBottom: 0, fontSize: 15 }),
         }}
       >
         <span>inherit</span>
@@ -479,8 +471,8 @@ export function Inherit() {
           <WarmDot size={6} />
           <span>the {threadName} thread</span>
         </span>
-        <Link to={inviteCode ? `/join?code=${inviteCode}` : '/signup?tier=free'} style={monoAction(true, { textDecoration: 'none', letterSpacing: '0.22em', fontSize: 10.5 })}>
-          {inviteCode ? 'add your voice →' : 'create an account →'}
+        <Link to={inviteCode ? `/join?code=${inviteCode}` : '/signup?tier=free'} style={monoAction(true, { textDecoration: 'none', fontSize: 15 })}>
+          {inviteCode ? 'Add your voice' : 'Create an account'}
         </Link>
       </div>
 
@@ -496,12 +488,11 @@ export function Inherit() {
         <div style={{ position: 'relative', textAlign: 'center', animation: `hl-fadeup 1400ms ${EASE} both` }}>
           <CosmicHeader
             align="center"
-            eyebrow="Someone in your line left this for you"
             title={
               <>
                 You have inherited a thread.
                 <br />
-                <span style={{ color: 'var(--bone-dim)', fontStyle: 'italic', fontWeight: 300 }}>
+                <span style={{ color: 'var(--bone-dim)', fontWeight: 300 }}>
                   Read it on the day you're ready.
                 </span>
               </>
@@ -541,8 +532,7 @@ export function Inherit() {
             <p
               style={{
                 fontFamily: 'var(--serif)',
-                fontStyle: 'italic',
-                fontSize: 15,
+                fontSize: 16,
                 color: 'var(--bone-dim)',
                 margin: '12px 0 0',
               }}
@@ -564,10 +554,9 @@ export function Inherit() {
                 <span style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)' }}>{row.label}</span>
                 <span
                   style={{
-                    fontFamily: 'var(--mono)',
-                    fontSize: 12,
-                    letterSpacing: '0.14em',
-                    color: row.value === '0' ? 'var(--bone-faint)' : 'var(--bone-dim)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: row.value === '0' ? 'var(--bone-dim)' : 'var(--bone-dim)',
                   }}
                 >
                   {row.value}
@@ -579,8 +568,7 @@ export function Inherit() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
-              fontSize: 14.5,
+              fontSize: 16,
               color: 'var(--bone-dim)',
               margin: '28px 0 0',
               lineHeight: 1.7,
@@ -596,7 +584,7 @@ export function Inherit() {
           {/* Section eyebrow */}
           <p style={monoEyebrow({ marginBottom: 16 })}>
             {activeTab === 'search' && searchResponse
-              ? `search · ${searchResponse.totalItems} entries`
+              ? `Search · ${searchResponse.totalItems} entries`
               : activeTab}
           </p>
 
@@ -634,11 +622,10 @@ export function Inherit() {
                     right: 56,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    fontSize: 10,
-                    letterSpacing: '0.18em',
+                    fontSize: 15,
                   })}
                 >
-                  clear
+                  Clear
                 </button>
               ) : null}
               <button
@@ -649,13 +636,12 @@ export function Inherit() {
                   right: 0,
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
+                  fontSize: 15,
                   cursor: searchLoading || searchQuery.trim().length < 3 ? 'not-allowed' : 'pointer',
                   opacity: searchLoading || searchQuery.trim().length < 3 ? 0.4 : 1,
                 })}
               >
-                ask
+                Ask
               </button>
             </div>
           </form>
@@ -674,7 +660,7 @@ export function Inherit() {
               <button key={t.id} type="button" aria-current={activeTab === t.id ? 'true' : undefined} onClick={() => setActiveTab(t.id)} style={tabBtnStyle(t.id)}>
                 {t.label}
                 {t.count > 0 ? (
-                  <span style={{ fontFamily: 'var(--mono)', marginLeft: 6, fontSize: 9, color: 'var(--bone-faint)' }}>
+                  <span style={{ fontFamily: 'var(--serif)', marginLeft: 6, fontSize: 15, color: 'var(--bone-dim)' }}>
                     {t.count}
                   </span>
                 ) : null}
@@ -689,9 +675,9 @@ export function Inherit() {
                 <button
                   type="button"
                   onClick={() => setSelectedLetter(null)}
-                  style={monoAction(false, { margin: '28px 0', fontSize: 10, letterSpacing: '0.18em' })}
+                  style={monoAction(false, { margin: '28px 0', fontSize: 15,  })}
                 >
-                  ← back to letters
+                  Back to letters
                 </button>
                 <article
                   style={{
@@ -712,7 +698,7 @@ export function Inherit() {
                     >
                       {selectedLetter.title}
                     </h2>
-                    <p style={monoEyebrow({ color: 'var(--warm)', fontSize: 10, letterSpacing: '0.2em', margin: 0 })}>
+                    <p style={monoEyebrow({ color: 'var(--bone)', fontSize: 15, margin: 0 })}>
                       A letter · {formatDate(selectedLetter.createdAt)}
                     </p>
                     {(() => {
@@ -722,7 +708,7 @@ export function Inherit() {
                         : selectedLetter.recipients;
                       const names = (bequest ?? []).map((r) => r.name).filter(Boolean);
                       return names.length ? (
-                        <p style={monoEyebrow({ fontSize: 10, letterSpacing: '0.2em', margin: '8px 0 0' })}>
+                        <p style={monoEyebrow({ fontSize: 15, margin: '8px 0 0' })}>
                           Left to: {names.join(', ')}
                         </p>
                       ) : null;
@@ -732,7 +718,6 @@ export function Inherit() {
                     <p
                       style={{
                         fontFamily: 'var(--serif)',
-                        fontStyle: 'italic',
                         fontSize: 17,
                         color: 'var(--bone-dim)',
                         marginBottom: 18,
@@ -758,7 +743,6 @@ export function Inherit() {
                     <p
                       style={{
                         fontFamily: 'var(--serif)',
-                        fontStyle: 'italic',
                         fontSize: 17,
                         color: 'var(--bone-dim)',
                         marginTop: 24,
@@ -770,7 +754,7 @@ export function Inherit() {
                 </article>
               </div>
             ) : content?.letters.length === 0 ? (
-              <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 16, color: 'var(--bone-dim)', marginTop: 24 }}>
+              <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginTop: 24 }}>
                 No letters have been shared yet.
               </p>
             ) : (
@@ -781,7 +765,6 @@ export function Inherit() {
                     <p
                       style={{
                         fontFamily: 'var(--serif)',
-                        fontStyle: 'italic',
                         fontSize: 16,
                         color: 'var(--bone-dim)',
                         marginBottom: 12,
@@ -824,7 +807,7 @@ export function Inherit() {
           {/* ── Memories tab ────────────────────────────────────── */}
           {activeTab === 'memories' && (
             content?.memories.length === 0 ? (
-              <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 16, color: 'var(--bone-dim)', marginTop: 24 }}>
+              <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginTop: 24 }}>
                 No memories have been shared yet.
               </p>
             ) : (
@@ -859,21 +842,18 @@ export function Inherit() {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            fontFamily: 'var(--mono)',
-                            fontSize: 10,
-                            letterSpacing: '0.18em',
-                            textTransform: 'uppercase',
-                            color: 'var(--bone-faint)',
+                            fontFamily: 'var(--serif)',
+                            fontSize: 15,
+                            color: 'var(--bone-dim)',
                           }}
                         >
-                          photo
+                          Photo
                         </span>
                       )}
                       <div style={{ minWidth: 0 }}>
                         <p
                           style={{
                             fontFamily: 'var(--serif)',
-                            fontStyle: 'italic',
                             fontSize: 17,
                             color: 'var(--bone)',
                             margin: '0 0 4px',
@@ -885,7 +865,7 @@ export function Inherit() {
                           <p
                             style={{
                               fontFamily: 'var(--serif)',
-                              fontSize: 14,
+                              fontSize: 16,
                               color: 'var(--bone-dim)',
                               margin: 0,
                               lineHeight: 1.5,
@@ -905,7 +885,7 @@ export function Inherit() {
           {/* ── Voice tab ───────────────────────────────────────── */}
           {activeTab === 'voice' && (
             content?.voiceRecordings.length === 0 ? (
-              <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 16, color: 'var(--bone-dim)', marginTop: 24 }}>
+              <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginTop: 24 }}>
                 No voice recordings have been shared yet.
               </p>
             ) : (
@@ -929,30 +909,27 @@ export function Inherit() {
                         onClick={() => playVoice(recording)}
                         aria-label={playingVoiceId === recording.id ? 'Pause' : 'Play'}
                         style={{
-                          width: 44,
+                          textDecoration: 'underline', width: 44,
                           height: 44,
                           background: 'transparent',
-                          border: playingVoiceId === recording.id ? '1px solid var(--warm)' : '1px solid var(--rule)',
+                          border: playingVoiceId === recording.id ? '1px solid var(--bone-dim)' : '1px solid var(--rule)',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontFamily: 'var(--mono)',
-                          fontSize: 10,
-                          letterSpacing: '0.1em',
-                          textTransform: 'uppercase',
-                          color: 'var(--warm)',
+                          fontFamily: 'var(--serif)',
+                          fontSize: 15,
+                          color: 'var(--bone)',
                           transition: `border-color 180ms ${EASE}, color 180ms ${EASE}`,
                           flexShrink: 0,
                         }}
                       >
-                        {playingVoiceId === recording.id ? 'pause' : 'play'}
+                        {playingVoiceId === recording.id ? 'Pause' : 'Play'}
                       </button>
                       <div style={{ minWidth: 0 }}>
                         <p
                           style={{
                             fontFamily: 'var(--serif)',
-                            fontStyle: 'italic',
                             fontSize: 17,
                             color: 'var(--bone)',
                             margin: '0 0 4px',
@@ -960,14 +937,14 @@ export function Inherit() {
                         >
                           {recording.title}
                         </p>
-                        <p style={monoEyebrow({ fontSize: 10, letterSpacing: '0.14em', margin: 0 })}>
+                        <p style={monoEyebrow({ fontSize: 15, margin: 0 })}>
                           {formatDuration(recording.duration ?? 0)} · {formatDate(recording.createdAt)}
                         </p>
                         {recording.transcript ? (
                           <p
                             style={{
                               fontFamily: 'var(--serif)',
-                              fontSize: 14,
+                              fontSize: 16,
                               color: 'var(--bone-dim)',
                               margin: '6px 0 0',
                               lineHeight: 1.6,
@@ -988,29 +965,28 @@ export function Inherit() {
           {activeTab === 'search' && (
             searchLoading ? (
               <div style={{ padding: '40px 0', textAlign: 'center' }}>
-                <ProgressHair label="searching…" width={180} />
+                <ProgressHair label="Searching…" width={180} />
               </div>
             ) : searchError ? (
               <div style={{ padding: '24px 0' }}>
-                <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 16, color: 'var(--bone-dim)', marginBottom: 18 }}>
+                <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginBottom: 18 }}>
                   {searchError}
                 </p>
                 <button type="button" onClick={clearSearch} style={monoAction(true)}>
-                  try again →
-                </button>
+                  Try again</button>
               </div>
             ) : searchResponse ? (
               <div>
                 {/* The Listener AI answer */}
                 <div
                   style={{
-                    borderLeft: '1px solid var(--warm)',
+                    borderLeft: '1px solid var(--bone-dim)',
                     paddingLeft: 24,
                     margin: '8px 0 32px',
                   }}
                 >
-                  <p style={monoEyebrow({ color: 'var(--warm)', letterSpacing: '0.2em', marginBottom: 12 })}>
-                    the listener
+                  <p style={monoEyebrow({ color: 'var(--bone)', marginBottom: 12 })}>
+                    The listener
                   </p>
                   <p
                     style={{
@@ -1045,12 +1021,12 @@ export function Inherit() {
                   </>
                 ) : null}
 
-                <p style={monoEyebrow({ fontSize: 10, letterSpacing: '0.14em', marginTop: 28, textAlign: 'center' })}>
-                  searched {searchResponse.totalItems} entries · "{searchResponse.query}"
+                <p style={monoEyebrow({ fontSize: 15, marginTop: 28, textAlign: 'center' })}>
+                  Searched {searchResponse.totalItems} entries · "{searchResponse.query}"
                 </p>
               </div>
             ) : (
-              <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 16, color: 'var(--bone-dim)', marginTop: 24 }}>
+              <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginTop: 24 }}>
                 Enter a question above to search through the thread.
               </p>
             )
@@ -1059,8 +1035,7 @@ export function Inherit() {
           {/* Send a note */}
           <div style={{ marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--rule)' }}>
             <button type="button" onClick={() => setShowReactionModal(true)} style={monoAction(true)}>
-              send a note to {ownerName.split(' ')[0] || 'the author'} →
-            </button>
+              Send a note to {ownerName.split(' ')[0] || 'the author'}</button>
           </div>
         </div>
       </div>
@@ -1106,7 +1081,6 @@ export function Inherit() {
                   className="hl-serif"
                   style={{
                     fontFamily: 'var(--serif)',
-                    fontStyle: 'italic',
                     fontSize: 22,
                     fontWeight: 400,
                     color: 'var(--bone)',
@@ -1115,7 +1089,7 @@ export function Inherit() {
                 >
                   Note sent.
                 </h3>
-                <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', margin: 0 }}>
+                <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', margin: 0 }}>
                   {ownerName} will receive your note.
                 </p>
               </div>
@@ -1147,16 +1121,15 @@ export function Inherit() {
                     type="button"
                     onClick={() => setShowReactionModal(false)}
                     aria-label="Close"
-                    style={monoAction(false, { fontSize: 10, letterSpacing: '0.18em', flexShrink: 0 })}
+                    style={monoAction(false, { fontSize: 15, flexShrink: 0 })}
                   >
-                    close
+                    Close
                   </button>
                 </div>
                 <p
                   style={{
                     fontFamily: 'var(--serif)',
-                    fontStyle: 'italic',
-                    fontSize: 15,
+                    fontSize: 16,
                     color: 'var(--bone-dim)',
                     marginBottom: 28,
                     lineHeight: 1.7,
@@ -1202,7 +1175,6 @@ export function Inherit() {
                           style={{
                             display: 'block',
                             fontFamily: 'var(--serif)',
-                            fontStyle: 'italic',
                             fontSize: 16,
                             color: 'var(--bone)',
                             marginBottom: 2,
@@ -1214,7 +1186,7 @@ export function Inherit() {
                           style={{
                             display: 'block',
                             fontFamily: 'var(--serif)',
-                            fontSize: 12,
+                            fontSize: 15,
                             color: 'var(--bone-dim)',
                             lineHeight: 1.5,
                           }}
@@ -1263,11 +1235,10 @@ export function Inherit() {
                   <p
                     role="alert"
                     style={{
-                      fontFamily: 'var(--mono)',
-                      fontSize: 11,
-                      color: 'var(--warm)',
+                      fontFamily: 'var(--serif)',
+                      fontSize: 15,
+                      color: 'var(--bone)',
                       margin: '0 0 16px',
-                      letterSpacing: '0.12em',
                     }}
                   >
                     {reactionError}
@@ -1281,12 +1252,12 @@ export function Inherit() {
                     width: '100%',
                     textAlign: 'center',
                     padding: '14px 0',
-                    border: '1px solid var(--warm)',
+                    border: '1px solid var(--bone-dim)',
                     cursor: sendingReaction || (!selectedReaction && !reactionMessage.trim()) ? 'not-allowed' : 'pointer',
                     opacity: sendingReaction || (!selectedReaction && !reactionMessage.trim()) ? 0.45 : 1,
                   })}
                 >
-                  {sendingReaction ? 'sending…' : 'send note'}
+                  {sendingReaction ? 'Sending…' : 'Send note'}
                 </button>
               </>
             )}

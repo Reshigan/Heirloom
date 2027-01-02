@@ -16,7 +16,7 @@ export function Showcase() {
   return (
     <ClothShell
       topbarLeft={<HLogo size="sm" wordmark href="/" />}
-      topbarCenter="showcase"
+      topbarCenter="Showcase"
      
       backdropOpacity={0.2}
     >
@@ -29,13 +29,12 @@ export function Showcase() {
           }}
         >
           <RoomHeader
-            eyebrow="what a thread looks like"
             title="The pattern of a life."
             lede="Each entry settles as a point of dye. The Deep grows denser with every year. These patterns are illustrative — generated to show the form, not real account data."
           />
 
           {/* Illustrative ledger rows */}
-          <SectionLabel>a family's threads</SectionLabel>
+          <SectionLabel>A family's threads</SectionLabel>
 
           {SAMPLE_ENTRIES.map((e) => (
             <EntryRow
@@ -55,13 +54,11 @@ export function Showcase() {
               margin: '20px 0 0',
               paddingTop: 16,
               borderTop: '1px solid var(--rule)',
-              fontSize: 10,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--bone-faint)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
             }}
           >
-            four threads of an imagined family
+            Four threads of an imagined family
           </p>
 
           {/* CTAs */}
@@ -74,7 +71,7 @@ export function Showcase() {
               marginTop: 56,
             }}
           >
-            <Link to="/loom/pwa" className="hl-btn ghost">See the living cloth →</Link>
+            <Link to="/loom/pwa" className="hl-btn ghost">See the living cloth</Link>
             <Link to="/signup" className="hl-btn">Start your thread — free</Link>
           </div>
 
@@ -91,13 +88,11 @@ export function Showcase() {
             <span
               className="hl-mono"
               style={{
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
               }}
             >
-              some things only get deeper
+              Some things only get deeper
             </span>
           </div>
         </div>

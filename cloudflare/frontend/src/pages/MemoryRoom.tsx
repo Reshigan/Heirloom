@@ -105,9 +105,9 @@ export function MemoryRoom() {
 
   if (isLoading) {
     return (
-      <ClothShell topbarCenter="memory room">
+      <ClothShell topbarCenter="Memory room">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-          <ProgressHair label="loading the room…" width={180} />
+          <ProgressHair label="Loading the room…" width={180} />
         </div>
       </ClothShell>
     );
@@ -115,7 +115,7 @@ export function MemoryRoom() {
 
   if (error || !data) {
     return (
-      <ClothShell topbarCenter="memory room">
+      <ClothShell topbarCenter="Memory room">
         {/* Minimal default Helmet for the error state — no OG/share tags leak to scrapers */}
         <Helmet>
           <title>Memory room · Heirloom</title>
@@ -125,7 +125,7 @@ export function MemoryRoom() {
             <WaxSeal size={28} />
             <h1
               className="hl-serif hl-tight"
-              style={{ fontSize: 28, fontWeight: 500, fontStyle: 'italic', margin: '16px 0 12px', color: 'var(--bone)' }}
+              style={{ fontSize: 28, fontWeight: 500, margin: '16px 0 12px', color: 'var(--bone)' }}
             >
               Room not found.
             </h1>
@@ -144,32 +144,29 @@ export function MemoryRoom() {
   const { room, contributions } = data;
   const contentTypeLabel = (t: string) => t === 'PHOTO' ? 'Photo' : t === 'VOICE' ? 'Voice' : 'Story';
   const count = contributions.length;
-  const ledgerEyebrow = `${count} ${count === 1 ? 'MEMORY' : 'MEMORIES'} SHARED`;
+  const ledgerEyebrow = `${count} ${count === 1 ? 'memory' : 'memories'} shared`;
 
   // Functional on-tab title stays generic — names no room, owner, or content.
   const roomTitle = 'A room in the Deep';
 
   return (
     <ClothShell
-      topbarCenter="memory room"
+      topbarCenter="Memory room"
       topbarRight={
         <button
           type="button"
           onClick={() => setShowContribute(true)}
           style={{
-            background: 'transparent',
+            textDecoration: 'underline', background: 'transparent',
             border: 0,
             cursor: 'pointer',
             padding: 0,
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
-            letterSpacing: '0.32em',
-            textTransform: 'uppercase',
-            color: 'var(--warm)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone)',
           }}
         >
-          share a memory →
-        </button>
+          Share a memory</button>
       }
     >
       <Helmet>
@@ -194,11 +191,11 @@ export function MemoryRoom() {
         />
         <meta property="og:type" content="article" />
         <meta property="og:url" content={window.location.href} />
-        <meta property="og:image" content="https://heirloom.blue/og/entry.png" />
+        <meta property="og:image" content="https://heirloom.blue/og/entry.png?v=20270102" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:image" content="https://heirloom.blue/og/entry.png" />
+        <meta name="twitter:image" content="https://heirloom.blue/og/entry.png?v=20270102" />
         <link rel="canonical" href={window.location.href} />
       </Helmet>
 
@@ -211,7 +208,7 @@ export function MemoryRoom() {
 
         {/* Room header — the reading-room anchor (chrome preserved) */}
         <RoomHeader
-          eyebrow={<>MEMORY ROOM <span style={{ color: 'var(--warm)' }}>·</span> {room.ownerName}</>}
+          eyebrow={<>Memory room <span style={{ color: 'var(--bone)' }}>·</span> {room.ownerName}</>}
           title={room.name || 'A room in the Deep.'}
           lede={room.description || undefined}
         />
@@ -225,10 +222,8 @@ export function MemoryRoom() {
             <p
               className="hl-mono"
               style={{
-                fontSize: 11,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontSize: 15,
+                color: 'var(--bone)',
                 margin: 0,
               }}
             >
@@ -255,20 +250,18 @@ export function MemoryRoom() {
               marginBottom: 8,
             }}
           >
-            <SectionLabel>{count === 0 ? 'NONE YET' : `${count} ${count === 1 ? 'ENTRY' : 'ENTRIES'}`}</SectionLabel>
+            <SectionLabel>{count === 0 ? 'None yet' : `${count} ${count === 1 ? 'entry' : 'entries'}`}</SectionLabel>
             <button
               type="button"
               onClick={() => setShowContribute(true)}
               style={{
-                background: 'transparent',
+                textDecoration: 'underline', background: 'transparent',
                 border: 0,
                 cursor: 'pointer',
                 padding: 0,
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.24em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
               }}
             >
               + share a memory
@@ -325,15 +318,13 @@ export function MemoryRoom() {
                         <p
                           className="hl-mono"
                           style={{
-                            fontSize: 10,
-                            color: 'var(--bone-faint)',
-                            letterSpacing: '0.18em',
-                            textTransform: 'uppercase',
+                            fontSize: 15,
+                            color: 'var(--bone-dim)',
                             margin: '18px 0 0',
                             paddingLeft: 22,
                           }}
                         >
-                          {dateLine} <span style={{ color: 'var(--warm)' }}>·</span> {author}
+                          {dateLine} <span style={{ color: 'var(--bone)' }}>·</span> {author}
                           {` · ${contentTypeLabel(c.content_type)}`}
                         </p>
                       </div>
@@ -349,7 +340,6 @@ export function MemoryRoom() {
                 style={{
                   fontSize: 'var(--type-body-lg)',
                   color: 'var(--bone-dim)',
-                  fontStyle: 'italic',
                   margin: '0 0 12px',
                 }}
               >
@@ -359,19 +349,16 @@ export function MemoryRoom() {
                 type="button"
                 onClick={() => setShowContribute(true)}
                 style={{
-                  background: 'transparent',
+                  textDecoration: 'underline', background: 'transparent',
                   border: 0,
                   cursor: 'pointer',
                   padding: 0,
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.24em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                 }}
               >
-                be the first to contribute →
-              </button>
+                Be the first to contribute</button>
             </div>
           )}
 
@@ -381,10 +368,8 @@ export function MemoryRoom() {
             <p
               className="hl-mono"
               style={{
-                fontSize: 10,
-                color: 'var(--bone-faint)',
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 textAlign: 'center',
                 marginTop: 20,
               }}
@@ -392,7 +377,7 @@ export function MemoryRoom() {
               Powered by{' '}
               <a
                 href="https://heirloom.blue"
-                style={{ color: 'var(--warm)', textDecoration: 'none' }}
+                style={{ color: 'var(--bone)', textDecoration: 'underline' }}
               >
                 Heirloom
               </a>
@@ -452,7 +437,7 @@ export function MemoryRoom() {
                   fontSize: 20,
                   lineHeight: 1,
                   padding: 4,
-                  fontFamily: 'var(--mono)',
+                  fontFamily: 'var(--serif)',
                 }}
               >
                 ×
@@ -512,7 +497,7 @@ export function MemoryRoom() {
                   type="text"
                   value={contributorRelationship}
                   onChange={(e) => setContributorRelationship(e.target.value)}
-                  placeholder="e.g., Friend, Colleague, Neighbour"
+                  placeholder="E.g., Friend, Colleague, Neighbour"
                   style={inputStyle}
                 />
               </div>
@@ -533,17 +518,15 @@ export function MemoryRoom() {
                       aria-pressed={contentType === 'TEXT'}
                       style={{
                         flex: 1,
-                        fontSize: 11,
+                        fontSize: 15,
                         padding: '10px 0',
-                        fontFamily: 'var(--mono)',
-                        letterSpacing: '0.18em',
-                        textTransform: 'uppercase',
+                        fontFamily: 'var(--serif)',
                         border: '1px solid var(--parchment-rule)',
-                        borderBottom: contentType === 'TEXT' ? '1px solid var(--warm)' : '1px solid var(--parchment-rule)',
+                        borderBottom: contentType === 'TEXT' ? '1px solid var(--bone-dim)' : '1px solid var(--parchment-rule)',
                         borderRadius: 0,
                         cursor: 'pointer',
                         background: 'transparent',
-                        color: contentType === 'TEXT' ? 'var(--warm)' : 'var(--parchment-faint)',
+                        color: contentType === 'TEXT' ? 'var(--bone)' : 'var(--parchment-faint)',
                         transition: 'color 180ms var(--ease)',
                       }}
                     >
@@ -596,10 +579,9 @@ export function MemoryRoom() {
                   role="alert"
                   style={{
                     margin: 0,
-                    fontFamily: 'var(--mono)',
-                    fontSize: 11,
-                    color: 'var(--warm)',
-                    letterSpacing: '0.06em',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone)',
                   }}
                 >
                   {submitError}
@@ -616,7 +598,7 @@ export function MemoryRoom() {
                 }}
               >
                 {contributeMutation.isPending ? (
-                  <span style={{ fontStyle: 'italic' }}>Sharing…</span>
+                  <span style={{ }}>Sharing…</span>
                 ) : (
                   'Share Memory'
                 )}

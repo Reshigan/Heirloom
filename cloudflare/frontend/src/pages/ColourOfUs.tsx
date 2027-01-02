@@ -270,25 +270,25 @@ export function ColourOfUs() {
           textAlign: 'center',
         }}
       >
-        <CosmicHeader eyebrow="The Colour of Us" title="One water, every hand" align="center" />
+        <CosmicHeader title="One water, every hand" align="center" />
 
         {/* Empty: no roster yet — send them to add kin (each carries a dye). */}
         {!loading && members.length === 0 && !error && (
           <p
             style={{
-              fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
+              fontFamily: 'var(--serif)', fontWeight: 300,
               fontSize: 17, color: 'var(--bone-dim)', lineHeight: 1.7, marginTop: 64,
             }}
           >
             Add your family, and their colours<br />will blend into one here.
             {' '}
-            <Link to="/family" style={{ color: 'var(--copper-label)', textDecoration: 'none' }}>the family →</Link>
+            <Link to="/family" style={{ color: 'var(--bone)', textDecoration: 'underline' }}>The family</Link>
           </p>
         )}
 
         {error && (
-          <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', color: 'var(--bone-dim)', marginTop: 64 }}>
-            The colour wouldn’t settle. <button type="button" onClick={() => location.reload()} style={{ background: 'none', border: 0, color: 'var(--copper-label)', cursor: 'pointer', font: 'inherit' }}>try again →</button>
+          <p style={{ fontFamily: 'var(--serif)', color: 'var(--bone-dim)', marginTop: 64 }}>
+            The colour wouldn’t settle. <button type="button" onClick={() => location.reload()} style={{ textDecoration: 'underline', background: 'none', border: 0, color: 'var(--bone)', cursor: 'pointer', font: 'inherit' }}>Try again</button>
           </p>
         )}
 
@@ -315,14 +315,14 @@ export function ColourOfUs() {
                     : undefined,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
-                border: '1px solid var(--copper-border)',
+                border: '1px solid var(--bone-dim)',
                 transition: 'background-image 720ms var(--ease)',
               }}
             />
 
             <p
               style={{
-                fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
+                fontFamily: 'var(--serif)', fontWeight: 300,
                 fontSize: 18, color: 'var(--bone-dim)', lineHeight: 1.6, margin: '0 0 24px',
               }}
             >
@@ -335,16 +335,16 @@ export function ColourOfUs() {
               disabled={sharing || members.length === 0}
               onClick={shareSpectrum}
               style={{
-                background: 'transparent',
+                textDecoration: 'underline', background: 'transparent',
                 border: 0,
-                color: 'var(--gold-text)',
-                fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360, fontSize: 19,
+                color: 'var(--bone)',
+                fontFamily: 'var(--serif-display)', fontWeight: 360, fontSize: 19,
                 padding: '8px 0', minHeight: 44, cursor: 'pointer',
                 opacity: sharing ? 0.5 : 1, marginBottom: 32,
                 transition: `opacity 180ms var(--ease)`,
               }}
             >
-              {sharing ? 'rendering…' : 'share our colour'}
+              {sharing ? 'Rendering…' : 'Share our colour'}
             </button>
 
             {/* The weave bar — each author's share of the cloth, in their dye.
@@ -372,7 +372,7 @@ export function ColourOfUs() {
             {/* The threads — one row per member: dye thread, name in their hue,
                 count in mono. The 3px left thread is the constitutional signal. */}
             <div style={{ width: '100%', maxWidth: 420, textAlign: 'left' }}>
-              <SectionLabel>the threads</SectionLabel>
+              <SectionLabel>The threads</SectionLabel>
               {ranked.map((m) => (
                 <div
                   key={m.id}
@@ -389,8 +389,8 @@ export function ColourOfUs() {
                   <span
                     className="hl-mono"
                     style={{
-                      fontSize: 11, letterSpacing: '0.16em', textTransform: 'lowercase',
-                      color: 'var(--bone-faint)', whiteSpace: 'nowrap',
+                      fontSize: 15, textTransform: 'lowercase',
+                      color: 'var(--bone-dim)', whiteSpace: 'nowrap',
                     }}
                   >
                     {youngThread ? '—' : `${m.count} ${m.count === 1 ? 'memory' : 'memories'}`}

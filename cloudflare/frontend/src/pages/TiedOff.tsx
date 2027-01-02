@@ -130,11 +130,11 @@ export function TiedOff() {
       >
         <div>
           {error && (
-            <p className="loom-mono" style={{ fontSize: 10, color: 'var(--copper-label)', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: 8 }}>{error}</p>
+            <p className="loom-mono" style={{ fontSize: 15, color: 'var(--bone)', marginBottom: 8 }}>{error}</p>
           )}
           <CosmicHeader
-            eyebrow={`tied off · ${loading ? '…' : `${locked.length} ${locked.length === 1 ? 'thread' : 'threads'} waiting`}`}
-            title="sealed against time"
+            eyebrow={`Tied off · ${loading ? '…' : `${locked.length} ${locked.length === 1 ? 'thread' : 'threads'} waiting`}`}
+            title="Sealed against time"
             sub="each is sealed and lowered in. when its date arrives, the Deep releases it back to the surface — for whoever is reading then."
           />
         </div>
@@ -183,8 +183,8 @@ export function TiedOff() {
               left: `${todayPct}%`,
               top: -16,
               transform: 'translateX(-50%)',
-              fontSize: 10,
-              color: 'var(--warm)',
+              fontSize: 15,
+              color: 'var(--bone)',
             }}
           >
             today
@@ -204,7 +204,7 @@ export function TiedOff() {
             >
               <div
                 style={{
-                  color: 'var(--ember)',
+                  color: 'var(--bone)',
                   fontFamily: 'var(--serif)',
                   fontSize: 18,
                   lineHeight: 1,
@@ -212,7 +212,7 @@ export function TiedOff() {
               >
                 <WaxSeal size={30} />
               </div>
-              <div className="loom-mono" style={{ fontSize: 9, color: 'var(--bone-faint)' }}>
+              <div className="loom-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
                 {it.date.slice(0, 4)}
               </div>
             </div>
@@ -223,8 +223,8 @@ export function TiedOff() {
               position: 'absolute',
               right: 0,
               top: -16,
-              fontSize: 10,
-              color: 'var(--bone-faint)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
             }}
           >
             +50 yrs
@@ -250,18 +250,16 @@ export function TiedOff() {
                 paddingTop: 48,
                 fontFamily: 'var(--serif)',
                 fontSize: 17,
-                fontStyle: 'italic',
-                color: 'var(--bone-faint)',
+                color: 'var(--bone-dim)',
                 textAlign: 'center',
               }}
             >
               no threads are tied off yet.{' '}
               <Link
                 to="/capture"
-                style={{ color: 'var(--copper-label)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 4px' }}
+                style={{ color: 'var(--bone)', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 4px' }}
               >
-                seal a letter →
-              </Link>
+                Seal a letter</Link>
             </div>
           ) : (
             locked.map((it, i) => (
@@ -311,7 +309,7 @@ function SealedCeremony({ deliverYear, title, author, writtenYear }: TiedEntry) 
       <div
         aria-hidden
         style={{
-          color: 'var(--ember)',
+          color: 'var(--bone)',
           fontFamily: 'var(--serif)',
           fontSize: 'clamp(40px, 10vw, 64px)',
           lineHeight: 1,
@@ -340,13 +338,11 @@ function SealedCeremony({ deliverYear, title, author, writtenYear }: TiedEntry) 
       <div
         className="loom-mono"
         style={{
-          fontSize: 11,
-          letterSpacing: '0.2em',
-          textTransform: 'uppercase',
-          color: 'var(--copper-label)',
+          fontSize: 15,
+          color: 'var(--bone)',
         }}
       >
-        sealed · opens {deliverYear}
+        Sealed · opens {deliverYear}
       </div>
 
       {/* the hand that wrote it */}
@@ -354,9 +350,8 @@ function SealedCeremony({ deliverYear, title, author, writtenYear }: TiedEntry) 
         <p
           style={{
             fontFamily: 'var(--serif)',
-            fontStyle: 'italic',
             fontWeight: 300,
-            fontSize: 15,
+            fontSize: 16,
             lineHeight: 1.5,
             color: 'var(--bone-dim)',
             margin: 0,

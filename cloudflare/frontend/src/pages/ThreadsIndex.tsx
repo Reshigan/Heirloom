@@ -67,22 +67,20 @@ export function ThreadsIndex() {
         }}
       >
         <CosmicHeader
-          eyebrow={isLoading ? 'THREADS' : `${threads.length} THREAD${threads.length === 1 ? '' : 'S'}`}
+          eyebrow={isLoading ? 'Threads' : `${threads.length} thread${threads.length === 1 ? '' : 's'}`}
           title="Every thread in the family."
         />
 
         {isError && (
           <p
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.14em',
-              textTransform: 'uppercase',
-              color: 'var(--copper-label)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               margin: '0 0 24px',
             }}
           >
-            could not load threads
+            Could not load threads
           </p>
         )}
 
@@ -90,7 +88,6 @@ export function ThreadsIndex() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontSize: 19,
               color: 'var(--bone-dim)',
               margin: '32px 0 48px',
@@ -107,7 +104,7 @@ export function ThreadsIndex() {
               ? String(new Date(thread.lastEntryAt).getFullYear())
               : undefined;
             const memberLabel = thread.memberCount != null
-              ? `${thread.memberCount} ${thread.memberCount === 1 ? 'MEMBER' : 'MEMBERS'}`
+              ? `${thread.memberCount} ${thread.memberCount === 1 ? 'member' : 'members'}`
               : undefined;
 
             return (
@@ -132,17 +129,17 @@ export function ThreadsIndex() {
                 setCreating(true);
               }}
               style={{
-                background: 'transparent',
+                textDecoration: 'underline', background: 'transparent',
                 border: 0,
                 padding: 0,
                 cursor: 'pointer',
-                fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360,
+                fontFamily: 'var(--serif-display)', fontWeight: 360,
                 fontSize: 19,
-                color: 'var(--warm)',
+                color: 'var(--bone)',
                 transition: 'color 360ms var(--ease)',
               }}
             >
-              begin a new line
+              Begin a new line
             </button>
           ) : (
             <div>
@@ -167,7 +164,6 @@ export function ThreadsIndex() {
                   borderBottom: '1px solid var(--rule)',
                   padding: '8px 0',
                   fontFamily: 'var(--serif)',
-                  fontStyle: 'italic',
                   fontSize: 22,
                   color: 'var(--bone)',
                   outline: 'none',
@@ -184,16 +180,14 @@ export function ThreadsIndex() {
                   disabled={!newName.trim() || create.isPending}
                   onClick={() => create.mutate()}
                   style={{
-                    background: 'transparent',
+                    textDecoration: 'underline', background: 'transparent',
                     border: 0,
                     padding: '12px 0',
                     minHeight: 44,
                     cursor: !newName.trim() || create.isPending ? 'default' : 'pointer',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 12,
-                    letterSpacing: '0.14em',
-                    textTransform: 'uppercase',
-                    color: !newName.trim() || create.isPending ? 'var(--bone-faint)' : 'var(--warm)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: !newName.trim() || create.isPending ? 'var(--bone-dim)' : 'var(--bone)',
                   }}
                 >
                   Begin it
@@ -206,14 +200,12 @@ export function ThreadsIndex() {
                     create.reset();
                   }}
                   style={{
-                    background: 'transparent',
+                    textDecoration: 'underline', background: 'transparent',
                     border: 0,
                     padding: 0,
                     cursor: 'pointer',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 12,
-                    letterSpacing: '0.14em',
-                    textTransform: 'uppercase',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
                     color: 'var(--bone-dim)',
                   }}
                 >
@@ -224,10 +216,9 @@ export function ThreadsIndex() {
                 <p
                   style={{
                     fontFamily: 'var(--serif)',
-                    fontStyle: 'italic',
-                    fontSize: 15,
+                    fontSize: 16,
                     lineHeight: 1.5,
-                    color: 'var(--warm)',
+                    color: 'var(--bone)',
                     margin: '20px 0 0',
                   }}
                 >

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { CosmicHeader, SectionLabel, WaxSeal } from '../loom/cosmic/CosmicUI';
 
 interface ScenarioProps {
-  eyebrow: string;
+  eyebrow?: string;
   headline: string;
   subhead: string;
   sealedLabel: string;
@@ -24,7 +24,7 @@ function ScenarioPage({
   sealedLabel,
   sealedTo,
   sealedTrigger,
-  ctaLabel = 'Write this letter now →',
+  ctaLabel = 'Write this letter now',
 }: ScenarioProps) {
   return (
     <div style={{
@@ -43,26 +43,22 @@ function ScenarioPage({
         alignItems: 'center',
       }}>
         <Link to="/" style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 13,
-          letterSpacing: '0.2em',
-          textTransform: 'uppercase',
-          color: 'var(--copper-label)',
-          textDecoration: 'none',
+          fontFamily: 'var(--serif)',
+          fontSize: 16,
+          color: 'var(--bone)',
+          textDecoration: 'underline',
         }}>
-          heirloom
+          Heirloom
         </Link>
         <Link to="/login" style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 10,
-          letterSpacing: '0.18em',
-          textTransform: 'uppercase',
-          color: 'var(--bone-faint)',
+          fontFamily: 'var(--serif)',
+          fontSize: 15,
+          color: 'var(--bone-dim)',
           textDecoration: 'none',
           borderBottom: '1px solid var(--rule)',
           paddingBottom: 1,
         }}>
-          sign in
+          Sign in
         </Link>
       </div>
 
@@ -80,7 +76,7 @@ function ScenarioPage({
         />
 
         {/* Sealed entry row */}
-        <SectionLabel>the sealed letter</SectionLabel>
+        <SectionLabel>The sealed letter</SectionLabel>
 
         {/* Sealed letter preview as a ledger entry row (static, no onClick) */}
         <div className="scenario-sealed-row" style={{
@@ -94,7 +90,6 @@ function ScenarioPage({
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontWeight: 400,
               fontSize: 19,
               lineHeight: 1.3,
@@ -104,11 +99,9 @@ function ScenarioPage({
               a letter {sealedTo}
             </span>
             <span style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
-              color: 'var(--copper-label)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               display: 'block',
               marginTop: 5,
             }}>
@@ -116,11 +109,9 @@ function ScenarioPage({
             </span>
           </span>
           <span className="scenario-sealed-label" style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             flex: '0 0 auto',
           }}>
             {sealedLabel}
@@ -131,21 +122,18 @@ function ScenarioPage({
         <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', margin: '36px 0 64px' }}>
           <Link to="/signup" className="hl-btn">{ctaLabel}</Link>
           <Link to="/login" style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             textDecoration: 'none',
             borderBottom: '1px solid var(--rule)',
             paddingBottom: 1,
           }}>
-            already have an account →
-          </Link>
+            Already have an account</Link>
         </div>
 
         {/* How it works — SectionLabel + ledger rows */}
-        <SectionLabel>how it works</SectionLabel>
+        <SectionLabel>How it works</SectionLabel>
 
         {HOW_IT_WORKS.map(([step, desc], i) => (
           <div key={i} style={{
@@ -155,11 +143,9 @@ function ScenarioPage({
             borderBottom: i < HOW_IT_WORKS.length - 1 ? '1px solid var(--rule)' : 'none',
           }}>
             <span style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
-              color: 'var(--copper-label)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               flexShrink: 0,
               paddingTop: 3,
               minWidth: 90,
@@ -168,7 +154,7 @@ function ScenarioPage({
             </span>
             <p style={{
               fontFamily: 'var(--serif)',
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: 300,
               color: 'var(--bone-dim)',
               lineHeight: 1.65,
@@ -199,13 +185,12 @@ function ScenarioPage({
 export function ScenarioWeddingDay() {
   return (
     <ScenarioPage
-      eyebrow="sealed letter"
       headline="Write her the letter she will read on her wedding day."
       subhead="You know things she doesn't yet. About love, about time, about what matters. Write it now. It will find her the moment she needs it."
       sealedLabel="sealed · for your daughter · opens: her wedding day"
       sealedTo="from you — written years before"
       sealedTrigger="awaiting · trigger: her wedding day"
-      ctaLabel="Write the letter →"
+      ctaLabel="Write the letter"
     />
   );
 }
@@ -213,13 +198,12 @@ export function ScenarioWeddingDay() {
 export function ScenarioEighteenthBirthday() {
   return (
     <ScenarioPage
-      eyebrow="sealed letter"
       headline="Write the letter your child will read on their eighteenth birthday."
       subhead="They are small now. The person they become will be someone you could never predict. Write to that person anyway."
       sealedLabel="sealed · opens: their 18th birthday"
       sealedTo="from their parent — written today"
       sealedTrigger="awaiting · trigger: 18th birthday"
-      ctaLabel="Write this letter →"
+      ctaLabel="Write this letter"
     />
   );
 }
@@ -227,13 +211,12 @@ export function ScenarioEighteenthBirthday() {
 export function ScenarioAfterIGo() {
   return (
     <ScenarioPage
-      eyebrow="sealed letter"
       headline="Write the letter they will read after you are gone."
       subhead="There are things you've never said — because there hasn't been a reason, or the moment never came. Write them now. Seal them. They will be there when they need them."
       sealedLabel="sealed · delivery: after my death"
       sealedTo="for the people I loved"
       sealedTrigger="awaiting · trigger: upon passing"
-      ctaLabel="Write it now →"
+      ctaLabel="Write it now"
     />
   );
 }
@@ -241,13 +224,12 @@ export function ScenarioAfterIGo() {
 export function ScenarioFutureGrandchildren() {
   return (
     <ScenarioPage
-      eyebrow="sealed letter"
       headline="Write to the grandchildren who haven't been born yet."
       subhead="You may never meet them. They will spend their whole lives not knowing who you were. Write to them anyway. Leave something in their future."
       sealedLabel="sealed · for my grandchildren · whenever they are born"
       sealedTo="from their grandparent — written today"
       sealedTrigger="awaiting · trigger: family choice"
-      ctaLabel="Write the letter →"
+      ctaLabel="Write the letter"
     />
   );
 }
@@ -258,13 +240,12 @@ export function ScenarioFutureGrandchildren() {
 export function ScenarioWhenSomeoneIsGone() {
   return (
     <ScenarioPage
-      eyebrow="when someone is gone"
       headline="Write down who they were, before the details soften."
       subhead="The sound of their voice. The story they told at every dinner. The thing they always said. Grief blurs the small details first — set them down while they're still sharp, and they stay in the family for good."
       sealedLabel="kept · the stories of someone loved · held for the family"
       sealedTo="about the one who is gone — written by the ones who remember"
       sealedTrigger="held · read whenever someone needs them"
-      ctaLabel="Keep what you remember →"
+      ctaLabel="Keep what you remember"
     />
   );
 }
@@ -272,7 +253,6 @@ export function ScenarioWhenSomeoneIsGone() {
 export function ScenarioTheirFirstYear() {
   return (
     <ScenarioPage
-      eyebrow="for a new mother"
       headline="She won't remember this year. You're the one who will."
       subhead="The weight of her asleep on your chest. What 3am felt like. The first time she laughed. Write it down now, in the middle of it — one day she'll ask what she was like, and you'll hand her the answer."
       sealedLabel="sealed · her first year · opens: when she's old enough to ask"
@@ -286,13 +266,12 @@ export function ScenarioTheirFirstYear() {
 export function ScenarioVoiceForTheUnborn() {
   return (
     <ScenarioPage
-      eyebrow="voice memo"
       headline="Record your voice for the child who hasn't arrived yet."
       subhead="They will never hear you say their name for the first time. But they can hear you now — your accent, your laugh, the way you pause before you say something true. Record it before it changes. Before you do."
       sealedLabel="sealed · a voice note · for when they are old enough"
       sealedTo="from the one who waited for you — recorded today"
       sealedTrigger="awaiting · trigger: their birth · or your choice"
-      ctaLabel="Record your voice →"
+      ctaLabel="Record your voice"
     />
   );
 }

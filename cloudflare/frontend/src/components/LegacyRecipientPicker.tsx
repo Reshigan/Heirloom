@@ -12,11 +12,11 @@ import { ProgressHair } from '../loom/components/ProgressHair';
  * junction tables). This is the one surface that lets an author make that
  * bequest while composing — letters, memories, and voice all reuse it.
  *
- * Selection is a controlled string[] of legacy_contact ids. On-brand: mono
- * uppercase label, copper signal on the chosen, hairline rules, no icons.
+ * Selection is a controlled string[] of legacy_contact ids. Serif labels,
+ * hairline rules, no icons.
  */
 
-const MONO = 'var(--mono)';
+const LABEL = 'var(--serif)';
 
 export interface LegacyContact {
   id: string;
@@ -36,7 +36,7 @@ function normalizeContacts(data: any): LegacyContact[] {
 export default function LegacyRecipientPicker({
   selectedIds,
   onChange,
-  label = 'also leave to',
+  label = 'Also leave to',
 }: {
   selectedIds: string[];
   onChange: (ids: string[]) => void;
@@ -55,10 +55,8 @@ export default function LegacyRecipientPicker({
       aria-hidden
       style={{
         display: 'block',
-        fontFamily: MONO,
-        fontSize: 12,
-        letterSpacing: '0.22em',
-        textTransform: 'uppercase',
+        fontFamily: LABEL,
+        fontSize: 15,
         color: 'var(--bone-dim)',
         marginBottom: 12,
       }}
@@ -84,10 +82,9 @@ export default function LegacyRecipientPicker({
         {labelEl}
         <p
           style={{
-            fontFamily: MONO,
-            fontSize: 11,
-            letterSpacing: '0.08em',
-            color: 'var(--bone-faint)',
+            fontFamily: LABEL,
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             margin: 0,
             lineHeight: 1.7,
           }}
@@ -101,14 +98,13 @@ export default function LegacyRecipientPicker({
               border: 'none',
               padding: 0,
               cursor: 'pointer',
-              fontFamily: MONO,
-              fontSize: 11,
-              letterSpacing: '0.08em',
+              fontFamily: LABEL,
+              fontSize: 15,
               color: 'var(--bone)',
               textDecoration: 'underline',
             }}
           >
-            retry
+            Retry
           </button>
         </p>
       </div>
@@ -122,17 +118,16 @@ export default function LegacyRecipientPicker({
         {labelEl}
         <p
           style={{
-            fontFamily: MONO,
-            fontSize: 11,
-            letterSpacing: '0.08em',
-            color: 'var(--bone-faint)',
+            fontFamily: LABEL,
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             margin: 0,
             lineHeight: 1.7,
           }}
         >
-          no legacy contacts yet —{' '}
-          <Link to="/settings" style={{ color: 'var(--warm)', textDecoration: 'none' }}>
-            name one in Settings
+          No legacy contacts yet.{' '}
+          <Link to="/settings" style={{ color: 'var(--bone)', textDecoration: 'underline' }}>
+            Name one in Settings
           </Link>{' '}
           to leave entries for when you're gone.
         </p>
@@ -164,23 +159,22 @@ export default function LegacyRecipientPicker({
                 background: 'transparent',
                 border: `1px solid ${on ? 'var(--warm)' : 'var(--rule)'}`,
                 borderLeftWidth: on ? 3 : 1,
-                color: on ? 'var(--bone)' : 'var(--bone-faint)',
+                color: on ? 'var(--bone)' : 'var(--bone-dim)',
                 fontWeight: on ? 600 : 400,
                 cursor: 'pointer',
-                fontFamily: MONO,
-                fontSize: 13,
-                letterSpacing: '0.06em',
+                fontFamily: LABEL,
+                fontSize: 16,
                 transition: 'color 180ms var(--ease), border-color 180ms var(--ease)',
               }}
             >
               <span>{c.name}</span>
               {c.relationship && (
-                <span style={{ fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.12em' }}>
+                <span style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
                   {c.relationship}
                 </span>
               )}
               {c.verified === false && (
-                <span style={{ fontSize: 10, color: 'var(--warm-dim)', letterSpacing: '0.12em' }}>
+                <span style={{ fontSize: 15, color: 'var(--bone)' }}>
                   unverified
                 </span>
               )}

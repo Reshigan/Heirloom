@@ -54,8 +54,7 @@ function IOSSteps() {
   };
   const numStyle: React.CSSProperties = {
     fontFamily: 'var(--mono, "JetBrains Mono", monospace)',
-    fontSize: 9,
-    letterSpacing: '0.14em',
+    fontSize: 15,
     color: 'var(--warm, #e0a062)',
     border: '1px solid var(--warm, #e0a062)',
     borderRadius: 0,
@@ -69,7 +68,7 @@ function IOSSteps() {
   };
   const textStyle: React.CSSProperties = {
     fontFamily: 'var(--sans, Inter, system-ui, sans-serif)',
-    fontSize: 13,
+    fontSize: 16,
     lineHeight: 1.55,
     color: 'var(--bone-dim, rgba(242,230,208,0.72))',
   };
@@ -219,9 +218,7 @@ export function PwaNudge() {
               <div>
                 <p style={{
                   fontFamily: 'var(--mono, "JetBrains Mono", monospace)',
-                  fontSize: 9,
-                  letterSpacing: '0.18em',
-                  textTransform: 'uppercase',
+                  fontSize: 15,
                   color: 'var(--warm, #e0a062)',
                   margin: 0,
                   lineHeight: 1,
@@ -260,7 +257,7 @@ export function PwaNudge() {
                 padding: 0,
                 cursor: 'pointer',
                 fontFamily: 'var(--mono, "JetBrains Mono", monospace)',
-                fontSize: 14,
+                fontSize: 16,
                 color: 'var(--bone-dim, rgba(242,230,208,0.55))',
                 lineHeight: 1,
                 flexShrink: 0,
@@ -273,7 +270,7 @@ export function PwaNudge() {
           {/* Body copy */}
           <p style={{
             fontFamily: 'var(--sans, Inter, system-ui, sans-serif)',
-            fontSize: 14,
+            fontSize: 16,
             lineHeight: 1.65,
             color: 'var(--bone-dim, rgba(242,230,208,0.72))',
             margin: 0,
@@ -300,15 +297,13 @@ export function PwaNudge() {
                   borderRadius: 0,
                   padding: '9px 20px',
                   fontFamily: 'var(--mono, "JetBrains Mono", monospace)',
-                  fontSize: 11,
-                  letterSpacing: '0.12em',
-                  textTransform: 'uppercase',
+                  fontSize: 15,
                   cursor: busy ? 'wait' : 'pointer',
                   opacity: busy ? 0.6 : 1,
                   transition: 'opacity 180ms var(--ease)',
                 }}
               >
-                {busy ? 'installing…' : 'install now →'}
+                {busy ? 'Installing…' : 'Install now'}
               </button>
             )}
             {mode === 'notify' && (
@@ -323,15 +318,13 @@ export function PwaNudge() {
                   borderRadius: 0,
                   padding: '9px 20px',
                   fontFamily: 'var(--mono, "JetBrains Mono", monospace)',
-                  fontSize: 11,
-                  letterSpacing: '0.12em',
-                  textTransform: 'uppercase',
+                  fontSize: 15,
                   cursor: busy ? 'wait' : 'pointer',
                   opacity: busy ? 0.6 : 1,
                   transition: 'opacity 180ms var(--ease)',
                 }}
               >
-                {busy ? 'enabling…' : 'enable →'}
+                {busy ? 'Enabling…' : 'Enable'}
               </button>
             )}
             <button
@@ -343,12 +336,11 @@ export function PwaNudge() {
                 padding: 0,
                 cursor: 'pointer',
                 fontFamily: 'var(--mono, "JetBrains Mono", monospace)',
-                fontSize: 11,
-                letterSpacing: '0.06em',
+                fontSize: 15,
                 color: 'var(--bone-dim, rgba(242,230,208,0.55))',
               }}
             >
-              {mode === 'ios' ? 'maybe later' : 'not now'}
+              {mode === 'ios' ? 'Maybe later' : 'Not now'}
             </button>
           </div>
 
@@ -359,13 +351,11 @@ export function PwaNudge() {
               paddingTop: 12,
               borderTop: '1px solid var(--rule, rgba(242,230,208,0.11))',
               fontFamily: 'var(--mono, "JetBrains Mono", monospace)',
-              fontSize: 9,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
+              fontSize: 15,
               color: 'var(--bone-dim, rgba(242,230,208,0.55))',
               margin: '14px 0 0',
             }}>
-              offline · daily prompt · no notifications until you ask
+              Offline · daily prompt · no notifications until you ask
             </p>
           )}
         </div>

@@ -36,11 +36,9 @@ const stage: React.CSSProperties = {
 };
 
 const stepLabel: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--bone-faint)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
   textAlign: 'center',
   marginBottom: 14,
 };
@@ -48,11 +46,9 @@ const stepLabel: React.CSSProperties = {
 // Mono warm meta — the ceremony's "what this moment is" line, uppercase,
 // resting just under the crowning ∞.
 const eyebrowStyle: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--warm)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone)',
   textAlign: 'center',
   margin: '22px 0 28px',
 };
@@ -85,7 +81,6 @@ const questionStyle: React.CSSProperties = {
 // beneath the title.
 const ledeStyle: React.CSSProperties = {
   fontFamily: 'var(--serif)',
-  fontStyle: 'italic',
   fontWeight: 300,
   fontSize: 16,
   lineHeight: 1.6,
@@ -144,11 +139,9 @@ const skipStyle: React.CSSProperties = {
   padding: '12px 0',
   minHeight: 44,
   cursor: 'pointer',
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
-  color: 'var(--bone-faint)',
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase' as const,
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
   touchAction: 'manipulation',
 };
 
@@ -212,11 +205,9 @@ const welcomeActions: React.CSSProperties = {
 
 // Quiet mono foot — uppercase, bone-faint, the sign-in escape hatch.
 const welcomeFoot: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--bone-faint)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
   textAlign: 'center',
 };
 
@@ -236,20 +227,18 @@ const pillStyle: React.CSSProperties = {
   minHeight: 44,
   padding: '13px 30px',
   borderRadius: 0,
-  border: '1px solid var(--warm-dim)',
+  border: '1px solid var(--bone-dim)',
   background: 'transparent',
-  color: 'var(--warm-bright)',
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase' as const,
+  color: 'var(--bone)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   cursor: 'pointer',
   touchAction: 'manipulation',
   transition: 'border-color 180ms var(--ease)', // ponytail: color is identical rest/hover — dead leg dropped
 };
 
 function pillHover(e: React.MouseEvent<HTMLButtonElement>) {
-  e.currentTarget.style.borderColor = 'var(--warm)';
+  e.currentTarget.style.borderColor = 'var(--bone)';
   e.currentTarget.style.color = 'var(--warm-bright)';
 }
 function pillLeave(e: React.MouseEvent<HTMLButtonElement>) {
@@ -267,11 +256,9 @@ const ctaTextStyle: React.CSSProperties = {
   padding: '11px 8px',
   border: 0,
   background: 'transparent',
-  color: 'var(--warm)',
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase' as const,
+  color: 'var(--bone)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   cursor: 'pointer',
   touchAction: 'manipulation',
   transition: 'color 180ms var(--ease)',
@@ -512,7 +499,7 @@ export function Onboarding() {
               onFocus={onFocus}
               onBlur={onBlur}
               onKeyDown={(e) => e.key === 'Enter' && handleNext()}
-              placeholder="name@example.com"
+              placeholder="Name@example.com"
               aria-label={`Invite someone's email address, row ${i + 1}`}
               aria-invalid={error ? 'true' : undefined}
               aria-describedby={error ? 'onboarding-error' : undefined}
@@ -523,19 +510,17 @@ export function Onboarding() {
           type="button"
           onClick={() => setInviteEmails((prev) => [...prev, ''])}
           style={{
-            marginTop: 18,
+            textDecoration: 'underline', marginTop: 18,
             background: 'none',
             border: 'none',
             padding: 0,
             cursor: 'pointer',
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
             color: 'var(--bone-dim)',
           }}
         >
-          add another
+          Add another
         </button>
 
       </>
@@ -562,7 +547,6 @@ export function Onboarding() {
           dye="walnut"
           entryDate={new Date()}
           seed={user?.lastName?.trim() || 'thread'}
-          eyebrow="lowered into the Deep"
           headline="Your first line is part of the Deep."
         />
       </ClothShell>
@@ -597,13 +581,13 @@ export function Onboarding() {
               onMouseEnter={pillHover}
               onMouseLeave={pillLeave}
             >
-              begin
+              Begin
             </button>
 
             <div style={welcomeFoot}>
-              already have a thread?&nbsp;·&nbsp;
+              Already have a thread?&nbsp;·&nbsp;
               <Link to="/login" style={welcomeFootLink}>
-                sign in
+                Sign in
               </Link>
             </div>
           </div>
@@ -642,14 +626,14 @@ export function Onboarding() {
           deep-water backdrop (no page-owned canvas) */}
       <div style={{ ...stage, position: 'relative' }}>
         <div style={{ ...stepLabel, marginTop: 18, position: 'relative', zIndex: 1 }}>
-          step {numberedIndex + 1} of {TOTAL_STEPS}
+          Step {numberedIndex + 1} of {TOTAL_STEPS}
         </div>
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', position: 'relative', zIndex: 1 }}>
           {screens[step]}
 
           {error && (
-            <p id="onboarding-error" role="alert" style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--warm)', letterSpacing: '0.14em', textTransform: 'uppercase', marginTop: 20, textAlign: 'center' }}>
+            <p id="onboarding-error" role="alert" style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', marginTop: 20, textAlign: 'center' }}>
               {error}
             </p>
           )}
@@ -682,7 +666,7 @@ export function Onboarding() {
             // hero above, so no second seal here.
             <button
               type="button"
-              style={{ ...ctaTextStyle, opacity: busy ? 0.4 : 1, cursor: busy ? 'default' : 'pointer' }}
+              style={{ textDecoration: 'underline', ...ctaTextStyle, opacity: busy ? 0.4 : 1, cursor: busy ? 'default' : 'pointer' }}
               onClick={handleNext}
               onMouseEnter={ctaTextHover}
               onMouseLeave={ctaTextLeave}
@@ -703,7 +687,7 @@ export function Onboarding() {
                 {ctaLabel}
               </button>
               <button type="button" style={skipStyle} onClick={finish}>
-                skip for now
+                Skip for now
               </button>
             </>
           )}

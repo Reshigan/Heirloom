@@ -76,7 +76,7 @@ export function CardView() {
 
   if (loading) {
     return (
-      <ClothShell topbarCenter="card">
+      <ClothShell topbarCenter="Card">
         <div
           style={{
             position: 'absolute',
@@ -86,7 +86,7 @@ export function CardView() {
             justifyContent: 'center',
           }}
         >
-          <ProgressHair label="loading…" width={200} />
+          <ProgressHair label="Loading…" width={200} />
         </div>
       </ClothShell>
     );
@@ -94,7 +94,7 @@ export function CardView() {
 
   if (error || !card) {
     return (
-      <ClothShell topbarCenter="card">
+      <ClothShell topbarCenter="Card">
         <div
           style={{
             position: 'absolute',
@@ -112,7 +112,6 @@ export function CardView() {
             className="hl-serif"
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontSize: 'clamp(22px,5vw,28px)',
               fontWeight: 300,
               margin: '24px 0 16px',
@@ -124,7 +123,7 @@ export function CardView() {
           <p
             style={{
               fontFamily: 'var(--serif)',
-              fontSize: 15,
+              fontSize: 16,
               color: 'var(--bone-dim)',
               margin: '0 0 32px',
               maxWidth: 380,
@@ -136,16 +135,13 @@ export function CardView() {
           <Link
             to="/"
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--copper-label)',
-              textDecoration: 'none',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
+              textDecoration: 'underline',
             }}
           >
-            Discover Heirloom →
-          </Link>
+            Discover Heirloom</Link>
         </div>
       </ClothShell>
     );
@@ -172,10 +168,10 @@ export function CardView() {
   // governs the real unfurl (scrapers don't run JS), but pinning this to the
   // fallback is defence-in-depth: if this route ever goes SSR, no private
   // media can leak.
-  const metaImage = 'https://heirloom.blue/og/milestone.png';
+  const metaImage = 'https://heirloom.blue/og/milestone.png?v=20270102';
 
   return (
-    <ClothShell topbarCenter="card">
+    <ClothShell topbarCenter="Card">
       <Helmet>
         <title>{`${cardTitle} · Heirloom`}</title>
         <meta name="description" content={metaDescription} />
@@ -242,11 +238,9 @@ export function CardView() {
           {/* Mono copper eyebrow subline */}
           <div
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--copper-label)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               marginBottom: 36,
             }}
           >
@@ -280,7 +274,6 @@ export function CardView() {
           <blockquote
             style={{
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontSize: 18,
               lineHeight: 1.75,
               color: 'var(--bone)',
@@ -314,11 +307,9 @@ export function CardView() {
               type="button"
               onClick={handleShare}
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: copied ? 'var(--muted-3)' : 'var(--copper-label)',
+                textDecoration: 'underline', fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: copied ? 'var(--bone-dim)' : 'var(--bone)',
                 background: 'none',
                 border: 'none',
                 padding: 0,
@@ -330,7 +321,7 @@ export function CardView() {
                 alignItems: 'center',
               }}
             >
-              {copied ? 'LINK COPIED' : 'SHARE THIS MEMORY →'}
+              {copied ? 'Link copied' : 'Share this memory'}
             </button>
 
             <div
@@ -343,8 +334,7 @@ export function CardView() {
               <p
                 style={{
                   fontFamily: 'var(--serif)',
-                  fontStyle: 'italic',
-                  fontSize: 14,
+                  fontSize: 16,
                   color: 'var(--bone-dim)',
                   margin: 0,
                   lineHeight: 1.6,
@@ -355,8 +345,8 @@ export function CardView() {
               <Link
                 to="/signup"
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                   
                   
                   color: 'var(--bone)',

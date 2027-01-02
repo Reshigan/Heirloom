@@ -395,18 +395,16 @@ export function Record() {
         <Link
           to="/loom"
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
-            textDecoration: 'none',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
+            textDecoration: 'underline',
           }}
         >
-          ← heirloom
+          Heirloom
         </Link>
       }
-      topbarCenter="record"
+      topbarCenter="Record"
     >
       {/* Hairline recording progress — shown only while live */}
       {live && (
@@ -440,15 +438,13 @@ export function Record() {
         {/* ── mono eyebrow ─────────────────────────────────────────── */}
         <div
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             marginBottom: 28,
           }}
         >
-          record a voice
+          Record a voice
         </div>
 
         {/* ── giant serif prompt ───────────────────────────────────── */}
@@ -491,7 +487,7 @@ export function Record() {
           }}
         >
           {recordingState === 'idle' ? (
-            <DropRing label="record" onClick={start} ariaLabel="Begin recording" />
+            <DropRing label="Record" onClick={start} ariaLabel="Begin recording" />
           ) : live ? (
             <button
               type="button"
@@ -499,14 +495,14 @@ export function Record() {
               aria-label="Stop recording"
               style={{
                 width: 132, height: 132, borderRadius: '50%',
-                border: '1px solid var(--warm)', background: 'transparent',
-                color: 'var(--warm)', cursor: 'pointer',
+                border: '1px solid var(--bone-dim)', background: 'transparent',
+                color: 'var(--bone)', cursor: 'pointer',
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                fontFamily: 'var(--serif)', fontSize: 15, fontStyle: 'italic',
+                fontFamily: 'var(--serif)', fontSize: 16, 
                 // ponytail: live state carried by timer/level/progress hairline; infinite pulse was redundant
               }}
             >
-              stop
+              Stop
             </button>
           ) : null}
 
@@ -535,10 +531,9 @@ export function Record() {
           {/* mono timer */}
           <span
             style={{
-              fontFamily: 'var(--mono)',
+              fontFamily: 'var(--serif)',
               fontSize: 'var(--type-subhead)',
-              letterSpacing: '0.18em',
-              color: recordingState === 'paused' ? 'var(--bone-faint)' : 'var(--bone)',
+              color: recordingState === 'paused' ? 'var(--bone-dim)' : 'var(--bone)',
               lineHeight: 1,
               transition: 'color 180ms var(--ease)',
             }}
@@ -558,32 +553,28 @@ export function Record() {
                 border: 0,
                 padding: '14px 0', minHeight: 44,
                 cursor: 'pointer',
-                color: 'var(--warm)',
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
+                color: 'var(--bone)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
                 borderBottom: '1px solid currentColor',
               }}
             >
-              stop recording
+              Stop recording
             </button>
             <button
               type="button"
               onClick={togglePause}
               style={{
-                background: 'transparent',
+                textDecoration: 'underline', background: 'transparent',
                 border: 0,
                 padding: '14px 0', minHeight: 44,
                 cursor: 'pointer',
-                color: 'var(--bone-faint)',
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
+                color: 'var(--bone-dim)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
               }}
             >
-              {recordingState === 'paused' ? 'resume' : 'pause'}
+              {recordingState === 'paused' ? 'Resume' : 'Pause'}
             </button>
           </div>
         ) : null}
@@ -604,7 +595,7 @@ export function Record() {
             {/* To: field */}
             <div style={{ marginBottom: 14 }}>
               <RecipientPicker
-                label="to"
+                label="To"
                 members={familyMembers}
                 name={addresseeName}
                 selectedId={recipientId}
@@ -612,7 +603,7 @@ export function Record() {
                   setAddresseeName(n);
                   setRecipientId(id);
                 }}
-                placeholder="a name (optional)"
+                placeholder="A name (optional)"
               />
             </div>
 
@@ -629,15 +620,15 @@ export function Record() {
             <div style={{ marginBottom: 20 }}>
               <div
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase',
-                  color: 'var(--bone-faint)', marginBottom: 6,
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15, 
+                  color: 'var(--bone-dim)', marginBottom: 6,
                 }}
               >
-                date
+                Date
               </div>
               <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 6, borderBottom: '1px solid var(--rule)', paddingBottom: 4 }}>
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 13, letterSpacing: '0.04em', color: 'var(--bone-faint)' }}>
+                <span style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)' }}>
                   {entryDate
                     ? new Date(`${entryDate}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
                     : 'today'}
@@ -656,12 +647,12 @@ export function Record() {
             <div style={{ marginBottom: 20 }}>
               <div
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase',
-                  color: 'var(--bone-faint)', marginBottom: 6,
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15, 
+                  color: 'var(--bone-dim)', marginBottom: 6,
                 }}
               >
-                available
+                Available
               </div>
               <div role="radiogroup" aria-label="When this becomes available" style={{ border: '1px solid var(--rule)' }}>
                 {SPEAK_TRIGGERS.map((opt, i) => {
@@ -694,9 +685,9 @@ export function Record() {
                     >
                       <span style={{
                         display: 'block',
-                        fontFamily: 'var(--mono)',
-                        fontSize: 13, letterSpacing: '0.08em',
-                        color: active ? 'var(--bone)' : 'var(--bone-faint)',
+                        fontFamily: 'var(--serif)',
+                        fontSize: 16, 
+                        color: active ? 'var(--bone)' : 'var(--bone-dim)',
                         transition: 'color 180ms var(--ease)',
                       }}>
                         {opt.label}
@@ -704,9 +695,9 @@ export function Record() {
                       {(active || opt.value === 'death' || opt.value === 'milestone' || opt.value === 'event') && (
                         <span style={{
                           display: 'block', marginTop: 2,
-                          fontFamily: 'var(--mono)',
-                          fontSize: 10, letterSpacing: '0.06em',
-                          color: 'var(--bone-faint)', fontStyle: 'italic',
+                          fontFamily: 'var(--serif)',
+                          fontSize: 15, 
+                          color: 'var(--bone-dim)', 
                         }}>
                           {opt.hint}
                         </span>
@@ -721,8 +712,8 @@ export function Record() {
                             style={{
                               background: 'transparent', border: '1px solid var(--rule)',
                               color: 'var(--bone)',
-                              fontFamily: 'var(--mono)',
-                              fontSize: 13, padding: '6px 10px',
+                              fontFamily: 'var(--serif)',
+                              fontSize: 16, padding: '6px 10px',
                               borderRadius: 0, outline: 'none', width: '100%', maxWidth: 180,
                               boxSizing: 'border-box',
                               // ponytail: inherit the themed .loom ancestor's color-scheme so the native picker chrome flips paper/dark
@@ -742,7 +733,7 @@ export function Record() {
               className="hl-serif hl-italic"
               style={{
                 fontSize: 18,
-                color: 'var(--bone-faint)',
+                color: 'var(--bone-dim)',
                 textAlign: 'center',
                 lineHeight: 1.45,
                 margin: '8px 0 0',
@@ -767,16 +758,13 @@ export function Record() {
                 onClick={() => { setCustomPrompt(null); setPromptIdx((i) => (i - 1 + PROMPTS.length) % PROMPTS.length); }}
                 style={promptCard()}
               >
-                ←
-              </button>
+                </button>
               <button
                 type="button"
                 aria-label="Next prompt"
                 onClick={() => { setCustomPrompt(null); setPromptIdx((i) => (i + 1) % PROMPTS.length); }}
                 style={promptCard()}
-              >
-                →
-              </button>
+              ></button>
             </div>
           </div>
         ) : null}
@@ -786,7 +774,7 @@ export function Record() {
           <div style={{ width: '100%', maxWidth: 420, marginTop: 8 }}>
             {/* eyebrow */}
             <div style={{ textAlign: 'center' }}>
-              <SectionLabel>what you said</SectionLabel>
+              <SectionLabel>What you said</SectionLabel>
             </div>
 
             {/* timecode */}
@@ -795,7 +783,6 @@ export function Record() {
                 fontFamily: 'var(--serif-display)',
                 fontWeight: 300,
                 fontSize: 66,
-                letterSpacing: '0.04em',
                 color: 'var(--bone)',
                 textAlign: 'center',
                 lineHeight: 1,
@@ -849,13 +836,13 @@ export function Record() {
                 style={{
                   width: 64,
                   height: 64,
-                  border: '1px solid var(--warm)',
+                  border: '1px solid var(--bone-dim)',
                   borderRadius: 0,
                   background: 'transparent',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'var(--warm)',
+                  color: 'var(--bone)',
                   cursor: 'pointer',
                   transition: 'border-color 180ms var(--ease), background 180ms var(--ease), color 180ms var(--ease)',
                 }}
@@ -903,20 +890,18 @@ export function Record() {
                 aria-expanded={showRefine}
                 aria-controls="voice-refine-region"
                 style={{
-                  background: 'transparent',
+                  textDecoration: 'underline', background: 'transparent',
                   border: 0,
                   padding: '0 0 2px',
                   cursor: transcribing ? 'default' : 'pointer',
-                  color: 'var(--warm-dim)',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
+                  color: 'var(--bone)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                   opacity: transcribing ? 0.5 : 1,
                   transition: 'color 180ms var(--ease)',
                 }}
               >
-                find better words
+                Find better words
               </button>
             </div>
           </div>
@@ -925,7 +910,7 @@ export function Record() {
         {/* ── transcript (after recording stops) ────────────────── */}
         {recordingState === 'recorded' && transcribing ? (
           <div style={{ marginTop: 28, display: 'flex', justifyContent: 'center', width: '100%' }}>
-            <ProgressHair label="listening to your words…" width={240} />
+            <ProgressHair label="Listening to your words…" width={240} />
           </div>
         ) : null}
 
@@ -944,10 +929,9 @@ export function Record() {
               background: 'transparent',
               border: 0,
               borderBottom: '1px solid var(--rule)',
-              color: 'var(--bone-faint)',
+              color: 'var(--bone-dim)',
               fontFamily: 'var(--serif)',
               fontSize: 17,
-              fontStyle: 'italic',
               lineHeight: 1.6,
               textAlign: 'center',
               resize: 'none',
@@ -1013,11 +997,9 @@ export function Record() {
             {/* date pill — the chosen entry date, set pre-recording */}
             <span
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 border: '1px solid var(--rule)',
                 borderRadius: 0,
                 padding: '8px 16px',
@@ -1026,7 +1008,7 @@ export function Record() {
             >
               {entryDate
                 ? new Date(`${entryDate}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-                : 'today'}
+                : 'Today'}
             </span>
 
             <button
@@ -1037,15 +1019,13 @@ export function Record() {
                 border: 0,
                 padding: '0 0 2px',
                 cursor: 'pointer',
-                color: 'var(--bone-faint)',
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
+                color: 'var(--bone-dim)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
                 borderBottom: '1px solid var(--rule)',
               }}
             >
-              re-record
+              Re-record
             </button>
           </div>
         ) : null}
@@ -1056,15 +1036,13 @@ export function Record() {
             role="status"
             style={{
               marginTop: 20,
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
-              color: 'var(--warm)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               textAlign: 'center',
             }}
           >
-            held — it will settle in when you're back online
+            Held — it will settle in when you're back online
           </p>
         ) : null}
 
@@ -1074,11 +1052,9 @@ export function Record() {
             role="alert"
             style={{
               marginTop: 20,
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.18em',
-              textTransform: 'uppercase',
-              color: 'var(--warm)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               textAlign: 'center',
             }}
           >
@@ -1098,16 +1074,13 @@ export function Record() {
           dye="saffron"
           entryDate={entryDate}
           seed={title || addresseeName || 'voice'}
-          eyebrow="spoken · settled into the Deep"
           headline="Your voice has settled into the Deep."
           footer={
             <span
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                color: 'var(--bone-faint)',
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
               }}
             >
               {mm}:{ss} bound to the loom
@@ -1158,9 +1131,8 @@ function promptCard(): React.CSSProperties {
     alignItems: 'center',
     justifyContent: 'center',
     cursor: 'pointer',
-    color: 'var(--bone-faint)',
-    fontFamily: 'var(--mono)',
-    fontSize: 13,
-    letterSpacing: '0.12em',
+    color: 'var(--bone-dim)',
+    fontFamily: 'var(--serif)',
+    fontSize: 16,
   };
 }

@@ -92,8 +92,8 @@ export function SearchPage() {
       <style>{`
         .hl-search-flat::placeholder {
           color: var(--bone-faint);
-          text-transform: uppercase;
-          letter-spacing: 0.22em;
+          text-transform: none;
+          letter-spacing: 0;
         }
         .hl-search-flat:focus {
           border-bottom-color: var(--warm);
@@ -104,10 +104,10 @@ export function SearchPage() {
           border: 0;
           padding: 0;
           cursor: pointer;
-          font-family: var(--mono);
-          font-size: 11px;
-          letter-spacing: 0.18em;
-          text-transform: uppercase;
+          font-family: var(--serif);
+          font-size: 16px;
+          letter-spacing: 0;
+          text-transform: none;
           transition: color 180ms var(--ease);
         }
       `}</style>
@@ -143,11 +143,9 @@ export function SearchPage() {
         {/* ── eyebrow + hairline above the input ── */}
         <div
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--copper-label)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone)',
             marginBottom: 14,
           }}
         >
@@ -164,7 +162,7 @@ export function SearchPage() {
           className="hl-search-flat"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="a name, a place, a word…"
+          placeholder="A name, a place, a word…"
           aria-label="search"
           style={{
             display: 'block',
@@ -173,10 +171,8 @@ export function SearchPage() {
             border: 0,
             borderBottom: '1px solid var(--rule)',
             color: 'var(--bone)',
-            fontFamily: 'var(--mono)',
-            fontSize: 12,
-            letterSpacing: '0.22em',
-            textTransform: 'uppercase',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
             caretColor: 'var(--warm)',
             padding: '0 0 16px',
             margin: '0 0 28px',
@@ -196,7 +192,7 @@ export function SearchPage() {
                 aria-pressed={active}
                 style={{
                   position: 'relative',
-                  color: active ? 'var(--warm)' : 'var(--bone-dim)',
+                  color: active ? 'var(--bone)' : 'var(--bone-dim)',
                   borderBottom: `1px solid ${active ? 'var(--warm)' : 'transparent'}`,
                   paddingBottom: 4,
                 }}
@@ -213,10 +209,9 @@ export function SearchPage() {
             style={{
               textAlign: 'center',
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontWeight: 300,
               fontSize: 17,
-              color: 'var(--bone-faint)',
+              color: 'var(--bone-dim)',
               marginTop: 72,
               lineHeight: 1.6,
             }}
@@ -230,25 +225,22 @@ export function SearchPage() {
         ) : searchQ.isError ? (
           <p
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 12,
-              letterSpacing: '0.14em',
-              textTransform: 'uppercase',
-              color: 'var(--warm)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               marginTop: 24,
             }}
           >
-            search faltered. try again.
+            Search faltered. try again.
           </p>
         ) : results.length === 0 ? (
           <p
             style={{
               textAlign: 'center',
               fontFamily: 'var(--serif)',
-              fontStyle: 'italic',
               fontWeight: 300,
               fontSize: 17,
-              color: 'var(--bone-faint)',
+              color: 'var(--bone-dim)',
               marginTop: 72,
               lineHeight: 1.6,
             }}
@@ -275,9 +267,8 @@ export function SearchPage() {
                           <span
                             style={{
                               fontFamily: 'var(--serif)',
-                              fontStyle: 'italic',
-                              fontSize: 14,
-                              color: 'var(--muted-2)',
+                              fontSize: 16,
+                              color: 'var(--bone-dim)',
                               lineHeight: 1.5,
                               overflow: 'hidden',
                               display: '-webkit-box',

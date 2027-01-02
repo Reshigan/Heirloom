@@ -42,11 +42,9 @@ const PAGE_WRAP: React.CSSProperties = {
 };
 
 const BACK_LINK: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
-  letterSpacing: '0.18em',
-  textTransform: 'uppercase',
-  color: 'var(--copper-label)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone)',
   textDecoration: 'none',
   display: 'inline-flex',
   alignItems: 'center',
@@ -166,9 +164,9 @@ export function PersonPage() {
       <ClothShell topbarLeft={<Breadcrumbs trail={[{ label: 'family', to: '/family' }, { label: 'person' }]} />}>
         <div style={PAGE_WRAP}>
           <p
-            style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.18em', textTransform: 'uppercase', margin: 0 }}
+            style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', margin: 0 }}
           >
-            reading the thread…
+            Reading the thread…
           </p>
         </div>
       </ClothShell>
@@ -181,10 +179,10 @@ export function PersonPage() {
       <ClothShell topbarLeft={<Breadcrumbs trail={[{ label: 'family', to: '/family' }, { label: 'person' }]} />}>
         <div style={PAGE_WRAP}>
           <Link to="/family" style={BACK_LINK}>
-            ← back to family
+            Back to family
           </Link>
           <p
-            style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 17, lineHeight: 1.55, color: 'var(--bone-dim)', margin: 0, maxWidth: '30em' }}
+            style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 17, lineHeight: 1.55, color: 'var(--bone-dim)', margin: 0, maxWidth: '30em' }}
           >
             That person is not in this thread.
           </p>
@@ -208,7 +206,7 @@ export function PersonPage() {
     <ClothShell topbarLeft={<Breadcrumbs trail={[{ label: 'family', to: '/family' }, { label: member.name }]} />}>
       <div style={PAGE_WRAP}>
         <Link to="/family" style={BACK_LINK}>
-          ← back to family
+          Back to family
         </Link>
 
         {/* ── HEADER (READING) ── dye margin thread + serif name + mono warm subline + serif-italic bio ── */}
@@ -217,7 +215,7 @@ export function PersonPage() {
             <input
               value={editName}
               onChange={(e) => { setEditName(e.target.value); setEditError(null); }}
-              placeholder="name"
+              placeholder="Name"
               aria-label="Name"
               autoFocus
               style={{
@@ -231,13 +229,12 @@ export function PersonPage() {
             <input
               value={editRelationship}
               onChange={(e) => { setEditRelationship(e.target.value); setEditError(null); }}
-              placeholder="relationship"
+              placeholder="Relationship"
               aria-label="Relationship"
               style={{
                 display: 'block', width: '100%', background: 'transparent',
                 border: 0, borderBottom: '1px solid var(--rule)', outline: 'none',
-                fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--bone-faint)',
-                letterSpacing: '0.26em', textTransform: 'uppercase',
+                fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)',
                 padding: '10px 0 8px', boxSizing: 'border-box', marginTop: 16,
                 caretColor: 'var(--copper-label)',
               }}
@@ -246,12 +243,12 @@ export function PersonPage() {
               type="email"
               value={editEmail}
               onChange={(e) => { setEditEmail(e.target.value); setEditError(null); }}
-              placeholder="email — optional"
+              placeholder="Email — optional"
               aria-label="Email (optional)"
               style={{
                 display: 'block', width: '100%', background: 'transparent',
                 border: 0, borderBottom: '1px solid var(--rule)', outline: 'none',
-                fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)',
+                fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)',
                 padding: '10px 0 8px', boxSizing: 'border-box', marginTop: 14,
                 caretColor: 'var(--copper-label)',
               }}
@@ -259,19 +256,19 @@ export function PersonPage() {
             <textarea
               value={editNotes}
               onChange={(e) => { setEditNotes(e.target.value); setEditError(null); }}
-              placeholder="notes — optional"
+              placeholder="Notes — optional"
               aria-label="Notes (optional)"
               rows={3}
               style={{
                 display: 'block', width: '100%', background: 'transparent',
                 border: 0, borderBottom: '1px solid var(--rule)', outline: 'none',
-                fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 16, color: 'var(--bone-dim)',
+                fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)',
                 padding: '10px 0 8px', boxSizing: 'border-box', marginTop: 14,
                 resize: 'none', lineHeight: 1.6, caretColor: 'var(--copper-label)',
               }}
             />
             {editError && (
-              <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--copper-label)', letterSpacing: '0.14em', margin: '12px 0 0' }}>
+              <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', margin: '12px 0 0' }}>
                 {editError}
               </p>
             )}
@@ -281,25 +278,25 @@ export function PersonPage() {
                 onClick={() => updateMember.mutate()}
                 disabled={!editName.trim() || !editRelationship.trim() || updateMember.isPending}
                 style={{
-                  background: 'transparent', border: 0, padding: 0,
+                  textDecoration: 'underline', background: 'transparent', border: 0, padding: 0,
                   cursor: (!editName.trim() || !editRelationship.trim() || updateMember.isPending) ? 'default' : 'pointer',
-                  fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--copper-label)',
-                  letterSpacing: '0.2em', textTransform: 'uppercase', minHeight: 44,
+                  fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)',
+                  minHeight: 44,
                   opacity: (!editName.trim() || !editRelationship.trim() || updateMember.isPending) ? 0.4 : 1,
                 }}
               >
-                {updateMember.isPending ? 'holding…' : 'hold changes →'}
+                {updateMember.isPending ? 'Holding…' : 'Hold changes'}
               </button>
               <button
                 type="button"
                 onClick={() => { setIsEditing(false); setEditError(null); }}
                 style={{
-                  background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                  fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--bone-faint)',
-                  letterSpacing: '0.2em', textTransform: 'uppercase', minHeight: 44,
+                  textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                  fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)',
+                  minHeight: 44,
                 }}
               >
-                cancel
+                Cancel
               </button>
             </div>
           </div>
@@ -314,16 +311,14 @@ export function PersonPage() {
               type="button"
               onClick={openEdit}
               style={{
-                background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--bone-faint)',
-                letterSpacing: '0.2em', textTransform: 'uppercase',
+                textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)',
                 marginTop: 4, display: 'inline-block', minHeight: 44,
               }}
               onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--copper-label)'; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
             >
-              edit profile →
-            </button>
+              Edit profile</button>
           </div>
         )}
 
@@ -331,7 +326,7 @@ export function PersonPage() {
             optional freeform label, removable. The add-relation picker is the
             shared AddRelationshipPicker used on the Family roster. */}
         <div style={{ marginTop: 48 }}>
-          <SectionLabel>family</SectionLabel>
+          <SectionLabel>Family</SectionLabel>
           {kinEdges.length > 0 ? (
             <div>
               {kinEdges.map((edge) => (
@@ -342,7 +337,7 @@ export function PersonPage() {
                     gap: 16, padding: '12px 0', borderBottom: '1px solid var(--rule)',
                   }}
                 >
-                  <span className="hl-serif" style={{ fontSize: 15, color: 'var(--bone-dim)', fontStyle: 'italic' }}>
+                  <span className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)' }}>
                     {relationshipLine(edge, id!)}
                   </span>
                   <button
@@ -350,21 +345,20 @@ export function PersonPage() {
                     onClick={() => removeRel.mutate(edge.id)}
                     disabled={removeRel.isPending}
                     style={{
-                      background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                      fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--bone-faint)',
-                      letterSpacing: '0.18em', textTransform: 'uppercase',
+                      textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                      fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)',
                       transition: 'color 180ms var(--ease)', touchAction: 'manipulation', minHeight: 44,
                     }}
                     onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
                   >
-                    unlink
+                    Unlink
                   </button>
                 </div>
               ))}
             </div>
           ) : (
-            <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 15, color: 'var(--bone-faint)', margin: '18px 0 0' }}>
+            <p style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 16, color: 'var(--bone-dim)', margin: '18px 0 0' }}>
               No family added yet.
             </p>
           )}
@@ -382,22 +376,21 @@ export function PersonPage() {
               type="button"
               onClick={() => setShowAddRel(true)}
               style={{
-                background: 'transparent', border: 0, padding: '8px 0', cursor: 'pointer',
-                fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--bone-faint)',
-                letterSpacing: '0.2em', textTransform: 'uppercase', marginTop: 14,
+                textDecoration: 'underline', background: 'transparent', border: 0, padding: '8px 0', cursor: 'pointer',
+                fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)',
+                marginTop: 14,
                 transition: 'color 180ms var(--ease)', touchAction: 'manipulation', minHeight: 44,
               }}
               onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
             >
-              add a relation →
-            </button>
+              Add a relation</button>
           )}
         </div>
 
         {/* ── LEDGER (their entries) ── */}
         <div style={{ marginTop: 52 }}>
-          <SectionLabel>their entries</SectionLabel>
+          <SectionLabel>Their entries</SectionLabel>
           {allEntries.length > 0 ? (
             <div>
               {allEntries.map((entry) => (
@@ -413,7 +406,7 @@ export function PersonPage() {
             </div>
           ) : (
             <p
-              style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 16, color: 'var(--bone-dim)', margin: '24px 0 0', maxWidth: '30em' }}
+              style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 16, color: 'var(--bone-dim)', margin: '24px 0 0', maxWidth: '30em' }}
             >
               No entries woven yet — this thread is waiting to be written.
             </p>
@@ -422,7 +415,7 @@ export function PersonPage() {
           {/* Suggested starts — preserved AI prompt data */}
           {prompts?.prompts?.length ? (
             <div style={{ marginTop: 48 }}>
-              <SectionLabel>suggested starts</SectionLabel>
+              <SectionLabel>Suggested starts</SectionLabel>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                 {prompts.prompts.slice(0, 3).map((prompt) => (
                   <li
@@ -430,24 +423,21 @@ export function PersonPage() {
                     style={{ borderBottom: '1px solid var(--rule)', padding: '15px 0' }}
                   >
                     <p
-                      style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15, color: 'var(--bone-dim)', margin: 0, lineHeight: 1.5 }}
+                      style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', margin: 0, lineHeight: 1.5 }}
                     >
                       “{prompt.prompt}”
                       <Link
                         to={`/compose?prompt=${encodeURIComponent(prompt.prompt)}&recipientId=${id}`}
                         style={{
-                          fontFamily: 'var(--mono)',
-                          fontSize: 10,
-                          letterSpacing: '0.18em',
-                          textTransform: 'uppercase',
-                          color: 'var(--copper-label)',
-                          textDecoration: 'none',
+                          fontFamily: 'var(--serif)',
+                          fontSize: 15,
+                          color: 'var(--bone)',
+                          textDecoration: 'underline',
                           marginLeft: 12,
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        write this →
-                      </Link>
+                        Write this</Link>
                     </p>
                   </li>
                 ))}

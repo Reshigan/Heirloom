@@ -68,10 +68,11 @@ export function ClothShell({
               viewport. The breadcrumb's last (current-page) crumb duplicates the
               centered title, so when space is tight it clips first — leaving the
               parent trail and the centered page name, no overlap, no info lost. */}
-          <div style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden' }}>
+          {/* The name is never cut: on a narrow screen the page's own heading says where you are. */}
+          <div style={{ flex: '1 0 auto', minWidth: 0 }}>
             {topbarLeft}
           </div>
-          <div style={{ flex: '0 1 auto', minWidth: 0, padding: '0 12px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', color: 'var(--bone-faint)', textTransform: 'uppercase' }}>
+          <div className="hl-topbar-label" style={{ flex: '0 1 auto', minWidth: 0, padding: '0 12px', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
             {topbarCenter}
           </div>
           <div style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden', display: 'flex', justifyContent: 'flex-end' }}>

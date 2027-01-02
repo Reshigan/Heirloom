@@ -121,12 +121,10 @@ const fieldStyle: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   display: 'block',
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   fontWeight: 500,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: 'var(--bone-faint)',
+  color: 'var(--bone-dim)',
   marginBottom: 10,
 };
 
@@ -360,12 +358,12 @@ export function LifeEvents() {
             onClick={() => setShowCreate(true)}
             aria-haspopup="dialog"
             style={{
-              background: 'none', border: 0, padding: '12px 0', minHeight: 44, cursor: 'pointer',
-              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.2em',
-              textTransform: 'uppercase', color: 'var(--warm)',
+              textDecoration: 'underline', background: 'none', border: 0, padding: '12px 0', minHeight: 44, cursor: 'pointer',
+              fontFamily: 'var(--serif)', fontSize: 15, 
+              color: 'var(--bone)',
             }}
           >
-            add event
+            Add event
           </button>
         </div>
 
@@ -401,7 +399,7 @@ export function LifeEvents() {
                                 {trigger.event_description}
                               </span>
                             )}
-                            <span style={{ display: 'block', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--bone-faint)', marginTop: 4 }}>
+                            <span style={{ display: 'block', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', marginTop: 4 }}>
                               {subBits.join('  ·  ')}
                             </span>
                           </>
@@ -418,40 +416,40 @@ export function LifeEvents() {
                               onClick={() => triggerMutation.mutate(trigger.id)}
                               disabled={triggerMutation.isPending}
                               style={{
-                                background: 'none', border: 0, padding: 0, cursor: 'pointer',
-                                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em',
-                                textTransform: 'uppercase', color: 'var(--warm)',
+                                textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer',
+                                fontFamily: 'var(--serif)', fontSize: 15, 
+                                color: 'var(--bone)',
                               }}
                             >
-                              deliver now
+                              Deliver now
                             </button>
                             <button
                               onClick={() => cancelMutation.mutate(trigger.id)}
                               style={{
-                                background: 'none', border: 0, padding: 0, cursor: 'pointer',
-                                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em',
-                                textTransform: 'uppercase', color: 'var(--bone-faint)',
+                                textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer',
+                                fontFamily: 'var(--serif)', fontSize: 15, 
+                                color: 'var(--bone-dim)',
                                 transition: 'color 180ms var(--ease)',
                               }}
                               onMouseEnter={e => (e.currentTarget.style.color = 'var(--bone-dim)')}
                               onMouseLeave={e => (e.currentTarget.style.color = 'var(--bone-faint)')}
                             >
-                              cancel
+                              Cancel
                             </button>
                           </>
                         )}
                         <button
                           onClick={() => deleteMutation.mutate(trigger.id)}
                           style={{
-                            background: 'none', border: 0, padding: 0, cursor: 'pointer',
-                            fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em',
-                            textTransform: 'uppercase', color: 'var(--bone-faint)',
+                            textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer',
+                            fontFamily: 'var(--serif)', fontSize: 15, 
+                            color: 'var(--bone-dim)',
                             transition: 'color 180ms var(--ease)',
                           }}
                           onMouseEnter={e => (e.currentTarget.style.color = 'var(--warm)')}
                           onMouseLeave={e => (e.currentTarget.style.color = 'var(--bone-faint)')}
                         >
-                          remove
+                          Remove
                         </button>
                       </div>
                     </div>
@@ -459,7 +457,7 @@ export function LifeEvents() {
                 })}
             </div>
             {error && (
-              <p role="alert" style={{ margin: '20px 0 0', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', color: 'var(--warm)' }}>
+              <p role="alert" style={{ margin: '20px 0 0', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)' }}>
                 {error}
               </p>
             )}
@@ -470,12 +468,12 @@ export function LifeEvents() {
         ) : (
           <div style={{ padding: 'clamp(40px, 8vw, 96px) 0', textAlign: 'center' }}>
             <p
-              style={{ fontFamily: 'var(--serif)', fontSize: 19, fontWeight: 300, color: 'var(--bone-dim)', fontStyle: 'italic', margin: '0 0 28px' }}
+              style={{ fontFamily: 'var(--serif)', fontSize: 19, fontWeight: 300, color: 'var(--bone-dim)', margin: '0 0 28px' }}
             >
               No moments woven yet.
             </p>
             {error && (
-              <p role="alert" style={{ margin: '0 0 28px', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', color: 'var(--warm)' }}>
+              <p role="alert" style={{ margin: '0 0 28px', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)' }}>
                 {error}
               </p>
             )}
@@ -517,12 +515,11 @@ export function LifeEvents() {
                     onClick={() => setWizardStep(wizardStep - 1)}
                     style={{
                       background: 'none', border: 0, padding: 0, cursor: 'pointer',
-                      fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--bone-faint)',
+                      fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)',
                     }}
                     aria-label="Back"
                   >
-                    ←
-                  </button>
+                    </button>
                 )}
                 <div>
                   <h3 id="life-event-wizard-title" className="hl-serif" style={{ fontSize: 26, fontWeight: 500, color: 'var(--bone)', margin: '0 0 4px', lineHeight: 1.15 }}>
@@ -530,7 +527,7 @@ export function LifeEvents() {
                     {wizardStep === 2 && 'Who is this for?'}
                     {wizardStep === 3 && 'Review and create.'}
                   </h3>
-                  <p className="hl-mono" style={{ margin: 0, fontSize: 10, color: 'var(--bone-faint)', letterSpacing: '0.06em' }}>
+                  <p className="hl-mono" style={{ margin: 0, fontSize: 15, color: 'var(--bone-dim)' }}>
                     step {wizardStep} of 3
                   </p>
                 </div>
@@ -538,13 +535,13 @@ export function LifeEvents() {
               <button
                 onClick={() => resetForm()}
                 style={{
-                  background: 'none', border: 0, padding: 0, cursor: 'pointer',
-                  fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em',
-                  textTransform: 'uppercase', color: 'var(--bone-faint)',
+                  textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer',
+                  fontFamily: 'var(--serif)', fontSize: 15, 
+                  color: 'var(--bone-dim)',
                 }}
                 aria-label="Close"
               >
-                close
+                Close
               </button>
             </div>
 
@@ -568,30 +565,30 @@ export function LifeEvents() {
                       gap: 16,
                       transition: 'border-color 180ms var(--ease)',
                     }}
-                    onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--warm)')}
+                    onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--bone)')}
                     onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--rule)')}
                   >
                     <div>
                       <p style={{ margin: '0 0 3px', fontSize: 16, fontWeight: 400, color: 'var(--bone)', fontFamily: 'var(--serif)' }}>
                         {template.title}
                       </p>
-                      <p style={{ margin: 0, fontSize: 13, color: 'var(--bone-faint)', fontFamily: 'var(--serif)' }}>
+                      <p style={{ margin: 0, fontSize: 16, color: 'var(--bone-dim)', fontFamily: 'var(--serif)' }}>
                         {template.description}
                       </p>
                     </div>
-                    <span className="hl-mono" style={{ fontSize: 12, color: 'var(--bone-faint)' }}>→</span>
+                    <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}></span>
                   </button>
                 ))}
                 <div style={{ paddingTop: 16, borderTop: '1px solid var(--rule)' }}>
                   <button
                     onClick={() => { setWizardStep(2); setSelectedTemplate(null); }}
                     style={{
-                      background: 'none', border: 0, padding: '12px 0', minHeight: 44, cursor: 'pointer', width: '100%',
-                      fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em',
-                      textTransform: 'uppercase', color: 'var(--bone-faint)', textAlign: 'center',
+                      textDecoration: 'underline', background: 'none', border: 0, padding: '12px 0', minHeight: 44, cursor: 'pointer', width: '100%',
+                      fontFamily: 'var(--serif)', fontSize: 15, 
+                      color: 'var(--bone-dim)', textAlign: 'center',
                     }}
                   >
-                    or create a custom event
+                    Or create a custom event
                   </button>
                 </div>
               </div>
@@ -602,7 +599,7 @@ export function LifeEvents() {
               <div style={{ display: 'grid', gap: 12 }}>
                 {family.length > 0 ? (
                   <>
-                    <p className="hl-serif" id="le-recipient-label" style={{ fontSize: 14, color: 'var(--bone-dim)', margin: '0 0 8px' }}>
+                    <p className="hl-serif" id="le-recipient-label" style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '0 0 8px' }}>
                       Select a family member:
                     </p>
                     <div role="radiogroup" aria-labelledby="le-recipient-label" style={{ display: 'grid', gap: 12 }}>
@@ -639,12 +636,12 @@ export function LifeEvents() {
                         }}
                       >
                         <div>
-                          <p style={{ margin: '0 0 2px', fontSize: 16, fontWeight: 400, color: checked ? 'var(--warm)' : 'var(--bone)', fontFamily: 'var(--serif)' }}>
+                          <p style={{ margin: '0 0 2px', fontSize: 16, fontWeight: 400, color: checked ? 'var(--bone)' : 'var(--bone)', fontFamily: 'var(--serif)' }}>
                             {member.name}
                           </p>
-                          <p className="hl-mono" style={{ margin: 0, fontSize: 10, color: 'var(--bone-faint)' }}>{member.relationship}</p>
+                          <p className="hl-mono" style={{ margin: 0, fontSize: 15, color: 'var(--bone-dim)' }}>{member.relationship}</p>
                         </div>
-                        <span className="hl-mono" aria-hidden="true" style={{ fontSize: 12, color: checked ? 'var(--warm)' : 'var(--bone-faint)' }}>{checked ? 'chosen' : '→'}</span>
+                        <span className="hl-mono" aria-hidden="true" style={{ fontSize: 15, color: checked ? 'var(--bone)' : 'var(--bone-dim)' }}>{checked ? 'chosen' : ''}</span>
                       </button>
                       );
                     })}
@@ -655,16 +652,16 @@ export function LifeEvents() {
                     <p style={{ fontSize: 18, fontWeight: 400, color: 'var(--bone)', margin: '0 0 8px', fontFamily: 'var(--serif)' }}>
                       No family members yet.
                     </p>
-                    <p className="hl-serif" style={{ fontSize: 14, color: 'var(--bone-faint)', margin: '0 0 16px' }}>
+                    <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '0 0 16px' }}>
                       Add family members first, or enter a recipient manually below.
                     </p>
                     <Link to="/family" className="hl-btn" style={{ textDecoration: 'none' }}>
-                      add family members
+                      Add family members
                     </Link>
                   </div>
                 )}
                 <div style={{ paddingTop: 16, borderTop: '1px solid var(--rule)' }}>
-                  <p className="hl-mono" style={{ fontSize: 10, color: 'var(--bone-faint)', margin: '0 0 10px', letterSpacing: '0.08em' }}>Or enter manually:</p>
+                  <p className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)', margin: '0 0 10px' }}>Or enter manually:</p>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 10 }}>
                     <input
                       type="text"
@@ -689,7 +686,7 @@ export function LifeEvents() {
                       className="hl-btn"
                       style={{ width: '100%', marginTop: 12 }}
                     >
-                      continue
+                      Continue
                     </button>
                   )}
                 </div>
@@ -700,7 +697,7 @@ export function LifeEvents() {
             {wizardStep === 3 && (
               <div style={{ display: 'grid', gap: 20 }}>
                 <div style={{ borderLeft: '1px solid var(--rule)', paddingLeft: 14 }}>
-                  <p className="hl-serif" style={{ fontSize: 14, color: 'var(--bone-dim)', margin: 0 }}>
+                  <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', margin: 0 }}>
                     {selectedTemplate ? `"${selectedTemplate.title}"` : 'Custom event'} for{' '}
                     <span style={{ color: 'var(--bone)' }}>{recipientName}</span>
                   </p>
@@ -744,17 +741,17 @@ export function LifeEvents() {
                             padding: '8px 10px', border: '1px solid var(--rule)',
                           }}
                         >
-                          <span className="hl-serif" style={{ fontSize: 14, color: 'var(--bone-dim)' }}>{item.title}</span>
+                          <span className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)' }}>{item.title}</span>
                           <button
                             onClick={() => removeContent(item.type, item.id)}
                             aria-label="Remove"
                             style={{
-                              background: 'none', border: 0, padding: 0, cursor: 'pointer',
-                              fontFamily: 'var(--mono)', fontSize: 10,
-                              letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--bone-faint)',
+                              textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer',
+                              fontFamily: 'var(--serif)', fontSize: 15,
+                              color: 'var(--bone-dim)',
                             }}
                           >
-                            close
+                            Close
                           </button>
                         </li>
                       ))}
@@ -762,9 +759,9 @@ export function LifeEvents() {
                     <button
                       onClick={() => setShowContentPicker(true)}
                       style={{
-                        background: 'none', border: 0, padding: '8px 0 0', cursor: 'pointer',
-                        fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em',
-                        textTransform: 'uppercase', color: 'var(--warm)',
+                        textDecoration: 'underline', background: 'none', border: 0, padding: '8px 0 0', cursor: 'pointer',
+                        fontFamily: 'var(--serif)', fontSize: 15, 
+                        color: 'var(--bone)',
                       }}
                     >
                       + add more
@@ -782,14 +779,12 @@ export function LifeEvents() {
                       padding: '14px',
                       cursor: 'pointer',
                       width: '100%',
-                      fontFamily: 'var(--mono)',
-                      fontSize: 10,
-                      letterSpacing: '0.14em',
-                      textTransform: 'uppercase',
-                      color: 'var(--bone-faint)',
+                      fontFamily: 'var(--serif)',
+                      fontSize: 15,
+                      color: 'var(--bone-dim)',
                     }}
                   >
-                    attach memories, letters, or voice recordings
+                    Attach memories, letters, or voice recordings
                   </button>
                 )}
 
@@ -798,10 +793,9 @@ export function LifeEvents() {
                     role="alert"
                     style={{
                       margin: 0,
-                      fontFamily: 'var(--mono)',
-                      fontSize: 11,
-                      color: 'var(--warm)',
-                      letterSpacing: '0.06em',
+                      fontFamily: 'var(--serif)',
+                      fontSize: 15,
+                      color: 'var(--bone)',
                     }}
                   >
                     {error}
@@ -814,7 +808,7 @@ export function LifeEvents() {
                   className="hl-btn"
                   style={{ width: '100%' }}
                 >
-                  {createMutation.isPending ? 'creating…' : 'create life event'}
+                  {createMutation.isPending ? 'Creating…' : 'Create life event'}
                 </button>
               </div>
             )}
@@ -852,7 +846,7 @@ export function LifeEvents() {
 
             {memories.length > 0 && (
               <div style={{ marginBottom: 20 }}>
-                <p className="hl-eyebrow" style={{ marginBottom: 10, fontSize: 9 }}>
+                <p className="hl-eyebrow" style={{ marginBottom: 10, fontSize: 15 }}>
                   Memories ({memories.length})
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 4, maxHeight: 140, overflowY: 'auto' }}>
@@ -863,7 +857,7 @@ export function LifeEvents() {
                         disabled={selectedContent.some(c => c.id === m.id)}
                         style={{
                           background: 'none', border: 0, padding: '6px 0', cursor: 'pointer', width: '100%',
-                          textAlign: 'left', fontFamily: 'var(--serif)', fontSize: 14,
+                          textAlign: 'left', fontFamily: 'var(--serif)', fontSize: 16,
                           color: 'var(--bone-dim)', opacity: selectedContent.some(c => c.id === m.id) ? 0.4 : 1,
                         }}
                       >
@@ -877,7 +871,7 @@ export function LifeEvents() {
 
             {letters.length > 0 && (
               <div style={{ marginBottom: 20 }}>
-                <p className="hl-eyebrow" style={{ marginBottom: 10, fontSize: 9 }}>
+                <p className="hl-eyebrow" style={{ marginBottom: 10, fontSize: 15 }}>
                   Letters ({letters.length})
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 4, maxHeight: 140, overflowY: 'auto' }}>
@@ -888,7 +882,7 @@ export function LifeEvents() {
                         disabled={selectedContent.some(c => c.id === l.id)}
                         style={{
                           background: 'none', border: 0, padding: '6px 0', cursor: 'pointer', width: '100%',
-                          textAlign: 'left', fontFamily: 'var(--serif)', fontSize: 14,
+                          textAlign: 'left', fontFamily: 'var(--serif)', fontSize: 16,
                           color: 'var(--bone-dim)', opacity: selectedContent.some(c => c.id === l.id) ? 0.4 : 1,
                         }}
                       >
@@ -902,7 +896,7 @@ export function LifeEvents() {
 
             {voiceRecordings.length > 0 && (
               <div style={{ marginBottom: 20 }}>
-                <p className="hl-eyebrow" style={{ marginBottom: 10, fontSize: 9 }}>
+                <p className="hl-eyebrow" style={{ marginBottom: 10, fontSize: 15 }}>
                   Voice ({voiceRecordings.length})
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 4, maxHeight: 140, overflowY: 'auto' }}>
@@ -913,7 +907,7 @@ export function LifeEvents() {
                         disabled={selectedContent.some(c => c.id === v.id)}
                         style={{
                           background: 'none', border: 0, padding: '6px 0', cursor: 'pointer', width: '100%',
-                          textAlign: 'left', fontFamily: 'var(--serif)', fontSize: 14,
+                          textAlign: 'left', fontFamily: 'var(--serif)', fontSize: 16,
                           color: 'var(--bone-dim)', opacity: selectedContent.some(c => c.id === v.id) ? 0.4 : 1,
                         }}
                       >
@@ -927,7 +921,7 @@ export function LifeEvents() {
 
             {memories.length === 0 && letters.length === 0 && voiceRecordings.length === 0 && (
               <div style={{ textAlign: 'center', padding: '24px 0' }}>
-                <p className="hl-serif" style={{ fontSize: 14, color: 'var(--bone-faint)', margin: '0 0 16px' }}>
+                <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '0 0 16px' }}>
                   No content yet. Add some first:
                 </p>
                 <div style={{ display: 'grid', gap: 8 }}>
@@ -944,22 +938,19 @@ export function LifeEvents() {
                         padding: '10px 2px',
                         border: '1px solid var(--rule)',
                         textDecoration: 'none',
-                        fontFamily: 'var(--mono)',
-                        fontSize: 10,
-                        letterSpacing: '0.12em',
-                        textTransform: 'uppercase',
+                        fontFamily: 'var(--serif)',
+                        fontSize: 15,
                         color: 'var(--bone-dim)',
                       }}
                     >
-                      {label} →
-                    </Link>
+                      {label}</Link>
                   ))}
                 </div>
               </div>
             )}
 
             <button onClick={() => setShowContentPicker(false)} className="hl-btn" style={{ width: '100%', marginTop: 16 }}>
-              done
+              Done
             </button>
           </div>
         </div>

@@ -118,16 +118,14 @@ export function QandA() {
           {/* ── warm mono eyebrow ── */}
           <div
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--copper-label)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               marginTop: 8,
               marginBottom: 22,
             }}
           >
-            ask the deep
+            Ask the deep
           </div>
 
           {/* ── the asked question, as a giant serif prompt ── */}
@@ -153,15 +151,13 @@ export function QandA() {
               <div>
                 <div
                   style={{
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: 'var(--bone-faint)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                     margin: '0 0 6px',
                   }}
                 >
-                  or ask
+                  Or ask
                 </div>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                   {SUGGESTIONS.map((s) => (
@@ -178,7 +174,6 @@ export function QandA() {
                           padding: '14px 0',
                           color: 'var(--bone-dim)',
                           fontFamily: 'var(--serif)',
-                          fontStyle: 'italic',
                           fontSize: 18,
                           lineHeight: 1.5,
                           cursor: 'pointer',
@@ -199,7 +194,7 @@ export function QandA() {
             {/* asking: ProgressHair thinking state */}
             {state.phase === 'asking' && (
               <div style={{ marginTop: 8 }}>
-                <ProgressHair label="listening…" />
+                <ProgressHair label="Listening…" />
               </div>
             )}
 
@@ -207,14 +202,13 @@ export function QandA() {
             {state.phase === 'error' && (
               <p
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 12,
-                  letterSpacing: '0.04em',
-                  color: 'var(--warm)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   lineHeight: 1.7,
                   margin: 0,
                   paddingLeft: 18,
-                  borderLeft: '1px solid var(--warm)',
+                  borderLeft: '1px solid var(--bone-dim)',
                 }}
               >
                 The Deep could not be reached. Ask the question again.
@@ -240,7 +234,7 @@ export function QandA() {
                       fontFamily: 'var(--serif)',
                       fontSize: 'clamp(18px, 2.8vw, 21px)',
                       margin: 0,
-                      color: 'var(--text-warm)',
+                      color: 'var(--bone-dim)',
                       lineHeight: 1.75,
                       fontWeight: 400,
                     }}
@@ -248,7 +242,7 @@ export function QandA() {
                     {state.sources.length > 0 ? (
                       <>
                         The Deep holds{' '}
-                        <span style={{ color: 'var(--warm)' }}>
+                        <span style={{ color: 'var(--bone)' }}>
                           {state.sources.length}{' '}
                           {state.sources.length === 1 ? 'memory' : 'memories'}
                         </span>{' '}
@@ -286,15 +280,13 @@ export function QandA() {
               htmlFor="qa-ask"
               style={{
                 display: 'block',
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--copper-label)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
                 margin: '0 0 10px',
               }}
             >
-              ask anything
+              Ask anything
             </label>
 
             <input
@@ -326,11 +318,9 @@ export function QandA() {
                 type="submit"
                 disabled={!canAsk}
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  textDecoration: 'underline', fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   background: 'transparent',
                   border: 0,
                   padding: '14px 0', minHeight: 44,
@@ -340,22 +330,19 @@ export function QandA() {
                   transition: `opacity 180ms ${EASE}, color 180ms ${EASE}`,
                 }}
               >
-                ask →
-              </button>
+                Ask</button>
 
               <button
                 type="button"
                 onClick={shuffle}
                 style={{
-                  marginLeft: 'auto',
+                  textDecoration: 'underline', marginLeft: 'auto',
                   background: 'transparent',
                   border: 0,
                   cursor: 'pointer',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   padding: '6px 0',
                   whiteSpace: 'nowrap',
                   transition: `color 180ms ${EASE}`,
@@ -363,7 +350,7 @@ export function QandA() {
                 onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--warm)')}
                 onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--bone-faint)')}
               >
-                shuffle
+                Shuffle
               </button>
             </div>
           </form>
@@ -396,10 +383,8 @@ function Citation({ source }: { source: SourceEntry }) {
           alignItems: 'baseline',
           gap: 8,
           fontFamily: 'var(--serif)',
-          fontStyle: 'italic',
-          fontSize: 13,
-          letterSpacing: '0.04em',
-          color: 'var(--muted-2)',
+          fontSize: 16,
+          color: 'var(--bone-dim)',
           textDecoration: 'none',
           maxWidth: '100%',
         }}
@@ -414,7 +399,7 @@ function Citation({ source }: { source: SourceEntry }) {
           />
         )}
         <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          — from <span style={{ fontStyle: 'italic' }}>{source.title ?? snippet ?? 'an untitled entry'}</span>
+          — from <span style={{ }}>{source.title ?? snippet ?? 'an untitled entry'}</span>
           {source.createdAt ? `, ${formatYear(source.createdAt)}` : ''}
         </span>
       </Link>

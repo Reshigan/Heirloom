@@ -25,7 +25,7 @@ interface RecipientPickerProps {
   label?: string;
 }
 
-const MONO = 'var(--mono)';
+const LABEL = 'var(--serif)';
 
 /**
  * RecipientPicker — autocomplete over existing friends & family, with the
@@ -142,10 +142,8 @@ export function RecipientPicker({
       {label && (
         <div
           style={{
-            fontFamily: MONO,
-            fontSize: 11.5,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
+            fontFamily: LABEL,
+            fontSize: 15,
             color: 'var(--bone-dim)',
             marginBottom: 6,
           }}
@@ -184,9 +182,8 @@ export function RecipientPicker({
           borderBottom: `1px solid ${focused === 'name' ? 'var(--warm)' : 'var(--rule)'}`,
           color: 'var(--bone)',
           caretColor: 'var(--warm)',
-          fontFamily: MONO,
-          fontSize: 14,
-          letterSpacing: '0.04em',
+          fontFamily: LABEL,
+          fontSize: 16,
           padding: '6px 0 4px',
           outline: 'none',
         }}
@@ -234,8 +231,8 @@ export function RecipientPicker({
                 borderLeft: `3px solid ${dyeColor(m.id, m.dye)}`,
                 padding: '11px 12px 11px 9px',
                 cursor: 'pointer',
-                fontFamily: MONO,
-                fontSize: 13.5,
+                fontFamily: LABEL,
+                fontSize: 16,
                 color: dyeTextColor(m.id, m.dye),
                 borderBottom: '1px solid var(--rule)',
               }}
@@ -245,13 +242,11 @@ export function RecipientPicker({
                 <span
                   style={{
                     marginLeft: 8,
-                    fontSize: 10,
-                    color: 'var(--bone-faint)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.16em',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                   }}
                 >
-                  {m.pending ? 'invited' : m.relationship}
+                  {m.pending ? 'Invited' : m.relationship}
                 </span>
               )}
             </button>
@@ -268,17 +263,15 @@ export function RecipientPicker({
               inputRef.current?.focus();
             }}
             style={{
-              display: 'block',
+              textDecoration: 'underline', display: 'block',
               width: '100%',
               textAlign: 'left',
               background: 'transparent',
               border: 0,
               padding: '11px 12px',
               cursor: 'pointer',
-              fontFamily: MONO,
-              fontSize: 11,
-              letterSpacing: '0.16em',
-              textTransform: 'uppercase',
+              fontFamily: LABEL,
+              fontSize: 15,
               color: 'var(--bone-dim)',
             }}
           >
@@ -297,14 +290,12 @@ export function RecipientPicker({
         >
           <div
             style={{
-              fontFamily: MONO,
-              fontSize: 10,
-              letterSpacing: '0.16em',
-              textTransform: 'uppercase',
-              color: 'var(--bone-faint)',
+              fontFamily: LABEL,
+              fontSize: 15,
+              color: 'var(--bone-dim)',
             }}
           >
-            add "{name.trim()}" — so a letter can reach them
+            Add "{name.trim()}" — so a letter can reach them
           </div>
           <input
             value={rel}
@@ -318,7 +309,7 @@ export function RecipientPicker({
                 add(rel, email);
               }
             }}
-            placeholder="relationship — grandmother · sister · son"
+            placeholder="Relationship — grandmother · sister · son"
             style={{
               width: '100%',
               boxSizing: 'border-box',
@@ -327,9 +318,8 @@ export function RecipientPicker({
               borderBottom: `1px solid ${focused === 'rel' ? 'var(--warm)' : 'var(--rule)'}`,
               color: 'var(--bone)',
               caretColor: 'var(--warm)',
-              fontFamily: MONO,
-              fontSize: 13,
-              letterSpacing: '0.04em',
+              fontFamily: LABEL,
+              fontSize: 16,
               padding: '5px 0 4px',
               outline: 'none',
             }}
@@ -357,9 +347,8 @@ export function RecipientPicker({
                 borderBottom: `1px solid ${focused === 'email' ? 'var(--warm)' : 'var(--rule)'}`,
                 color: 'var(--bone)',
                 caretColor: 'var(--warm)',
-                fontFamily: MONO,
-                fontSize: 13,
-                letterSpacing: '0.04em',
+                fontFamily: LABEL,
+                fontSize: 16,
                 padding: '5px 0 4px',
                 outline: 'none',
               }}
@@ -369,18 +358,16 @@ export function RecipientPicker({
               disabled={creating || !rel.trim()}
               onClick={() => add(rel, email)}
               style={{
-                background: 'none',
+                textDecoration: 'underline', background: 'none',
                 border: 0,
                 cursor: creating || !rel.trim() ? 'default' : 'pointer',
                 padding: 0,
-                fontFamily: MONO,
-                fontSize: 10,
-                letterSpacing: '0.16em',
-                textTransform: 'uppercase',
-                color: rel.trim() ? 'var(--warm)' : 'var(--bone-faint)',
+                fontFamily: LABEL,
+                fontSize: 15,
+                color: rel.trim() ? 'var(--bone)' : 'var(--bone-dim)',
               }}
             >
-              {creating ? 'weaving…' : 'add'}
+              {creating ? 'Weaving…' : 'Add'}
             </button>
           </div>
         </div>
@@ -392,10 +379,9 @@ export function RecipientPicker({
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            fontFamily: MONO,
-            fontSize: 11,
-            letterSpacing: '0.06em',
-            color: 'var(--bone-faint)',
+            fontFamily: LABEL,
+            fontSize: 15,
+            color: 'var(--bone-dim)',
           }}
         >
           <span
@@ -409,7 +395,7 @@ export function RecipientPicker({
           />
           <span>
             already woven into your bloodline ·{' '}
-            <span style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', color: dyeTextColor(selected.id, selected.dye) }}>
+            <span style={{ fontFamily: 'var(--serif)', color: dyeTextColor(selected.id, selected.dye) }}>
               {selected.name}
             </span>
           </span>

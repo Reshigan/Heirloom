@@ -88,20 +88,18 @@ export function MemoryMap() {
     <Link
       to="/loom/index"
       style={{
-        fontFamily: 'var(--mono)',
-        fontSize: 10,
-        letterSpacing: '0.16em',
-        color: 'var(--bone-faint)',
-        textDecoration: 'none',
-        textTransform: 'uppercase',
+        fontFamily: 'var(--serif)',
+        fontSize: 15,
+        color: 'var(--bone-dim)',
+        textDecoration: 'underline',
       }}
     >
-      ← heirloom
+      Heirloom
     </Link>
   );
 
   return (
-    <ClothShell topbarLeft={backLink} topbarCenter="places">
+    <ClothShell topbarLeft={backLink} topbarCenter="Places">
       {/* content wrapper */}
       <div
         style={{
@@ -112,33 +110,31 @@ export function MemoryMap() {
       >
         {/* The hero — mono eyebrow over a Fraunces display H1, centred over the
             map field like the sibling ledgers. The standing phrase in both states. */}
-        <CosmicHeader eyebrow="WHERE IT HAPPENED" title="The places it happened." align="center" />
+        <CosmicHeader title="The places it happened." align="center" />
 
         {/* Interaction hint — quietest mono. Names only the one real interaction:
             the warm dots are tappable; there is no drag/pan affordance. */}
         <div
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 9,
-            letterSpacing: '0.26em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             textAlign: 'center',
             margin: '0 0 56px',
           }}
         >
-          {'TAP A PLACE'}
+          {'Tap a place'}
         </div>
 
         {isError && (
-          <p role="alert" style={{ color: 'var(--warm)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', margin: '0 0 24px' }}>
-            could not load places
+          <p role="alert" style={{ color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 15, margin: '0 0 24px' }}>
+            Could not load places
           </p>
         )}
 
         {isLoading ? (
           <div style={{ padding: '64px 0', display: 'flex', justifyContent: 'center' }}>
-            <ProgressHair label="loading…" width={200} />
+            <ProgressHair label="Loading…" width={200} />
           </div>
         ) : !memories.length ? (
           /* Empty state — centered serif-italic line + a quiet prompt */
@@ -153,7 +149,6 @@ export function MemoryMap() {
               style={{
                 fontSize: 22,
                 fontWeight: 300,
-                fontStyle: 'italic',
                 color: 'var(--bone-dim)',
                 margin: '0 0 14px',
               }}
@@ -163,8 +158,7 @@ export function MemoryMap() {
             <p
               className="hl-serif"
               style={{
-                fontSize: 15,
-                fontStyle: 'italic',
+                fontSize: 16,
                 color: 'var(--bone-dim)',
                 margin: '0 auto 28px',
                 maxWidth: 420,
@@ -177,20 +171,17 @@ export function MemoryMap() {
               type="button"
               onClick={() => navigate('/loom/index')}
               style={{
-                background: 'transparent',
+                textDecoration: 'underline', background: 'transparent',
                 border: 0,
                 padding: '12px 0',
                 minHeight: 44,
                 cursor: 'pointer',
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.22em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
               }}
             >
-              Add a memory →
-            </button>
+              Add a memory</button>
           </div>
         ) : (
           <>
@@ -260,7 +251,7 @@ export function MemoryMap() {
                         height: active ? 4 : 3,
                         borderRadius: 0,
                         background: 'var(--bone-faint)',
-                        border: active ? '1px solid var(--warm)' : '1px solid var(--rule)',
+                        border: active ? '1px solid var(--bone-dim)' : '1px solid var(--rule)',
                         transition: 'width 360ms var(--ease), height 360ms var(--ease), border-color 360ms var(--ease)',
                       }}
                     />
@@ -283,19 +274,19 @@ export function MemoryMap() {
               >
                 <span
                   className="hl-mono"
-                  style={{ fontSize: 9, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}
+                  style={{ fontSize: 15, color: 'var(--bone-dim)' }}
                 >
                   {minYear}
                 </span>
                 <span
                   className="hl-mono"
-                  style={{ fontSize: 9, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}
+                  style={{ fontSize: 15, color: 'var(--bone-dim)' }}
                 >
-                  the years
+                  The years
                 </span>
                 <span
                   className="hl-mono"
-                  style={{ fontSize: 9, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}
+                  style={{ fontSize: 15, color: 'var(--bone-dim)' }}
                 >
                   {maxYear}
                 </span>
@@ -314,17 +305,15 @@ export function MemoryMap() {
                     onClick={() => setFilter(f)}
                     aria-pressed={filter === f}
                     style={{
-                      background: 'transparent',
+                      textDecoration: 'underline', background: 'transparent',
                       border: 0,
                       borderRadius: 0,
                       padding: '4px 0',
                       minHeight: 44,
                       cursor: 'pointer',
-                      fontFamily: 'var(--mono)',
-                      fontSize: 9,
-                      letterSpacing: '0.18em',
-                      textTransform: 'uppercase',
-                      color: filter === f ? 'var(--warm)' : 'var(--bone-faint)',
+                      fontFamily: 'var(--serif)',
+                      fontSize: 15,
+                      color: filter === f ? 'var(--bone)' : 'var(--bone-dim)',
                       transition: 'color 180ms var(--ease)',
                     }}
                   >
@@ -362,15 +351,13 @@ export function MemoryMap() {
                 marginTop: 24,
                 paddingTop: 10,
                 borderTop: '1px solid var(--hairline)',
-                fontFamily: 'var(--mono)',
-                fontSize: 9,
-                letterSpacing: '0.22em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 textAlign: 'center',
               }}
             >
-              {`${locations.length} ${locations.length === 1 ? 'PLACE' : 'PLACES'} · ${mapDots.length} ${mapDots.length === 1 ? 'MEMORY' : 'MEMORIES'} MAPPED`}
+              {`${locations.length} ${locations.length === 1 ? 'place' : 'places'} · ${mapDots.length} ${mapDots.length === 1 ? 'memory' : 'memories'} MAPPED`}
             </div>
 
             {/* Detail sidebar (selected memory) — preserved from v1 */}
@@ -393,17 +380,15 @@ export function MemoryMap() {
                   <span
                     className="hl-mono"
                     style={{
-                      fontSize: 9,
-                      letterSpacing: '0.2em',
-                      textTransform: 'uppercase',
-                      color: 'var(--warm)',
+                      fontSize: 15,
+                      color: 'var(--bone)',
                     }}
                   >
                     {typeLabels[selectedMemory.type] || 'Memory'}
                   </span>
                   <span
                     className="hl-mono"
-                    style={{ fontSize: 9, color: 'var(--bone-faint)', letterSpacing: '0.04em' }}
+                    style={{ fontSize: 15, color: 'var(--bone-dim)' }}
                   >
                     {new Date(selectedMemory.created_at).toLocaleDateString()}
                   </span>
@@ -416,7 +401,7 @@ export function MemoryMap() {
                 </p>
                 <p
                   className="hl-mono"
-                  style={{ fontSize: 10, color: 'var(--bone-dim)', margin: 0, letterSpacing: '0.06em' }}
+                  style={{ fontSize: 15, color: 'var(--bone-dim)', margin: 0 }}
                 >
                   {selectedMemory.location_name}
                 </p>
@@ -424,21 +409,19 @@ export function MemoryMap() {
                   type="button"
                   onClick={() => setSelectedMemory(null)}
                   style={{
-                    marginTop: 16,
+                    textDecoration: 'underline', marginTop: 16,
                     background: 'transparent',
                     border: 0,
                     padding: '12px 0',
                     minWidth: 44,
                     minHeight: 44,
                     cursor: 'pointer',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10,
-                    letterSpacing: '0.14em',
-                    color: 'var(--bone-faint)',
-                    textTransform: 'uppercase',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                   }}
                 >
-                  close
+                  Close
                 </button>
               </div>
             )}

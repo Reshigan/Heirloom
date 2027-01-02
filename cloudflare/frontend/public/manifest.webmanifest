@@ -80,32 +80,25 @@
   ],
   "screenshots": [
     {
-      "src": "/screenshot-wide.png",
-      "sizes": "1376x768",
+      "src": "/screenshot-wide.png?v=20270102",
+      "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "The Deep — your family's kept water"
+      "label": "Ask someone you love one question"
     },
     {
-      "src": "/screenshot-composer.png",
-      "sizes": "1376x768",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Lower in a voice — write or speak today"
-    },
-    {
-      "src": "/screenshot-tree.png",
-      "sizes": "1376x768",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "The Bloodline — generations held at depth"
-    },
-    {
-      "src": "/screenshot-narrow.png",
-      "sizes": "768x1376",
+      "src": "/screenshot-narrow.png?v=20270102",
+      "sizes": "780x1688",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "The Deep — your family's kept water"
+      "label": "Ask someone you love one question"
+    },
+    {
+      "src": "/screenshot-book.png?v=20270102",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Keep the answers in a book"
     }
   ]
 }

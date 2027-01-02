@@ -111,7 +111,7 @@ export function DeepIntro({ onDone }: { onDone: () => void }) {
           <span key={i} style={{
             fontFamily: 'var(--serif-display)', fontWeight: 340,
             fontSize: 'clamp(28px, 6vw, 44px)', color: 'var(--bone)',
-            letterSpacing: '0.14em', textTransform: 'uppercase',
+            
             display: 'inline-block', transformOrigin: '50% 100%',
             opacity: 0,
             animation: `hl-intro-letter 700ms ${EASE} ${i * 55 + rand.jitter}ms both`,

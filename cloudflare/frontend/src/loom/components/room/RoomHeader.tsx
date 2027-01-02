@@ -21,10 +21,8 @@ export function RoomHeader({ eyebrow, title, lede, warmEyebrow, className }: Roo
         <span
           className="hl-mono"
           style={{
-            fontSize: 10,
-            letterSpacing: '0.24em',
-            textTransform: 'uppercase',
-            color: warmEyebrow ? 'var(--warm)' : 'var(--bone-faint)',
+            fontSize: 15,
+            color: warmEyebrow ? 'var(--bone)' : 'var(--bone-dim)',
           }}
         >
           {eyebrow}

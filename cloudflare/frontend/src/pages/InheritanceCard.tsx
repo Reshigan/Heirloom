@@ -37,7 +37,7 @@ export function InheritanceCard() {
 
   if (isLoading) {
     return (
-      <ClothShell topbarLeft={topbar} topbarCenter="inheritance">
+      <ClothShell topbarLeft={topbar} topbarCenter="Inheritance">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
           <ProgressHair width={120} />
         </div>
@@ -47,10 +47,10 @@ export function InheritanceCard() {
 
   if (isError) {
     return (
-      <ClothShell topbarLeft={topbar} topbarCenter="inheritance">
+      <ClothShell topbarLeft={topbar} topbarCenter="Inheritance">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-          <p role="alert" style={{ fontFamily: 'var(--mono)', fontSize: 13, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--copper-label)', margin: 0 }}>
-            this inheritance link is invalid or has expired
+          <p role="alert" style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)', margin: 0 }}>
+            This inheritance link is invalid or has expired
           </p>
         </div>
       </ClothShell>
@@ -58,7 +58,7 @@ export function InheritanceCard() {
   }
 
   return (
-    <ClothShell topbarLeft={topbar} topbarCenter="inheritance">
+    <ClothShell topbarLeft={topbar} topbarCenter="Inheritance">
       <div
         style={{
           position: 'relative',
@@ -85,11 +85,9 @@ export function InheritanceCard() {
           {/* Mono warm subline eyebrow */}
           <div
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--copper-label)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               marginBottom: 20,
             }}
           >
@@ -117,11 +115,9 @@ export function InheritanceCard() {
           {data?.recipientName && (
             <div
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--muted-2)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
                 marginBottom: 56,
               }}
             >
@@ -148,14 +144,12 @@ export function InheritanceCard() {
                 type="button"
                 onClick={() => setUnlocked(true)}
                 style={{
-                  background: 'none',
+                  textDecoration: 'underline', background: 'none',
                   border: 'none',
                   padding: 0,
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--copper-label)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -163,7 +157,7 @@ export function InheritanceCard() {
                   minHeight: 44,
                 }}
               >
-                open the thread
+                Open the thread
               </button>
             </div>
           ) : (
@@ -188,20 +182,17 @@ export function InheritanceCard() {
               <Link
                 to={`/signup?inheritToken=${data?.sessionToken}&source=inheritance`}
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--copper-label)',
-                  textDecoration: 'none',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
+                  textDecoration: 'underline',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
                   minHeight: 44,
                 }}
               >
-                JOIN THE THREAD →
-              </Link>
+                Join the thread</Link>
             </div>
           )}
         </div>

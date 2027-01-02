@@ -26,10 +26,9 @@ export function ProgressHair({ label, width, className }: ProgressHairProps) {
       {label ? (
         <span
           style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.08em',
-            color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
           }}
         >
           {label}

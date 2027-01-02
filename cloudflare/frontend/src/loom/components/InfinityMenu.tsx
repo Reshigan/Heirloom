@@ -70,11 +70,11 @@ export function InfinityMenu({ glyph }: { glyph?: string } = {}) {
         onClick={() => setOpen((o) => !o)}
         className="loom-serif"
         style={{
-          background: 'none', border: 0, padding: 0, cursor: 'pointer',
+          textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer',
           minWidth: 44, minHeight: 44,
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           fontFamily: 'var(--serif)', fontSize: 16, lineHeight: 1,
-          color: open ? 'var(--warm)' : 'var(--bone-dim)',
+          color: open ? 'var(--bone)' : 'var(--bone-dim)',
           transition: `color 180ms ${EASE}`,
         }}
       >
@@ -113,8 +113,8 @@ export function InfinityMenu({ glyph }: { glyph?: string } = {}) {
               <span
                 className="loom-mono"
                 style={{
-                  display: 'block', fontFamily: 'var(--mono)', fontSize: 11,
-                  letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--bone)',
+                  display: 'block', fontFamily: 'var(--serif)', fontSize: 15,
+                  color: 'var(--bone)',
                   marginBottom: 3,
                 }}
               >
@@ -122,8 +122,8 @@ export function InfinityMenu({ glyph }: { glyph?: string } = {}) {
               </span>
               <span
                 style={{
-                  display: 'block', fontFamily: 'var(--serif)', fontStyle: 'italic',
-                  fontSize: 12, color: 'var(--bone-dim)',
+                  display: 'block', fontFamily: 'var(--serif)', 
+                  fontSize: 15, color: 'var(--bone-dim)',
                 }}
               >
                 {it.hint}

@@ -3,56 +3,25 @@ import type { Dye } from '../dye';
 import { dyeVar } from '../dye';
 
 /**
- * The Illuminated Ledger — the canonical page language (Higgsfield concept "B").
- *
- * Every screen reads as a page of the family's ledger: a giant Fraunces
- * headline holds the top, then hairline-ruled entry rows fall beneath it —
- * the entry's title set in serif on the left, its year and the hand that wrote
- * it set in mono on the right, the author tinted by their dye. The gold ∞ rests
- * at the foot of the page. One warm colour, type as the hero, 60–70% air.
- *
- * These five exports are imported across the app, so evolving them upgrades
- * every consuming page at once — there is no parallel component set.
+ * The shared pieces of the older archive's pages: a heading, a ruled row and a
+ * group label. Changing one here changes every page that uses it.
  */
 
-/**
- * The ledger headline — a large, left-set Fraunces display with a mono
- * eyebrow above it. This is the "Start your family's thousand-year thread."
- * treatment from the concept; `align="center"` keeps the ceremony surfaces
- * (onboarding, unlock) centred.
- */
+/** The page's heading, with a sentence under it. */
 export function CosmicHeader({
   eyebrow,
   title,
   sub,
   align = 'left',
 }: {
-  eyebrow?: string;
+  /** A short fact about the page, such as a count. It sits under the heading. */
+  eyebrow?: ReactNode;
   title: ReactNode;
   sub?: ReactNode;
   align?: 'center' | 'left';
 }) {
-  // First Light grammar: a plain-string title breathes in two tones — the
-  // opening words carry full cream, the rest recede. ReactNode titles pass
-  // through untouched so bespoke headers keep their own composition.
-  let shown: ReactNode = title;
-  if (typeof title === 'string') {
-    const w = title.split(' ');
-    const cut = Math.min(3, Math.max(1, Math.floor(w.length / 3)));
-    shown = (
-      <>
-        <span className="hl-lit">{w.slice(0, cut).join(' ')}</span>{' '}
-        <span style={{ color: 'var(--bone-dim)' }}>{w.slice(cut).join(' ')}</span>
-      </>
-    );
-  }
   return (
     <header style={{ textAlign: align, marginBottom: 48 }}>
-      {eyebrow && (
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.32em', textTransform: 'uppercase', color: 'var(--warm)', marginBottom: 20 }}>
-          {eyebrow}
-        </div>
-      )}
       <h1
         style={{
           fontFamily: 'var(--serif-display)',
@@ -61,19 +30,20 @@ export function CosmicHeader({
           letterSpacing: '-0.014em',
           color: 'var(--bone)',
           margin: 0,
-          fontWeight: 340,
+          fontWeight: 400,
           // Width in the h1's own em so it scales with the type — a header-level
           // em constraint computed against 16px and wrapped one word per line.
           maxWidth: align === 'center' ? undefined : '11em',
         }}
       >
-        {shown}
+        {title}
       </h1>
       {sub && (
-        <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300, fontSize: 17, lineHeight: 1.55, color: 'var(--bone-dim)', margin: '20px 0 0', maxWidth: '30em' }}>
+        <p style={{ fontFamily: 'var(--serif)', fontSize: 17, lineHeight: 1.55, color: 'var(--bone-dim)', margin: '20px 0 0', maxWidth: '30em' }}>
           {sub}
         </p>
       )}
+      {eyebrow && <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', margin: '12px 0 0' }}>{eyebrow}</p>}
     </header>
   );
 }
@@ -190,23 +160,15 @@ export function EntryRow({
 
   const inner = (
     <>
-      {/* The mote: an entry is a point of dye-light on the water, not a ruled
-          ledger line. The glow leads; the author hangs beneath the title. */}
-      {dye && (
-        <span aria-hidden style={{
-          width: 9, height: 9, borderRadius: '50%', flex: 'none',
-          alignSelf: 'flex-start', marginTop: 8,
-          background: tint,
-          boxShadow: `0 0 14px color-mix(in srgb, ${tint} 55%, transparent)`,
-        }} />
-      )}
+      {/* The person's colour: the 3px stripe used beside a name everywhere. */}
+      {dye && <span aria-hidden style={{ width: 3, alignSelf: 'stretch', flex: 'none', background: tint }} />}
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ fontFamily: fontFor(titleFont), fontStyle: italic ? 'italic' : 'normal', fontWeight: 400, fontSize: titleFont === 'display' ? Math.max(titleSize, 24) : titleSize + 1, lineHeight: 1.3, color: titleColor, display: 'block' }}>
           {title}
         </span>
-        {sub && <span style={{ fontFamily: fontFor(subFont), fontStyle: subItalic ? 'italic' : 'normal', fontSize: 13.5, color: subColor, display: 'block', marginTop: 5, lineHeight: 1.5 }}>{sub}</span>}
+        {sub && <span style={{ fontFamily: fontFor(subFont), fontStyle: subItalic ? 'italic' : 'normal', fontSize: 16, color: subColor, display: 'block', marginTop: 5, lineHeight: 1.5 }}>{sub}</span>}
         {author != null && (
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 9.5, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)', display: 'block', marginTop: 6 }}>
+          <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', display: 'block', marginTop: 6 }}>
             {author}
           </span>
         )}
@@ -214,11 +176,11 @@ export function EntryRow({
 
       {hasLedgerMeta ? (
         year != null && (
-          <span style={{ whiteSpace: 'nowrap', fontFamily: 'var(--mono)', fontSize: 10.5, letterSpacing: '0.14em', color: dateColor, flex: '0 0 auto' }}>{year}</span>
+          <span style={{ whiteSpace: 'nowrap', fontFamily: 'var(--serif)', fontSize: 15, color: dateColor, flex: '0 0 auto' }}>{year}</span>
         )
       ) : (
         meta != null && (
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.12em', color: dateColor, whiteSpace: 'nowrap', flex: '0 0 auto' }}>{meta}</span>
+          <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: dateColor, whiteSpace: 'nowrap', flex: '0 0 auto' }}>{meta}</span>
         )
       )}
     </>
@@ -235,11 +197,9 @@ export function EntryRow({
   );
 }
 
-/** Uppercase mono group label (MEMORIES / LETTERS / VOICES). The design mutes
- *  these dividers to a quiet grey-brown; pass tone="copper" for the rare label
- *  the design keeps in dimmed copper. */
-export function SectionLabel({ children, tone = 'muted' }: { children: ReactNode; tone?: 'muted' | 'copper' }) {
-  return <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.3em', textTransform: 'uppercase', color: tone === 'copper' ? 'var(--copper-label)' : 'var(--muted-4)', margin: '34px 0 8px' }}>{children}</div>;
+/** A group's label. */
+export function SectionLabel({ children }: { children: ReactNode; tone?: 'muted' | 'copper' }) {
+  return <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', margin: '34px 0 8px' }}>{children}</div>;
 }
 
 /** A closed ring on the surface — the small water-native "sealed" signal.
@@ -249,10 +209,10 @@ export function SectionLabel({ children, tone = 'muted' }: { children: ReactNode
 export function SurfaceRing({ size = 13 }: { size?: number }) {
   return (
     <svg aria-hidden viewBox="0 0 14 14" width={size} height={size} style={{ flex: 'none', verticalAlign: 'baseline' }}>
-      <path fill="var(--warm)" fillOpacity="0.8" fillRule="evenodd" d="
+      <path fill="var(--bone-dim)" fillOpacity="0.8" fillRule="evenodd" d="
         M7 1.4 a5.6 5.6 0 1 0 0.01 0 Z
         M7.35 2.5 a4.55 4.55 0 1 1 -0.01 0 Z" />
-      <circle cx="7" cy="7" r="1.5" fill="var(--warm)" />
+      <circle cx="7" cy="7" r="1.5" fill="var(--bone-dim)" />
     </svg>
   );
 }

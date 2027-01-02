@@ -115,7 +115,7 @@ export function LetterOpeningCeremony({
               fontFamily: 'var(--serif)',
               fontSize: 'clamp(76px, 12vw, 108px)',
               lineHeight: 1,
-              color: 'var(--warm-bright)',
+              color: 'var(--bone)',
               animation: 'hl-breathe 1400ms var(--ease) both',
             }}
           >
@@ -135,15 +135,13 @@ export function LetterOpeningCeremony({
           <p
             className="hl-mono"
             style={{
-              fontSize: 11,
-              letterSpacing: '0.32em',
-              textTransform: 'uppercase',
-              color: 'var(--bone-faint)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               margin: 0,
               animation: 'hl-rise 720ms var(--ease) 180ms both',
             }}
           >
-            a letter from {from}
+            A letter from {from}
           </p>
           {letter.milestoneLabel && (
             <p
@@ -151,7 +149,6 @@ export function LetterOpeningCeremony({
               style={{
                 fontSize: 'clamp(20px, 4vw, 30px)',
                 fontWeight: 300,
-                fontStyle: 'italic',
                 color: 'var(--bone)',
                 marginTop: 18,
                 textAlign: 'center',
@@ -169,19 +166,19 @@ export function LetterOpeningCeremony({
           <p
             className="hl-mono"
             style={{
-              fontSize: 10, letterSpacing: '0.28em', textTransform: 'uppercase',
-              color: 'var(--warm)', margin: '0 0 24px',
+              fontSize: 15, 
+              color: 'var(--bone)', margin: '0 0 24px',
               animation: 'hl-rise 720ms var(--ease) 200ms both',
             }}
           >
-            a letter from {from}
+            A letter from {from}
           </p>
 
           {letter.salutation && (
             <p
               className="hl-serif"
               style={{
-                fontSize: 'clamp(20px, 3.5vw, 26px)', fontWeight: 300, fontStyle: 'italic',
+                fontSize: 'clamp(20px, 3.5vw, 26px)', fontWeight: 300, 
                 color: 'var(--bone)', margin: '0 0 24px', lineHeight: 1.3,
                 animation: 'hl-rise 720ms var(--ease) 380ms both',
               }}
@@ -220,7 +217,7 @@ export function LetterOpeningCeremony({
               animation: 'hl-rise 720ms var(--ease) 920ms both',
             }}
           >
-            <span className="hl-mono" style={{ fontSize: 9.5, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>
+            <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
               <SurfaceRing size={11} />&nbsp; now settled into your Deep &nbsp;·&nbsp; {dateStr}
             </span>
             <button
@@ -228,13 +225,12 @@ export function LetterOpeningCeremony({
               onClick={onClose}
               className="hl-mono"
               style={{
-                background: 'transparent', border: '1px solid var(--warm)', borderRadius: 0,
-                padding: '8px 18px', cursor: 'pointer', fontSize: 10, letterSpacing: '0.16em',
-                textTransform: 'uppercase', color: 'var(--warm)',
+                background: 'transparent', border: '1px solid var(--bone-dim)', borderRadius: 0,
+                padding: '8px 18px', cursor: 'pointer', fontSize: 15, 
+                color: 'var(--bone)',
               }}
             >
-              return to the Deep →
-            </button>
+              Return to the Deep</button>
           </div>
         </div>
       )}

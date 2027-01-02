@@ -277,15 +277,13 @@ export function InterviewMode() {
     <Link
       to="/loom/index"
       style={{
-        fontFamily: 'var(--mono)',
-        fontSize: 10,
-        letterSpacing: '0.16em',
-        color: 'var(--bone-faint)',
-        textDecoration: 'none',
-        textTransform: 'uppercase',
+        fontFamily: 'var(--serif)',
+        fontSize: 15,
+        color: 'var(--bone-dim)',
+        textDecoration: 'underline',
       }}
     >
-      ← heirloom
+      Heirloom
     </Link>
   );
 
@@ -304,7 +302,7 @@ export function InterviewMode() {
             width: 4,
             height: 4,
             background: 'transparent',
-            border: '1px solid var(--warm)',
+            border: '1px solid var(--bone-dim)',
             borderRadius: 0,
             animation: 'hl-blink 1400ms steps(1) infinite',
           }}
@@ -321,16 +319,13 @@ export function InterviewMode() {
     <Link
       to="/record"
       style={{
-        fontFamily: 'var(--mono)',
-        fontSize: 10,
-        letterSpacing: '0.16em',
-        color: 'var(--warm)',
-        textDecoration: 'none',
-        textTransform: 'uppercase',
+        fontFamily: 'var(--serif)',
+        fontSize: 15,
+        color: 'var(--bone)',
+        textDecoration: 'underline',
       }}
     >
-      end interview →
-    </Link>
+      End interview</Link>
   );
 
   return (
@@ -346,7 +341,6 @@ export function InterviewMode() {
           {/* The listener's question — mono eyebrow + giant serif prompt */}
           <CosmicHeader
             key={currentQuestion}
-            eyebrow="the listener asks"
             title={<span style={{ fontWeight: 400 }}>{currentQuestion}</span>}
           />
 
@@ -363,7 +357,7 @@ export function InterviewMode() {
               aria-label="Your answer"
               value={textAnswer}
               onChange={(e) => setTextAnswer(e.target.value)}
-              placeholder="write your answer…"
+              placeholder="Write your answer…"
               style={{
                 width: '100%',
                 fontSize: 18,
@@ -383,7 +377,7 @@ export function InterviewMode() {
           {/* Follow-up suggestions — the listener offers other threads to pull */}
           {followUpQuestions.length > 0 && (
             <div style={{ marginTop: 40 }}>
-              <SectionLabel>follow-up questions</SectionLabel>
+              <SectionLabel>Follow-up questions</SectionLabel>
               <div>
                 {followUpQuestions.map((q, i) => (
                   <button
@@ -403,7 +397,6 @@ export function InterviewMode() {
                     <span
                       className="hl-serif"
                       style={{
-                        fontStyle: 'italic',
                         fontSize: 16,
                         color: 'var(--bone-dim)',
                         lineHeight: 1.4,
@@ -423,9 +416,8 @@ export function InterviewMode() {
               className="hl-serif"
               style={{
                 marginTop: 22,
-                color: 'var(--bone-faint)',
-                fontStyle: 'italic',
-                fontSize: 15,
+                color: 'var(--bone-dim)',
+                fontSize: 16,
                 lineHeight: 1.5,
               }}
             >
@@ -434,13 +426,13 @@ export function InterviewMode() {
           )}
 
           {recordingError && (
-            <p style={{ color: 'var(--warm)', fontSize: 12, marginTop: 22, fontFamily: 'var(--mono)', letterSpacing: '0.08em' }}>
+            <p style={{ color: 'var(--bone)', fontSize: 15, marginTop: 22, fontFamily: 'var(--serif)' }}>
               {recordingError}
             </p>
           )}
 
           {saveError && (
-            <p style={{ color: 'var(--warm)', fontSize: 12, marginTop: 22, fontFamily: 'var(--mono)', letterSpacing: '0.08em' }}>
+            <p style={{ color: 'var(--bone)', fontSize: 15, marginTop: 22, fontFamily: 'var(--serif)' }}>
               {saveError}
             </p>
           )}
@@ -488,11 +480,9 @@ export function InterviewMode() {
             <div
               style={{
                 marginTop: 8,
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
               }}
             >
               {askedCount} {askedCount === 1 ? 'question' : 'questions'} asked
@@ -516,21 +506,19 @@ export function InterviewMode() {
               onClick={generateFollowUp}
               disabled={isGeneratingQuestion}
               style={{
-                background: 'none',
+                textDecoration: 'underline', background: 'none',
                 border: 'none',
                 padding: 0,
                 cursor: isGeneratingQuestion ? 'wait' : 'pointer',
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: isGeneratingQuestion ? 'var(--bone-faint)' : 'var(--warm)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: isGeneratingQuestion ? 'var(--bone-dim)' : 'var(--bone)',
                 opacity: isGeneratingQuestion ? 0.5 : 1,
                 transition: 'opacity 180ms var(--ease)',
                 minHeight: 44,
               }}
             >
-              {isGeneratingQuestion ? 'thinking…' : 'next question →'}
+              {isGeneratingQuestion ? 'Thinking…' : 'Next question'}
             </button>
 
             {/* RECORD / PAUSE / SAVE — the voice path */}
@@ -539,19 +527,17 @@ export function InterviewMode() {
                 onClick={startRecording}
                 aria-label="Start voice recording"
                 style={{
-                  background: 'none',
+                  textDecoration: 'underline', background: 'none',
                   border: 'none',
                   padding: 0,
                   cursor: 'pointer',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                   color: 'var(--bone-dim)',
                   minHeight: 44,
                 }}
               >
-                record voice
+                Record voice
               </button>
             ) : (
               <>
@@ -559,19 +545,17 @@ export function InterviewMode() {
                   onClick={isPaused ? resumeRecording : pauseRecording}
                   aria-label={isPaused ? 'Resume recording' : 'Pause recording'}
                   style={{
-                    background: 'none',
+                    textDecoration: 'underline', background: 'none',
                     border: 'none',
                     padding: 0,
                     cursor: 'pointer',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 11,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
                     color: 'var(--bone-dim)',
                     minHeight: 44,
                   }}
                 >
-                  {isPaused ? 'resume' : 'pause'}
+                  {isPaused ? 'Resume' : 'Pause'}
                 </button>
 
                 <button
@@ -579,20 +563,18 @@ export function InterviewMode() {
                   disabled={isSaving}
                   aria-label={isSaving ? 'Saving' : 'Stop and save recording'}
                   style={{
-                    background: 'none',
+                    textDecoration: 'underline', background: 'none',
                     border: 'none',
                     padding: 0,
                     cursor: isSaving ? 'wait' : 'pointer',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 11,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: 'var(--warm)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone)',
                     opacity: isSaving ? 0.5 : 1,
                     minHeight: 44,
                   }}
                 >
-                  {isSaving ? 'saving…' : 'stop & save →'}
+                  {isSaving ? 'Saving…' : 'Stop & save'}
                 </button>
               </>
             )}
@@ -603,21 +585,19 @@ export function InterviewMode() {
                 onClick={saveTextOnly}
                 disabled={isSaving}
                 style={{
-                  marginLeft: 'auto',
+                  textDecoration: 'underline', marginLeft: 'auto',
                   background: 'none',
                   border: 'none',
                   padding: 0,
                   cursor: isSaving ? 'wait' : 'pointer',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                   opacity: isSaving ? 0.5 : 1,
                   minHeight: 44,
                 }}
               >
-                {isSaving ? 'saving…' : 'save written →'}
+                {isSaving ? 'Saving…' : 'Save written'}
               </button>
             )}
           </div>

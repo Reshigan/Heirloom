@@ -279,7 +279,6 @@ export function Family() {
 
         {/* heading — ledger headline; warm mono eyebrow names the bloodline */}
         <CosmicHeader
-          eyebrow="THE BLOODLINE"
           title="Who keeps the Deep"
         />
 
@@ -305,45 +304,41 @@ export function Family() {
                   onClick={() => { setMode(m); setError(null); setInviteSent(false); }}
                   onKeyDown={(e) => handleRadioArrowKeys(e, i, arr.length, (next) => { setMode(arr[next]); setError(null); setInviteSent(false); })}
                   style={{
-                    background: 'transparent',
+                    textDecoration: 'underline', background: 'transparent',
                     border: 0,
-                    borderBottom: mode === m ? '1px solid var(--warm)' : '1px solid transparent',
+                    borderBottom: mode === m ? '1px solid var(--bone-dim)' : '1px solid transparent',
                     padding: 0,
                     paddingBottom: 2,
                     cursor: 'pointer',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 13,
+                    fontFamily: 'var(--serif)',
+                    fontSize: 16,
                     fontWeight: mode === m ? 700 : 400,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: mode === m ? 'var(--warm)' : 'var(--bone-dim)',
+                    color: mode === m ? 'var(--bone)' : 'var(--bone-dim)',
                     transition: 'color 180ms var(--ease)',
                     touchAction: 'manipulation',
                     minHeight: 44,
                   }}
                 >
-                  {m === 'add' ? 'add by name' : 'send invite'}
+                  {m === 'add' ? 'Add by name' : 'Send invite'}
                 </button>
               ))}
               <button
                 type="button"
                 onClick={() => { setShowForm(false); setError(null); }}
                 style={{
-                  marginLeft: 'auto',
+                  textDecoration: 'underline', marginLeft: 'auto',
                   background: 'transparent',
                   border: 0,
                   padding: 0,
                   cursor: 'pointer',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 13,
-                  letterSpacing: '0.18em',
-                  textTransform: 'uppercase',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 16,
                   color: 'var(--bone-dim)',
                   touchAction: 'manipulation',
                   minHeight: 44,
                 }}
               >
-                cancel
+                Cancel
               </button>
             </div>
 
@@ -352,20 +347,20 @@ export function Family() {
                 onSubmit={handleAdd}
                 style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 24 }}
               >
-                <InputField label="name" value={addForm.name} onChange={(v) => setAddForm({ ...addForm, name: v })} placeholder="full name" />
-                <InputField label="relationship" value={addForm.relationship} onChange={(v) => setAddForm({ ...addForm, relationship: v })} placeholder="grandmother · sister · son" />
-                <InputField label="email — optional" value={addForm.email} onChange={(v) => setAddForm({ ...addForm, email: v })} type="email" placeholder="name@example.com" />
-                <InputField label="phone — optional" value={addForm.phone} onChange={(v) => setAddForm({ ...addForm, phone: v })} type="tel" placeholder="+1 555 000 0000" />
-                <InputField label="birthday — optional" value={addForm.birthDate} onChange={(v) => setAddForm({ ...addForm, birthDate: v })} type="date" placeholder="" />
+                <InputField label="Name" value={addForm.name} onChange={(v) => setAddForm({ ...addForm, name: v })} placeholder="Full name" />
+                <InputField label="Relationship" value={addForm.relationship} onChange={(v) => setAddForm({ ...addForm, relationship: v })} placeholder="Grandmother · sister · son" />
+                <InputField label="Email — optional" value={addForm.email} onChange={(v) => setAddForm({ ...addForm, email: v })} type="email" placeholder="Name@example.com" />
+                <InputField label="Phone — optional" value={addForm.phone} onChange={(v) => setAddForm({ ...addForm, phone: v })} type="tel" placeholder="+1 555 000 0000" />
+                <InputField label="Birthday — optional" value={addForm.birthDate} onChange={(v) => setAddForm({ ...addForm, birthDate: v })} type="date" placeholder="" />
                 <div style={{ gridColumn: '1 / -1' }}>
-                  <label className="hl-mono" style={{ display: 'block', fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)', marginBottom: 10 }}>notes — optional</label>
+                  <label className="hl-mono" style={{ display: 'block', fontSize: 15, color: 'var(--bone-dim)', marginBottom: 10 }}>Notes — optional</label>
                   <textarea
                     value={addForm.notes}
                     onChange={(e) => setAddForm({ ...addForm, notes: e.target.value })}
-                    placeholder="a line about who they are"
+                    placeholder="A line about who they are"
                     rows={2}
                     style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 16, lineHeight: 1.6, padding: '4px 0 8px', outline: 'none', display: 'block', width: '100%', boxSizing: 'border-box', resize: 'vertical' }}
-                    onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--warm)'; }}
+                    onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--bone)'; }}
                     onBlur={(e) => { e.currentTarget.style.borderBottomColor = 'var(--rule)'; }}
                   />
                 </div>
@@ -373,13 +368,13 @@ export function Family() {
                   <DyePicker value={addForm.dye} onChange={(d) => setAddForm({ ...addForm, dye: d })} />
                 </div>
                 {error && (
-                  <p role="alert" className="hl-mono" style={{ gridColumn: '1 / -1', fontSize: 12, letterSpacing: '0.14em', color: 'var(--warm)', margin: 0, lineHeight: 1.5 }}>
+                  <p role="alert" className="hl-mono" style={{ gridColumn: '1 / -1', fontSize: 15, color: 'var(--bone)', margin: 0, lineHeight: 1.5 }}>
                     {error}
                   </p>
                 )}
                 <div style={{ gridColumn: '1 / -1' }}>
                   <button type="submit" className="hl-btn" disabled={create.isPending} style={{ opacity: create.isPending ? 0.5 : 1 }}>
-                    {create.isPending ? 'settling…' : 'lower into the Deep →'}
+                    {create.isPending ? 'Settling…' : 'Lower into the Deep'}
                   </button>
                 </div>
               </form>
@@ -390,28 +385,28 @@ export function Family() {
                 onSubmit={handleInvite}
                 style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 24 }}
               >
-                <InputField label="their name — optional" value={inviteForm.name} onChange={(v) => setInviteForm({ ...inviteForm, name: v })} placeholder="first name" />
-                <InputField label="email" value={inviteForm.email} onChange={(v) => setInviteForm({ ...inviteForm, email: v })} type="email" placeholder="name@example.com" />
+                <InputField label="Their name — optional" value={inviteForm.name} onChange={(v) => setInviteForm({ ...inviteForm, name: v })} placeholder="First name" />
+                <InputField label="Email" value={inviteForm.email} onChange={(v) => setInviteForm({ ...inviteForm, email: v })} type="email" placeholder="Name@example.com" />
                 {error && (
-                  <p role="alert" className="hl-mono" style={{ gridColumn: '1 / -1', fontSize: 12, letterSpacing: '0.14em', color: 'var(--warm)', margin: 0, lineHeight: 1.5 }}>
+                  <p role="alert" className="hl-mono" style={{ gridColumn: '1 / -1', fontSize: 15, color: 'var(--bone)', margin: 0, lineHeight: 1.5 }}>
                     {error}
                   </p>
                 )}
                 <div style={{ gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
-                  <button type="submit" disabled={invite.isPending} style={{ background: 'transparent', border: 0, padding: '8px 0', minHeight: 44, cursor: 'pointer', fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360, fontSize: 19, color: 'var(--warm)', opacity: invite.isPending ? 0.5 : 1 }}>
-                    {invite.isPending ? 'calling…' : 'call to the water'}
+                  <button type="submit" disabled={invite.isPending} style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: '8px 0', minHeight: 44, cursor: 'pointer', fontFamily: 'var(--serif-display)', fontWeight: 360, fontSize: 19, color: 'var(--bone)', opacity: invite.isPending ? 0.5 : 1 }}>
+                    {invite.isPending ? 'Calling…' : 'Call to the water'}
                   </button>
                   <button
                     type="button"
                     onClick={() => copyLink()}
                     style={{
-                      background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                      fontFamily: 'var(--mono)', fontSize: 13, letterSpacing: '0.18em',
-                      textTransform: 'uppercase', color: copiedKey === '__signup__' ? 'var(--warm)' : 'var(--bone-dim)',
+                      textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                      fontFamily: 'var(--serif)', fontSize: 16, 
+                      color: copiedKey === '__signup__' ? 'var(--bone)' : 'var(--bone-dim)',
                       transition: 'color 180ms var(--ease)', touchAction: 'manipulation',
                     }}
                   >
-                    {copiedKey === '__signup__' ? 'link copied' : 'or copy link'}
+                    {copiedKey === '__signup__' ? 'Link copied' : 'Or copy link'}
                   </button>
                 </div>
               </form>
@@ -422,7 +417,7 @@ export function Family() {
                 <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone)', margin: '0 0 4px', lineHeight: 1.6 }}>
                   You've called them to the water.
                 </p>
-                <p className="hl-serif" style={{ fontSize: 14, fontStyle: 'italic', color: 'var(--bone-dim)', margin: '0 0 20px', lineHeight: 1.6 }}>
+                <p className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '0 0 20px', lineHeight: 1.6 }}>
                   A summons is on its way to their inbox.
                 </p>
                 <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
@@ -430,21 +425,20 @@ export function Family() {
                     type="button"
                     className="hl-btn ghost"
                     onClick={() => { setInviteSent(false); setInviteForm({ name: '', email: '' }); }}
-                    style={{ color: 'var(--warm)', borderColor: 'color-mix(in srgb, var(--warm) 40%, transparent)' }}
+                    style={{ color: 'var(--bone)', borderColor: 'color-mix(in srgb, var(--warm) 40%, transparent)' }}
                   >
-                    send another →
-                  </button>
+                    Send another</button>
                   <button
                     type="button"
                     onClick={() => copyLink(lastInviteCode)}
                     style={{
-                      background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                      fontFamily: 'var(--mono)', fontSize: 13, letterSpacing: '0.18em',
-                      textTransform: 'uppercase', color: copiedKey === (lastInviteCode || '__signup__') ? 'var(--warm)' : 'var(--bone-dim)',
+                      textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                      fontFamily: 'var(--serif)', fontSize: 16, 
+                      color: copiedKey === (lastInviteCode || '__signup__') ? 'var(--bone)' : 'var(--bone-dim)',
                       transition: 'color 180ms var(--ease)', touchAction: 'manipulation', alignSelf: 'center',
                     }}
                   >
-                    {copiedKey === (lastInviteCode || '__signup__') ? 'link copied' : 'copy invite link'}
+                    {copiedKey === (lastInviteCode || '__signup__') ? 'Link copied' : 'Copy invite link'}
                   </button>
                 </div>
               </div>
@@ -455,7 +449,7 @@ export function Family() {
         {/* pending deletion members — grace window */}
         {pendingDeletion.length > 0 && (
           <div style={{ marginBottom: 40 }}>
-            <SectionLabel>pending removal</SectionLabel>
+            <SectionLabel>Pending removal</SectionLabel>
             {pendingDeletion.map((m) => (
               <div
                 key={m.id}
@@ -474,7 +468,7 @@ export function Family() {
                   <div className="hl-serif" style={{ fontSize: 16, color: 'var(--bone)', textDecoration: 'line-through', lineHeight: 1.3 }}>
                     {m.name}
                   </div>
-                  <div className="hl-mono" style={{ fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--warm)', marginTop: 4 }}>
+                  <div className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', marginTop: 4 }}>
                     {daysUntilExpiry(m.deletedAt!)} day{daysUntilExpiry(m.deletedAt!) !== 1 ? 's' : ''} left to undo
                   </div>
                 </div>
@@ -484,14 +478,14 @@ export function Family() {
                   disabled={restoreMember.isPending}
                   style={{
                     background: 'transparent', border: '1px solid var(--rule)', padding: '7px 14px',
-                    cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 12,
-                    letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--bone-dim)',
+                    cursor: 'pointer', fontFamily: 'var(--serif)', fontSize: 15,
+                    color: 'var(--bone-dim)',
                     transition: 'color 180ms var(--ease), border-color 180ms var(--ease)', touchAction: 'manipulation', flexShrink: 0,
                   }}
                   onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'color-mix(in srgb, var(--warm) 40%, transparent)'; }}
                   onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-dim)'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--rule)'; }}
                 >
-                  undo
+                  Undo
                 </button>
               </div>
             ))}
@@ -501,7 +495,7 @@ export function Family() {
         {/* pending invites */}
         {pendingInvites.length > 0 && (
           <div style={{ marginBottom: 40 }}>
-            <SectionLabel>pending invites</SectionLabel>
+            <SectionLabel>Pending invites</SectionLabel>
             {pendingInvites.map((inv) => (
               <div
                 key={inv.id}
@@ -512,27 +506,27 @@ export function Family() {
                     <input
                       value={editInviteName}
                       onChange={(e) => setEditInviteName(e.target.value)}
-                      placeholder="name (optional)"
+                      placeholder="Name (optional)"
                       aria-label="Invitee name"
                       className="hl-serif"
-                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)', color: 'var(--bone)', caretColor: 'var(--warm)', fontSize: 15, padding: '4px 0', outline: 'none' }}
+                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)', color: 'var(--bone)', caretColor: 'var(--warm)', fontSize: 16, padding: '4px 0', outline: 'none' }}
                     />
                     <input
                       value={editInviteEmail}
                       onChange={(e) => setEditInviteEmail(e.target.value)}
                       type="email"
-                      placeholder="email"
+                      placeholder="Email"
                       aria-label="Invitee email"
                       className="hl-mono"
-                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)', color: 'var(--bone)', caretColor: 'var(--warm)', fontSize: 13, padding: '4px 0', outline: 'none' }}
+                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)', color: 'var(--bone)', caretColor: 'var(--warm)', fontSize: 16, padding: '4px 0', outline: 'none' }}
                     />
                     <input
                       value={editInviteRelationship}
                       onChange={(e) => setEditInviteRelationship(e.target.value)}
-                      placeholder="relationship — daughter, father, chosen sister"
+                      placeholder="Relationship — daughter, father, chosen sister"
                       aria-label="Relationship"
                       className="hl-serif"
-                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)', color: 'var(--bone)', caretColor: 'var(--warm)', fontSize: 15, padding: '4px 0', outline: 'none' }}
+                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)', color: 'var(--bone)', caretColor: 'var(--warm)', fontSize: 16, padding: '4px 0', outline: 'none' }}
                     />
                     <input
                       type="date"
@@ -540,47 +534,47 @@ export function Family() {
                       onChange={(e) => setEditInviteBirthDate(e.target.value)}
                       aria-label="Birthday"
                       className="hl-serif"
-                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)', color: 'var(--bone)', caretColor: 'var(--warm)', fontSize: 15, padding: '4px 0', outline: 'none' }}
+                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)', color: 'var(--bone)', caretColor: 'var(--warm)', fontSize: 16, padding: '4px 0', outline: 'none' }}
                     />
                     <textarea
                       value={editInviteNotes}
                       onChange={(e) => setEditInviteNotes(e.target.value)}
-                      placeholder="notes — optional"
+                      placeholder="Notes — optional"
                       aria-label="Notes"
                       rows={2}
                       className="hl-serif"
-                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)', color: 'var(--bone)', caretColor: 'var(--warm)', fontSize: 15, lineHeight: 1.6, padding: '4px 0', outline: 'none', resize: 'vertical' }}
+                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid var(--rule)', color: 'var(--bone)', caretColor: 'var(--warm)', fontSize: 16, lineHeight: 1.6, padding: '4px 0', outline: 'none', resize: 'vertical' }}
                     />
                     <DyePicker value={editInviteDye} onChange={(d) => { setEditInviteDye(d); setEditInviteError(null); }} />
                     {editInviteError && (
-                      <p role="alert" className="hl-mono" style={{ fontSize: 11, color: 'var(--warm)', letterSpacing: '0.14em', margin: 0 }}>{editInviteError}</p>
+                      <p role="alert" className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', margin: 0 }}>{editInviteError}</p>
                     )}
                     <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
                       <button
                         type="button"
                         onClick={() => saveInviteEdit.mutate(inv.id)}
                         disabled={saveInviteEdit.isPending || !editInviteEmail.trim()}
-                        style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.18em', textTransform: 'uppercase', color: editInviteEmail.trim() ? 'var(--warm)' : 'var(--bone-faint)', touchAction: 'manipulation' }}
+                        style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontFamily: 'var(--serif)', fontSize: 15, color: editInviteEmail.trim() ? 'var(--bone)' : 'var(--bone-dim)', touchAction: 'manipulation' }}
                       >
-                        {saveInviteEdit.isPending ? 'saving…' : 'save'}
+                        {saveInviteEdit.isPending ? 'Saving…' : 'Save'}
                       </button>
                       <button
                         type="button"
                         onClick={() => { setEditInviteId(null); setEditInviteError(null); }}
-                        style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--bone-faint)', touchAction: 'manipulation' }}
+                        style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', touchAction: 'manipulation' }}
                       >
-                        cancel
+                        Cancel
                       </button>
                     </div>
                   </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                     <div>
-                      <div className="hl-serif" style={{ fontSize: 15, color: 'var(--bone)', lineHeight: 1.3 }}>
+                      <div className="hl-serif" style={{ fontSize: 16, color: 'var(--bone)', lineHeight: 1.3 }}>
                         {inv.invitee_name || inv.invitee_email}
                       </div>
                       {inv.invitee_name && (
-                        <div className="hl-mono" style={{ fontSize: 12, color: 'var(--bone-faint)', marginTop: 2 }}>
+                        <div className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)', marginTop: 2 }}>
                           {inv.invitee_email}
                         </div>
                       )}
@@ -589,38 +583,38 @@ export function Family() {
                       <button
                         type="button"
                         onClick={() => startInviteEdit(inv)}
-                        style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--bone-dim)', transition: 'color 180ms var(--ease)', touchAction: 'manipulation' }}
+                        style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', transition: 'color 180ms var(--ease)', touchAction: 'manipulation' }}
                         onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                         onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-dim)'; }}
                       >
-                        edit
+                        Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => copyLink(inv.invite_code)}
                         style={{
-                          background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                          fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.18em',
-                          textTransform: 'uppercase', color: copiedKey === inv.invite_code ? 'var(--warm)' : 'var(--bone-dim)',
+                          textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                          fontFamily: 'var(--serif)', fontSize: 15, 
+                          color: copiedKey === inv.invite_code ? 'var(--bone)' : 'var(--bone-dim)',
                           transition: 'color 180ms var(--ease)', touchAction: 'manipulation',
                         }}
                       >
-                        {copiedKey === inv.invite_code ? 'link copied' : 'copy link'}
+                        {copiedKey === inv.invite_code ? 'Link copied' : 'Copy link'}
                       </button>
                       <button
                         type="button"
                         onClick={() => cancelInvite.mutate(inv.id)}
                         disabled={cancelInvite.isPending}
                         style={{
-                          background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                          fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.18em',
-                          textTransform: 'uppercase', color: 'var(--bone-faint)',
+                          textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                          fontFamily: 'var(--serif)', fontSize: 15, 
+                          color: 'var(--bone-dim)',
                           transition: 'color 180ms var(--ease)', touchAction: 'manipulation',
                         }}
                         onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                         onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
                       >
-                        cancel
+                        Cancel
                       </button>
                     </div>
                   </div>
@@ -631,7 +625,7 @@ export function Family() {
         )}
 
         {deleteError && (
-          <p role="alert" className="hl-mono" style={{ fontSize: 12, color: 'var(--warm)', letterSpacing: '0.14em', margin: '0 0 16px' }}>
+          <p role="alert" className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', margin: '0 0 16px' }}>
             {deleteError}
           </p>
         )}
@@ -645,7 +639,7 @@ export function Family() {
           <RoomError onRetry={() => refetch()} />
         ) : members.length === 0 ? (
           <div style={{ paddingTop: 8 }}>
-            <p className="hl-serif" style={{ fontStyle: 'italic', color: 'var(--bone-dim)', fontSize: 18, margin: 0, lineHeight: 1.7 }}>
+            <p className="hl-serif" style={{ color: 'var(--bone-dim)', fontSize: 18, margin: 0, lineHeight: 1.7 }}>
               No one else is in the water yet. Add the first name above.
             </p>
           </div>
@@ -724,10 +718,8 @@ export function Family() {
                         style={{
                           flex: '0 0 auto',
                           whiteSpace: 'nowrap',
-                          fontSize: 10,
-                          letterSpacing: '0.2em',
-                          textTransform: 'uppercase',
-                          color: 'var(--muted-3)',
+                          fontSize: 15,
+                          color: 'var(--bone-dim)',
                         }}
                       >
                         {m.relationship && <span>{m.relationship}</span>}
@@ -735,7 +727,7 @@ export function Family() {
                         {/* The Keeper role wears the lone copper label; other
                             roles stay muted alongside the relationship. */}
                         {m.role && (
-                          <span style={{ color: isKeeper ? 'var(--copper-label)' : 'var(--muted-3)' }}>
+                          <span style={{ color: isKeeper ? 'var(--bone)' : 'var(--bone-dim)' }}>
                             {m.role}
                           </span>
                         )}
@@ -744,13 +736,13 @@ export function Family() {
                   </Link>
                   <div style={{ padding: isEditing ? '0 4px 8px 4px' : '0 4px 18px 4px', display: 'grid', gap: 8 }}>
                     {!relMeta && (
-                      <div className="hl-serif" style={{ fontStyle: 'italic', fontSize: 13, color: 'var(--bone-faint)', lineHeight: 1.2 }}>
+                      <div className="hl-serif" style={{ fontSize: 16, color: 'var(--bone-dim)', lineHeight: 1.2 }}>
                         relationship not set — edit to lower it in
                       </div>
                     )}
                     {m.birthDate && (
-                      <div className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>
-                        born {formatDate(m.birthDate)}
+                      <div className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
+                        Born {formatDate(m.birthDate)}
                       </div>
                     )}
                     <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -774,14 +766,14 @@ export function Family() {
                         }}
                         style={{
                           background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                          fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
-                          fontSize: 15.5, color: 'var(--bone-faint)',
+                          fontFamily: 'var(--serif)', fontWeight: 300,
+                          fontSize: 16, color: 'var(--bone-dim)',
                           transition: 'color 180ms var(--ease)', touchAction: 'manipulation',
                         }}
                         onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                         onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
                       >
-                        {isEditing ? 'cancel' : 'edit'}
+                        {isEditing ? 'Cancel' : 'Edit'}
                       </button>
                       {!isEditing && (
                         <>
@@ -789,43 +781,43 @@ export function Family() {
                             type="button"
                             onClick={() => setAddRelFor(addRelFor === m.id ? null : m.id)}
                             style={{
-                              background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                              fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
-                              fontSize: 15.5, color: addRelFor === m.id ? 'var(--warm)' : 'var(--bone-faint)',
+                              textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+                              fontFamily: 'var(--serif)', fontWeight: 300,
+                              fontSize: 16, color: addRelFor === m.id ? 'var(--bone)' : 'var(--bone-dim)',
                               transition: 'color 180ms var(--ease)', touchAction: 'manipulation',
                             }}
                             onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                             onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = addRelFor === m.id ? 'var(--warm)' : 'var(--bone-faint)'; }}
                           >
-                            {addRelFor === m.id ? 'close' : 'add relation'}
+                            {addRelFor === m.id ? 'Close' : 'Add relation'}
                           </button>
                           <button
                             type="button"
                             onClick={() => navigate(`/compose?recipientId=${m.id}`)}
                             style={{
                               background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                              fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
-                              fontSize: 15.5, color: 'var(--bone-faint)',
+                              fontFamily: 'var(--serif)', fontWeight: 300,
+                              fontSize: 16, color: 'var(--bone-dim)',
                               transition: 'color 180ms var(--ease)', touchAction: 'manipulation',
                             }}
                             onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                             onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
                           >
-                            write a letter
+                            Write a letter
                           </button>
                           <button
                             type="button"
                             onClick={() => navigate(`/record?recipientId=${m.id}`)}
                             style={{
                               background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                              fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
-                              fontSize: 15.5, color: 'var(--bone-faint)',
+                              fontFamily: 'var(--serif)', fontWeight: 300,
+                              fontSize: 16, color: 'var(--bone-dim)',
                               transition: 'color 180ms var(--ease)', touchAction: 'manipulation',
                             }}
                             onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                             onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
                           >
-                            record voice
+                            Record voice
                           </button>
                         </>
                       )}
@@ -839,15 +831,15 @@ export function Family() {
                             className="family-member-delete"
                             style={{
                               background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-                              fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
-                              fontSize: 15.5, color: 'var(--bone-faint)',
+                              fontFamily: 'var(--serif)', fontWeight: 300,
+                              fontSize: 16, color: 'var(--bone-dim)',
                               transition: 'color 180ms var(--ease)', touchAction: 'manipulation',
                             }}
                             onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
                             onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
                             aria-label={`remove ${m.name}`}
                           >
-                            remove
+                            Remove
                           </button>
                       )}
                     </div>
@@ -862,7 +854,7 @@ export function Family() {
                       .map((r) => relationshipLine(r, m.id));
                     if (kin.length === 0) return null;
                     return (
-                      <div className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--bone-faint)', padding: '0 4px 14px', lineHeight: 1.6 }}>
+                      <div className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)', padding: '0 4px 14px', lineHeight: 1.6 }}>
                         {kin.join(' · ')}
                       </div>
                     );
@@ -885,80 +877,80 @@ export function Family() {
                       <input
                         value={editName}
                         onChange={(e) => { setEditName(e.target.value); setEditError(null); }}
-                        placeholder="name"
+                        placeholder="Name"
                         aria-label="Name"
-                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 14, padding: '6px 0 8px', outline: 'none', marginBottom: 8, display: 'block', width: '100%', boxSizing: 'border-box' }}
-                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--warm)'; }}
+                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 16, padding: '6px 0 8px', outline: 'none', marginBottom: 8, display: 'block', width: '100%', boxSizing: 'border-box' }}
+                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--bone)'; }}
                         onBlur={(e) => { e.currentTarget.style.borderBottomColor = 'var(--rule)'; }}
                       />
                       <input
                         value={editRelationship}
                         onChange={(e) => { setEditRelationship(e.target.value); setEditError(null); }}
-                        placeholder="relationship"
+                        placeholder="Relationship"
                         aria-label="Relationship"
-                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 14, padding: '6px 0 8px', outline: 'none', marginBottom: 8, display: 'block', width: '100%', boxSizing: 'border-box' }}
-                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--warm)'; }}
+                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 16, padding: '6px 0 8px', outline: 'none', marginBottom: 8, display: 'block', width: '100%', boxSizing: 'border-box' }}
+                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--bone)'; }}
                         onBlur={(e) => { e.currentTarget.style.borderBottomColor = 'var(--rule)'; }}
                       />
                       <input
                         type="email"
                         value={editEmail}
                         onChange={(e) => { setEditEmail(e.target.value); setEditError(null); }}
-                        placeholder="email — optional"
+                        placeholder="Email — optional"
                         aria-label="Email"
-                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 14, padding: '6px 0 8px', outline: 'none', marginBottom: 8, display: 'block', width: '100%', boxSizing: 'border-box' }}
-                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--warm)'; }}
+                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 16, padding: '6px 0 8px', outline: 'none', marginBottom: 8, display: 'block', width: '100%', boxSizing: 'border-box' }}
+                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--bone)'; }}
                         onBlur={(e) => { e.currentTarget.style.borderBottomColor = 'var(--rule)'; }}
                       />
                       <input
                         type="tel"
                         value={editPhone}
                         onChange={(e) => { setEditPhone(e.target.value); setEditError(null); }}
-                        placeholder="phone — optional"
+                        placeholder="Phone — optional"
                         aria-label="Phone"
-                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 14, padding: '6px 0 8px', outline: 'none', marginBottom: 8, display: 'block', width: '100%', boxSizing: 'border-box' }}
-                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--warm)'; }}
+                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 16, padding: '6px 0 8px', outline: 'none', marginBottom: 8, display: 'block', width: '100%', boxSizing: 'border-box' }}
+                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--bone)'; }}
                         onBlur={(e) => { e.currentTarget.style.borderBottomColor = 'var(--rule)'; }}
                       />
                       <input
                         type="date"
                         value={editBirthDate}
                         onChange={(e) => { setEditBirthDate(e.target.value); setEditError(null); }}
-                        placeholder="birthday — optional"
+                        placeholder="Birthday — optional"
                         aria-label="Birthday"
-                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 14, padding: '6px 0 8px', outline: 'none', marginBottom: 8, display: 'block', width: '100%', boxSizing: 'border-box' }}
-                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--warm)'; }}
+                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 16, padding: '6px 0 8px', outline: 'none', marginBottom: 8, display: 'block', width: '100%', boxSizing: 'border-box' }}
+                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--bone)'; }}
                         onBlur={(e) => { e.currentTarget.style.borderBottomColor = 'var(--rule)'; }}
                       />
                       <textarea
                         value={editNotes}
                         onChange={(e) => { setEditNotes(e.target.value); setEditError(null); }}
-                        placeholder="notes — optional"
+                        placeholder="Notes — optional"
                         aria-label="Notes"
                         rows={2}
-                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 14, lineHeight: 1.6, padding: '6px 0 8px', outline: 'none', marginBottom: 14, display: 'block', width: '100%', boxSizing: 'border-box', resize: 'vertical' }}
-                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--warm)'; }}
+                        style={{ border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 16, lineHeight: 1.6, padding: '6px 0 8px', outline: 'none', marginBottom: 14, display: 'block', width: '100%', boxSizing: 'border-box', resize: 'vertical' }}
+                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--bone)'; }}
                         onBlur={(e) => { e.currentTarget.style.borderBottomColor = 'var(--rule)'; }}
                       />
                       <DyePicker value={editDye} onChange={(d) => { setEditDye(d); setEditError(null); }} />
                       {editError && (
-                        <p role="alert" className="hl-mono" style={{ fontSize: 12, color: 'var(--warm)', letterSpacing: '0.14em', textTransform: 'uppercase', margin: '0 0 10px' }}>{editError}</p>
+                        <p role="alert" className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', margin: '0 0 10px' }}>{editError}</p>
                       )}
                       <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginTop: 4 }}>
                         <button
                           type="button"
                           onClick={() => updateMember.mutate()}
                           disabled={!editName.trim() || !editRelationship.trim() || updateMember.isPending}
-                          style={{ background: 'transparent', border: 0, padding: '8px 0', minHeight: 44, cursor: 'pointer', fontFamily: 'var(--serif-display)', fontStyle: 'italic', fontWeight: 360, fontSize: 17, color: 'var(--warm)', opacity: (!editName.trim() || !editRelationship.trim() || updateMember.isPending) ? 0.5 : 1 }}
+                          style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: '8px 0', minHeight: 44, cursor: 'pointer', fontFamily: 'var(--serif-display)', fontWeight: 360, fontSize: 17, color: 'var(--bone)', opacity: (!editName.trim() || !editRelationship.trim() || updateMember.isPending) ? 0.5 : 1 }}
                         >
-                          {updateMember.isPending ? 'holding…' : 'hold changes'}
+                          {updateMember.isPending ? 'Holding…' : 'Hold changes'}
                         </button>
                         <button
                           type="button"
                           onClick={() => { setEditTarget(null); setEditError(null); }}
-                          style={{ background: 'transparent', border: 0, fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--bone-faint)', letterSpacing: '0.18em', textTransform: 'uppercase', cursor: 'pointer', padding: '8px 0', touchAction: 'manipulation' }}
+                          style={{ textDecoration: 'underline', background: 'transparent', border: 0, fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', cursor: 'pointer', padding: '8px 0', touchAction: 'manipulation' }}
                         >
-                          cancel
+                          Cancel
                         </button>
                       </div>
                     </div>
@@ -978,14 +970,14 @@ export function Family() {
               onClick={() => openForm('invite')}
               style={{
                 background: 'transparent', border: 0, padding: '8px 0', cursor: 'pointer',
-                fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
-                fontSize: 16, color: 'var(--bone-faint)',
+                fontFamily: 'var(--serif)', fontWeight: 300,
+                fontSize: 16, color: 'var(--bone-dim)',
                 transition: 'color 180ms var(--ease)', touchAction: 'manipulation',
               }}
               onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--warm)'; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--bone-faint)'; }}
             >
-              invite a family member
+              Invite a family member
             </button>
           </div>
         )}
@@ -1010,7 +1002,7 @@ function InputField({
 }) {
   return (
     <label style={{ display: 'block' }}>
-      <span className="hl-mono" style={{ display: 'block', fontSize: 12, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-dim)', marginBottom: 8 }}>
+      <span className="hl-mono" style={{ display: 'block', fontSize: 15, color: 'var(--bone-dim)', marginBottom: 8 }}>
         {label}
       </span>
       <input
@@ -1024,7 +1016,7 @@ function InputField({
           fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)',
           borderRadius: 0, boxSizing: 'border-box',
         }}
-        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--warm)'; }}
+        onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'var(--bone)'; }}
         onBlur={(e) => { e.currentTarget.style.borderBottomColor = 'var(--rule)'; }}
       />
     </label>
@@ -1039,8 +1031,8 @@ function InputField({
 function DyePicker({ value, onChange }: { value: string; onChange: (d: string) => void }) {
   return (
     <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-      <legend className="hl-mono" style={{ display: 'block', fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bone-faint)', marginBottom: 12, padding: 0 }}>
-        their dye — optional
+      <legend className="hl-mono" style={{ display: 'block', fontSize: 15, color: 'var(--bone-dim)', marginBottom: 12, padding: 0 }}>
+        Their dye — optional
       </legend>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 4 }}>
         {DYES.map((key) => {
@@ -1064,10 +1056,10 @@ function DyePicker({ value, onChange }: { value: string; onChange: (d: string) =
               onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; }}
               onMouseLeave={(e) => { e.currentTarget.style.opacity = active ? '1' : '0.5'; }}
             >
-              <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: dyeTextVar(key), textTransform: 'capitalize' }}>
+              <span style={{ fontFamily: 'var(--serif)', fontSize: 16, color: dyeTextVar(key), textTransform: 'capitalize' }}>
                 {key}
               </span>
-              <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: active ? 'var(--warm)' : 'var(--bone-faint)' }}>
+              <span className="hl-mono" style={{ fontSize: 15, color: active ? 'var(--bone)' : 'var(--bone-dim)' }}>
                 {DYE_MOTIF[key as Dye]}
               </span>
             </button>

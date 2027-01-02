@@ -18,8 +18,7 @@ import { WaxSeal } from '../loom/cosmic/CosmicUI';
  * (the ceremony plays a canned transcript, so no live redraw is warranted).
  */
 
-const ASSET_BAND = '/ceremony/thread-band.png';
-const ASSET_SEAL = '/ceremony/seal.png';
+const ASSET_SEAL = '/brand/mark.svg';
 
 // The single permitted curve. Every motion in the ceremony rides this one
 // easing — the ignition sweep and woven hairline included.
@@ -206,7 +205,7 @@ export function FirstThread() {
           height: '100%',
           overflow: 'hidden',
           background: 'var(--ink)',
-          fontFamily: "var(--mono)",
+          fontFamily: 'var(--serif)',
         }}
       >
         {/* STEP 0 · THRESHOLD */}
@@ -228,8 +227,8 @@ export function FirstThread() {
               <div style={{ display: 'flex', justifyContent: 'center' }}><WaxSeal size={34} /></div>
             </div>
             <div role="heading" aria-level={1} style={{ fontFamily: 'var(--serif-display)', fontSize: 30, color: 'var(--bone)', marginTop: 30 }}>The Threshold</div>
-            <div style={{ fontFamily: 'var(--serif)', fontSize: 14, color: 'var(--bone-dim)', marginTop: 8 }}>Every thread begins with a touch.</div>
-            <div style={{ position: 'absolute', bottom: 46, fontSize: 10, letterSpacing: '0.32em', color: 'var(--bone-faint)', opacity: 0.6 }}>PRESS TO BEGIN</div>
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginTop: 8 }}>Every thread begins with a touch.</div>
+            <div style={{ position: 'absolute', bottom: 46, fontSize: 15, color: 'var(--bone-dim)', opacity: 0.6 }}>Press to begin</div>
           </div>
         )}
 
@@ -247,14 +246,13 @@ export function FirstThread() {
             }}
           >
             <div style={{ position: 'relative', width: 290, height: 200, overflow: 'hidden' }}>
-              <img src={ASSET_BAND} alt="" style={{ position: 'absolute', top: 0, left: '-5%', width: '110%', height: '100%', objectFit: 'cover', animation: `hl-wipe 1400ms ${EASE} forwards` }} />
               {/* Ignition reveal — a single travelling hairline of cream light
                   feathered at its edges. Rule-2 safe: no copper disc/bloom,
                   the brightness is var(--bone) so it theme-flips on paper. */}
               <div style={{ position: 'absolute', top: 0, bottom: 0, width: 2, background: 'linear-gradient(180deg,transparent,var(--bone),transparent)', animation: `hl-sweep 1400ms ${EASE} forwards` }} />
             </div>
             <div style={{ fontFamily: 'var(--serif-display)', fontSize: 34, color: 'var(--bone)', marginTop: 18, animation: `hl-fadeup 720ms ${EASE} 1400ms both` }}>Your thread begins.</div>
-            <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15, color: 'var(--bone-faint)', marginTop: 10, textAlign: 'center', padding: '0 28px', animation: `hl-fadeup 720ms ${EASE} 1400ms both` }}>A line your family will follow for a thousand years.</div>
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginTop: 10, textAlign: 'center', padding: '0 28px', animation: `hl-fadeup 720ms ${EASE} 1400ms both` }}>A line your family will follow for a thousand years.</div>
           </div>
         )}
 
@@ -262,14 +260,13 @@ export function FirstThread() {
         {step === 2 && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', padding: '0 30px', background: 'var(--ink)' }}>
             <div style={{ position: 'relative', height: 170, margin: '0 -30px', overflow: 'hidden' }}>
-              <img src={ASSET_BAND} alt="" style={{ position: 'absolute', top: -20, left: '-5%', width: '110%', animation: `hl-fadein 1400ms ${EASE} both` }} />
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,transparent 50%,var(--ink))' }} />
             </div>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', marginTop: -20 }}>
-              <div style={{ fontSize: 11, letterSpacing: '0.34em', color: 'var(--warm-dim)', marginBottom: 18, animation: `hl-fadeup 720ms ${EASE} both` }}>THE LISTENER ASKS</div>
+              <div style={{ fontSize: 15, color: 'var(--bone)', marginBottom: 18, animation: `hl-fadeup 720ms ${EASE} both` }}>THE LISTENER ASKS</div>
               <div style={{ fontFamily: 'var(--serif-display)', fontSize: 31, lineHeight: 1.16, color: 'var(--bone)', animation: `hl-fadeup 720ms ${EASE} 180ms both` }}>What did you almost forget to write down today?</div>
               <div style={{ display: 'flex', gap: 14, marginTop: 30, animation: `hl-fadeup 720ms ${EASE} 360ms both` }}>
-                <button type="button" onClick={record} style={{ border: '1px solid var(--warm)', borderRadius: 0, padding: '13px 30px', minHeight: 44, color: 'var(--warm)', background: 'transparent', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.22em', cursor: 'pointer' }}>BEGIN</button>
+                <button type="button" onClick={record} style={{ border: '1px solid var(--bone-dim)', borderRadius: 0, padding: '13px 30px', minHeight: 44, color: 'var(--bone)', background: 'transparent', fontFamily: 'var(--serif)', fontSize: 15, cursor: 'pointer' }}>BEGIN</button>
               </div>
             </div>
           </div>
@@ -278,13 +275,13 @@ export function FirstThread() {
         {/* STEP 3 · RECORD */}
         {step === 3 && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '64px 30px 40px', background: 'var(--ink)', animation: `hl-fadein 720ms ${EASE} both` }}>
-            <div style={{ fontSize: 11, letterSpacing: '0.34em', color: 'var(--warm-dim)' }}>LISTENING…</div>
+            <div style={{ fontSize: 15, color: 'var(--bone)' }}>LISTENING…</div>
             <div style={{ flex: 1 }} />
-            <div style={{ fontFamily: 'var(--serif-display)', fontWeight: 300, fontSize: 66, color: 'var(--bone)', letterSpacing: '0.04em' }}>{clock}</div>
+            <div style={{ fontFamily: 'var(--serif-display)', fontWeight: 300, fontSize: 66, color: 'var(--bone)' }}>{clock}</div>
             <canvas ref={canvasRef} aria-hidden="true" width={500} height={180} style={{ width: 230, height: 84, margin: '26px 0' }} />
-            <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 14, color: 'var(--bone-dim)', textAlign: 'center', minHeight: 40 }}>“…the scent of rain on dry earth carried us back to that summer.”</div>
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', textAlign: 'center', minHeight: 40 }}>“…the scent of rain on dry earth carried us back to that summer.”</div>
             <div style={{ flex: 1 }} />
-            <button type="button" onClick={stopRec} style={{ display: 'flex', alignItems: 'center', gap: 10, border: '1px solid var(--copper-border)', background: 'transparent', borderRadius: 0, padding: '13px 26px', color: 'var(--warm-bright)', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.24em', cursor: 'pointer' }}>
+            <button type="button" onClick={stopRec} style={{ display: 'flex', alignItems: 'center', gap: 10, border: '1px solid var(--bone-dim)', background: 'transparent', borderRadius: 0, padding: '13px 26px', color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 15, cursor: 'pointer' }}>
               <span style={{ width: 11, height: 11, border: '1px solid var(--rule-strong)', background: 'transparent', borderRadius: 0, display: 'inline-block' }} />
               STOP &amp; SETTLE
             </button>
@@ -296,11 +293,11 @@ export function FirstThread() {
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 34px', background: 'var(--ink)', animation: `hl-fadein 720ms ${EASE} both` }}>
             <div style={{ position: 'relative', width: '100%', height: 60, display: 'flex', alignItems: 'center' }}>
               <div style={{ height: 1, width: '100%', background: 'linear-gradient(90deg,transparent,var(--bone),transparent)', transformOrigin: 'left', animation: `hl-grow 1400ms ${EASE} both` }} />
-              <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', fontFamily: 'var(--mono)', fontSize: 18, lineHeight: 1, color: 'var(--warm)', animation: `hl-node 720ms ${EASE} 720ms both` }}><span aria-hidden style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: 'var(--warm)' }} /></div>
+              <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', fontFamily: 'var(--serif)', fontSize: 18, lineHeight: 1, color: 'var(--bone)', animation: `hl-node 720ms ${EASE} 720ms both` }}><span aria-hidden style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: 'var(--warm)' }} /></div>
             </div>
             <div style={{ fontFamily: 'var(--serif-display)', fontSize: 34, color: 'var(--bone)', marginTop: 30, textAlign: 'center', animation: `hl-fadeup 720ms ${EASE} 1400ms both` }}>Settled into the Deep.</div>
-            <div style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-faint)', marginTop: 10, textAlign: 'center', animation: `hl-fadeup 720ms ${EASE} 1400ms both` }}>Now part of your family's story.</div>
-            <button type="button" onClick={toSeal} style={{ marginTop: 34, border: '1px solid var(--copper-border)', background: 'transparent', borderRadius: 0, padding: '13px 30px', minHeight: 44, color: 'var(--warm-bright)', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.24em', cursor: 'pointer', animation: `hl-fadeup 720ms ${EASE} 1400ms both` }}>SEAL ONE FOR THE FUTURE</button>
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginTop: 10, textAlign: 'center', animation: `hl-fadeup 720ms ${EASE} 1400ms both` }}>Now part of your family's story.</div>
+            <button type="button" onClick={toSeal} style={{ marginTop: 34, border: '1px solid var(--bone-dim)', background: 'transparent', borderRadius: 0, padding: '13px 30px', minHeight: 44, color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 15, cursor: 'pointer', animation: `hl-fadeup 720ms ${EASE} 1400ms both` }}>SEAL ONE FOR THE FUTURE</button>
           </div>
         )}
 
@@ -309,7 +306,7 @@ export function FirstThread() {
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '54px 30px 40px', background: 'var(--ink)', animation: `hl-fadein 720ms ${EASE} both` }}>
             {!sealed && (
               <>
-                <div style={{ fontSize: 11, letterSpacing: '0.32em', color: 'var(--warm-dim)' }}>A LETTER TO ELI · {new Date().getFullYear() + SEAL_YEARS_AHEAD}</div>
+                <div style={{ fontSize: 15, color: 'var(--bone)' }}>A LETTER TO ELI · {new Date().getFullYear() + SEAL_YEARS_AHEAD}</div>
                 <div style={{ position: 'relative', marginTop: 24, width: '100%', flex: 1, borderRadius: 0, background: 'var(--bg-letter)', border: '1px solid var(--rule-strong)', padding: '24px 22px' }}>
                   <div style={{ fontFamily: 'var(--serif)', fontSize: 16, lineHeight: 1.8, color: 'var(--bone-dim)' }}>
                     My dearest Eli,
@@ -318,7 +315,7 @@ export function FirstThread() {
                     By the time this opens, you'll be grown. I hope you still know the sound of rain on the old porch…
                   </div>
                 </div>
-                <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: 'var(--bone-faint)', marginTop: 18 }}>Press the seal to close it across time.</div>
+                <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginTop: 18 }}>Press the seal to close it across time.</div>
                 <div
                   role="button"
                   tabIndex={0}
@@ -347,15 +344,15 @@ export function FirstThread() {
                     <img src={ASSET_SEAL} alt="" style={{ position: 'absolute', left: '50%', top: '50%', width: 108, height: 108, transform: 'translate(-50%,-50%)', animation: `hl-stamp 720ms ${EASE} both` }} />
                   </div>
                   <div style={{ fontFamily: 'var(--serif-display)', fontSize: 32, color: 'var(--bone)', marginTop: 26, animation: `hl-fadeup 720ms ${EASE} 360ms both` }}>Sealed until {new Date().getFullYear() + SEAL_YEARS_AHEAD}.</div>
-                  <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15, color: 'var(--bone-faint)', marginTop: 10, animation: `hl-fadeup 720ms ${EASE} 360ms both` }}>For generations to come.</div>
-                  <button type="button" onClick={enterThread} style={{ marginTop: 32, border: '1px solid var(--warm)', background: 'transparent', borderRadius: 0, padding: '13px 32px', minHeight: 44, color: 'var(--warm)', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.22em', cursor: 'pointer', animation: `hl-fadeup 720ms ${EASE} 720ms both` }}>ENTER YOUR THREAD</button>
+                  <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', marginTop: 10, animation: `hl-fadeup 720ms ${EASE} 360ms both` }}>For generations to come.</div>
+                  <button type="button" onClick={enterThread} style={{ marginTop: 32, border: '1px solid var(--bone-dim)', background: 'transparent', borderRadius: 0, padding: '13px 32px', minHeight: 44, color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 15, cursor: 'pointer', animation: `hl-fadeup 720ms ${EASE} 720ms both` }}>ENTER YOUR THREAD</button>
                 </div>
                 <div
                   role="button"
                   tabIndex={0}
                   onClick={replay}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); replay(); } }}
-                  style={{ fontSize: 10, letterSpacing: '0.3em', color: 'var(--bone-faint)', cursor: 'pointer', borderTop: '1px solid var(--hairline-3)', paddingTop: 18, width: '100%', textAlign: 'center' }}
+                  style={{ fontSize: 15, color: 'var(--bone-dim)', cursor: 'pointer', borderTop: '1px solid var(--hairline-3)', paddingTop: 18, width: '100%', textAlign: 'center' }}
                 >
                   ↺ &nbsp;BEGIN THE CEREMONY AGAIN
                 </div>
@@ -377,7 +374,7 @@ export function FirstThread() {
                 aria-current={active ? 'step' : undefined}
                 style={
                   active
-                    ? { width: 6, height: 6, border: '1px solid var(--warm)', background: 'transparent', boxSizing: 'border-box' }
+                    ? { width: 6, height: 6, border: '1px solid var(--bone-dim)', background: 'transparent', boxSizing: 'border-box' }
                     : { width: 6, height: 6, background: DOT_OFF }
                 }
               />

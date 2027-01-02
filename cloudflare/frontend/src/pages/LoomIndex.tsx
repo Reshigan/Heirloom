@@ -265,16 +265,15 @@ export function LoomIndex() {
                 sibs?.[GROUPS.indexOf(next)]?.focus();
               }}
               style={{
-                background: 'none', border: 0, padding: '10px 0', cursor: 'pointer',
-                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: groupBy === g ? 'var(--copper-label)' : 'var(--muted-2)',
-                borderBottom: groupBy === g ? '1px solid var(--copper-border)' : '1px solid transparent',
+                textDecoration: 'underline', background: 'none', border: 0, padding: '10px 0', cursor: 'pointer',
+                fontFamily: 'var(--serif)', fontSize: 15, 
+                color: groupBy === g ? 'var(--bone)' : 'var(--bone-dim)',
+                borderBottom: groupBy === g ? '1px solid var(--bone-dim)' : '1px solid transparent',
                 transition: `color 180ms ${EASE}, border-color 180ms ${EASE}`,
                 minHeight: 44,
               }}
             >
-              {g === 'time' ? 'by time' : g === 'recipient' ? 'by recipient' : 'by mood'}
+              {g === 'time' ? 'By time' : g === 'recipient' ? 'By recipient' : 'By mood'}
             </button>
           ))}
         </div>
@@ -294,14 +293,13 @@ export function LoomIndex() {
               key={to}
               to={to}
               style={{
-                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em',
-                textTransform: 'uppercase', color: 'var(--muted-2)',
-                textDecoration: 'none',
+                fontFamily: 'var(--serif)', fontSize: 15, 
+                color: 'var(--bone-dim)',
+                textDecoration: 'underline',
                 minHeight: 44, display: 'inline-flex', alignItems: 'center',
               }}
             >
-              {label} →
-            </Link>
+              {label}</Link>
           ))}
         </div>
 
@@ -335,7 +333,7 @@ export function LoomIndex() {
         {/* Empty state — centered serif-italic dim line */}
         {!isLoading && entries.length === 0 && (
           <p style={{
-            fontFamily: 'var(--serif)', fontStyle: 'italic', fontWeight: 300,
+            fontFamily: 'var(--serif)', fontWeight: 300,
             fontSize: 17, color: 'var(--bone-dim)', textAlign: 'center',
             marginTop: 80, lineHeight: 1.7,
           }}>

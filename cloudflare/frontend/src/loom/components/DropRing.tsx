@@ -25,10 +25,10 @@ export function DropRing({
       aria-label={ariaLabel ?? label}
       className="hl-drop-breathe--soft hl-reflect"
       style={{
-        position: 'relative',
+        textDecoration: 'underline', position: 'relative',
         width: size, height: size, borderRadius: '50%',
         border: 0, background: 'transparent',
-        color: 'var(--warm)', cursor: 'pointer', padding: 0,
+        color: 'var(--bone)', cursor: 'pointer', padding: 0,
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
         transition: 'color 360ms var(--ease)',
         ...style,
@@ -40,7 +40,7 @@ export function DropRing({
           M24 2.8 a21.2 21.2 0 1 0 0.02 0 Z
           M24.55 3.9 a20.05 20.05 0 1 1 -0.02 0 Z" />
       </svg>
-      <span style={{ fontFamily: 'var(--serif)', fontSize: Math.round(size * 0.135), fontStyle: 'italic', fontWeight: 300, lineHeight: 1 }}>
+      <span style={{ fontFamily: 'var(--serif)', fontSize: Math.round(size * 0.135), fontWeight: 300, lineHeight: 1 }}>
         {label}
       </span>
     </button>

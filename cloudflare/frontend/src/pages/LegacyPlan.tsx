@@ -145,14 +145,13 @@ export function LegacyPlan() {
   return (
     <ClothShell
       topbarLeft={<Breadcrumbs trail={[{ label: 'heirloom', to: '/loom/index' }, { label: 'legacy plan' }]} />}
-      topbarCenter="legacy plan"
+      topbarCenter="Legacy plan"
      
     >
       <div style={{ padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)', maxWidth: 'var(--page-max-wide)', margin: '0 auto' }}>
 
         {/* H1 */}
         <CosmicHeader
-          eyebrow="legacy plan"
           title="The water continues."
           sub="Name your successors, arm the check-in, and keep an exportable copy — so the bloodline outlives any one author."
         />
@@ -199,7 +198,7 @@ export function LegacyPlan() {
                 />
               </div>
               <span
-                style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--bone-faint)', letterSpacing: '0.14em' }}
+                style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}
               >
                 {plan?.completedItems || 0} / {plan?.totalItems || 0} woven
               </span>
@@ -207,9 +206,8 @@ export function LegacyPlan() {
           </div>
           <span
             style={{
-              fontFamily: 'var(--mono)',
+              fontFamily: 'var(--serif)',
               fontSize: 22,
-              letterSpacing: '0.04em',
               color: 'var(--bone-dim)',
               flex: '0 0 auto',
             }}
@@ -237,10 +235,9 @@ export function LegacyPlan() {
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
                 <span
                   style={{
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10,
-                    color: 'var(--bone-faint)',
-                    letterSpacing: '0.04em',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: 'var(--bone-dim)',
                     maxWidth: 320,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -252,21 +249,19 @@ export function LegacyPlan() {
                 <button
                   onClick={() => { setCopyError(null); copyToClipboard(shareUrl).catch(() => { setCopyError('copy failed — paste manually'); }); }}
                   style={{
-                    fontFamily: 'var(--mono)',
+                    textDecoration: 'underline', fontFamily: 'var(--serif)',
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: 'var(--warm)',
-                    fontSize: 10,
-                    letterSpacing: '0.14em',
-                    textTransform: 'uppercase',
+                    color: 'var(--bone)',
+                    fontSize: 15,
                     padding: 0,
                   }}
                 >
-                  copy
+                  Copy
                 </button>
                 {copyError && (
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--warm)', letterSpacing: '0.1em' }}>{copyError}</span>
+                  <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)' }}>{copyError}</span>
                 )}
               </div>
             )}
@@ -275,20 +270,18 @@ export function LegacyPlan() {
             onClick={() => toggleShareMutation.mutate(!(plan?.share_progress === 1))}
             aria-pressed={plan?.share_progress === 1}
             style={{
-              fontFamily: 'var(--mono)',
+              textDecoration: 'underline', fontFamily: 'var(--serif)',
               background: 'none',
               border: 'none',
               cursor: 'pointer',
               padding: 0,
-              fontSize: 11,
-              letterSpacing: '0.16em',
-              textTransform: 'uppercase',
-              color: 'var(--warm)',
+              fontSize: 15,
+              color: 'var(--bone)',
               flex: '0 0 auto',
               minHeight: 44,
             }}
           >
-            {plan?.share_progress === 1 ? 'sharing on' : 'share progress'}
+            {plan?.share_progress === 1 ? 'Sharing on' : 'Share progress'}
           </button>
         </div>
 
@@ -329,7 +322,7 @@ export function LegacyPlan() {
                     {label}
                   </span>
                   <span
-                    style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--bone-faint)', letterSpacing: '0.14em' }}
+                    style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}
                   >
                     {completedCount}/{items.length}
                   </span>
@@ -358,7 +351,7 @@ export function LegacyPlan() {
                     />
                   </span>
                   <span
-                    style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--bone-faint)' }}
+                    style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)' }}
                     aria-hidden
                   >
                     {isExpanded ? '−' : '+'}
@@ -375,7 +368,7 @@ export function LegacyPlan() {
                       title={
                         <span
                           style={{
-                            color: item.completed === 1 ? 'var(--bone-faint)' : 'var(--bone)',
+                            color: item.completed === 1 ? 'var(--bone-dim)' : 'var(--bone)',
                             textDecoration: item.completed === 1 ? 'line-through' : 'none',
                           }}
                         >
@@ -393,13 +386,11 @@ export function LegacyPlan() {
                             aria-label={item.completed === 1 ? 'Mark incomplete' : 'Mark complete'}
                             style={{
                               cursor: 'pointer',
-                              color: item.completed === 1 ? 'var(--warm)' : 'var(--bone-faint)',
-                              fontSize: 10,
-                              letterSpacing: '0.16em',
-                              textTransform: 'uppercase',
+                              color: item.completed === 1 ? 'var(--bone)' : 'var(--bone-dim)',
+                              fontSize: 15,
                             }}
                           >
-                            {item.completed === 1 ? 'settled' : 'begin'}
+                            {item.completed === 1 ? 'Settled' : 'Begin'}
                           </span>
                           <span
                             onClick={(e) => { e.stopPropagation(); deleteItemMutation.mutate(item.id); }}
@@ -409,16 +400,14 @@ export function LegacyPlan() {
                             aria-label="Remove item"
                             style={{
                               cursor: 'pointer',
-                              color: 'var(--bone-faint)',
-                              fontSize: 9,
-                              letterSpacing: '0.14em',
-                              textTransform: 'uppercase',
+                              color: 'var(--bone-dim)',
+                              fontSize: 15,
                               transition: 'color 180ms var(--ease)',
                             }}
                             onMouseEnter={e => (e.currentTarget.style.color = 'var(--warm)')}
                             onMouseLeave={e => (e.currentTarget.style.color = 'var(--bone-faint)')}
                           >
-                            remove
+                            Remove
                           </span>
                         </span>
                       }
@@ -435,7 +424,7 @@ export function LegacyPlan() {
                         aria-label="Goal"
                         autoFocus
                         style={inputStyle}
-                        onFocus={e => (e.currentTarget.style.borderBottomColor = 'var(--warm)')}
+                        onFocus={e => (e.currentTarget.style.borderBottomColor = 'var(--bone)')}
                         onBlur={e => (e.currentTarget.style.borderBottomColor = 'var(--rule)')}
                       />
                       <input
@@ -445,7 +434,7 @@ export function LegacyPlan() {
                         placeholder="Description (optional)"
                         aria-label="Description"
                         style={{ ...inputStyle, color: 'var(--bone-dim)', fontSize: 16 }}
-                        onFocus={e => (e.currentTarget.style.borderBottomColor = 'var(--warm)')}
+                        onFocus={e => (e.currentTarget.style.borderBottomColor = 'var(--bone)')}
                         onBlur={e => (e.currentTarget.style.borderBottomColor = 'var(--rule)')}
                       />
                       <div style={{ display: 'flex', gap: 20, paddingTop: 4, alignItems: 'center' }}>
@@ -453,37 +442,33 @@ export function LegacyPlan() {
                           onClick={() => handleAddItem(category)}
                           disabled={!newItemTitle.trim() || addItemMutation.isPending}
                           style={{
-                            fontFamily: 'var(--mono)',
+                            textDecoration: 'underline', fontFamily: 'var(--serif)',
                             background: 'none',
                             border: 'none',
                             cursor: !newItemTitle.trim() || addItemMutation.isPending ? 'default' : 'pointer',
                             padding: 0,
-                            fontSize: 11,
-                            letterSpacing: '0.16em',
-                            textTransform: 'uppercase',
-                            color: 'var(--warm)',
+                            fontSize: 15,
+                            color: 'var(--bone)',
                             minHeight: 44,
                             opacity: !newItemTitle.trim() || addItemMutation.isPending ? 0.5 : 1,
                           }}
                         >
-                          add thread
+                          Add thread
                         </button>
                         <button
                           onClick={() => { setShowAddItem(null); setNewItemTitle(''); setNewItemDescription(''); }}
                           style={{
-                            fontFamily: 'var(--mono)',
+                            textDecoration: 'underline', fontFamily: 'var(--serif)',
                             background: 'none',
                             border: 'none',
                             cursor: 'pointer',
                             padding: 0,
-                            fontSize: 11,
-                            letterSpacing: '0.16em',
-                            textTransform: 'uppercase',
-                            color: 'var(--bone-faint)',
+                            fontSize: 15,
+                            color: 'var(--bone-dim)',
                             minHeight: 44,
                           }}
                         >
-                          cancel
+                          Cancel
                         </button>
                       </div>
                     </div>
@@ -491,7 +476,7 @@ export function LegacyPlan() {
                     <button
                       onClick={() => setShowAddItem(category)}
                       style={{
-                        fontFamily: 'var(--mono)',
+                        textDecoration: 'underline', fontFamily: 'var(--serif)',
                         display: 'block',
                         width: '100%',
                         padding: '14px 0',
@@ -499,10 +484,8 @@ export function LegacyPlan() {
                         border: 'none',
                         cursor: 'pointer',
                         textAlign: 'left',
-                        color: 'var(--bone-faint)',
-                        fontSize: 10,
-                        letterSpacing: '0.2em',
-                        textTransform: 'uppercase',
+                        color: 'var(--bone-dim)',
+                        fontSize: 15,
                         transition: 'color 180ms var(--ease)',
                       }}
                       onMouseEnter={e => (e.currentTarget.style.color = 'var(--bone-dim)')}
@@ -533,13 +516,13 @@ export function LegacyPlan() {
           <p style={{ fontFamily: 'var(--serif)', fontSize: 19, lineHeight: 1.3, color: 'var(--bone)', margin: 0 }}>
             Check-in interval
           </p>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: dmArmed ? 'var(--warm)' : 'var(--bone-dim)', letterSpacing: '0.14em', textTransform: 'uppercase', flex: '0 0 auto' }}>
-            {dmArmed ? `every ${dmStatus?.checkInIntervalDays ?? '—'} days` : 'not armed'}
+          <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: dmArmed ? 'var(--bone)' : 'var(--bone-dim)', flex: '0 0 auto' }}>
+            {dmArmed ? `Every ${dmStatus?.checkInIntervalDays ?? '—'} days` : 'Not armed'}
           </span>
         </div>
 
-        <p style={{ fontFamily: 'var(--serif)', fontSize: 14, fontStyle: 'italic', color: 'var(--bone-faint)', margin: '14px 0 0', lineHeight: 1.6 }}>
-          Configure your dead-man's switch in <Link to="/settings" style={{ color: 'var(--warm)', textDecoration: 'none', borderBottom: '1px solid var(--warm-dim)' }}>Settings →</Link>
+        <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone-dim)', margin: '14px 0 0', lineHeight: 1.6 }}>
+          Configure your dead-man's switch in <Link to="/settings" style={{ color: 'var(--bone)', textDecoration: 'none', borderBottom: '1px solid var(--bone-dim)' }}>Settings</Link>
         </p>
 
         <div
@@ -557,15 +540,15 @@ export function LegacyPlan() {
             <p style={{ fontFamily: 'var(--serif)', fontSize: 19, lineHeight: 1.3, color: 'var(--bone)', margin: '0 0 4px' }}>
               Designate successor
             </p>
-            <p style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)', margin: 0, letterSpacing: '0.04em' }}>
+            <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', margin: 0 }}>
               Administrative authority passes on trigger
             </p>
           </div>
           <button
             onClick={() => navigate('/threads')}
-            style={{ fontFamily: 'var(--mono)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--warm)', flex: '0 0 auto', minHeight: 44 }}
+            style={{ textDecoration: 'underline', fontFamily: 'var(--serif)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 15, color: 'var(--bone)', flex: '0 0 auto', minHeight: 44 }}
           >
-            set successor
+            Set successor
           </button>
         </div>
 
@@ -583,15 +566,15 @@ export function LegacyPlan() {
             <p style={{ fontFamily: 'var(--serif)', fontSize: 19, lineHeight: 1.3, color: 'var(--bone)', margin: '0 0 4px' }}>
               Time-locked entries
             </p>
-            <p style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)', margin: 0, letterSpacing: '0.04em' }}>
+            <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', margin: 0 }}>
               Release on death conditions
             </p>
           </div>
           <button
             onClick={() => navigate('/loom/tied')}
-            style={{ fontFamily: 'var(--mono)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--warm)', flex: '0 0 auto', minHeight: 44 }}
+            style={{ textDecoration: 'underline', fontFamily: 'var(--serif)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 15, color: 'var(--bone)', flex: '0 0 auto', minHeight: 44 }}
           >
-            configure
+            Configure
           </button>
         </div>
 
@@ -612,21 +595,21 @@ export function LegacyPlan() {
             <p style={{ fontFamily: 'var(--serif)', fontSize: 19, lineHeight: 1.3, color: 'var(--bone)', margin: '0 0 4px' }}>
               Full archive export
             </p>
-            <p style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)', margin: 0, letterSpacing: '0.04em' }}>
+            <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', margin: 0 }}>
               Every entry, photograph, and voice recording
             </p>
           </div>
           <button
             onClick={() => navigate('/settings')}
-            style={{ fontFamily: 'var(--mono)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--warm)', flex: '0 0 auto', minHeight: 44 }}
+            style={{ textDecoration: 'underline', fontFamily: 'var(--serif)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 15, color: 'var(--bone)', flex: '0 0 auto', minHeight: 44 }}
           >
-            request export
+            Request export
           </button>
         </div>
 
 
         {/* Weave-now quick links */}
-        <SectionLabel>begin now</SectionLabel>
+        <SectionLabel>Begin now</SectionLabel>
         <div
           style={{
             display: 'grid',
@@ -644,15 +627,13 @@ export function LegacyPlan() {
               key={href}
               to={href}
               style={{
-                fontFamily: 'var(--mono)',
+                fontFamily: 'var(--serif)',
                 display: 'block',
                 padding: '14px 0',
                 borderRight: '1px solid var(--rule)',
-                color: 'var(--bone-faint)',
-                fontSize: 10,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                textDecoration: 'none',
+                color: 'var(--bone-dim)',
+                fontSize: 15,
+                textDecoration: 'underline',
                 transition: 'color 180ms var(--ease)',
               }}
               onMouseEnter={e => (e.currentTarget.style.color = 'var(--bone)')}

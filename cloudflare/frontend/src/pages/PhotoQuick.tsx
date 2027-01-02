@@ -131,7 +131,6 @@ export function PhotoQuick() {
           dye="walnut"
           entryDate={new Date()}
           seed={caption || 'photograph'}
-          eyebrow="settled into the Deep"
           headline="Your photograph has settled into the Deep."
         />
       </ClothShell>
@@ -154,7 +153,6 @@ export function PhotoQuick() {
     <ClothShell topbarLeft={topbarLeft}>
       <div style={{ maxWidth: 'var(--page-max-focus)', margin: '0 auto', padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)' }}>
         <CosmicHeader
-          eyebrow="the fast lane"
           title="A photograph, straight into the Deep."
           sub="Pick a photo, add one line, let it settle. The full Composer is there when you want to write."
         />
@@ -204,25 +202,21 @@ export function PhotoQuick() {
           >
             <span
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 13,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontFamily: 'var(--serif)',
+                fontSize: 16,
+                color: 'var(--bone)',
               }}
             >
               Add a photograph
             </span>
             <span
               style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--bone-faint)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone-dim)',
               }}
             >
-              jpg · png · webp · up to {MAX_IMAGE_BYTES / 1024 / 1024} mb
+              Jpg · png · webp · up to {MAX_IMAGE_BYTES / 1024 / 1024} mb
             </span>
           </button>
         ) : (
@@ -271,14 +265,12 @@ export function PhotoQuick() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontFamily: 'var(--mono)',
-                        fontSize: 10,
-                        letterSpacing: '0.16em',
-                        textTransform: 'uppercase',
-                        color: 'var(--warm)',
+                        fontFamily: 'var(--serif)',
+                        fontSize: 15,
+                        color: 'var(--bone)',
                       }}
                     >
-                      failed
+                      Failed
                     </span>
                   )}
                   <button
@@ -286,7 +278,7 @@ export function PhotoQuick() {
                     onClick={() => removeImage(im.id)}
                     aria-label="Remove photo"
                     style={{
-                      position: 'absolute',
+                      textDecoration: 'underline', position: 'absolute',
                       top: 0,
                       right: 0,
                       minWidth: 44,
@@ -297,15 +289,13 @@ export function PhotoQuick() {
                       background: 'color-mix(in srgb, var(--ink) 70%, transparent)',
                       border: 0,
                       color: 'var(--bone)',
-                      fontFamily: 'var(--mono)',
-                      fontSize: 11,
-                      letterSpacing: '0.2em',
-                      textTransform: 'uppercase',
+                      fontFamily: 'var(--serif)',
+                      fontSize: 15,
                       cursor: 'pointer',
                       padding: 0,
                     }}
                   >
-                    remove
+                    Remove
                   </button>
                 </div>
               ))}
@@ -333,18 +323,16 @@ export function PhotoQuick() {
                 resize: 'none',
                 marginBottom: 40,
               }}
-              onFocus={(e) => (e.currentTarget.style.borderBottomColor = 'var(--warm)')}
+              onFocus={(e) => (e.currentTarget.style.borderBottomColor = 'var(--bone)')}
               onBlur={(e) => (e.currentTarget.style.borderBottomColor = 'var(--rule)')}
             />
 
             <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
               <span
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.16em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -354,13 +342,11 @@ export function PhotoQuick() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 style={{
-                  background: 'transparent',
+                  textDecoration: 'underline', background: 'transparent',
                   border: 0,
                   color: 'var(--bone-dim)',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.16em',
-                  textTransform: 'uppercase',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                   padding: '10px 0',
                   cursor: 'pointer',
                   minHeight: 44,
@@ -385,7 +371,7 @@ export function PhotoQuick() {
                   opacity: canSave ? 1 : 0.45,
                 }}
               >
-                {save.isPending ? 'settling…' : 'lower into the Deep →'}
+                {save.isPending ? 'Settling…' : 'Lower into the Deep'}
               </button>
             </div>
           </>
@@ -396,11 +382,9 @@ export function PhotoQuick() {
             role="alert"
             style={{
               marginTop: 22,
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: '0.16em',
-              textTransform: 'uppercase',
-              color: 'var(--warm)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
             }}
           >
             {error}

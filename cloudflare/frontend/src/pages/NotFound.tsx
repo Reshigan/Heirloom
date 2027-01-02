@@ -11,8 +11,8 @@ export function NotFound() {
   return (
     <ClothShell
       topbarLeft={<HLogo href="/" />}
-      topbarCenter="not found"
-      topbarRight={<Link to={home} className="hl-link warm">the Deep →</Link>}
+      topbarCenter="Not found"
+      topbarRight={<Link to={home} className="hl-link warm">The Deep</Link>}
     >
       <div
         style={{
@@ -56,16 +56,15 @@ export function NotFound() {
         <Link
           to={home}
           style={{
-            textDecoration: 'none',
+            textDecoration: 'underline',
             minHeight: 44,
             display: 'inline-flex',
             alignItems: 'center',
             gap: 13,
             fontFamily: 'var(--serif-display)',
-            fontStyle: 'italic',
             fontWeight: 360,
             fontSize: 20,
-            color: 'var(--warm)',
+            color: 'var(--bone)',
           }}
         >
           <span aria-hidden className="hl-drop-breathe" style={{ width: 10, height: 10, borderRadius: '50%', background: 'var(--warm)', flex: 'none' }} />

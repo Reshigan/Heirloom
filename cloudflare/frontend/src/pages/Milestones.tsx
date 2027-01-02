@@ -35,7 +35,7 @@ const fieldStyle: React.CSSProperties = {
   color: 'var(--bone)',
   caretColor: 'var(--warm)',
   fontFamily: 'var(--serif)',
-  fontSize: 15,
+  fontSize: 16,
   lineHeight: 1.7,
   padding: '12px 14px',
   outline: 'none',
@@ -44,12 +44,10 @@ const fieldStyle: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   display: 'block',
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   fontWeight: 500,
-  letterSpacing: '0.32em',
-  textTransform: 'uppercase',
-  color: 'var(--copper-label)',
+  color: 'var(--bone)',
   marginBottom: 10,
 };
 
@@ -59,11 +57,9 @@ const monoAffordance: React.CSSProperties = {
   border: 0,
   padding: 0,
   cursor: 'pointer',
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
-  letterSpacing: '0.22em',
-  textTransform: 'uppercase',
-  color: 'var(--muted-2)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
   transition: 'color 180ms var(--ease)',
 };
 
@@ -144,53 +140,52 @@ export function Milestones() {
   const upcomingList: any[] = upcoming || [];
 
   const backLink = (
-    <Link to="/loom" style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', color: 'var(--muted-2)', textDecoration: 'none', textTransform: 'uppercase' }}>← heirloom</Link>
+    <Link to="/loom" style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)', textDecoration: 'underline' }}>Heirloom</Link>
   );
 
   const count = Array.isArray(milestoneList) ? milestoneList.length : 0;
   const countEyebrow = `${count} ${count === 1 ? 'date held' : 'dates held'} in the Deep`;
 
   return (
-    <ClothShell topbarLeft={backLink} topbarCenter="milestones">
+    <ClothShell topbarLeft={backLink} topbarCenter="Milestones">
       <div style={{ maxWidth: 'var(--page-max-wide)', margin: '0 auto', padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)' }}>
 
         {/* Ledger header — mono eyebrow states the count, giant serif title */}
         <header style={{ marginBottom: 44, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 24 }}>
           <CosmicHeader eyebrow={countEyebrow} title="Milestones." sub="Dates the Deep keeps." />
-          <div style={{ display: 'flex', gap: 22, flexShrink: 0, paddingTop: 8, fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.22em', textTransform: 'uppercase' }}>
+          <div style={{ display: 'flex', gap: 22, flexShrink: 0, paddingTop: 8, fontFamily: 'var(--serif)', fontSize: 15 }}>
             <button
               onClick={() => autoDetectMutation.mutate()}
               disabled={autoDetectMutation.isPending}
-              style={{ ...monoAffordance, color: 'var(--bone-dim)' }}
+              style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone-dim)' }}
               onMouseEnter={e => { if (!autoDetectMutation.isPending) e.currentTarget.style.color = 'var(--gold-text)'; }}
               onMouseLeave={e => { e.currentTarget.style.color = 'var(--bone-dim)'; }}
             >
-              {autoDetectMutation.isPending ? 'detecting…' : 'auto-detect'}
+              {autoDetectMutation.isPending ? 'Detecting…' : 'Auto-detect'}
             </button>
             <button
               onClick={() => { setShowCreateModal(true); setAutoDetectMsg(null); }}
               aria-haspopup="dialog"
-              style={{ ...monoAffordance, color: 'var(--gold-text)' }}
+              style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone)' }}
             >
-              add date →
-            </button>
+              Add date</button>
           </div>
         </header>
 
         {autoDetectMsg && (
-          <p role="status" className="hl-mono" style={{ fontSize: 10, color: 'var(--bone)', letterSpacing: '0.14em', textTransform: 'uppercase', margin: '0 0 16px' }}>
+          <p role="status" className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', margin: '0 0 16px' }}>
             {autoDetectMsg}
           </p>
         )}
 
         {error && (
-          <p role="alert" className="hl-mono" style={{ fontSize: 10, color: 'var(--bone)', letterSpacing: '0.14em', textTransform: 'uppercase', margin: '0 0 16px' }}>
+          <p role="alert" className="hl-mono" style={{ fontSize: 15, color: 'var(--bone)', margin: '0 0 16px' }}>
             {error}
           </p>
         )}
 
         {isLoading ? (
-          <ProgressHair label="loading…" />
+          <ProgressHair label="Loading…" />
         ) : (
           <div style={{ display: 'grid', gap: 48 }}>
 
@@ -263,10 +258,10 @@ export function Milestones() {
                             <>
                               <button
                                 onClick={() => { deleteMutation.mutate(milestone.id); setConfirmDeleteId(null); }}
-                                style={{ ...monoAffordance, color: 'var(--gold-text)' }}
+                                style={{ textDecoration: 'underline', ...monoAffordance, color: 'var(--bone)' }}
                                 aria-label="Confirm remove date"
                               >
-                                confirm
+                                Confirm
                               </button>
                               <button
                                 onClick={() => setConfirmDeleteId(null)}
@@ -275,7 +270,7 @@ export function Milestones() {
                                 onMouseLeave={e => (e.currentTarget.style.color = 'var(--muted-2)')}
                                 aria-label="Cancel remove"
                               >
-                                cancel
+                                Cancel
                               </button>
                             </>
                           ) : (
@@ -286,7 +281,7 @@ export function Milestones() {
                               onMouseLeave={e => (e.currentTarget.style.color = 'var(--muted-2)')}
                               aria-label="Remove date"
                             >
-                              remove
+                              Remove
                             </button>
                           )}
                         </div>
@@ -364,12 +359,10 @@ export function Milestones() {
                         background: 'transparent',
                         border: `1px solid ${formData.type === type.id ? 'var(--copper-border)' : 'var(--hairline-3)'}`,
                         borderRadius: 0,
-                        color: formData.type === type.id ? 'var(--gold-text)' : 'var(--bone-dim)',
-                        fontFamily: 'var(--mono)',
-                        fontSize: 10,
+                        color: formData.type === type.id ? 'var(--bone)' : 'var(--bone-dim)',
+                        fontFamily: 'var(--serif)',
+                        fontSize: 15,
                         fontWeight: formData.type === type.id ? 700 : 500,
-                        letterSpacing: '0.22em',
-                        textTransform: 'uppercase',
                         padding: '8px 14px',
                         cursor: 'pointer',
                         transition: 'border-color 180ms var(--ease), color 180ms var(--ease)',
@@ -414,7 +407,7 @@ export function Milestones() {
                 <label
                   htmlFor="ms-recurring"
                   className="hl-serif"
-                  style={{ fontSize: 14, color: 'var(--bone-dim)', cursor: 'pointer' }}
+                  style={{ fontSize: 16, color: 'var(--bone-dim)', cursor: 'pointer' }}
                 >
                   Repeat every year
                 </label>
@@ -442,14 +435,14 @@ export function Milestones() {
                   id="ms-prompt"
                   value={formData.promptSuggestion}
                   onChange={(e) => setFormData({ ...formData, promptSuggestion: e.target.value })}
-                  placeholder="e.g. Share a memory of her from childhood…"
+                  placeholder="E.g. Share a memory of her from childhood…"
                   rows={3}
                   style={{ ...fieldStyle, resize: 'none' }}
                 />
               </div>
 
               {error && (
-                <p id="ms-error" role="alert" style={{ color: 'var(--warm)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', margin: '0' }}>
+                <p id="ms-error" role="alert" style={{ color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 15, margin: '0' }}>
                   {error}
                 </p>
               )}
@@ -462,16 +455,14 @@ export function Milestones() {
                     background: 'transparent',
                     border: '1px solid var(--hairline-3)',
                     color: 'var(--bone-dim)',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10,
-                    letterSpacing: '0.22em',
-                    textTransform: 'uppercase',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
                     padding: '10px 16px',
                     cursor: 'pointer',
                     borderRadius: 0,
                   }}
                 >
-                  cancel
+                  Cancel
                 </button>
                 <button
                   onClick={() => createMutation.mutate()}
@@ -480,18 +471,16 @@ export function Milestones() {
                     flex: 1,
                     background: 'transparent',
                     border: `1px solid ${(!formData.name.trim() || !formData.date || createMutation.isPending) ? 'var(--hairline-3)' : 'var(--warm)'}`,
-                    color: (!formData.name.trim() || !formData.date || createMutation.isPending) ? 'var(--bone-faint)' : 'var(--warm)',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 10,
-                    letterSpacing: '0.22em',
-                    textTransform: 'uppercase',
+                    color: (!formData.name.trim() || !formData.date || createMutation.isPending) ? 'var(--bone-dim)' : 'var(--bone)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
                     padding: '10px 16px',
                     cursor: 'pointer',
                     borderRadius: 0,
                     transition: 'border-color 180ms var(--ease), color 180ms var(--ease)',
                   }}
                 >
-                  {createMutation.isPending ? 'adding…' : 'add date'}
+                  {createMutation.isPending ? 'Adding…' : 'Add date'}
                 </button>
               </div>
             </div>

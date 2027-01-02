@@ -54,7 +54,7 @@ export function LettersAwaitingMe() {
   return (
     <div
       style={{
-        borderTop: '1px solid var(--warm)',
+        borderTop: '1px solid var(--bone-dim)',
         borderBottom: '1px solid var(--rule)',
         padding: 'clamp(16px, 3vw, 24px) clamp(24px, 5vw, 48px)',
       }}
@@ -116,7 +116,7 @@ function AwaitingRow({
   if (opened) {
     return (
       <div style={{ paddingTop: 6, paddingBottom: 6, borderLeft: `3px solid ${dyeVar(dye)}`, paddingLeft: 14 }}>
-        <span className="hl-mono" style={{ fontSize: 9.5, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>
+        <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>
           <SurfaceRing size={11} />&nbsp; {letter.from}'s letter has settled into your Deep
         </span>
       </div>
@@ -125,31 +125,30 @@ function AwaitingRow({
 
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 16, flexWrap: 'wrap', paddingTop: 6, paddingBottom: 6, borderLeft: `3px solid ${dyeVar(dye)}`, paddingLeft: 14 }}>
-      <span className="hl-serif" style={{ fontSize: 15, fontStyle: 'italic', color: 'var(--bone)' }}>
+      <span className="hl-serif" style={{ fontSize: 16, color: 'var(--bone)' }}>
         {letter.from} left you a letter
         {letter.milestoneLabel ? <span style={{ color: 'var(--bone-dim)' }}> · for {letter.milestoneLabel}</span> : null}.
       </span>
       {!confirm ? (
         <button type="button" onClick={() => setConfirm(true)}
           className="hl-mono"
-          style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--warm)' }}>
-          open it →
-        </button>
+          style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontSize: 15, color: 'var(--bone)' }}>
+          Open it</button>
       ) : (
         <span style={{ display: 'inline-flex', gap: 14, alignItems: 'center' }}>
-          <span className="hl-mono" style={{ fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>open now?</span>
+          <span className="hl-mono" style={{ fontSize: 15, color: 'var(--bone-dim)' }}>Open now?</span>
           <button type="button" onClick={() => openMut.mutate()} disabled={openMut.isPending}
-            style={{ background: 'transparent', border: '1px solid var(--warm)', borderRadius: 0, padding: '4px 11px', cursor: openMut.isPending ? 'wait' : 'pointer', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--warm)', opacity: openMut.isPending ? 0.6 : 1 }}>
-            {openMut.isPending ? 'opening…' : 'yes, open'}
+            style={{ background: 'transparent', border: '1px solid var(--bone-dim)', borderRadius: 0, padding: '4px 11px', cursor: openMut.isPending ? 'wait' : 'pointer', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', opacity: openMut.isPending ? 0.6 : 1 }}>
+            {openMut.isPending ? 'Opening…' : 'Yes, open'}
           </button>
           <button type="button" onClick={() => setConfirm(false)} disabled={openMut.isPending}
-            style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--bone-faint)' }}>
-            not yet
+            style={{ textDecoration: 'underline', background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone-dim)' }}>
+            Not yet
           </button>
         </span>
       )}
       {openMut.isError && (
-        <span className="hl-mono" style={{ fontSize: 9.5, color: 'var(--dye-madder)', letterSpacing: '0.1em' }}>could not open — try again</span>
+        <span className="hl-mono" style={{ fontSize: 15, color: 'var(--dye-madder)' }}>could not open — try again</span>
       )}
     </div>
   );

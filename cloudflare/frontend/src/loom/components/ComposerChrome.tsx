@@ -44,9 +44,8 @@ const railWrap: React.CSSProperties = {
   marginTop: 40,
   paddingTop: 16,
   borderTop: '1px solid var(--rule)',
-  fontFamily: 'var(--mono)',
-  fontSize: 12,
-  letterSpacing: '0.06em',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
   color: 'var(--bone-dim)',
   display: 'flex',
   justifyContent: 'space-between',
@@ -56,7 +55,7 @@ const railWrap: React.CSSProperties = {
 };
 
 const sep = (
-  <span style={{ margin: '0 6px', color: 'var(--bone-faint)' }}>/</span>
+  <span style={{ margin: '0 6px', color: 'var(--bone-dim)' }}>/</span>
 );
 
 /* ─── AI Listener hook — ambient writing companion ────────────────────── */
@@ -113,10 +112,9 @@ export function ListenerLine({
     <aside
       aria-live="polite"
       style={{
-        fontFamily: 'var(--mono)',
-        fontSize: 12,
+        fontFamily: 'var(--serif)',
+        fontSize: 15,
         lineHeight: 1.75,
-        letterSpacing: '0.03em',
         color: 'var(--bone-dim)',
         maxWidth: '40ch',
         borderLeft: '1px solid var(--rule)',
@@ -129,10 +127,8 @@ export function ListenerLine({
           alignItems: 'center',
           gap: 8,
           marginBottom: 10,
-          fontSize: 10,
-          letterSpacing: '0.22em',
-          textTransform: 'uppercase',
-          color: 'var(--warm-dim)',
+          fontSize: 15,
+          color: 'var(--bone)',
         }}
       >
         <span
@@ -144,16 +140,16 @@ export function ListenerLine({
             // DOT pattern: warm/active = 1px copper stroke, transparent fill;
             // neutral/idle = filled var(--bone-dim) square. Never a copper fill.
             background: loading ? 'transparent' : 'var(--bone-dim)',
-            border: loading ? '1px solid var(--warm)' : '0',
+            border: loading ? '1px solid var(--bone-dim)' : '0',
             boxSizing: 'border-box',
           }}
         />
         the listener offers
       </span>
       {loading ? (
-        <span style={{ color: 'var(--bone-faint)', fontStyle: 'italic' }}>listening…</span>
+        <span style={{ color: 'var(--bone-dim)' }}>listening…</span>
       ) : (
-        <span style={{ color: 'var(--bone)', fontStyle: 'italic', fontSize: 'clamp(15px, 1.6vw, 17px)', fontFamily: 'var(--serif)', fontWeight: 300, lineHeight: 1.62 }}>
+        <span style={{ color: 'var(--bone)', fontSize: 'clamp(15px, 1.6vw, 17px)', fontFamily: 'var(--serif)', fontWeight: 300, lineHeight: 1.62 }}>
           "{text}"
         </span>
       )}
@@ -162,24 +158,21 @@ export function ListenerLine({
           type="button"
           onClick={onRefresh}
           style={{
-            display: 'block',
+            textDecoration: 'underline', display: 'block',
             marginTop: 10,
             background: 'transparent',
             border: 0,
             padding: 0,
             cursor: 'pointer',
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
-            letterSpacing: '0.16em',
-            textTransform: 'uppercase',
-            color: 'var(--bone-faint)',
+            fontFamily: 'var(--serif)',
+            fontSize: 15,
+            color: 'var(--bone-dim)',
             transition: 'color 180ms var(--ease)',
           }}
           onMouseEnter={e => (e.currentTarget.style.color = 'var(--warm)')}
           onMouseLeave={e => (e.currentTarget.style.color = 'var(--bone-faint)')}
         >
-          another →
-        </button>
+          Another</button>
       )}
     </aside>
   );
@@ -201,7 +194,7 @@ export function VisibilityControl({
   };
   return (
     <span role="radiogroup" aria-label="visibility">
-      <span style={{ color: 'var(--bone-faint)' }}>visibility ·</span>{' '}
+      <span style={{ color: 'var(--bone-dim)' }}>visibility ·</span>{' '}
       {VISIBILITIES.map((v, i) => {
         const selected = v === value;
         return (
@@ -225,9 +218,9 @@ export function VisibilityControl({
                 cursor: 'pointer',
                 font: 'inherit',
                 letterSpacing: 'inherit',
-                color: selected ? 'var(--warm)' : 'var(--bone-dim)',
+                color: selected ? 'var(--bone)' : 'var(--bone-dim)',
                 // non-color selected cue
-                textDecoration: selected ? 'underline' : 'none',
+                textDecoration: 'underline',
                 textUnderlineOffset: 3,
                 transition: 'color 180ms var(--ease)',
               }}
@@ -274,7 +267,7 @@ export function DyeControl({
         gap: 0,
       }}
     >
-      <span style={{ color: 'var(--bone-faint)' }}>dye ·</span>
+      <span style={{ color: 'var(--bone-dim)' }}>dye ·</span>
       <span
         aria-hidden
         style={{
@@ -323,18 +316,18 @@ export function DyeSuggestButton({
       onClick={suggest}
       disabled={loading || body.length < 20}
       style={{
-        background: 'transparent',
+        textDecoration: 'underline', background: 'transparent',
         border: 0,
         padding: 0,
         cursor: body.length < 20 ? 'default' : 'pointer',
         font: 'inherit',
         letterSpacing: 'inherit',
-        color: loading ? 'var(--bone-faint)' : 'var(--warm)',
+        color: loading ? 'var(--bone-dim)' : 'var(--bone)',
         opacity: body.length < 20 ? 0.35 : 1,
         transition: 'color 180ms var(--ease), opacity 180ms var(--ease)',
       }}
     >
-      {loading ? 'reading…' : 'suggest →'}
+      {loading ? 'Reading…' : 'Suggest'}
     </button>
   );
 }

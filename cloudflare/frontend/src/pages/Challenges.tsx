@@ -72,10 +72,9 @@ export function Challenges() {
   // A quiet mono text affordance — the only kind of action this ledger carries.
   const affordance: React.CSSProperties = {
     fontFamily: 'var(--serif-display)',
-    fontStyle: 'italic',
     fontWeight: 360,
     fontSize: 17,
-    color: 'var(--copper-label)',
+    color: 'var(--bone)',
     background: 'none',
     border: 0,
     padding: '12px 0',
@@ -88,10 +87,8 @@ export function Challenges() {
   };
 
   const metaText: React.CSSProperties = {
-    fontFamily: 'var(--mono)',
-    fontSize: 11,
-    letterSpacing: '0.14em',
-    textTransform: 'uppercase',
+    fontFamily: 'var(--serif)',
+    fontSize: 15,
   };
 
   // The API may hand back an array, {challenges}, or {data} — and a shape
@@ -106,11 +103,11 @@ export function Challenges() {
 
   // Ledger eyebrow states the count + kind, like "47 WOVEN".
   const eyebrow = isLoading
-    ? 'CHALLENGES'
+    ? 'Challenges'
     : active
-    ? `1 ACTIVE · ${upcoming.length} COMING`
+    ? `1 active · ${upcoming.length} coming`
     : upcoming.length > 0
-    ? `${upcoming.length} COMING`
+    ? `${upcoming.length} coming`
     : 'no active prompt';
 
   return (
@@ -120,7 +117,7 @@ export function Challenges() {
         <CosmicHeader eyebrow={eyebrow} title="The keeping challenges." />
 
         {isLoading ? (
-          <ProgressHair label="loading…" />
+          <ProgressHair label="Loading…" />
         ) : (
           <>
             {/* Active challenge — the prompt as a ledger entry, its meta on the right */}
@@ -136,7 +133,7 @@ export function Challenges() {
                       {active.title}
                     </h2>
                     {(active.submissionCount || 0) > 0 && (
-                      <span style={{ ...metaText, color: 'var(--bone-faint)', whiteSpace: 'nowrap', flex: '0 0 auto' }}>
+                      <span style={{ ...metaText, color: 'var(--bone-dim)', whiteSpace: 'nowrap', flex: '0 0 auto' }}>
                         {active.submissionCount} woven
                       </span>
                     )}
@@ -144,7 +141,7 @@ export function Challenges() {
 
                   <p
                     className="hl-prose"
-                    style={{ fontSize: 15, color: 'var(--bone-dim)', margin: '10px 0 0', lineHeight: 1.7 }}
+                    style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '10px 0 0', lineHeight: 1.7 }}
                   >
                     {active.description}
                   </p>
@@ -158,7 +155,7 @@ export function Challenges() {
 
                   <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', marginTop: 20, alignItems: 'baseline' }}>
                     <button type="button" aria-haspopup="dialog" onClick={() => setShowSubmitModal(true)} style={affordance}>
-                      let it settle
+                      Let it settle
                     </button>
                   </div>
                 </div>
@@ -175,7 +172,7 @@ export function Challenges() {
                         <p
                           className="hl-serif hl-italic"
                           style={{
-                            fontSize: 15,
+                            fontSize: 16,
                             color: 'var(--bone-dim)',
                             margin: '6px 0 0',
                             lineHeight: 1.55,
@@ -193,7 +190,7 @@ export function Challenges() {
                 ) : (
                   <p
                     className="hl-serif hl-italic"
-                    style={{ fontSize: 15, color: 'var(--bone-dim)', textAlign: 'center', padding: '24px 0', margin: 0 }}
+                    style={{ fontSize: 16, color: 'var(--bone-dim)', textAlign: 'center', padding: '24px 0', margin: 0 }}
                   >
                     No entries yet. Be the first to weave this thread.
                   </p>
@@ -205,7 +202,7 @@ export function Challenges() {
                 style={{ fontSize: 17, color: 'var(--bone-dim)', textAlign: 'center', padding: '40px 0', margin: 0, lineHeight: 1.6 }}
               >
                 No active challenge.<br />
-                <span style={{ fontSize: 15, color: 'var(--bone-faint)' }}>Check back soon for the next weekly theme.</span>
+                <span style={{ fontSize: 16, color: 'var(--bone-dim)' }}>Check back soon for the next weekly theme.</span>
               </p>
             )}
 
@@ -244,11 +241,11 @@ export function Challenges() {
                     <span className="hl-prose" style={{ fontSize: 17, fontWeight: 500, color: 'var(--bone)', display: 'block', lineHeight: 1.3 }}>
                       {h}
                     </span>
-                    <span className="hl-prose" style={{ fontSize: 14, color: 'var(--bone-faint)', display: 'block', marginTop: 4, lineHeight: 1.6 }}>
+                    <span className="hl-prose" style={{ fontSize: 16, color: 'var(--bone-dim)', display: 'block', marginTop: 4, lineHeight: 1.6 }}>
                       {b}
                     </span>
                   </span>
-                  <span style={{ ...metaText, color: 'var(--bone-faint)', flex: '0 0 auto' }}>{n}</span>
+                  <span style={{ ...metaText, color: 'var(--bone-dim)', flex: '0 0 auto' }}>{n}</span>
                 </div>
               ))}
             </section>
@@ -284,7 +281,7 @@ export function Challenges() {
             }}
             onClick={e => e.stopPropagation()}
           >
-            <p style={{ ...metaText, color: 'var(--bone-faint)', margin: '0 0 12px' }}>
+            <p style={{ ...metaText, color: 'var(--bone-dim)', margin: '0 0 12px' }}>
               {active.title}
             </p>
             <h3
@@ -296,7 +293,7 @@ export function Challenges() {
             </h3>
             <p
               className="hl-prose"
-              style={{ fontSize: 14, color: 'var(--bone-dim)', margin: '0 0 24px', lineHeight: 1.6 }}
+              style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '0 0 24px', lineHeight: 1.6 }}
             >
               {active.prompt}
             </p>
@@ -306,11 +303,9 @@ export function Challenges() {
                 htmlFor="challenge-submission"
                 style={{
                   display: 'block',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone-dim)',
                   marginBottom: 10,
                 }}
               >
@@ -327,14 +322,14 @@ export function Challenges() {
             </div>
 
             {submitError && (
-              <p role="alert" style={{ color: 'var(--warm)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', margin: '0 0 12px' }}>
+              <p role="alert" style={{ color: 'var(--bone)', fontFamily: 'var(--serif)', fontSize: 15, margin: '0 0 12px' }}>
                 {submitError}
               </p>
             )}
 
             <div style={{ display: 'flex', gap: 28, justifyContent: 'flex-end', alignItems: 'baseline' }}>
               <button type="button" onClick={() => setShowSubmitModal(false)} style={affordanceQuiet}>
-                cancel
+                Cancel
               </button>
               <button
                 type="button"
@@ -343,11 +338,11 @@ export function Challenges() {
                 style={{
                   ...affordance,
                   // ponytail: disabled = swap copper to bone-faint (Rule 2: never opacity-dim a copper literal)
-                  color: (!submissionContent.trim() || submitMutation.isPending) ? 'var(--bone-faint)' : affordance.color,
+                  color: (!submissionContent.trim() || submitMutation.isPending) ? 'var(--bone-dim)' : affordance.color,
                   cursor: (!submissionContent.trim() || submitMutation.isPending) ? 'default' : 'pointer',
                 }}
               >
-                {submitMutation.isPending ? 'settling…' : 'let it settle'}
+                {submitMutation.isPending ? 'Settling…' : 'Let it settle'}
               </button>
             </div>
           </div>
@@ -378,8 +373,8 @@ export function Challenges() {
             }}
             onClick={e => e.stopPropagation()}
           >
-            <p style={{ ...metaText, color: 'var(--bone-faint)', margin: '0 0 10px' }}>
-              starts {new Date(selectedChallenge.start_date).toLocaleDateString()}
+            <p style={{ ...metaText, color: 'var(--bone-dim)', margin: '0 0 10px' }}>
+              Starts {new Date(selectedChallenge.start_date).toLocaleDateString()}
             </p>
             <h3
               id="challenge-detail-title"
@@ -389,23 +384,23 @@ export function Challenges() {
             </h3>
             <p
               className="hl-prose"
-              style={{ fontSize: 15, color: 'var(--bone-dim)', margin: '0 0 20px', lineHeight: 1.7 }}
+              style={{ fontSize: 16, color: 'var(--bone-dim)', margin: '0 0 20px', lineHeight: 1.7 }}
             >
               {selectedChallenge.description}
             </p>
 
             <div style={{ borderLeft: '1px solid var(--rule)', paddingLeft: 16, marginBottom: 20 }}>
-              <p style={{ ...metaText, fontSize: 10, letterSpacing: '0.2em', color: 'var(--bone-faint)', margin: '0 0 6px' }}>Prompt</p>
+              <p style={{ ...metaText, fontSize: 15, color: 'var(--bone-dim)', margin: '0 0 6px' }}>Prompt</p>
               <p
                 className="hl-serif hl-italic"
-                style={{ fontSize: 15, color: 'var(--bone)', margin: 0 }}
+                style={{ fontSize: 16, color: 'var(--bone)', margin: 0 }}
               >
                 "{selectedChallenge.prompt}"
               </p>
             </div>
 
             <div style={{ marginTop: 24, textAlign: 'right' }}>
-              <button type="button" onClick={() => setSelectedChallenge(null)} style={affordanceQuiet}>close</button>
+              <button type="button" onClick={() => setSelectedChallenge(null)} style={affordanceQuiet}>Close</button>
             </div>
           </div>
         </div>

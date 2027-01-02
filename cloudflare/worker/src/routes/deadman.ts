@@ -35,26 +35,23 @@ const verifyContactPage = (heading: string, body: string): string => `<!DOCTYPE 
     padding: 40px 20px; box-sizing: border-box; line-height: 1.7;
   }
   .panel { max-width: 480px; width: 100%; }
-  .mark { font-size: 40px; color: #cf8248; line-height: 1; margin-bottom: 28px; }
+  .mark { display: block; margin-bottom: 28px; }
   h1 { font-size: 28px; font-weight: 400; margin: 0 0 18px; letter-spacing: -0.01em; }
-  p { font-size: 16px; color: rgba(242,230,208,0.72); margin: 14px 0; }
+  p { font-size: 16px; color: #ccc3b2; margin: 14px 0; }
   form { margin: 32px 0 0; }
   button {
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
-    color: #070d14; background: #cf8248; border: 1px solid #cf8248;
+    font: 600 18px/1.2 Georgia, 'Times New Roman', serif; min-height: 52px;
+    color: #070d14; background: #e0a062; border: 1px solid #e0a062;
     padding: 14px 28px; cursor: pointer;
   }
   .foot {
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
-    color: rgba(242,230,208,0.44); margin-top: 40px;
+    font-size: 15px; color: #ccc3b2; margin-top: 40px;
   }
 </style>
 </head>
 <body>
   <div class="panel">
-    <div class="mark">&#8734;</div>
+    <img class="mark" src="https://heirloom.blue/brand/mark.svg" alt="" width="48" height="48">
     <h1>${heading}</h1>
     ${body}
     <p class="foot">Heirloom &middot; heirloom.blue</p>

@@ -20,21 +20,17 @@ interface GiftConfig {
 import { EASE } from '../loom/motion';
 
 const eyebrow: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: 'var(--bone-faint)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
 };
 
 const fieldLabel: React.CSSProperties = {
   display: 'block',
   marginBottom: 12,
-  fontFamily: 'var(--mono)',
-  fontSize: 10,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: 'var(--bone-faint)',
+  fontFamily: 'var(--serif)',
+  fontSize: 15,
+  color: 'var(--bone-dim)',
 };
 
 // Quiet underline-only sans field (email / date).
@@ -162,8 +158,8 @@ export function GiftAMemory() {
           }}
         >
           <WaxSeal size={44} />
-          <div style={{ ...eyebrow, color: 'var(--warm)', letterSpacing: '0.2em', margin: '28px 0 16px' }}>
-            sent · a gift for {config.recipientName}
+          <div style={{ ...eyebrow, color: 'var(--bone)', margin: '28px 0 16px' }}>
+            Sent · a gift for {config.recipientName}
           </div>
           <h1
             style={{
@@ -180,11 +176,10 @@ export function GiftAMemory() {
           </h1>
           <p
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 12,
-              color: 'var(--bone-faint)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               margin: '20px auto 0',
-              letterSpacing: '0.06em',
               lineHeight: 1.7,
               maxWidth: '34em',
             }}
@@ -207,37 +202,32 @@ export function GiftAMemory() {
                 sendMutation.reset();
               }}
               style={{
-                background: 'transparent',
+                textDecoration: 'underline', background: 'transparent',
                 border: 0,
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
                 color: 'var(--bone-dim)',
                 cursor: 'pointer',
                 padding: 0,
               }}
             >
-              send another
+              Send another
             </button>
-            <span aria-hidden style={{ color: 'var(--rule-strong)', fontSize: 10 }}>·</span>
+            <span aria-hidden style={{ color: 'var(--rule-strong)', fontSize: 15 }}>·</span>
             <button
               type="button"
               onClick={() => navigate('/loom/pwa')}
               style={{
-                background: 'transparent',
+                textDecoration: 'underline', background: 'transparent',
                 border: 0,
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
                 cursor: 'pointer',
                 padding: 0,
               }}
             >
-              back to thread →
-            </button>
+              Back to thread</button>
           </div>
         </div>
       </ClothShell>
@@ -253,7 +243,7 @@ export function GiftAMemory() {
           margin: '0 auto',
         }}
       >
-        <div style={{ ...eyebrow, marginBottom: 18 }}>gift a memory</div>
+        <div style={{ ...eyebrow, marginBottom: 18 }}>Gift a memory</div>
         <h1
           style={{
             fontFamily: 'var(--serif-display)',
@@ -271,7 +261,6 @@ export function GiftAMemory() {
         <p
           style={{
             fontFamily: 'var(--serif)',
-            fontStyle: 'italic',
             fontWeight: 300,
             fontSize: 17,
             lineHeight: 1.55,
@@ -287,7 +276,7 @@ export function GiftAMemory() {
           {/* Personal note — the body of the gift, set as serif prose */}
           <div style={{ marginBottom: 40 }}>
             <label className="hl-mono" htmlFor="gift-personal-message" style={fieldLabel}>
-              the message
+              The message
             </label>
             <textarea
               id="gift-personal-message"
@@ -295,7 +284,7 @@ export function GiftAMemory() {
               onChange={(e) =>
                 setConfig((prev) => ({ ...prev, personalMessage: e.target.value }))
               }
-              placeholder="a few words to carry it…"
+              placeholder="A few words to carry it…"
               style={bodyInput}
             />
           </div>
@@ -304,7 +293,7 @@ export function GiftAMemory() {
           {contentList.length > 0 && (
             <div style={{ marginBottom: 40 }}>
               <p className="hl-mono" style={fieldLabel}>
-                the piece you're giving
+                The piece you're giving
               </p>
 
               {/* Memory type switcher */}
@@ -323,16 +312,14 @@ export function GiftAMemory() {
                     type="button"
                     onClick={() => setConfig((prev) => ({ ...prev, memoryType: t, memoryId: '', memoryTitle: '' }))}
                     style={{
-                      background: 'transparent',
+                      textDecoration: 'underline', background: 'transparent',
                       border: 0,
-                      borderBottom: config.memoryType === t ? '1px solid var(--warm)' : '1px solid transparent',
+                      borderBottom: config.memoryType === t ? '1px solid var(--bone-dim)' : '1px solid transparent',
                       marginBottom: -1,
                       padding: '6px 16px 8px',
-                      fontFamily: 'var(--mono)',
-                      fontSize: 10,
-                      letterSpacing: '0.2em',
-                      textTransform: 'uppercase',
-                      color: config.memoryType === t ? 'var(--warm)' : 'var(--bone-faint)',
+                      fontFamily: 'var(--serif)',
+                      fontSize: 15,
+                      color: config.memoryType === t ? 'var(--bone)' : 'var(--bone-dim)',
                       cursor: 'pointer',
                       transition: `color 180ms ${EASE}`,
                     }}
@@ -370,14 +357,14 @@ export function GiftAMemory() {
                         cursor: 'pointer',
                         fontFamily: 'var(--serif)',
                         fontSize: 17,
-                        color: selected ? 'var(--warm)' : 'var(--bone-dim)',
+                        color: selected ? 'var(--bone)' : 'var(--bone-dim)',
                         transition: `color 180ms ${EASE}`,
                       }}
                     >
                       <span style={{ flex: 1, minWidth: 0 }}>{item.title || item.subject || 'Untitled'}</span>
                       {selected && (
-                        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--warm)', flex: '0 0 auto' }}>
-                          chosen
+                        <span style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--bone)', flex: '0 0 auto' }}>
+                          Chosen
                         </span>
                       )}
                     </button>
@@ -390,7 +377,7 @@ export function GiftAMemory() {
           {/* Recipient — a quiet mono control: dye dot + name + email */}
           <div style={{ marginBottom: 40 }}>
             <label className="hl-mono" htmlFor="gift-recipient-name" style={fieldLabel}>
-              for whom
+              For whom
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
               <WarmDot color={recipientDye} size={6} filled={!!recipientKey} />
@@ -401,7 +388,7 @@ export function GiftAMemory() {
                 onChange={(e) =>
                   setConfig((prev) => ({ ...prev, recipientName: e.target.value }))
                 }
-                placeholder="their name"
+                placeholder="Their name"
                 autoComplete="off"
                 style={{
                   flex: 1,
@@ -428,10 +415,10 @@ export function GiftAMemory() {
               onChange={(e) =>
                 setConfig((prev) => ({ ...prev, recipientEmail: e.target.value }))
               }
-              placeholder="their@email.com"
+              placeholder="Their@email.com"
               autoComplete="off"
               aria-label="recipient's email"
-              style={{ ...lineInput, fontFamily: 'var(--mono)', fontSize: 13, letterSpacing: '0.04em' }}
+              style={{ ...lineInput, fontFamily: 'var(--serif)', fontSize: 16 }}
             />
           </div>
 
@@ -453,21 +440,19 @@ export function GiftAMemory() {
               disabled={!canSubmit}
               style={{
                 background: 'transparent',
-                border: '1px solid var(--warm)',
+                border: '1px solid var(--bone-dim)',
                 borderRadius: 0,
                 padding: '11px 26px',
                 minHeight: 44,
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: 'var(--warm)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: 'var(--bone)',
                 opacity: canSubmit ? 1 : 0.4,
                 cursor: canSubmit ? 'pointer' : 'default',
                 transition: `opacity 180ms ${EASE}`,
               }}
             >
-              {sendMutation.isPending ? 'gifting…' : 'gift →'}
+              {sendMutation.isPending ? 'Gifting…' : 'Gift'}
             </button>
 
             {/* Date pill — open after (optional) */}
@@ -480,15 +465,13 @@ export function GiftAMemory() {
                 padding: '10px 16px',
                 border: '1px solid var(--rule)',
                 borderRadius: 0,
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                color: config.unlockDate ? 'var(--bone-dim)' : 'var(--bone-faint)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: config.unlockDate ? 'var(--bone-dim)' : 'var(--bone-dim)',
                 cursor: 'pointer',
               }}
             >
-              {config.unlockDate ? 'opens' : 'open after'}
+              {config.unlockDate ? 'Opens' : 'Open after'}
               <input
                 id="gift-unlock-date"
                 type="date"
@@ -501,9 +484,8 @@ export function GiftAMemory() {
                   background: 'transparent',
                   border: 0,
                   outline: 'none',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  letterSpacing: '0.04em',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
                   color: 'var(--bone-dim)',
                   padding: 0,
                 }}
@@ -515,14 +497,12 @@ export function GiftAMemory() {
               <span
                 role="alert"
                 style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.14em',
-                  textTransform: 'uppercase',
-                  color: 'var(--warm)',
+                  fontFamily: 'var(--serif)',
+                  fontSize: 15,
+                  color: 'var(--bone)',
                 }}
               >
-                couldn't send — try again
+                Couldn't send — try again
               </span>
             )}
           </div>
@@ -530,11 +510,10 @@ export function GiftAMemory() {
           <p
             className="hl-mono"
             style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              color: 'var(--bone-faint)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
               marginTop: 14,
-              letterSpacing: '0.06em',
             }}
           >
             leave the date empty to deliver immediately.
@@ -547,9 +526,8 @@ export function GiftAMemory() {
             className="hl-mono"
             style={{
               marginTop: 28,
-              fontSize: 13,
-              color: 'var(--warm)',
-              letterSpacing: '0.04em',
+              fontSize: 16,
+              color: 'var(--bone)',
             }}
           >
             Gift sent to {config.recipientName}.

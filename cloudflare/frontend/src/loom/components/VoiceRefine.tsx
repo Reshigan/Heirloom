@@ -48,7 +48,7 @@ function DiffText({ base, text }: { base: string; text: string }) {
   }
   const tokens = text.split(/(\s+)/); // keep whitespace tokens
   return (
-    <p className="hl-serif" style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: 'var(--bone-dim)' }}>
+    <p className="hl-serif" style={{ margin: 0, fontSize: 16, lineHeight: 1.65, color: 'var(--bone-dim)' }}>
       {tokens.map((tok, i) => {
         if (/^\s+$/.test(tok) || tok === '') return tok;
         const k = wordKey(tok);
@@ -265,8 +265,8 @@ export function VoiceRefine({ onPick, kind = 'letter', className }: VoiceRefineP
   };
 
   const eyebrow: React.CSSProperties = {
-    fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.24em',
-    textTransform: 'uppercase', color: 'var(--bone-faint)',
+    fontFamily: 'var(--serif)', fontSize: 15, 
+    color: 'var(--bone-dim)',
   };
 
   return (
@@ -274,11 +274,10 @@ export function VoiceRefine({ onPick, kind = 'letter', className }: VoiceRefineP
       {/* Trigger / recording control */}
       {stage === 'idle' && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-          <button type="button" onClick={start} className="hl-btn text" style={{ fontSize: 12 }}>
-            speak {kind === 'letter' ? 'this letter' : 'this memory'} →
-          </button>
-          <span style={{ ...eyebrow, fontStyle: 'italic', textTransform: 'none', letterSpacing: '0.04em', color: 'var(--bone-faint)' }}>
-            say it aloud — choose how it reads
+          <button type="button" onClick={start} className="hl-btn text" style={{ fontSize: 15 }}>
+            Speak {kind === 'letter' ? 'this letter' : 'this memory'}</button>
+          <span style={{ ...eyebrow, textTransform: 'none', color: 'var(--bone-dim)' }}>
+            Say it aloud — choose how it reads
           </span>
         </div>
       )}
@@ -306,14 +305,14 @@ export function VoiceRefine({ onPick, kind = 'letter', className }: VoiceRefineP
               );
             })}
           </span>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 15, letterSpacing: '0.08em', color: 'var(--bone)' }}>
+          <span style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--bone)' }}>
             {fmt(elapsed)}
           </span>
-          <button type="button" onClick={stop} className="hl-btn" style={{ fontSize: 12, padding: '8px 16px' }}>
-            stop
+          <button type="button" onClick={stop} className="hl-btn" style={{ fontSize: 15, padding: '8px 16px' }}>
+            Stop
           </button>
-          <button type="button" onClick={() => { recorderRef.current?.stop(); reset(); }} className="hl-btn text" style={{ fontSize: 11 }}>
-            cancel
+          <button type="button" onClick={() => { recorderRef.current?.stop(); reset(); }} className="hl-btn text" style={{ fontSize: 15 }}>
+            Cancel
           </button>
         </div>
       )}
@@ -324,37 +323,35 @@ export function VoiceRefine({ onPick, kind = 'letter', className }: VoiceRefineP
         <div style={{ display: 'grid', gap: 12, border: '1px solid var(--rule)', padding: 16 }}>
           {/* Your words — always keepable */}
           <div style={{ display: 'grid', gap: 8 }}>
-            <span style={eyebrow}>your words</span>
-            <p className="hl-serif" style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: 'var(--bone-dim)', fontStyle: 'italic' }}>
+            <span style={eyebrow}>Your words</span>
+            <p className="hl-serif" style={{ margin: 0, fontSize: 16, lineHeight: 1.65, color: 'var(--bone-dim)' }}>
               {transcript}
             </p>
-            <button type="button" onClick={() => choose(transcript)} className="hl-btn text" style={{ fontSize: 11, justifySelf: 'start' }}>
-              keep my words →
-            </button>
+            <button type="button" onClick={() => choose(transcript)} className="hl-btn text" style={{ fontSize: 15, justifySelf: 'start' }}>
+              Keep my words</button>
           </div>
 
           {refining && (
             <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 12 }}>
-              <ProgressHair label="finding better words…" />
+              <ProgressHair label="Finding better words…" />
             </div>
           )}
 
           {!refining && variants.length > 0 && (
             <div style={{ display: 'grid', gap: 12, borderTop: '1px solid var(--rule)', paddingTop: 12 }}>
-              <span style={eyebrow}>or choose a version</span>
+              <span style={eyebrow}>Or choose a version</span>
               {variants.map((v) => (
                 <div key={v.id} style={{ display: 'grid', gap: 8, borderLeft: '2px solid var(--rule)', paddingLeft: 12 }}>
-                  <span style={{ ...eyebrow, color: 'var(--warm)' }}>{v.label}</span>
+                  <span style={{ ...eyebrow, color: 'var(--bone)' }}>{v.label}</span>
                   {nudging === v.id ? (
-                    <ProgressHair label="re-shaping…" />
+                    <ProgressHair label="Re-shaping…" />
                   ) : (
                     <DiffText base={transcript} text={v.text} />
                   )}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                    <button type="button" onClick={() => choose(v.text)} disabled={nudging === v.id} className="hl-btn" style={{ fontSize: 11, padding: '8px 16px' }}>
-                      use this →
-                    </button>
-                    <span style={{ ...eyebrow, textTransform: 'none', letterSpacing: '0.04em' }}>nudge:</span>
+                    <button type="button" onClick={() => choose(v.text)} disabled={nudging === v.id} className="hl-btn" style={{ fontSize: 15, padding: '8px 16px' }}>
+                      Use this</button>
+                    <span style={{ ...eyebrow, textTransform: 'none' }}>Nudge:</span>
                     {NUDGES.map((n) => (
                       <button
                         key={n.id}
@@ -362,7 +359,7 @@ export function VoiceRefine({ onPick, kind = 'letter', className }: VoiceRefineP
                         onClick={() => applyNudge(v, n.id)}
                         disabled={nudging !== null}
                         className="hl-btn text"
-                        style={{ fontSize: 11, opacity: nudging !== null && nudging !== v.id ? 0.4 : 1 }}
+                        style={{ fontSize: 15, opacity: nudging !== null && nudging !== v.id ? 0.4 : 1 }}
                       >
                         {n.label}
                       </button>
@@ -373,14 +370,14 @@ export function VoiceRefine({ onPick, kind = 'letter', className }: VoiceRefineP
             </div>
           )}
 
-          <button type="button" onClick={reset} className="hl-btn text" style={{ fontSize: 11, justifySelf: 'start', color: 'var(--bone-faint)' }}>
-            discard
+          <button type="button" onClick={reset} className="hl-btn text" style={{ fontSize: 15, justifySelf: 'start', color: 'var(--bone-dim)' }}>
+            Discard
           </button>
         </div>
       )}
 
       {error && (
-        <p role="alert" style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.04em', color: 'var(--warm-bright, var(--warm))', margin: 0 }}>
+        <p role="alert" style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--warm-bright, var(--bone))', margin: 0 }}>
           {error}
         </p>
       )}

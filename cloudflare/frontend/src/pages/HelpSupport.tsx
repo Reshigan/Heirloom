@@ -138,13 +138,12 @@ export function HelpSupport() {
 
         {/* ── Page header ─────────────────────────────────────────────────── */}
         <CosmicHeader
-          eyebrow="help & support"
           title="The questions families ask first."
           sub="Plain answers about the Deep, sealed letters, and inheritance — and an assistant for anything else."
         />
 
         {/* ── FAQ accordion ───────────────────────────────────────────────── */}
-        <SectionLabel>the basics</SectionLabel>
+        <SectionLabel>The basics</SectionLabel>
 
         <div style={{ display: 'flex', flexDirection: 'column', marginBottom: 64 }}>
           {HELP_TOPICS.map((t, i) => {
@@ -179,15 +178,13 @@ export function HelpSupport() {
                     {t.q}
                   </span>
                   <span style={{
-                    fontFamily: 'var(--mono)',
-                    fontSize: 11,
-                    letterSpacing: '0.2em',
-                    textTransform: 'uppercase',
-                    color: open ? 'var(--copper-label)' : 'var(--muted-3)',
+                    fontFamily: 'var(--serif)',
+                    fontSize: 15,
+                    color: open ? 'var(--bone)' : 'var(--bone-dim)',
                     flexShrink: 0,
                     transition: `color 180ms ${EASE}`,
                   }}>
-                    {open ? 'close' : 'open'}
+                    {open ? 'Close' : 'Open'}
                   </span>
                 </button>
                 {open && (
@@ -210,14 +207,13 @@ export function HelpSupport() {
         </div>
 
         {/* ── Support assistant ────────────────────────────────────────────── */}
-        <SectionLabel>ask the assistant</SectionLabel>
+        <SectionLabel>Ask the assistant</SectionLabel>
 
         <p style={{
           fontFamily: 'var(--serif)',
-          fontSize: 14,
+          fontSize: 16,
           fontWeight: 400,
-          fontStyle: 'italic',
-          color: 'var(--muted-2)',
+          color: 'var(--bone-dim)',
           margin: '0 0 18px',
           lineHeight: 1.6,
         }}>
@@ -243,10 +239,9 @@ export function HelpSupport() {
           {messages.length === 0 && !sending && (
             <p style={{
               fontFamily: 'var(--serif)',
-              fontSize: 15,
+              fontSize: 16,
               fontWeight: 400,
-              fontStyle: 'italic',
-              color: 'var(--muted-2)',
+              color: 'var(--bone-dim)',
               margin: 0,
               lineHeight: 1.7,
             }}>
@@ -256,17 +251,15 @@ export function HelpSupport() {
           {messages.map((m, idx) => (
             <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <span style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: m.role === 'user' ? 'var(--copper-label)' : 'var(--muted-3)',
+                fontFamily: 'var(--serif)',
+                fontSize: 15,
+                color: m.role === 'user' ? 'var(--bone)' : 'var(--bone-dim)',
               }}>
-                {m.role === 'user' ? 'you' : 'assistant'}
+                {m.role === 'user' ? 'You' : 'Assistant'}
               </span>
               <p style={{
                 fontFamily: 'var(--serif)',
-                fontSize: 15,
+                fontSize: 16,
                 fontWeight: 400,
                 lineHeight: 1.7,
                 color: m.role === 'user' ? 'var(--bone)' : 'var(--bone-dim)',
@@ -279,13 +272,11 @@ export function HelpSupport() {
           ))}
           {sending && (
             <span style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--muted-3)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
             }}>
-              thinking…
+              Thinking…
             </span>
           )}
         </div>
@@ -321,13 +312,11 @@ export function HelpSupport() {
             onClick={send}
             disabled={sending || !input.trim()}
             style={{
-              background: 'transparent',
+              textDecoration: 'underline', background: 'transparent',
               border: 0,
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: sending || !input.trim() ? 'var(--muted-3)' : 'var(--gold-text)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: sending || !input.trim() ? 'var(--bone-dim)' : 'var(--bone)',
               cursor: sending || !input.trim() ? 'default' : 'pointer',
               padding: '10px 0 10px 14px',
               flexShrink: 0,
@@ -335,8 +324,7 @@ export function HelpSupport() {
               transition: `color 180ms ${EASE}`,
             }}
           >
-            send →
-          </button>
+            Send</button>
         </div>
 
         {/* escalation row */}
@@ -346,33 +334,29 @@ export function HelpSupport() {
             onClick={escalate}
             disabled={escalating || messages.length === 0}
             style={{
-              background: 'transparent',
+              textDecoration: 'underline', background: 'transparent',
               border: 0,
               borderLeft: '2px solid var(--copper-border)',
               padding: '6px 14px',
               cursor: messages.length === 0 ? 'default' : 'pointer',
               opacity: messages.length === 0 ? 0.35 : 1,
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--gold-text)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone)',
               touchAction: 'manipulation',
               minHeight: 44,
               transition: `opacity 180ms ${EASE}`,
             }}
           >
-            {escalating ? 'passing to a person…' : 'talk to a human →'}
+            {escalating ? 'Passing to a person…' : 'Talk to a human'}
           </button>
           {reference && (
             <span style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--muted-2)',
+              fontFamily: 'var(--serif)',
+              fontSize: 15,
+              color: 'var(--bone-dim)',
             }}>
-              reference {reference}
+              Reference {reference}
             </span>
           )}
         </div>
@@ -380,7 +364,7 @@ export function HelpSupport() {
         {/* ── Past conversations ───────────────────────────────────────────── */}
         {past.length > 0 && (
           <div style={{ marginTop: 64 }}>
-            <SectionLabel>your past conversations</SectionLabel>
+            <SectionLabel>Your past conversations</SectionLabel>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {past.map((c) => {
                 const open = openPast === c.id;
@@ -414,14 +398,12 @@ export function HelpSupport() {
                         {c.title || 'Support conversation'}
                       </span>
                       <span style={{
-                        fontFamily: 'var(--mono)',
-                        fontSize: 10,
-                        letterSpacing: '0.2em',
-                        textTransform: 'uppercase',
-                        color: c.ticket_number ? 'var(--copper-label)' : 'var(--muted-3)',
+                        fontFamily: 'var(--serif)',
+                        fontSize: 15,
+                        color: c.ticket_number ? 'var(--bone)' : 'var(--bone-dim)',
                         flexShrink: 0,
                       }}>
-                        {c.ticket_number ? `ref ${c.ticket_number}` : c.status.toLowerCase()}
+                        {c.ticket_number ? `Ref ${c.ticket_number}` : c.status.toLowerCase()}
                       </span>
                     </button>
                     {open && (
@@ -435,17 +417,15 @@ export function HelpSupport() {
                         {c.messages.map((m, idx) => (
                           <div key={idx}>
                             <span style={{
-                              fontFamily: 'var(--mono)',
-                              fontSize: 10,
-                              letterSpacing: '0.2em',
-                              textTransform: 'uppercase',
-                              color: m.role === 'user' ? 'var(--copper-label)' : 'var(--muted-3)',
+                              fontFamily: 'var(--serif)',
+                              fontSize: 15,
+                              color: m.role === 'user' ? 'var(--bone)' : 'var(--bone-dim)',
                             }}>
-                              {m.role === 'user' ? 'you' : 'assistant'}
+                              {m.role === 'user' ? 'You' : 'Assistant'}
                             </span>
                             <p style={{
                               fontFamily: 'var(--serif)',
-                              fontSize: 14,
+                              fontSize: 16,
                               fontWeight: 400,
                               lineHeight: 1.65,
                               color: 'var(--bone-dim)',
