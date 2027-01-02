@@ -235,7 +235,6 @@ export const welcomeEmail = (name: string) => ({
   html: baseTemplate(`
     <h2>Welcome, ${esc(name)}</h2>
     <p>Thank you for joining Heirloom. You've taken the first step in preserving your most precious memories for generations to come.</p>
-    <p>Your <span class="gold">30-day free trial</span> has begun. During this time, you'll have access to all features.</p>
     <p>Here's what you can do:</p>
     <ul>
       <li>Let photos and videos settle, with the story attached</li>
@@ -270,31 +269,6 @@ export const passwordResetEmail = (name: string, token: string) => ({
 // ============================================
 // TRIAL & SUBSCRIPTION EMAILS
 // ============================================
-
-export const trialWarningEmail = (name: string, daysLeft: number) => ({
-  subject: `Your trial expires in ${daysLeft} day${daysLeft > 1 ? 's' : ''}`,
-  html: baseTemplate(`
-    <h2>Your trial is ending soon</h2>
-    <p>Hi ${esc(name)},</p>
-    <p>Your Heirloom free trial expires in <span class="gold">${daysLeft} day${daysLeft > 1 ? 's' : ''}</span>.</p>
-    <div class="urgent">
-      <strong>Important:</strong> When your trial ends, all your content (photos, recordings, letters) will be permanently deleted.
-    </div>
-    <p>Upgrade now to keep your memories safe forever.</p>
-    <a href="${APP_URL}/settings?tab=subscription" class="button">UPGRADE NOW</a>
-  `),
-});
-
-export const trialExpiredEmail = (name: string) => ({
-  subject: 'Your trial has ended',
-  html: baseTemplate(`
-    <h2>Your free trial has ended</h2>
-    <p>Hi ${esc(name)},</p>
-    <p>Your Heirloom free trial has expired, and your content has been removed from our servers.</p>
-    <p>You can still subscribe anytime to start preserving your memories again.</p>
-    <a href="${APP_URL}/settings?tab=subscription" class="button">SUBSCRIBE NOW</a>
-  `),
-});
 
 export const subscriptionConfirmationEmail = (name: string, tier: string) => ({
   subject: 'Subscription Confirmed',

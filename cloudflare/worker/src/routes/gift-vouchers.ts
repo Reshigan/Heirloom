@@ -9,7 +9,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { Env, Variables } from '../index';
 import { giftVoucherReceivedEmail, giftVoucherRedeemedEmail } from '../email-templates';
-import { PRICING, TIER_LIMITS } from './billing';
+import { offSale } from '../lib/offSale';
 import { sendEmail } from '../utils/email';
 
 type GiftVoucherContext = Context<{ Bindings: Env; Variables: Variables }>;
@@ -99,22 +99,6 @@ function generateVoucherCode(): string {
 // Deep $7.99/$79, lifetime $249.
 // Derived from the single source of truth (billing.ts PRICING, dollars) so gift
 // prices can never drift from the main table. Cents for Stripe. Flat USD.
-const c = (usd: number) => Math.round(usd * 100);
-const GIFT_PRICING: Record<string, Partial<Record<string, Partial<Record<string, number>>>>> = {
-  USD: {
-    FAMILY: { monthly: c(PRICING.FAMILY.monthly), yearly: c(PRICING.FAMILY.yearly) },
-    LEGACY: { lifetime: c(PRICING.FOUNDER.lifetime) },
-    FOREVER: { lifetime: c(PRICING.FOUNDER.lifetime) }, // legacy alias for LEGACY
-  },
-};
-
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  USD: '$', ZAR: 'R', GBP: '£', EUR: '€', CAD: 'C$', AUD: 'A$', INR: '₹',
-};
-
-// A thank-you discount applied to what the GIVER pays (the recipient still
-// redeems a full-value voucher). 0.10 = 10% off.
-const GIFTER_DISCOUNT = 0.10;
 
 // Admin authentication middleware for gift voucher admin routes
 const adminAuth = async (c: any, next: any) => {
@@ -143,194 +127,10 @@ const adminAuth = async (c: any, next: any) => {
 // =============================================================================
 
 // Get gift voucher pricing
-giftVoucherRoutes.get('/pricing', async (c) => {
-  const currency = (c.req.query('currency') || 'USD').toUpperCase();
-  const prices = GIFT_PRICING[currency] || GIFT_PRICING.USD!;
-  const symbol = CURRENCY_SYMBOLS[currency] || '$';
-
-  // `amount`/`display` are what the GIVER pays (10% off); `listAmount`/`listDisplay`
-  // are the full plan price (what the recipient receives), shown struck-through.
-  const money = (cents?: number) => {
-    if (cents == null) return undefined;
-    const discounted = Math.round(cents * (1 - GIFTER_DISCOUNT));
-    return {
-      amount: discounted / 100,
-      display: `${symbol}${(discounted / 100).toFixed(2)}`,
-      listAmount: cents / 100,
-      listDisplay: `${symbol}${(cents / 100).toFixed(2)}`,
-      giftDiscount: '10% off',
-    };
-  };
-
-  // Mirrors the canonical Pricing plans: Starter is free (informational, not a
-  // paid gift), Family is monthly/yearly, Legacy is a one-time lifetime gift.
-  return c.json({
-    currency,
-    symbol,
-    tiers: [
-      {
-        id: 'STARTER',
-        name: 'Free',
-        description: 'Anyone can begin a Deep — no gift needed',
-        storage: TIER_LIMITS.STARTER.maxStorageLabel,
-        free: true,
-        monthly: { amount: 0, display: 'Free' },
-      },
-      {
-        id: 'FAMILY',
-        name: 'Family',
-        description: 'The full Deep — for the whole bloodline',
-        storage: TIER_LIMITS.FAMILY.maxStorageLabel,
-        popular: true,
-        monthly: money(prices.FAMILY?.monthly),
-        yearly: money(prices.FAMILY?.yearly) && { ...money(prices.FAMILY?.yearly)!, savings: '2 months free' },
-      },
-      // Founder/LEGACY gift withdrawn — the Founder SKU is no longer sold.
-    ],
-  });
-});
+giftVoucherRoutes.get('/pricing', offSale);
 
 // Create checkout session for gift voucher purchase
-giftVoucherRoutes.post('/checkout', async (c) => {
-  const body = await c.req.json();
-  const { tier, billingCycle, purchaserEmail, purchaserName, recipientEmail, recipientName, recipientMessage, currency = 'USD' } = body;
-  
-  if (!tier || !billingCycle || !purchaserEmail) {
-    return c.json({ error: 'Missing required fields: tier, billingCycle, purchaserEmail' }, 400);
-  }
-  
-  const tierU = tier.toUpperCase();
-  const cycle = billingCycle.toLowerCase();
-  // Founder/LEGACY withdrawn from sale — only FAMILY is giftable now. Server
-  // gate (not just the removed UI) so a direct POST can't buy the closed SKU.
-  const validTiers = ['FAMILY'];
-  const validCycles = ['monthly', 'yearly', 'lifetime'];
-
-  // STARTER is free — it is never sold as a gift voucher.
-  if (tierU === 'STARTER') {
-    return c.json({ error: 'Starter is free — there is nothing to gift. Anyone can begin a thread at no cost.' }, 400);
-  }
-
-  if (!validTiers.includes(tierU)) {
-    return c.json({ error: 'Invalid tier' }, 400);
-  }
-
-  if (!validCycles.includes(cycle)) {
-    return c.json({ error: 'Invalid billing cycle' }, 400);
-  }
-
-  // Legacy is lifetime-only; Family is monthly/yearly-only.
-  const isLegacy = ['LEGACY', 'FOREVER'].includes(tierU);
-  if (isLegacy && cycle !== 'lifetime') {
-    return c.json({ error: 'Legacy is a one-time lifetime gift.' }, 400);
-  }
-  if (!isLegacy && cycle === 'lifetime') {
-    return c.json({ error: 'Only Legacy is sold as a lifetime gift.' }, 400);
-  }
-
-  const prices = GIFT_PRICING[currency.toUpperCase()] || GIFT_PRICING.USD!;
-  // A lifetime gift is recorded as 1200 months (≈ a century) — the longest
-  // duration the schema needs to express "for every generation".
-  const durationMonths = cycle === 'lifetime' ? 1200 : cycle === 'yearly' ? 12 : 1;
-  // GIFT_PRICING keys: LEGACY and FOREVER are the same tier — both valid lookup keys
-  const pricingTier = isLegacy ? 'LEGACY' : tierU;
-  // DB CHECK constraint only accepts STARTER/FAMILY/FOREVER — map LEGACY back to FOREVER for storage
-  const dbTier = tierU === 'LEGACY' ? 'FOREVER' : tierU;
-  const amount = prices[pricingTier]?.[cycle];
-
-  if (!amount) {
-    return c.json({ error: 'Pricing unavailable for selected options' }, 400);
-  }
-
-  // The giver gets a 10% thank-you discount on what they pay. The voucher the
-  // recipient redeems still grants the full plan — the discount only reduces
-  // the purchaser's charge.
-  const chargeAmount = Math.round(amount * (1 - GIFTER_DISCOUNT));
-
-  // Generate voucher code
-  const voucherCode = generateVoucherCode();
-  
-  // Calculate expiry (1 year from now)
-  const expiresAt = new Date();
-  expiresAt.setFullYear(expiresAt.getFullYear() + 1);
-  
-  // Get user ID if logged in
-  const userId = c.get('userId') || null;
-
-  // Human label for the duration — "lifetime" reads better than "1200 months".
-  const durationLabel =
-    cycle === 'lifetime' ? 'lifetime' : `${durationMonths} month${durationMonths > 1 ? 's' : ''}`;
-  const tierLabel = dbTier === 'FOREVER' ? 'Legacy' : 'Family';
-
-  try {
-    // Create Stripe checkout session
-    const stripeResponse = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${c.env.STRIPE_SECRET_KEY}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams({
-        'mode': 'payment',
-        'success_url': `${c.env.APP_URL}/gift/success?code=${voucherCode}`,
-        'cancel_url': `${c.env.APP_URL}/gift/cancelled`,
-        'customer_email': purchaserEmail,
-        'line_items[0][price_data][currency]': currency.toLowerCase(),
-        'line_items[0][price_data][unit_amount]': chargeAmount.toString(),
-        'line_items[0][price_data][product_data][name]': `Heirloom ${tierLabel} Gift — ${durationLabel} (10% gift discount)`,
-        'line_items[0][price_data][product_data][description]': `Gift a ${tierLabel} ${cycle === 'lifetime' ? 'lifetime membership' : 'subscription'} — includes a 10% thank-you discount for the giver.`,
-        'line_items[0][quantity]': '1',
-        'metadata[voucher_code]': voucherCode,
-        'metadata[tier]': dbTier,
-        'metadata[billing_cycle]': billingCycle.toLowerCase(),
-        'metadata[type]': 'gift_voucher',
-      }),
-    });
-    
-    if (!stripeResponse.ok) {
-      const error = await stripeResponse.text();
-      console.error('Stripe error:', error);
-      return c.json({ error: 'Failed to create checkout session' }, 500);
-    }
-    
-    const session = await stripeResponse.json() as { id: string; url: string };
-    
-    // Create voucher record (pending payment)
-    await c.env.DB.prepare(`
-      INSERT INTO gift_vouchers (
-        code, purchaser_user_id, purchaser_email, purchaser_name,
-        recipient_email, recipient_name, recipient_message,
-        tier, billing_cycle, duration_months, amount, charged_amount, currency,
-        stripe_checkout_session_id, status, expires_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
-    `).bind(
-      voucherCode,
-      userId,
-      purchaserEmail,
-      purchaserName || null,
-      recipientEmail || null,
-      recipientName || null,
-      recipientMessage || null,
-      dbTier,
-      billingCycle.toLowerCase(),
-      durationMonths,
-      amount,
-      chargeAmount,
-      currency.toUpperCase(),
-      session.id,
-      expiresAt.toISOString()
-    ).run();
-    
-    return c.json({
-      checkoutUrl: session.url,
-      voucherCode,
-      sessionId: session.id,
-    });
-  } catch (err: any) {
-    console.error('Gift voucher checkout error:', err);
-    return c.json({ error: 'Failed to create gift voucher checkout' }, 500);
-  }
-});
+giftVoucherRoutes.post('/checkout', offSale);
 
 // Validate a voucher code (public - for redemption page)
 giftVoucherRoutes.get('/validate/:code', async (c) => {

@@ -58,7 +58,6 @@ describe('404 routing', () => {
 
 describe('Public routes are accessible without auth', () => {
   const publicRoutes = [
-    '/api/gift-vouchers/pricing',
     '/api/health',
   ];
 

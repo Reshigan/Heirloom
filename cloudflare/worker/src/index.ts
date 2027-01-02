@@ -63,7 +63,7 @@ import { syncOpenPrintJobs } from './services/book';
 import { founderRoutes } from './routes/founders';
 import { urgentCheckInEmail, checkInReminderEmail, deathVerificationRequestEmail, upcomingCheckInReminderEmail, postReminderMemoryEmail, postReminderVoiceEmail, postReminderLetterEmail, postReminderWeeklyDigestEmail, letterDeliveryEmail } from './email-templates';
 import { sendEmail, notifyAuthorDeliveryFailed } from './utils/email';
-import { processDripCampaigns, startWelcomeCampaigns, processInactiveUsers, sendDateReminders, processStreakMaintenance, processInfluencerOutreach, sendContentPrompts, processProspectOutreach, sendVoucherFollowUps, discoverNewProspects, processInfluencerFollowUps, processAutomatedPayouts, discoverFromTikTok, discoverFromInstagram, enrichPlaceholderEmails } from './jobs/adoption-jobs';
+import { processDripCampaigns, startWelcomeCampaigns, processInactiveUsers, sendDateReminders, processStreakMaintenance, sendContentPrompts, processProspectOutreach, sendVoucherFollowUps, discoverNewProspects, processAutomatedPayouts, discoverFromTikTok, discoverFromInstagram, enrichPlaceholderEmails } from './jobs/adoption-jobs';
 import { processPushNotificationQueue, cleanupOldNotifications } from './services/pushSender';
 
 // Types
@@ -1087,14 +1087,7 @@ export default {
         logger.error(`On-this-day push failed: ${err instanceof Error ? err.message : String(err)}`);
       }
 
-      logger.info('Processing influencer outreach...');
-      const influencerResult = await processInfluencerOutreach(env);
-      logger.info(`Influencer outreach sent: ${influencerResult.sent}`);
-
-      logger.info('Processing influencer follow-ups...');
-      const followUpResult = await processInfluencerFollowUps(env);
-      logger.info(`Influencer follow-ups sent: ${followUpResult.sent}`);
-
+      // The influencer scheme is retired (January 2027): nobody new is written to. Payouts below still run for those enrolled.
       logger.info('Processing prospect outreach with trial vouchers...');
       const prospectResult = await processProspectOutreach(env);
       logger.info(`Prospect outreach sent: ${prospectResult.sent}, vouchers created: ${prospectResult.vouchersCreated}`);
