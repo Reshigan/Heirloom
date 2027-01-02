@@ -205,7 +205,7 @@ export function Descent() {
           {/* the question floats on the swell — each word on its own phase;
               the opening words carry the light */}
           {head.split(' ').map((w, i) => (
-            <span key={`h${i}`} className="hl-lit hl-float-word" style={{ animationDelay: `${(i * 0.9) % 4}s` }}>{w}{'\u00A0'}</span>
+            <span key={`h${i}`} className="hl-float-word" style={{ animationDelay: `${(i * 0.9) % 4}s` }}>{w}{'\u00A0'}</span>
           ))}
           {rest.split(' ').filter(Boolean).map((w, i) => (
             <span key={`r${i}`} className="hl-float-word" style={{ color: 'var(--bone-dim)', animationDelay: `${((i + 2) * 1.1) % 5}s` }}>{w}{'\u00A0'}</span>
