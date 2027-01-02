@@ -764,9 +764,9 @@ export function OfflineGate({ children }: { children: ReactNode }) {
     return () => navigator.serviceWorker?.removeEventListener('message', handler);
   }, [triggerSync]);
 
-  // The answer page (/q/:token) is never swapped out: a relative mid-recording
+  // The answer page (/q/:token) and the page a relative keeps (/p/:token) are never swapped out: a relative mid-recording
   // would lose the take to a moment of bad signal. It reports its own send errors.
   // Nor is anywhere a question is being asked, for the same reason.
-  if (online || /^\/($|q\/|ask(\/|$))/.test(window.location.pathname)) return <>{children}</>;
+  if (online || /^\/($|[qp]\/|ask(\/|$))/.test(window.location.pathname)) return <>{children}</>;
   return <Offline />;
 }

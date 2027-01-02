@@ -34,6 +34,12 @@ export function signupSource(): string | undefined {
   try { return localStorage.getItem(KEY) ?? undefined; } catch { return undefined; }
 }
 
+/** The link whose answer led someone here. It goes with their first question, so that families bringing in families can be counted. */
+const ORIGIN = 'heirloom-from-ask';
+export const setOrigin = (token: string): void => { try { localStorage.setItem(ORIGIN, token); } catch { /* not counted */ } };
+export const origin = (): string | undefined => { try { return localStorage.getItem(ORIGIN) ?? undefined; } catch { return undefined; } };
+export const dropOrigin = (): void => { try { localStorage.removeItem(ORIGIN); } catch { /* nothing kept */ } };
+
 const apiBase = () => import.meta.env.VITE_API_URL || 'https://api.heirloom.blue/api';
 const beacon = (path: string, body: unknown) => {
   try { navigator.sendBeacon?.(`${apiBase()}${path}`, new Blob([JSON.stringify(body)], { type: 'application/json' })); } catch { /* counting must never break the app */ }

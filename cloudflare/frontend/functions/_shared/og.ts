@@ -32,7 +32,7 @@ export const OG_CARDS: Record<
   | 'story'
   | 'card'
   | 'memorial'
-  | 'ask',
+  | 'ask' | 'herPage',
   OgCard
 > = {
   // The Ask loop link (/q/:token). This is what a relative sees in WhatsApp
@@ -42,6 +42,11 @@ export const OG_CARDS: Record<
     title: 'A question from your family',
     description:
       'Open it, then answer by talking. Free, with no account and nothing to install.',
+    image: '/og/ask.png',
+  },
+  herPage: {
+    title: 'Your page',
+    description: 'Questions and messages from your family, in one place. Free, with no account and nothing to install.',
     image: '/og/ask.png',
   },
   inherit: {

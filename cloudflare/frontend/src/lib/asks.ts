@@ -4,6 +4,7 @@ import { allKeys, rememberAskKey, askKeyFor, askLink, openBytes, openText } from
 import { pullBackup, pushBackup } from './askBackup';
 import { decodeShape } from './voiceShape';
 import { marked, personOf, samePerson } from './people';
+import { syncPages } from './askPages';
 import type { VoiceItem } from '../voice/VoicePlayer';
 
 /** The member's questions, opened on this device. */
@@ -13,6 +14,7 @@ export interface MyAsk {
   answeredAt: string | null; createdAt: string; replies: number;
   hasAudio: boolean; levels: number[] | null;
   outcome: AskOutcome; justUs: boolean;
+  closed: number; child: string | null; printOk: boolean | null;
 }
 /** Asked from another device: this one does not hold the key. */
 export interface LockedAsk { id: string; answeredAt: string | null; createdAt: string }
@@ -35,6 +37,7 @@ async function load(): Promise<{ asks: MyAsk[]; locked: LockedAsk[]; tokens: str
         answeredAt: a.answeredAt, createdAt: a.createdAt, replies: a.replies, hasAudio: a.hasAudio,
         levels: a.shape ? decodeShape(await openText(key, a.shape).catch(() => null)) : null,
         outcome: a.outcome, justUs: a.justUs,
+        closed: a.closed ?? 0, child: a.forName ? await openText(key, a.forName) : null, printOk: a.printOk ?? null,
       };
     } catch { locked.push({ id: a.id, answeredAt: a.answeredAt, createdAt: a.createdAt }); }
   }));
@@ -48,7 +51,7 @@ export const useAsks = (enabled = true) => useQuery({
     // The locked copy first, so another device's questions open here.
     await pullBackup().catch(() => { /* offline: this device still has its own */ });
     const { tokens, ...mine } = await load();
-    void pushBackup(tokens).catch(() => { /* saved the next time this opens */ });
+    void syncPages(mine.asks).catch(() => { /* done the next time this opens */ }).then(() => pushBackup(tokens)).catch(() => { /* saved the next time this opens */ });
     return mine;
   },
 });
@@ -60,7 +63,7 @@ export function byPerson(asks: MyAsk[]): PersonAsks[] {
   for (const a of asks) { // newest first, as the server sends them
     const p = people.find((x) => samePerson(x.name, a.toName));
     if (p) p.asks.push(a);
-    else people.push({ name: a.toName, id: a.id, asks: [a], answered: [], rest: personOf(a.toName).rest, latest: a });
+    else people.push({ name: a.toName, id: a.id, asks: [a], answered: [], rest: personOf(a.toName).rest ?? (a.closed === 2 ? 'died' : undefined), latest: a });
   }
   for (const p of people) {
     p.answered = p.asks.filter((a) => a.answeredAt);

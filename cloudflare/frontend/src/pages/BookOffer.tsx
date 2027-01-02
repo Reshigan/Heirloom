@@ -5,7 +5,7 @@ import { HLogo } from '../loom/components/HLogo';
 import { askApi } from '../services/api';
 import { countVisit, signupSource } from '../lib/attribution';
 import { useAuthStore } from '../stores/authStore';
-import { ANSWERS_FOR_A_BOOK, BOOK_PRICES, FREE_FOR_EVER, IF_WE_CLOSE, MONEY_RULES, PRICES_PUBLISHED } from '../lib/bookOffer';
+import { ANSWERS_FOR_A_BOOK, mayBind, BOOK_PRICES, FREE_FOR_EVER, IF_WE_CLOSE, MONEY_RULES, PRICES_PUBLISHED } from '../lib/bookOffer';
 
 /**
  * BookOffer — /book-of-answers. The one thing Heirloom sells: a printed book of
@@ -33,13 +33,14 @@ export function BookOffer() {
   // Asking for the book: open to a member with ten answers. No relative's name is sent: names stay sealed.
   const myEmail = useAuthStore((s) => s.user?.email);
   const [answers, setAnswers] = useState(0);
+  const [agreed, setAgreed] = useState(0);
   const [want, setWant] = useState({ copies: '1', country: '' });
   const [asked, setAsked] = useState<'idle' | 'sending' | 'done'>('idle');
   const [problem, setProblem] = useState<{ field?: 'copies' | 'country'; text: string } | null>(null);
   useEffect(() => {
     if (!isAuthenticated) return;
     let live = true;
-    void askApi.list().then(({ data }) => { if (live) setAnswers(data.asks.filter((a) => a.answeredAt).length); }).catch(() => {});
+    void askApi.list().then(({ data }) => { if (!live) return; setAnswers(data.asks.filter((a) => a.answeredAt).length); setAgreed(data.asks.filter(mayBind).length); }).catch(() => {});
     return () => { live = false; };
   }, [isAuthenticated]);
   const canAsk = isAuthenticated && answers >= ANSWERS_FOR_A_BOOK;
@@ -110,6 +111,14 @@ export function BookOffer() {
               </Link>
               <p className="fa-note" style={{ marginTop: 10 }}>It costs nothing to ask, and nothing for her to answer.</p>
             </div>
+          ) : agreed < ANSWERS_FOR_A_BOOK ? (
+            <div style={{ display: 'grid', gap: 12, maxWidth: 460 }}>
+              <p style={{ margin: 0, fontSize: 18, lineHeight: 1.45, fontWeight: 600, color: 'var(--bone)' }}>You have {answers} answers. Now the person who gave them chooses.</p>
+              <p className="fa-note" style={{ color: 'var(--bone)' }}>
+                {agreed ? `${agreed} may be printed so far. ` : ''}A bound book needs ten answers that they have agreed to print. Open their name, and send them their page.
+              </p>
+              <Link className="qa-btn primary" to="/ask">Go to your people</Link>
+            </div>
           ) : asked === 'done' ? (
             <div role="status" style={{ display: 'grid', gap: 10, maxWidth: 460 }}>
               <p style={{ margin: 0, fontSize: 18, lineHeight: 1.45, fontWeight: 600, color: 'var(--bone)' }}>
@@ -119,11 +128,11 @@ export function BookOffer() {
                 A person will write to you{myEmail ? <> at <bdi>{myEmail}</bdi></> : ' by email'} about the price, the address and payment.
                 Nothing is charged now.
               </p>
-              <Link className="fa-link" to="/ask/book">See the pages of the book</Link>
+              <Link className="fa-link" to="/ask/book?bound=1">See the pages of the book</Link>
             </div>
           ) : (
             <form onSubmit={askForBook} noValidate className="fa-form">
-              <p className="fa-note" style={{ color: 'var(--bone)' }}>You have {answers} answers. That is enough for a bound book.</p>
+              <p className="fa-note" style={{ color: 'var(--bone)' }}>{agreed} answers may be printed. That is enough for a bound book.</p>
               {field('copies', 'How many copies?', { type: 'number', min: 1, max: 20, inputMode: 'numeric' })}
               {field('country', 'Which country would it be posted to?', { type: 'text', maxLength: 60, autoComplete: 'country-name' })}
               {problem && <p id="book-ask-err" role="alert" className="fa-error" style={{ margin: 0 }}>{problem.text}</p>}
@@ -151,7 +160,7 @@ export function BookOffer() {
           </section>
           <section>
             <h2>Keep it in a book.</h2>
-            <p>When there are ten answers, they can be printed and bound, and posted to you.</p>
+            <p>When there are ten answers, she chooses which may be printed. They are bound and posted to you.</p>
           </section>
         </div>
 

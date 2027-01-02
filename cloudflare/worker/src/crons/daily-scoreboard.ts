@@ -69,6 +69,19 @@ export async function runDailyScoreboard(env: Env): Promise<void> {
             SUM(started_at IS NOT NULL) started, SUM(answered_at IS NOT NULL) answered, SUM(heard_at IS NOT NULL) heard
      FROM asks WHERE revoked_at IS NULL AND date(created_at) >= ?`, week);
 
+  // Gate 1, everyone so far: families whose first question was answered within a week,
+  // who asked again, reached ten answers, had ten agreed for print, asked for the book,
+  // and who came from another family's answer. Totals only.
+  const gate = await one<Record<string, number>>(env,
+    `SELECT COUNT(*) families, SUM(f.first_in_7d) first_in_7d, SUM(f.asks > 1) again, SUM(f.answers >= 10) ten, SUM(f.agreed >= 10) agreed,
+            SUM(EXISTS (SELECT 1 FROM book_requests b WHERE b.user_id = f.user_id)) wanted,
+            SUM(EXISTS (SELECT 1 FROM ask_origins o WHERE o.user_id = f.user_id)) from_family
+     FROM (SELECT a.user_id, COUNT(*) asks, SUM(a.answered_at IS NOT NULL) answers, SUM(a.print_ok = 1 AND a.just_us = 0) agreed,
+                  MAX(a.created_at = (SELECT MIN(x.created_at) FROM asks x WHERE x.user_id = a.user_id)
+                      AND a.answered_at IS NOT NULL AND a.answered_at <= datetime(a.created_at, '+7 days')) first_in_7d
+           FROM asks a JOIN users u ON u.id = a.user_id
+           WHERE a.revoked_at IS NULL AND ${EXCLUDE.replace(/email/g, 'u.email')} GROUP BY a.user_id) f`);
+
   // Content settling in (letters written by real users)
   const lDay = (await one<{ n: number }>(env,
     `SELECT COUNT(*) n FROM letters l JOIN users u ON u.id = l.user_id
@@ -106,6 +119,7 @@ export async function runDailyScoreboard(env: Env): Promise<void> {
       ${row('Active · 7d (WAU)', String(wau))}
       ${row('Week-1 retention', retPct === null ? '— (cohort empty)' : `${retPct}% of ${ret!.cohort}`)}
       ${row('Ask loop · 7d', loop ? `${loop.asked ?? 0} asked · ${loop.shared ?? 0} sent · ${loop.opened ?? 0} opened · ${loop.started ?? 0} began · ${loop.answered ?? 0} answered · ${loop.heard ?? 0} heard` : '—')}
+      ${row('Families · all time', gate ? `${gate.families ?? 0} asked · ${gate.first_in_7d ?? 0} first answered in 7d · ${gate.again ?? 0} asked again · ${gate.ten ?? 0} at ten · ${gate.agreed ?? 0} agreed to print · ${gate.wanted ?? 0} want the book · ${gate.from_family ?? 0} from another family` : '—')}
       ${row('Letters written', String(lDay))}
       ${row('Subscriptions', subs ? `${subs.active} active · ${subs.trialing} trial` : '—')}
       ${row('Open support tickets', tickets === null ? '—' : String(tickets))}

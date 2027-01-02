@@ -309,15 +309,13 @@ export const checkInReminderEmail = (name: string, daysUntil: number) => ({
 });
 
 export const urgentCheckInEmail = (name: string, missedCount: number) => ({
-  subject: `URGENT: Check-in Required - ${missedCount} missed`,
+  subject: 'We have not heard from you in a while',
   html: baseTemplate(`
-    <h2>Urgent: Check-in Required</h2>
+    <h2>We have not heard from you in a while</h2>
     <p>Hi ${esc(name)},</p>
-    <div class="urgent">
-      You've missed <strong>${missedCount} check-in(s)</strong> on Heirloom. Please check in soon to confirm you're well.
-    </div>
+    <p>You asked us to check in with you, and ${missedCount === 1 ? 'one check-in has' : `${missedCount} check-ins have`} gone by without an answer. If you are well, one tap is enough.</p>
     <a href="${APP_URL}/dashboard" class="button">CHECK IN NOW</a>
-    <p>If you're unable to check in, your trusted contacts will be asked to verify your status.</p>
+    <p>If we do not hear from you after several more, we will ask the people you chose whether you are all right. That is what you set up. You can change it in your settings.</p>
   `),
 });
 

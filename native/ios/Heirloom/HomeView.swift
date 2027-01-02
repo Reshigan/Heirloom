@@ -146,7 +146,7 @@ struct HomeView: View {
             if !answered.isEmpty {
                 NavigationLink("Make a book of the answers", value: Route.book).buttonStyle(BigButton())
                 NavigationLink(model.code != nil ? "Your recovery code"
-                    : "If you lose \(Deep.device), you lose these voices. Make a recovery code", value: Route.keep)
+                    : "Make a recovery code, so these voices are safe if \(Deep.device) is lost", value: Route.keep)
                     .buttonStyle(QuietButton())
             }
         }

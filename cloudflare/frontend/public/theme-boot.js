@@ -23,6 +23,8 @@
     /* localStorage blocked: nobody has asked from here */
     paper = location.pathname.indexOf('/q/') === 0;
   }
+  // The page a relative keeps (/p/…) is paper on every phone.
+  if (location.pathname.indexOf('/p/') === 0) paper = true;
   if (paper) document.documentElement.setAttribute('data-paper', '');
   // Keep the mobile status-bar tint honest with the ground.
   try {
