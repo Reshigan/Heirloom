@@ -128,12 +128,11 @@ export function PwaMenu() {
           { to: '/search',             label: 'search' },
           { to: '/inbox',              label: 'inbox' },
           { to: '/on-this-day',        label: 'on this day' },
-          { to: '/book',               label: 'the book' },
+          { to: '/ask/book',           label: 'the book' },
           { to: '/wrapped',            label: 'wrapped' },
           { to: '/settings',           label: 'settings' },
           { to: '/billing',            label: 'billing' },
           { to: '/family',             label: 'family' },
-          { to: '/gift-subscriptions', label: 'gift the deep' },
         ].map((item, i) => (
           <Link
             key={item.to}

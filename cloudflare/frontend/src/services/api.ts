@@ -294,6 +294,8 @@ export const askApi = {
   sayQuestion: (id: string, v: SealedVoice) => api.put(`/asks/${id}/question`, v.bytes, voiceBody(v)),
   list: () => api.get<{ asks: SealedAskSummary[] }>('/asks'),
   revoke: (id: string) => api.delete(`/asks/${id}`),
+  /** The words of a spoken answer, sealed on this device (lib/askCrypto). Null takes them away. */
+  saveTranscript: (id: string, sealed: string | null) => api.put(`/asks/${id}/transcript`, { text: sealed }),
   getBackup: () => api.get<{ blob: string | null; version: number }>('/asks/backup'),
   putBackup: (blob: string, version: number) => api.put('/asks/backup', { blob, version }),
   giftInterest: (body: { email?: string; ref?: string }) => api.post('/asks/gift-interest', body),
@@ -341,11 +343,6 @@ export const voiceApi = {
 export const billingApi = {
   getSubscription: () => api.get('/billing/subscription'),
   getLimits: () => api.get('/billing/limits'),
-  getPricing: (currency?: string) => api.get('/billing/pricing', { params: { currency } }),
-  checkout: (data: { tier: string; billingCycle?: string; currency?: string }) =>
-    api.post('/billing/checkout', data),
-  subscribe: (tier: string, billingCycle: string) => 
-    api.post('/billing/checkout', { tier, billingCycle }),
   cancel: () => api.post('/billing/cancel'),
   portal: () => api.post('/billing/portal'),
   updateCurrency: (currency: string) => api.patch('/billing/currency', { currency }),
@@ -711,25 +708,6 @@ export const challengesApi = {
     api.post(`/challenges/submissions/${submissionId}/share`, { platform }),
 };
 
-// Gift Subscriptions API
-export const giftSubscriptionsApi = {
-  getPricing: (currency?: string) => api.get('/gift-vouchers/pricing', { params: currency ? { currency } : undefined }),
-  purchase: (data: {
-    purchaserEmail: string;
-    purchaserName: string;
-    recipientEmail: string;
-    recipientName: string;
-    tier: string;
-    billingCycle: 'monthly' | 'quarterly' | 'yearly' | 'lifetime';
-    recipientMessage?: string;
-    currency?: string;
-    style?: string;
-    scheduledFor?: string;
-  }) => api.post('/gift-vouchers/checkout', data),
-  redeem: (giftCode: string) => api.post('/gift-vouchers/redeem', { code: giftCode }),
-  getPurchased: () => api.get('/gift-vouchers/purchased'),
-};
-
 // QR Memorial Codes API
 export const memorialsApi = {
   getAll: () => api.get('/memorials'),
@@ -985,25 +963,6 @@ export const threadsApi = {
       '/threads/starter-prompts',
       { params },
     ),
-
-  // Living Book — order a printed book of the thread
-  orderBook: (
-    threadId: string,
-    data: {
-      ship_to: {
-        name: string;
-        line1: string;
-        line2?: string;
-        city: string;
-        state_code?: string;
-        country_code: string;
-        postcode: string;
-        phone_number: string;
-        email: string;
-      };
-      entry_filter?: { from?: string; to?: string; member_ids?: string[]; era_year?: number };
-    },
-  ) => api.post<{ book_order: { id: string; status: string }; note: string }>(`/threads/${threadId}/book`, data),
 };
 
 // ============================================================================
@@ -1061,49 +1020,6 @@ export interface ArchiveAudit {
 
 export const archiveApi = {
   audit: () => api.get<ArchiveAudit>('/archive/audit'),
-};
-
-// ============================================================================
-// Books API — order status read for the Living Book.
-// (Ordering happens via threadsApi.orderBook.)
-// ============================================================================
-
-export interface BookOrder {
-  id: string;
-  status: 'PENDING' | 'COMPILING' | 'PRINTING' | 'SHIPPED' | 'FAILED';
-  lulu_status: string | null;
-  tracking_url: string | null;
-  total_cents: number | null;
-  currency: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ShippingAddress {
-  name: string;
-  line1: string;
-  line2?: string;
-  city: string;
-  state_code?: string;
-  country_code: string;
-  postcode: string;
-  phone_number: string;
-  email: string;
-}
-
-export const booksApi = {
-  getOrder: (id: string) => api.get<{ book_order: BookOrder }>(`/book-orders/${id}`),
-  booksCheckout: (data: {
-    ship_to: ShippingAddress;
-    cover_type: 'hardcover' | 'softcover';
-    thread_id?: string;
-    title?: string;
-    subtitle?: string;
-    dedication?: string;
-    memory_ids?: string[];
-    letter_ids?: string[];
-    voice_ids?: string[];
-  }) => api.post<{ url: string }>('/book-orders/checkout', data),
 };
 
 export default api;

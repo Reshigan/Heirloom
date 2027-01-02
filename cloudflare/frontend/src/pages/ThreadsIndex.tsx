@@ -231,26 +231,7 @@ export function ThreadsIndex() {
                     margin: '20px 0 0',
                   }}
                 >
-                  {upgradeMessage}{' '}
-                  <button
-                    type="button"
-                    onClick={() => navigate('/billing')}
-                    style={{
-                      background: 'transparent',
-                      border: 0,
-                      padding: 0,
-                      cursor: 'pointer',
-                      fontFamily: 'var(--mono)',
-                      fontSize: 11,
-                      letterSpacing: '0.14em',
-                      textTransform: 'uppercase',
-                      color: 'var(--warm-bright)',
-                      borderBottom: '1px solid currentColor',
-                      lineHeight: 1.2,
-                    }}
-                  >
-                    See plans
-                  </button>
+                  {upgradeMessage}
                 </p>
               )}
             </div>

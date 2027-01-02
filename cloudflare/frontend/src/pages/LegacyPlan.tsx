@@ -624,31 +624,6 @@ export function LegacyPlan() {
           </button>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 20,
-            borderBottom: '1px solid var(--rule)',
-            padding: '14px 0',
-          }}
-        >
-          <div style={{ minWidth: 0 }}>
-            <p style={{ fontFamily: 'var(--serif)', fontSize: 19, lineHeight: 1.3, color: 'var(--bone)', margin: '0 0 4px' }}>
-              Print-ready book
-            </p>
-            <p style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--bone-faint)', margin: 0, letterSpacing: '0.04em' }}>
-              Letterpress-fidelity PDF of the thread
-            </p>
-          </div>
-          <button
-            onClick={() => navigate('/book-builder')}
-            style={{ fontFamily: 'var(--mono)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--warm)', flex: '0 0 auto', minHeight: 44 }}
-          >
-            build book
-          </button>
-        </div>
 
         {/* Weave-now quick links */}
         <SectionLabel>begin now</SectionLabel>
