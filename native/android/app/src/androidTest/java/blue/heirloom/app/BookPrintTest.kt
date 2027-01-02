@@ -55,37 +55,24 @@ class BookPrintTest {
     @Before fun setLocale() = Locale.setDefault(Locale.forLanguageTag(fixture.getString("locale")))
     @After fun resetLocale() = Locale.setDefault(before)
 
-    /** The page itself, laid out by the phone's own WebView on the book's paper: 156 x 234mm, which is 442 x 663 points. */
-    @Test fun theBookLaysOutOnItsOwnPaperAsTheWebPrintsIt() {
-        val app = ActivityScenario.launch(MainActivity::class.java)
+    /** A book laid out by the phone's own WebView on the book's paper and written straight to a file in the app's cache: the page, the file, and the pages each answer was counted to take. */
+    private fun written(app: ActivityScenario<MainActivity>, pages: List<BookPage>, name: String): Triple<String, File, List<Int>> {
         val loaded = CountDownLatch(1)
         val written = CountDownLatch(1)
         var html = ""
         var failed: String? = "never finished"
+        var counts = emptyList<Int>()
         lateinit var web: WebView
         lateinit var pdf: File
         app.onActivity {
             setLocale() // again: on a phone set to another locale, opening the app put the phone's own back
             html = bookDocument(it, pages, 0, 0)
-            File(it.cacheDir, "book.html").writeText(html)
-            pdf = File(it.cacheDir, "book.pdf").apply { delete() }
+            File(it.cacheDir, "$name.html").writeText(html)
+            pdf = File(it.cacheDir, "$name.pdf").apply { delete() }
             web = bookPage(it)
-            web.webViewClient = object : WebViewClient() { override fun onPageFinished(view: WebView, url: String?) = loaded.countDown() }
+            web.webViewClient = object : WebViewClient() { override fun onPageFinished(view: WebView, url: String?) = setBlanks(view) { c -> counts = c; loaded.countDown() } }
             web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
         }
-        assertFalse(html.contains("<script"))
-        assertFalse(html.contains("Georgia"))
-        assertEquals(7, Regex("<img ").findAll(html).count()) // a code beside each spoken answer
-        // en-ZA: no leading zero on the day, as the web prints it. The apostrophe is the typographic one.
-        assertEquals("en-ZA", Locale.getDefault().toLanguageTag())
-        assertTrue(html.contains("<p class=\"by\">Rose, 1 December 2026</p>") && html.contains("collected up to 13 December 2026."))
-        assertEquals(1, Regex("class=\"reply\"").findAll(html).count()) // Sam // answered back out loud: there are no words to print
-        assertTrue(html.contains("These are Rose’s spoken words.<br>Scan to listen.") && html.contains("The shape on the cover is Rose’s voice"))
-        assertTrue(html.contains("<h1 dir=\"auto\">${fixture.getString("coverTitle")}</h1>"))
-        assertTrue(html.contains("<strong>Maya:</strong> Thank you, Gran. I will make them on Sunday."))
-        // Three voices, by answer: the shapes differ between answers.
-        assertEquals(3, pages.mapNotNull { it.open.levels }.distinct().size)
-        assertTrue(html.contains("font-family: 'Fraunces'") && html.contains("font-family: 'Source Serif 4'"))
         assertTrue(loaded.await(30, TimeUnit.SECONDS))
         app.onActivity {
             val paper = PrintAttributes.Builder().setMediaSize(BOOK_PAPER).setMinMargins(PrintAttributes.Margins.NO_MARGINS)
@@ -94,8 +81,46 @@ class BookPrintTest {
         }
         assertTrue(written.await(60, TimeUnit.SECONDS))
         assertEquals(null, failed)
+        return Triple(html, pdf, counts)
+    }
+
+    /** An answer of four pages ends on a left page: the right page after it is left empty, with no number, and the next question is on the left page after that. */
+    @Test fun anEmptyPageKeepsTheNextQuestionOnALeftPage() {
+        val app = ActivityScenario.launch(MainActivity::class.java)
+        val long = pages[12].let { it.copy(open = it.open.copy(answerText = (it.open.answerText + "\n" + it.open.answerText).take(5900))) }
+        val (_, pdf, counts) = written(app, listOf(long, pages[1]), "book-blank")
+        assertEquals(listOf(4, 1), counts)
         PdfRenderer(ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)).use { book ->
-            // The web's pages: the cover, thirteen answers (the long ones run over), and the last page. No empty page after it.
+            // The cover, question 1, four pages of words, the empty page, question 2, its answer, the last page.
+            assertEquals(10, book.pageCount)
+            val marks = List(book.pageCount) { i -> book.openPage(i).use { ink(it).size } }
+            assertEquals(marks.toString(), 0, marks[6])
+            assertTrue(marks.toString(), marks.withIndex().all { (i, n) -> i == 6 || n > 0 })
+        }
+        app.close()
+    }
+
+    /** The page itself, laid out by the phone's own WebView on the book's paper: 156 x 234mm, which is 442 x 663 points. */
+    @Test fun theBookLaysOutOnItsOwnPaperAsTheWebPrintsIt() {
+        val app = ActivityScenario.launch(MainActivity::class.java)
+        val (html, pdf, counts) = written(app, pages, "book")
+        assertFalse(html.contains("<script"))
+        assertFalse(html.contains("Georgia"))
+        assertEquals(14, Regex("<img ").findAll(html).count()) // a code beside each spoken answer, and again where its pages are counted
+        // The long answer at the end takes three pages, every other one a page: no empty page in this book.
+        assertEquals(List(12) { 1 } + 3, counts)
+        // en-ZA: no leading zero on the day, as the web prints it. The apostrophe is the typographic one.
+        assertEquals("en-ZA", Locale.getDefault().toLanguageTag())
+        assertTrue(html.contains("<p class=\"by\">Rose, 1 December 2026</p>") && html.contains("collected up to 13 December 2026."))
+        assertEquals(2, Regex("class=\"reply\"").findAll(html).count()) // Sam answered back out loud: there are no words to print
+        assertTrue(html.contains("These are Rose’s spoken words.<br>Scan to listen.") && html.contains("The shape on the cover is Rose’s voice"))
+        assertTrue(html.contains("<h1 dir=\"auto\">${fixture.getString("coverTitle")}</h1>"))
+        assertTrue(html.contains("<strong>Maya:</strong> Thank you, Gran. I will make them on Sunday."))
+        // Three voices, by answer: the shapes differ between answers.
+        assertEquals(3, pages.mapNotNull { it.open.levels }.distinct().size)
+        assertTrue(html.contains("font-family: 'Fraunces'") && html.contains("font-family: 'Source Serif 4'"))
+        PdfRenderer(ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)).use { book ->
+            // The web's pages: the cover, thirteen spreads (the long answer runs over), and the last page. No empty page after it.
             val web = JSONObject(inst.context.assets.open("web-book.json").use { it.readBytes().decodeToString() }).getJSONArray("pages")
             assertEquals(web.length(), book.pageCount)
             for (i in 0 until book.pageCount) book.openPage(i).use { page ->

@@ -186,6 +186,10 @@ class AskLoopTest {
         see("2 answers, collected up to", part = true)
         see("Print, or save as PDF")
         shot("book-cover")
+        // For the member only, in the web's words: how far from a bound book, and what printing means for the recordings.
+        see("2 of 10 answers. A bound book needs ten. You can print these pages at home whenever you like, and that is free.")
+        see("Before you print this, or send the file to anyone to print: each code carries the key to its recording.", part = true)
+        if (InstrumentationRegistry.getArguments().getString("shots") != null) { shell("input swipe 540 1700 540 600 600"); shot("book-notes") }
         see("In a blue house, in 1948.")
         see("Maya: Thank you, Rose.")
         tap("Back")

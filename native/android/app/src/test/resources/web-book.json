@@ -39,38 +39,13 @@ true
 "lines": [
 [
 "What did the house you grew",
-62.8,
+249.6,
 true
 ],
 [
 "up in smell like on a Sunday?",
-84.6,
+272.1,
 true
-],
-[
-"Rose, 1 December 2026",
-106.8,
-false
-],
-[
-"Bread, and floor polish. My mother baked on Sundays and the",
-133.8,
-false
-],
-[
-"whole street knew it.",
-150.3,
-false
-],
-[
-"These are Rose’s spoken words.",
-289.8,
-false
-],
-[
-"Scan to listen.",
-305.5,
-false
 ],
 [
 "2",
@@ -81,57 +56,99 @@ false
 "ink": [
 [
 48.0,
-54.75,
+241.5,
 288.25,
-72.5
+259.25
 ],
 [
 48.25,
-76.5,
+264.0,
 286.0,
-94.0
+281.5
 ],
 [
+219.25,
+632.0,
+223.0,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"Rose, 1 December 2026",
+58.8,
+false
+],
+[
+"Bread, and floor polish. My mother baked on Sundays and the",
+85.8,
+false
+],
+[
+"whole street knew it.",
+102.3,
+false
+],
+[
+"These are Rose’s spoken words.",
+241.8,
+false
+],
+[
+"Scan to listen.",
+257.5,
+false
+],
+[
+"3",
+634.8,
+false
+]
+],
+"ink": [
+[
 47.75,
-102.0,
+54.0,
 161.75,
-112.75
+64.75
 ],
 [
 48.25,
-128.75,
+80.75,
 376.25,
-140.75
+92.75
 ],
 [
 47.75,
-145.5,
+97.5,
 158.0,
-154.5
+106.5
 ],
 [
 51.75,
-184.5,
+136.5,
 142.0,
-268.25
+220.25
 ],
 [
-166.75,
-178.75,
-256.25,
-268.25
+166.5,
+130.5,
+256.5,
+220.5
 ],
 [
 48.0,
-285.0,
+237.0,
 213.75,
-296.75
+248.75
 ],
 [
 48.25,
-300.75,
+252.75,
 121.75,
-309.75
+261.75
 ],
 [
 219.25,
@@ -145,111 +162,13 @@ false
 "lines": [
 [
 "Who taught you to cook, and what",
-62.8,
+249.6,
 true
 ],
 [
 "was the first thing you made?",
-84.6,
+272.1,
 true
-],
-[
-"Rose, 2 December 2026",
-106.8,
-false
-],
-[
-"My mother, on a coal stove. The first thing was scones, and they",
-133.8,
-false
-],
-[
-"were like stones. She ate two anyway.",
-150.3,
-false
-],
-[
-"Maya: Thank you, Gran. I will make them on Sunday.",
-175.8,
-false
-],
-[
-"3",
-634.8,
-false
-]
-],
-"ink": [
-[
-48.0,
-54.75,
-329.75,
-72.5
-],
-[
-47.75,
-76.5,
-289.25,
-94.25
-],
-[
-47.75,
-102.0,
-161.75,
-112.75
-],
-[
-48.25,
-128.75,
-386.5,
-140.75
-],
-[
-47.75,
-145.5,
-245.0,
-157.25
-],
-[
-48.0,
-168.0,
-342.5,
-183.75
-],
-[
-219.25,
-632.0,
-223.0,
-638.0
-]
-]
-},
-{
-"lines": [
-[
-"What was your first job,",
-62.8,
-true
-],
-[
-"and what did it pay?",
-84.6,
-true
-],
-[
-"Rose, 3 December 2026",
-106.8,
-false
-],
-[
-"Rose answered this out loud.",
-241.0,
-false
-],
-[
-"Scan to listen.",
-256.8,
-false
 ],
 [
 "4",
@@ -260,45 +179,15 @@ false
 "ink": [
 [
 48.0,
-54.75,
-243.75,
-72.25
-],
-[
-48.75,
-76.5,
-213.0,
-94.0
+241.5,
+329.75,
+259.25
 ],
 [
 47.75,
-102.0,
-161.75,
-112.75
-],
-[
-51.75,
-128.0,
-144.75,
-219.25
-],
-[
-166.75,
-130.0,
-256.25,
-219.5
-],
-[
-48.25,
-236.25,
-199.75,
-245.25
-],
-[
-48.25,
-252.0,
-121.75,
-261.0
+264.0,
+289.25,
+281.75
 ],
 [
 219.0,
@@ -311,158 +200,23 @@ false
 {
 "lines": [
 [
-"How did you and Grandpa meet?",
-62.8,
-true
-],
-[
-"Pieter, 4 December 2026",
-85.0,
+"Rose, 2 December 2026",
+58.8,
 false
 ],
 [
-"We lived at the top of the hill, and every Sunday my mother was",
-111.3,
+"My mother, on a coal stove. The first thing was scones, and they",
+85.8,
 false
 ],
 [
-"up before the light to start the bread. We lived at the top of the",
-128.5,
+"were like stones. She ate two anyway.",
+102.3,
 false
 ],
 [
-"hill, and every Sunday my mother was up before the light to start",
-145.8,
-false
-],
-[
-"the bread. We lived at the top of the hill, and every Sunday my",
-162.3,
-false
-],
-[
-"mother was up before the light to start the bread. We lived at the",
-179.5,
-false
-],
-[
-"top of the hill, and every Sunday my mother was up before the",
-196.8,
-false
-],
-[
-"light to start the bread. We lived at the top of the hill, and every",
-213.3,
-false
-],
-[
-"Sunday my mother was up before the light to start the bread. We",
-230.5,
-false
-],
-[
-"lived at the top of the hill, and every Sunday my mother was up",
-247.8,
-false
-],
-[
-"before the light to start the bread. We lived at the top of the hill,",
-264.3,
-false
-],
-[
-"and every Sunday my mother was up before the light to start the",
-281.5,
-false
-],
-[
-"bread. We lived at the top of the hill, and every Sunday my",
-298.8,
-false
-],
-[
-"mother was up before the light to start the bread. We lived at the",
-315.3,
-false
-],
-[
-"top of the hill, and every Sunday my mother was up before the",
-332.5,
-false
-],
-[
-"light to start the bread. We lived at the top of the hill, and every",
-349.8,
-false
-],
-[
-"Sunday my mother was up before the light to start the bread. We",
-366.3,
-false
-],
-[
-"lived at the top of the hill, and every Sunday my mother was up",
-383.5,
-false
-],
-[
-"before the light to start the bread. We lived at the top of the hill,",
-400.8,
-false
-],
-[
-"and every Sunday my mother was up before the light to start the",
-417.3,
-false
-],
-[
-"bread. We lived at the top of the hill, and every Sunday my",
-434.5,
-false
-],
-[
-"mother was up before the light to start the bread. We lived at the",
-451.8,
-false
-],
-[
-"top of the hill, and every Sunday my mother was up before the",
-468.3,
-false
-],
-[
-"light to start the bread. We lived at the top of the hill, and every",
-485.5,
-false
-],
-[
-"Sunday my mother was up before the light to start the bread. We",
-502.8,
-false
-],
-[
-"lived at the top of the hill, and every Sunday my mother was up",
-519.3,
-false
-],
-[
-"before the light to start the bread. We lived at the top of the hill,",
-536.5,
-false
-],
-[
-"and every Sunday my mother was up before the light to start the",
-553.8,
-false
-],
-[
-"bread. We lived at the top of the hill, and every Sunday my",
-570.3,
-false
-],
-[
-"mother was up before the light to start the bread.",
-587.5,
+"Maya: Thank you, Gran. I will make them on Sunday.",
+127.8,
 false
 ],
 [
@@ -473,190 +227,28 @@ false
 ],
 "ink": [
 [
-48.75,
-54.75,
-318.5,
-72.25
+47.75,
+54.0,
+161.75,
+64.75
+],
+[
+48.25,
+80.75,
+386.5,
+92.75
 ],
 [
 47.75,
-80.25,
-167.25,
-91.0
+97.5,
+245.0,
+109.25
 ],
 [
 48.0,
-106.25,
-385.5,
-118.25
-],
-[
-48.0,
-123.5,
-377.75,
-135.5
-],
-[
-48.0,
-140.75,
-392.75,
-152.75
-],
-[
-47.75,
-157.25,
-377.5,
-169.25
-],
-[
-48.25,
-174.5,
-389.5,
-186.5
-],
-[
-47.75,
-191.75,
-378.5,
-203.75
-],
-[
-48.0,
-208.25,
-383.75,
-220.25
-],
-[
-48.25,
-225.5,
-389.25,
-237.5
-],
-[
-48.0,
-242.75,
-382.5,
-254.75
-],
-[
-48.0,
-259.25,
-385.0,
-271.25
-],
-[
-48.25,
-276.5,
-388.0,
-288.5
-],
-[
-48.0,
-293.75,
-357.5,
-305.75
-],
-[
-48.25,
-310.25,
-389.5,
-322.25
-],
-[
-47.75,
-327.5,
-378.5,
-339.5
-],
-[
-48.0,
-344.75,
-383.75,
-356.75
-],
-[
-48.25,
-361.25,
-389.25,
-373.25
-],
-[
-48.0,
-378.5,
-382.5,
-390.5
-],
-[
-48.0,
-395.75,
-385.0,
-407.75
-],
-[
-48.25,
-412.25,
-388.0,
-424.25
-],
-[
-48.0,
-429.5,
-357.5,
-441.5
-],
-[
-48.25,
-446.75,
-389.5,
-458.75
-],
-[
-47.75,
-463.25,
-378.5,
-475.25
-],
-[
-48.0,
-480.5,
-383.75,
-492.5
-],
-[
-48.25,
-497.75,
-389.25,
-509.75
-],
-[
-48.0,
-514.25,
-382.5,
-526.25
-],
-[
-48.0,
-531.5,
-385.0,
-543.5
-],
-[
-48.25,
-548.75,
-388.0,
-560.75
-],
-[
-48.0,
-565.25,
-357.5,
-577.25
-],
-[
-48.25,
-582.5,
-308.5,
-594.5
+120.0,
+342.5,
+135.75
 ],
 [
 219.25,
@@ -669,39 +261,14 @@ false
 {
 "lines": [
 [
-"What song takes you straight",
-62.8,
+"What was your first job,",
+249.6,
 true
 ],
 [
-"back to being young?",
-84.6,
+"and what did it pay?",
+272.1,
 true
-],
-[
-"Rose, 5 December 2026",
-106.8,
-false
-],
-[
-"There was one they played at the hall on Fridays. I cannot hear it",
-133.8,
-false
-],
-[
-"now without my feet moving.",
-150.3,
-false
-],
-[
-"These are Rose’s spoken words.",
-289.8,
-false
-],
-[
-"Scan to listen.",
-305.5,
-false
 ],
 [
 "6",
@@ -712,57 +279,15 @@ false
 "ink": [
 [
 48.0,
-54.75,
-287.75,
-72.5
+241.5,
+243.75,
+259.0
 ],
 [
-48.0,
-76.5,
-221.75,
-94.25
-],
-[
-47.75,
-102.0,
-161.75,
-112.75
-],
-[
-48.0,
-129.0,
-391.75,
-140.75
-],
-[
-48.25,
-145.25,
-203.5,
-157.25
-],
-[
-52.0,
-178.5,
-145.75,
-271.25
-],
-[
-166.75,
-178.75,
-256.25,
-268.25
-],
-[
-48.0,
-285.0,
-213.75,
-296.75
-],
-[
-48.25,
-300.75,
-121.75,
-309.75
+48.75,
+264.0,
+213.0,
+281.5
 ],
 [
 219.0,
@@ -775,23 +300,18 @@ false
 {
 "lines": [
 [
-"What did you want to",
-62.8,
-true
-],
-[
-"be when you were ten?",
-84.6,
-true
-],
-[
-"Rose, 6 December 2026",
-106.8,
+"Rose, 3 December 2026",
+58.8,
 false
 ],
 [
-"A train driver. Then a nurse. Then your grandfather came along.",
-133.8,
+"Rose answered this out loud.",
+193.0,
+false
+],
+[
+"Scan to listen.",
+208.8,
 false
 ],
 [
@@ -802,28 +322,34 @@ false
 ],
 "ink": [
 [
-48.0,
-54.75,
-223.75,
-72.25
-],
-[
-48.0,
-76.5,
-235.0,
-94.0
-],
-[
 47.75,
-102.0,
+54.0,
 161.75,
-112.75
+64.75
 ],
 [
-47.75,
-128.75,
-389.25,
-140.75
+51.75,
+80.0,
+144.75,
+171.25
+],
+[
+166.5,
+81.75,
+256.5,
+171.75
+],
+[
+48.25,
+188.25,
+199.75,
+197.25
+],
+[
+48.25,
+204.0,
+121.75,
+213.0
 ],
 [
 219.25,
@@ -836,29 +362,9 @@ false
 {
 "lines": [
 [
-"What is the best advice",
-62.8,
+"How did you and Grandpa meet?",
+249.6,
 true
-],
-[
-"anyone ever gave you?",
-84.6,
-true
-],
-[
-"Rose, 7 December 2026",
-106.8,
-false
-],
-[
-"Rose answered this out loud.",
-241.0,
-false
-],
-[
-"Scan to listen.",
-256.8,
-false
 ],
 [
 "8",
@@ -868,46 +374,10 @@ false
 ],
 "ink": [
 [
-48.0,
-54.75,
-236.75,
-68.25
-],
-[
 48.75,
-76.75,
-233.25,
-94.25
-],
-[
-47.75,
-102.0,
-161.75,
-112.75
-],
-[
-51.75,
-135.75,
-142.0,
-219.5
-],
-[
-166.75,
-130.0,
-256.25,
-219.5
-],
-[
-48.25,
-236.25,
-199.75,
-245.25
-],
-[
-48.25,
-252.0,
-121.75,
-261.0
+241.5,
+318.5,
+259.0
 ],
 [
 219.25,
@@ -920,33 +390,153 @@ false
 {
 "lines": [
 [
-"Which teacher do you still think about?",
-62.8,
-true
-],
-[
-"Pieter, 8 December 2026",
-85.0,
+"Pieter, 4 December 2026",
+58.8,
 false
 ],
 [
-"Mrs Naidoo. She made me read aloud until I stopped being",
-111.3,
+"We lived at the top of the hill, and every Sunday my mother was",
+85.8,
 false
 ],
 [
-"afraid of my own voice.",
-128.5,
+"up before the light to start the bread. We lived at the top of the",
+102.3,
 false
 ],
 [
-"These are Pieter’s spoken words.",
-268.0,
+"hill, and every Sunday my mother was up before the light to start",
+119.5,
 false
 ],
 [
-"Scan to listen.",
-283.8,
+"the bread. We lived at the top of the hill, and every Sunday my",
+136.8,
+false
+],
+[
+"mother was up before the light to start the bread. We lived at the",
+153.3,
+false
+],
+[
+"top of the hill, and every Sunday my mother was up before the",
+170.5,
+false
+],
+[
+"light to start the bread. We lived at the top of the hill, and every",
+187.8,
+false
+],
+[
+"Sunday my mother was up before the light to start the bread. We",
+204.3,
+false
+],
+[
+"lived at the top of the hill, and every Sunday my mother was up",
+221.5,
+false
+],
+[
+"before the light to start the bread. We lived at the top of the hill,",
+238.8,
+false
+],
+[
+"and every Sunday my mother was up before the light to start the",
+255.3,
+false
+],
+[
+"bread. We lived at the top of the hill, and every Sunday my",
+272.5,
+false
+],
+[
+"mother was up before the light to start the bread. We lived at the",
+289.8,
+false
+],
+[
+"top of the hill, and every Sunday my mother was up before the",
+306.3,
+false
+],
+[
+"light to start the bread. We lived at the top of the hill, and every",
+323.5,
+false
+],
+[
+"Sunday my mother was up before the light to start the bread. We",
+340.8,
+false
+],
+[
+"lived at the top of the hill, and every Sunday my mother was up",
+357.3,
+false
+],
+[
+"before the light to start the bread. We lived at the top of the hill,",
+374.5,
+false
+],
+[
+"and every Sunday my mother was up before the light to start the",
+391.8,
+false
+],
+[
+"bread. We lived at the top of the hill, and every Sunday my",
+408.3,
+false
+],
+[
+"mother was up before the light to start the bread. We lived at the",
+425.5,
+false
+],
+[
+"top of the hill, and every Sunday my mother was up before the",
+442.8,
+false
+],
+[
+"light to start the bread. We lived at the top of the hill, and every",
+459.3,
+false
+],
+[
+"Sunday my mother was up before the light to start the bread. We",
+476.5,
+false
+],
+[
+"lived at the top of the hill, and every Sunday my mother was up",
+493.8,
+false
+],
+[
+"before the light to start the bread. We lived at the top of the hill,",
+510.3,
+false
+],
+[
+"and every Sunday my mother was up before the light to start the",
+527.5,
+false
+],
+[
+"bread. We lived at the top of the hill, and every Sunday my",
+544.8,
+false
+],
+[
+"mother was up before the light to start the bread.",
+561.3,
 false
 ],
 [
@@ -957,52 +547,184 @@ false
 ],
 "ink": [
 [
+47.75,
+54.0,
+167.25,
+64.75
+],
+[
 48.0,
-54.75,
-371.25,
-72.25
+80.75,
+385.5,
+92.75
+],
+[
+48.0,
+97.25,
+377.75,
+109.25
+],
+[
+48.0,
+114.5,
+392.75,
+126.5
 ],
 [
 47.75,
-80.25,
-167.25,
-91.0
+131.75,
+377.5,
+143.75
 ],
 [
 48.25,
-106.5,
-360.25,
-118.25
+148.25,
+389.5,
+160.25
 ],
 [
-48.25,
-123.5,
-171.75,
-135.5
-],
-[
-52.0,
-156.75,
-145.75,
-249.5
-],
-[
-166.75,
-157.0,
-256.25,
-246.5
+47.75,
+165.5,
+378.5,
+177.5
 ],
 [
 48.0,
-263.25,
-220.25,
-275.0
+182.75,
+383.75,
+194.75
 ],
 [
 48.25,
-279.0,
-121.75,
-288.0
+199.25,
+389.25,
+211.25
+],
+[
+48.0,
+216.5,
+382.5,
+228.5
+],
+[
+48.0,
+233.75,
+385.0,
+245.75
+],
+[
+48.25,
+250.25,
+388.0,
+262.25
+],
+[
+48.0,
+267.5,
+357.5,
+279.5
+],
+[
+48.25,
+284.75,
+389.5,
+296.75
+],
+[
+47.75,
+301.25,
+378.5,
+313.25
+],
+[
+48.0,
+318.5,
+383.75,
+330.5
+],
+[
+48.25,
+335.75,
+389.25,
+347.75
+],
+[
+48.0,
+352.25,
+382.5,
+364.25
+],
+[
+48.0,
+369.5,
+385.0,
+381.5
+],
+[
+48.25,
+386.75,
+388.0,
+398.75
+],
+[
+48.0,
+403.25,
+357.5,
+415.25
+],
+[
+48.25,
+420.5,
+389.5,
+432.5
+],
+[
+47.75,
+437.75,
+378.5,
+449.75
+],
+[
+48.0,
+454.25,
+383.75,
+466.25
+],
+[
+48.25,
+471.5,
+389.25,
+483.5
+],
+[
+48.0,
+488.75,
+382.5,
+500.75
+],
+[
+48.0,
+505.25,
+385.0,
+517.25
+],
+[
+48.25,
+522.5,
+388.0,
+534.5
+],
+[
+48.0,
+539.75,
+357.5,
+551.75
+],
+[
+48.25,
+556.25,
+308.5,
+568.25
 ],
 [
 219.0,
@@ -1015,24 +737,14 @@ false
 {
 "lines": [
 [
-"What was the street you grew up on like?",
-62.8,
+"What song takes you straight",
+249.6,
 true
 ],
 [
-"Rose, 9 December 2026",
-85.0,
-false
-],
-[
-"Long and dusty, with a jacaranda at every gate. In October the",
-111.3,
-false
-],
-[
-"whole road was purple.",
-128.5,
-false
+"back to being young?",
+272.1,
+true
 ],
 [
 "10",
@@ -1043,27 +755,15 @@ false
 "ink": [
 [
 48.0,
-54.75,
-384.5,
-72.5
+241.5,
+287.75,
+259.25
 ],
 [
-47.75,
-80.25,
-161.75,
-91.0
-],
-[
-48.25,
-106.5,
-375.75,
-118.25
-],
-[
-47.75,
-123.75,
-171.25,
-135.5
+48.0,
+264.0,
+221.75,
+281.75
 ],
 [
 217.0,
@@ -1076,28 +776,28 @@ false
 {
 "lines": [
 [
-"What did your mother say",
-62.8,
-true
-],
-[
-"that you now say yourself?",
-84.6,
-true
-],
-[
-"Rose, 10 December 2026",
-106.8,
+"Rose, 5 December 2026",
+58.8,
 false
 ],
 [
-"Rose answered this out loud.",
-241.0,
+"There was one they played at the hall on Fridays. I cannot hear it",
+85.8,
+false
+],
+[
+"now without my feet moving.",
+102.3,
+false
+],
+[
+"These are Rose’s spoken words.",
+241.8,
 false
 ],
 [
 "Scan to listen.",
-256.8,
+257.5,
 false
 ],
 [
@@ -1108,46 +808,46 @@ false
 ],
 "ink": [
 [
-48.0,
-54.75,
-263.5,
-72.25
-],
-[
-48.25,
-76.5,
-266.75,
-94.0
-],
-[
 47.75,
-102.0,
-168.0,
-112.75
+54.0,
+161.75,
+64.75
 ],
 [
-51.75,
-135.75,
-142.0,
-219.5
-],
-[
-166.75,
-130.0,
-256.25,
-219.5
+48.0,
+81.0,
+391.75,
+92.75
 ],
 [
 48.25,
-236.25,
-199.75,
-245.25
+97.25,
+203.5,
+109.25
+],
+[
+52.0,
+130.5,
+145.75,
+223.25
+],
+[
+166.5,
+130.5,
+256.5,
+220.5
+],
+[
+48.0,
+237.0,
+213.75,
+248.75
 ],
 [
 48.25,
-252.0,
+252.75,
 121.75,
-261.0
+261.75
 ],
 [
 217.0,
@@ -1160,29 +860,14 @@ false
 {
 "lines": [
 [
-"What were Sundays like",
-62.8,
+"What did you want to",
+249.6,
 true
 ],
 [
-"when you were small?",
-84.6,
+"be when you were ten?",
+272.1,
 true
-],
-[
-"Rose, 11 December 2026",
-106.8,
-false
-],
-[
-"Church, then lunch that took all afternoon. Nobody was allowed",
-133.8,
-false
-],
-[
-"to leave the table before the tea.",
-150.3,
-false
 ],
 [
 "12",
@@ -1193,33 +878,15 @@ false
 "ink": [
 [
 48.0,
-54.75,
-246.0,
-72.25
+241.5,
+223.75,
+259.0
 ],
 [
-47.75,
-76.5,
-230.25,
-94.0
-],
-[
-47.75,
-102.0,
-168.0,
-112.75
-],
-[
-48.25,
-128.75,
-388.75,
-140.75
-],
-[
-47.75,
-145.25,
-217.0,
-154.5
+48.0,
+264.0,
+235.0,
+281.5
 ],
 [
 217.0,
@@ -1232,28 +899,13 @@ false
 {
 "lines": [
 [
-"What would you like us to",
-62.8,
-true
-],
-[
-"remember about this year?",
-84.6,
-true
-],
-[
-"Pieter, 12 December 2026",
-106.8,
+"Rose, 6 December 2026",
+58.8,
 false
 ],
 [
-"Pieter answered this out loud.",
-241.0,
-false
-],
-[
-"Scan to listen.",
-256.8,
+"A train driver. Then a nurse. Then your grandfather came along.",
+85.8,
 false
 ],
 [
@@ -1264,46 +916,16 @@ false
 ],
 "ink": [
 [
-48.0,
-54.75,
-260.5,
-72.25
-],
-[
-48.5,
-76.5,
-270.25,
-94.0
+47.75,
+54.0,
+161.75,
+64.75
 ],
 [
 47.75,
-102.0,
-173.5,
-112.75
-],
-[
-51.75,
-128.0,
-144.75,
-219.25
-],
-[
-166.75,
-130.0,
-256.25,
-219.5
-],
-[
-48.25,
-236.25,
-206.25,
-245.25
-],
-[
-48.25,
-252.0,
-121.75,
-261.0
+80.75,
+389.25,
+92.75
 ],
 [
 217.0,
@@ -1316,159 +938,14 @@ false
 {
 "lines": [
 [
-"Tell us about this year, all of it.",
-62.8,
+"What is the best advice",
+249.6,
 true
 ],
 [
-"Rose, 13 December 2026",
-85.0,
-false
-],
-[
-"This year your grandfather turned eighty and still would not let",
-111.3,
-false
-],
-[
-"anyone else carve the meat. We had rain in March after two dry",
-128.5,
-false
-],
-[
-"summers, and the dam behind the church filled to the wall. Your",
-145.8,
-false
-],
-[
-"cousin Thandi passed her final exams, the first engineer this",
-162.3,
-false
-],
-[
-"family has ever had. I learned to use the telephone for pictures,",
-179.5,
-false
-],
-[
-"though I still hold it too close to my face. The old dog died in",
-196.8,
-false
-],
-[
-"June; we buried him under the lemon tree where he liked to",
-213.3,
-false
-],
-[
-"sleep. Pieter painted the kitchen yellow without asking me, and I",
-230.5,
-false
-],
-[
-"have decided that I like it. Mrs Naidoo from the school came to",
-247.8,
-false
-],
-[
-"tea and we talked for four hours about children long grown. I",
-264.3,
-false
-],
-[
-"want you to remember that the house was full at Christmas,",
-281.5,
-false
-],
-[
-"every bed and both couches. There were nineteen of us at the",
-298.8,
-false
-],
-[
-"table, and the little ones ate on the stoep steps. Your mother",
-315.3,
-false
-],
-[
-"phoned every Sunday from so far away, and I kept the line open",
-332.5,
-false
-],
-[
-"after she hung up. I planted tomatoes, spinach and far too many",
-349.8,
-false
-],
-[
-"pumpkins; the neighbours have stopped answering the gate. The",
-366.3,
-false
-],
-[
-"choir sang at the hall in October, and I stood in the second row",
-383.5,
-false
-],
-[
-"with my knees aching. Nobody tells you that being old is mostly",
-400.8,
-false
-],
-[
-"waiting for the kettle and for the post. Still, I walked to the shop",
-417.3,
-false
-],
-[
-"and back most mornings, and I counted that as a victory. We lost",
-434.5,
-false
-],
-[
-"two friends this year, and we went to both funerals in the same",
-451.8,
-false
-],
-[
-"blue suit and hat. When the lights went out in August we played",
-468.3,
-false
-],
-[
-"cards by candle, and I won eleven rand from your grandfather.",
-485.5,
-false
-],
-[
-"He says I cheated. I did not cheat; I only remembered which",
-502.8,
-false
-],
-[
-"cards had gone. Remember that we laughed more than we",
-519.3,
-false
-],
-[
-"complained, even in the cold months. Remember the smell of",
-536.5,
-false
-],
-[
-"the bread, because I baked it every Sunday as my mother did.",
-553.8,
-false
-],
-[
-"The choir sang at the hall in October, and I stood in the second",
-570.3,
-false
-],
-[
-"row with my knees aching. Your cousin Thandi passed her final",
-587.5,
-false
+"anyone ever gave you?",
+272.1,
+true
 ],
 [
 "14",
@@ -1478,190 +955,16 @@ false
 ],
 "ink": [
 [
-48.25,
-54.75,
-296.75,
-72.25
-],
-[
-47.75,
-80.25,
-168.0,
-91.0
-],
-[
 48.0,
-106.25,
-383.5,
-118.25
+241.5,
+236.75,
+255.0
 ],
 [
-48.25,
-123.5,
-384.5,
-135.5
-],
-[
-48.25,
-140.75,
-391.25,
-151.75
-],
-[
-48.25,
-157.25,
-369.0,
-169.25
-],
-[
-48.25,
-174.5,
-384.75,
-186.5
-],
-[
-47.75,
-191.75,
-368.25,
-203.75
-],
-[
-47.75,
-208.5,
-366.75,
-219.25
-],
-[
-48.25,
-225.75,
-392.5,
-237.5
-],
-[
-48.0,
-242.75,
-381.5,
-252.0
-],
-[
-47.75,
-259.25,
-373.0,
-271.25
-],
-[
-47.75,
-276.5,
-364.75,
-288.5
-],
-[
-48.25,
-293.75,
-374.0,
-305.75
-],
-[
-47.75,
-310.5,
-366.5,
-322.25
-],
-[
-48.25,
-327.5,
-386.0,
-339.5
-],
-[
-48.25,
-344.75,
-389.0,
-356.75
-],
-[
-48.25,
-361.5,
-391.5,
-373.25
-],
-[
-48.25,
-378.75,
-381.25,
-390.5
-],
-[
-47.75,
-396.0,
-386.25,
-407.75
-],
-[
-47.75,
-412.25,
-385.75,
-424.25
-],
-[
-48.25,
-429.75,
-390.75,
-441.5
-],
-[
-47.75,
-446.75,
-381.0,
-458.75
-],
-[
-48.0,
-463.5,
-385.0,
-475.25
-],
-[
-48.25,
-480.5,
-380.5,
-492.5
-],
-[
-48.25,
-498.0,
-368.0,
-509.75
-],
-[
-48.25,
-514.5,
-357.25,
-526.25
-],
-[
-48.25,
-531.5,
-378.0,
-543.5
-],
-[
-47.75,
-549.0,
-373.5,
-560.75
-],
-[
-48.0,
-565.5,
-381.0,
-577.25
-],
-[
-48.25,
-582.5,
-384.75,
-594.5
+48.75,
+264.25,
+233.25,
+281.75
 ],
 [
 217.0,
@@ -1674,163 +977,18 @@ false
 {
 "lines": [
 [
-"exams, the first engineer this family has ever had. Remember",
-59.5,
+"Rose, 7 December 2026",
+58.8,
 false
 ],
 [
-"the smell of the bread, because I baked it every Sunday as my",
-76.8,
+"Rose answered this out loud.",
+193.0,
 false
 ],
 [
-"mother did. Remember that we laughed more than we",
-93.3,
-false
-],
-[
-"complained, even in the cold months. I want you to remember",
-110.5,
-false
-],
-[
-"that the house was full at Christmas, every bed and both",
-127.8,
-false
-],
-[
-"couches. Mrs Naidoo from the school came to tea and we talked",
-144.3,
-false
-],
-[
-"for four hours about children long grown. He says I cheated. I",
-161.5,
-false
-],
-[
-"did not cheat; I only remembered which cards had gone. I",
-178.8,
-false
-],
-[
-"learned to use the telephone for pictures, though I still hold it",
-195.3,
-false
-],
-[
-"too close to my face. This year your grandfather turned eighty",
-212.5,
-false
-],
-[
-"and still would not let anyone else carve the meat. Your mother",
-229.8,
-false
-],
-[
-"phoned every Sunday from so far away, and I kept the line open",
-246.3,
-false
-],
-[
-"after she hung up. Pieter painted the kitchen yellow without",
-263.5,
-false
-],
-[
-"asking me, and I have decided that I like it. We lost two friends",
-280.8,
-false
-],
-[
-"this year, and we went to both funerals in the same blue suit and",
-297.3,
-false
-],
-[
-"hat. There were nineteen of us at the table, and the little ones",
-314.5,
-false
-],
-[
-"ate on the stoep steps. Still, I walked to the shop and back most",
-331.8,
-false
-],
-[
-"mornings, and I counted that as a victory. When the lights went",
-348.3,
-false
-],
-[
-"out in August we played cards by candle, and I won eleven rand",
-365.5,
-false
-],
-[
-"from your grandfather. We had rain in March after two dry",
-382.8,
-false
-],
-[
-"summers, and the dam behind the church filled to the wall.",
-399.3,
-false
-],
-[
-"Nobody tells you that being old is mostly waiting for the kettle",
-416.5,
-false
-],
-[
-"and for the post. The old dog died in June; we buried him under",
-433.8,
-false
-],
-[
-"the lemon tree where he liked to sleep. I planted tomatoes,",
-450.3,
-false
-],
-[
-"spinach and far too many pumpkins; the neighbours have",
-467.5,
-false
-],
-[
-"stopped answering the gate. This year your grandfather turned",
-484.8,
-false
-],
-[
-"eighty and still would not let anyone else carve the meat. I",
-501.3,
-false
-],
-[
-"learned to use the telephone for pictures, though I still hold it",
-518.5,
-false
-],
-[
-"too close to my face. Mrs Naidoo from the school came to tea",
-535.8,
-false
-],
-[
-"and we talked for four hours about children long grown. Your",
-552.3,
-false
-],
-[
-"mother phoned every Sunday from so far away, and I kept the",
-569.5,
-false
-],
-[
-"line open after she hung up. Nobody tells you that being old is",
-586.8,
+"Scan to listen.",
+208.8,
 false
 ],
 [
@@ -1841,196 +999,34 @@ false
 ],
 "ink": [
 [
-48.25,
-54.5,
-376.25,
-66.5
-],
-[
 47.75,
-71.75,
-374.25,
-83.75
+54.0,
+161.75,
+64.75
+],
+[
+51.75,
+87.75,
+142.0,
+171.5
+],
+[
+166.5,
+81.75,
+256.5,
+171.75
 ],
 [
 48.25,
-88.5,
-336.5,
-100.25
+188.25,
+199.75,
+197.25
 ],
 [
 48.25,
-105.75,
-380.25,
-117.5
-],
-[
-47.75,
-122.75,
-346.0,
-134.75
-],
-[
-48.25,
-139.25,
-386.5,
-148.5
-],
-[
-48.25,
-156.5,
-376.5,
-168.5
-],
-[
-48.25,
-174.0,
-356.0,
-185.75
-],
-[
-48.0,
-190.25,
-375.25,
-202.25
-],
-[
-47.75,
-207.5,
-376.5,
-219.5
-],
-[
-48.25,
-225.0,
-383.25,
-236.75
-],
-[
-48.25,
-241.25,
-386.0,
-253.25
-],
-[
-48.25,
-258.5,
-367.5,
-270.5
-],
-[
-48.25,
-275.75,
-380.25,
-287.75
-],
-[
-47.75,
-292.25,
-389.25,
-304.25
-],
-[
-48.0,
-309.5,
-374.5,
-320.5
-],
-[
-48.25,
-327.0,
-382.75,
-338.75
-],
-[
-48.25,
-343.5,
-384.75,
-355.25
-],
-[
-48.25,
-360.75,
-384.5,
-372.5
-],
-[
-48.25,
-377.75,
-360.0,
-389.75
-],
-[
-48.25,
-394.25,
-363.0,
-405.25
-],
-[
-48.25,
-411.5,
-376.75,
-423.5
-],
-[
-48.25,
-428.75,
-387.0,
-440.75
-],
-[
-47.75,
-445.5,
-359.5,
-457.25
-],
-[
-48.25,
-462.5,
-354.75,
-474.5
-],
-[
-48.25,
-479.75,
-381.25,
-491.75
-],
-[
-48.25,
-496.5,
-356.0,
-508.25
-],
-[
-48.0,
-513.5,
-375.25,
-525.5
-],
-[
-47.75,
-530.75,
-371.75,
-542.75
-],
-[
-48.25,
-547.25,
-374.75,
-559.25
-],
-[
-48.25,
-564.5,
-375.0,
-576.5
-],
-[
-48.0,
-581.75,
-376.75,
-593.75
+204.0,
+121.75,
+213.0
 ],
 [
 217.0,
@@ -2043,34 +1039,9 @@ false
 {
 "lines": [
 [
-"mostly waiting for the kettle and for the post. When the lights",
-59.5,
-false
-],
-[
-"went out in August we played cards by candle, and I won eleven",
-76.8,
-false
-],
-[
-"rand from your grandfather. Remember the smell of the bread,",
-93.3,
-false
-],
-[
-"because I baked it every Sunday as my mother did. And",
-110.5,
-false
-],
-[
-"remember that I said all this out loud, in my own kitchen, with",
-127.8,
-false
-],
-[
-"the window open.",
-144.3,
-false
+"Which teacher do you still think about?",
+249.6,
+true
 ],
 [
 "16",
@@ -2080,45 +1051,1295 @@ false
 ],
 "ink": [
 [
-48.25,
-54.5,
-374.75,
-66.5
-],
-[
-47.75,
-72.0,
-385.75,
-83.75
-],
-[
-48.25,
-88.25,
-383.0,
-100.25
-],
-[
 48.0,
-105.75,
-341.75,
-117.5
-],
-[
-48.25,
-123.0,
-381.25,
-134.75
-],
-[
-47.75,
-139.5,
-143.0,
-151.25
+241.5,
+371.25,
+259.0
 ],
 [
 217.0,
 632.0,
 225.5,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"Pieter, 8 December 2026",
+58.8,
+false
+],
+[
+"Mrs Naidoo. She made me read aloud until I stopped being",
+85.8,
+false
+],
+[
+"afraid of my own voice.",
+102.3,
+false
+],
+[
+"These are Pieter’s spoken words.",
+241.8,
+false
+],
+[
+"Scan to listen.",
+257.5,
+false
+],
+[
+"17",
+634.8,
+false
+]
+],
+"ink": [
+[
+47.75,
+54.0,
+167.25,
+64.75
+],
+[
+48.25,
+81.0,
+360.25,
+92.75
+],
+[
+48.25,
+97.25,
+171.75,
+109.25
+],
+[
+52.0,
+130.5,
+145.75,
+223.25
+],
+[
+166.5,
+130.5,
+256.5,
+220.5
+],
+[
+48.0,
+237.0,
+220.25,
+248.75
+],
+[
+48.25,
+252.75,
+121.75,
+261.75
+],
+[
+217.0,
+632.25,
+225.5,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"What was the street you grew up on like?",
+249.6,
+true
+],
+[
+"18",
+634.8,
+false
+]
+],
+"ink": [
+[
+48.0,
+241.5,
+384.5,
+259.25
+],
+[
+217.0,
+632.0,
+225.25,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"Rose, 9 December 2026",
+58.8,
+false
+],
+[
+"Long and dusty, with a jacaranda at every gate. In October the",
+85.8,
+false
+],
+[
+"whole road was purple.",
+102.3,
+false
+],
+[
+"19",
+634.8,
+false
+]
+],
+"ink": [
+[
+47.75,
+54.0,
+161.75,
+64.75
+],
+[
+48.25,
+81.0,
+375.75,
+92.75
+],
+[
+47.75,
+97.5,
+171.25,
+109.25
+],
+[
+217.0,
+632.0,
+225.25,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"What did your mother say",
+249.6,
+true
+],
+[
+"that you now say yourself?",
+272.1,
+true
+],
+[
+"20",
+634.8,
+false
+]
+],
+"ink": [
+[
+48.0,
+241.5,
+263.5,
+259.0
+],
+[
+48.25,
+264.0,
+266.75,
+281.5
+],
+[
+216.75,
+632.0,
+225.5,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"Rose, 10 December 2026",
+58.8,
+false
+],
+[
+"Rose answered this out loud.",
+193.0,
+false
+],
+[
+"Scan to listen.",
+208.8,
+false
+],
+[
+"21",
+634.8,
+false
+]
+],
+"ink": [
+[
+47.75,
+54.0,
+168.0,
+64.75
+],
+[
+51.75,
+87.75,
+142.0,
+171.5
+],
+[
+166.5,
+81.75,
+256.5,
+171.75
+],
+[
+48.25,
+188.25,
+199.75,
+197.25
+],
+[
+48.25,
+204.0,
+121.75,
+213.0
+],
+[
+216.75,
+632.0,
+225.0,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"What were Sundays like",
+249.6,
+true
+],
+[
+"when you were small?",
+272.1,
+true
+],
+[
+"22",
+634.8,
+false
+]
+],
+"ink": [
+[
+48.0,
+241.5,
+246.0,
+259.0
+],
+[
+47.75,
+264.0,
+230.25,
+281.5
+],
+[
+216.75,
+632.0,
+225.25,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"Rose, 11 December 2026",
+58.8,
+false
+],
+[
+"Church, then lunch that took all afternoon. Nobody was allowed",
+85.8,
+false
+],
+[
+"to leave the table before the tea.",
+102.3,
+false
+],
+[
+"23",
+634.8,
+false
+]
+],
+"ink": [
+[
+47.75,
+54.0,
+168.0,
+64.75
+],
+[
+48.25,
+80.75,
+388.75,
+92.75
+],
+[
+47.75,
+97.25,
+217.0,
+106.5
+],
+[
+216.75,
+632.0,
+225.25,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"What would you like us to",
+249.6,
+true
+],
+[
+"remember about this year?",
+272.1,
+true
+],
+[
+"24",
+634.8,
+false
+]
+],
+"ink": [
+[
+48.0,
+241.5,
+260.5,
+259.0
+],
+[
+48.5,
+264.0,
+270.25,
+281.5
+],
+[
+216.75,
+632.0,
+225.5,
+638.25
+]
+]
+},
+{
+"lines": [
+[
+"Pieter, 12 December 2026",
+58.8,
+false
+],
+[
+"Pieter answered this out loud.",
+193.0,
+false
+],
+[
+"Scan to listen.",
+208.8,
+false
+],
+[
+"25",
+634.8,
+false
+]
+],
+"ink": [
+[
+47.75,
+54.0,
+173.5,
+64.75
+],
+[
+51.75,
+80.0,
+144.75,
+171.25
+],
+[
+166.5,
+81.75,
+256.5,
+171.75
+],
+[
+48.25,
+188.25,
+206.25,
+197.25
+],
+[
+48.25,
+204.0,
+121.75,
+213.0
+],
+[
+216.75,
+632.0,
+225.25,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"Tell us about this year, all of it.",
+249.6,
+true
+],
+[
+"26",
+634.8,
+false
+]
+],
+"ink": [
+[
+48.25,
+241.5,
+296.75,
+259.0
+],
+[
+216.75,
+632.0,
+225.5,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"Rose, 13 December 2026",
+58.8,
+false
+],
+[
+"This year your grandfather turned eighty and still would not let",
+85.8,
+false
+],
+[
+"anyone else carve the meat. We had rain in March after two dry",
+102.3,
+false
+],
+[
+"summers, and the dam behind the church filled to the wall. Your",
+119.5,
+false
+],
+[
+"cousin Thandi passed her final exams, the first engineer this",
+136.8,
+false
+],
+[
+"family has ever had. I learned to use the telephone for pictures,",
+153.3,
+false
+],
+[
+"though I still hold it too close to my face. The old dog died in",
+170.5,
+false
+],
+[
+"June; we buried him under the lemon tree where he liked to",
+187.8,
+false
+],
+[
+"sleep. Pieter painted the kitchen yellow without asking me, and I",
+204.3,
+false
+],
+[
+"have decided that I like it. Mrs Naidoo from the school came to",
+221.5,
+false
+],
+[
+"tea and we talked for four hours about children long grown. I",
+238.8,
+false
+],
+[
+"want you to remember that the house was full at Christmas,",
+255.3,
+false
+],
+[
+"every bed and both couches. There were nineteen of us at the",
+272.5,
+false
+],
+[
+"table, and the little ones ate on the stoep steps. Your mother",
+289.8,
+false
+],
+[
+"phoned every Sunday from so far away, and I kept the line open",
+306.3,
+false
+],
+[
+"after she hung up. I planted tomatoes, spinach and far too many",
+323.5,
+false
+],
+[
+"pumpkins; the neighbours have stopped answering the gate. The",
+340.8,
+false
+],
+[
+"choir sang at the hall in October, and I stood in the second row",
+357.3,
+false
+],
+[
+"with my knees aching. Nobody tells you that being old is mostly",
+374.5,
+false
+],
+[
+"waiting for the kettle and for the post. Still, I walked to the shop",
+391.8,
+false
+],
+[
+"and back most mornings, and I counted that as a victory. We lost",
+408.3,
+false
+],
+[
+"two friends this year, and we went to both funerals in the same",
+425.5,
+false
+],
+[
+"blue suit and hat. When the lights went out in August we played",
+442.8,
+false
+],
+[
+"cards by candle, and I won eleven rand from your grandfather.",
+459.3,
+false
+],
+[
+"He says I cheated. I did not cheat; I only remembered which",
+476.5,
+false
+],
+[
+"cards had gone. Remember that we laughed more than we",
+493.8,
+false
+],
+[
+"complained, even in the cold months. Remember the smell of",
+510.3,
+false
+],
+[
+"the bread, because I baked it every Sunday as my mother did.",
+527.5,
+false
+],
+[
+"The choir sang at the hall in October, and I stood in the second",
+544.8,
+false
+],
+[
+"row with my knees aching. Your cousin Thandi passed her final",
+561.3,
+false
+],
+[
+"exams, the first engineer this family has ever had. Remember",
+578.5,
+false
+],
+[
+"the smell of the bread, because I baked it every Sunday as my",
+595.8,
+false
+],
+[
+"27",
+634.8,
+false
+]
+],
+"ink": [
+[
+47.75,
+54.0,
+168.0,
+64.75
+],
+[
+48.0,
+80.75,
+383.5,
+92.75
+],
+[
+48.25,
+97.25,
+384.5,
+109.25
+],
+[
+48.25,
+114.5,
+391.25,
+125.5
+],
+[
+48.25,
+131.75,
+369.0,
+143.75
+],
+[
+48.25,
+148.25,
+384.75,
+160.25
+],
+[
+47.75,
+165.5,
+368.25,
+177.5
+],
+[
+47.75,
+183.0,
+366.75,
+193.75
+],
+[
+48.25,
+199.5,
+392.5,
+211.25
+],
+[
+48.0,
+216.5,
+381.5,
+225.75
+],
+[
+47.75,
+233.75,
+373.0,
+245.75
+],
+[
+47.75,
+250.25,
+364.75,
+262.25
+],
+[
+48.25,
+267.5,
+374.0,
+279.5
+],
+[
+47.75,
+285.0,
+366.5,
+296.75
+],
+[
+48.25,
+301.25,
+386.0,
+313.25
+],
+[
+48.25,
+318.5,
+389.0,
+330.5
+],
+[
+48.25,
+336.0,
+391.5,
+347.75
+],
+[
+48.25,
+352.5,
+381.25,
+364.25
+],
+[
+47.75,
+369.75,
+386.25,
+381.5
+],
+[
+47.75,
+386.75,
+385.75,
+398.75
+],
+[
+48.25,
+403.5,
+390.75,
+415.25
+],
+[
+47.75,
+420.5,
+381.0,
+432.5
+],
+[
+48.0,
+438.0,
+385.0,
+449.75
+],
+[
+48.25,
+454.25,
+380.5,
+466.25
+],
+[
+48.25,
+471.75,
+368.0,
+483.5
+],
+[
+48.25,
+489.0,
+357.25,
+500.75
+],
+[
+48.25,
+505.25,
+378.0,
+517.25
+],
+[
+47.75,
+522.75,
+373.5,
+534.5
+],
+[
+48.0,
+540.0,
+381.0,
+551.75
+],
+[
+48.25,
+556.25,
+384.75,
+568.25
+],
+[
+48.25,
+573.5,
+376.25,
+585.5
+],
+[
+47.75,
+590.75,
+374.25,
+602.75
+],
+[
+216.75,
+632.0,
+225.5,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"mother did. Remember that we laughed more than we",
+59.5,
+false
+],
+[
+"complained, even in the cold months. I want you to remember",
+76.8,
+false
+],
+[
+"that the house was full at Christmas, every bed and both",
+93.3,
+false
+],
+[
+"couches. Mrs Naidoo from the school came to tea and we talked",
+110.5,
+false
+],
+[
+"for four hours about children long grown. He says I cheated. I",
+127.8,
+false
+],
+[
+"did not cheat; I only remembered which cards had gone. I",
+144.3,
+false
+],
+[
+"learned to use the telephone for pictures, though I still hold it",
+161.5,
+false
+],
+[
+"too close to my face. This year your grandfather turned eighty",
+178.8,
+false
+],
+[
+"and still would not let anyone else carve the meat. Your mother",
+195.3,
+false
+],
+[
+"phoned every Sunday from so far away, and I kept the line open",
+212.5,
+false
+],
+[
+"after she hung up. Pieter painted the kitchen yellow without",
+229.8,
+false
+],
+[
+"asking me, and I have decided that I like it. We lost two friends",
+246.3,
+false
+],
+[
+"this year, and we went to both funerals in the same blue suit and",
+263.5,
+false
+],
+[
+"hat. There were nineteen of us at the table, and the little ones",
+280.8,
+false
+],
+[
+"ate on the stoep steps. Still, I walked to the shop and back most",
+297.3,
+false
+],
+[
+"mornings, and I counted that as a victory. When the lights went",
+314.5,
+false
+],
+[
+"out in August we played cards by candle, and I won eleven rand",
+331.8,
+false
+],
+[
+"from your grandfather. We had rain in March after two dry",
+348.3,
+false
+],
+[
+"summers, and the dam behind the church filled to the wall.",
+365.5,
+false
+],
+[
+"Nobody tells you that being old is mostly waiting for the kettle",
+382.8,
+false
+],
+[
+"and for the post. The old dog died in June; we buried him under",
+399.3,
+false
+],
+[
+"the lemon tree where he liked to sleep. I planted tomatoes,",
+416.5,
+false
+],
+[
+"spinach and far too many pumpkins; the neighbours have",
+433.8,
+false
+],
+[
+"stopped answering the gate. This year your grandfather turned",
+450.3,
+false
+],
+[
+"eighty and still would not let anyone else carve the meat. I",
+467.5,
+false
+],
+[
+"learned to use the telephone for pictures, though I still hold it",
+484.8,
+false
+],
+[
+"too close to my face. Mrs Naidoo from the school came to tea",
+501.3,
+false
+],
+[
+"and we talked for four hours about children long grown. Your",
+518.5,
+false
+],
+[
+"mother phoned every Sunday from so far away, and I kept the",
+535.8,
+false
+],
+[
+"line open after she hung up. Nobody tells you that being old is",
+552.3,
+false
+],
+[
+"mostly waiting for the kettle and for the post. When the lights",
+569.5,
+false
+],
+[
+"went out in August we played cards by candle, and I won eleven",
+586.8,
+false
+],
+[
+"28",
+634.8,
+false
+]
+],
+"ink": [
+[
+48.25,
+54.75,
+336.5,
+66.5
+],
+[
+48.25,
+72.0,
+380.25,
+83.75
+],
+[
+47.75,
+88.25,
+346.0,
+100.25
+],
+[
+48.25,
+105.5,
+386.5,
+114.75
+],
+[
+48.25,
+122.75,
+376.5,
+134.75
+],
+[
+48.25,
+139.5,
+356.0,
+151.25
+],
+[
+48.0,
+156.5,
+375.25,
+168.5
+],
+[
+47.75,
+173.75,
+376.5,
+185.75
+],
+[
+48.25,
+190.5,
+383.25,
+202.25
+],
+[
+48.25,
+207.5,
+386.0,
+219.5
+],
+[
+48.25,
+224.75,
+367.5,
+236.75
+],
+[
+48.25,
+241.25,
+380.25,
+253.25
+],
+[
+47.75,
+258.5,
+389.25,
+270.5
+],
+[
+48.0,
+275.75,
+374.5,
+286.75
+],
+[
+48.25,
+292.5,
+382.75,
+304.25
+],
+[
+48.25,
+309.75,
+384.75,
+321.5
+],
+[
+48.25,
+327.0,
+384.5,
+338.75
+],
+[
+48.25,
+343.25,
+360.0,
+355.25
+],
+[
+48.25,
+360.5,
+363.0,
+371.5
+],
+[
+48.25,
+377.75,
+376.75,
+389.75
+],
+[
+48.25,
+394.25,
+387.0,
+406.25
+],
+[
+47.75,
+411.75,
+359.5,
+423.5
+],
+[
+48.25,
+428.75,
+354.75,
+440.75
+],
+[
+48.25,
+445.25,
+381.25,
+457.25
+],
+[
+48.25,
+462.75,
+356.0,
+474.5
+],
+[
+48.0,
+479.75,
+375.25,
+491.75
+],
+[
+47.75,
+496.25,
+371.75,
+508.25
+],
+[
+48.25,
+513.5,
+374.75,
+525.5
+],
+[
+48.25,
+530.75,
+375.0,
+542.75
+],
+[
+48.0,
+547.25,
+376.75,
+559.25
+],
+[
+48.25,
+564.5,
+374.75,
+576.5
+],
+[
+47.75,
+582.0,
+385.75,
+593.75
+],
+[
+216.75,
+632.0,
+225.25,
+638.0
+]
+]
+},
+{
+"lines": [
+[
+"rand from your grandfather. Remember the smell of the bread,",
+59.5,
+false
+],
+[
+"because I baked it every Sunday as my mother did. And",
+76.8,
+false
+],
+[
+"remember that I said all this out loud, in my own kitchen, with",
+93.3,
+false
+],
+[
+"the window open.",
+110.5,
+false
+],
+[
+"29",
+634.8,
+false
+]
+],
+"ink": [
+[
+48.25,
+54.5,
+383.0,
+66.5
+],
+[
+48.0,
+72.0,
+341.75,
+83.75
+],
+[
+48.25,
+88.5,
+381.25,
+100.25
+],
+[
+47.75,
+105.75,
+143.0,
+117.5
+],
+[
+216.75,
+632.0,
+225.25,
 638.0
 ]
 ]
@@ -2161,7 +2382,7 @@ false
 true
 ],
 [
-"17",
+"30",
 634.8,
 false
 ]
@@ -2210,8 +2431,8 @@ false
 602.5
 ],
 [
-217.0,
-632.25,
+216.75,
+632.0,
 225.5,
 638.0
 ]

@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -316,7 +317,7 @@ private fun BookScreen(vm: AppViewModel) {
                 when {
                     vm.bookBetween > 0 -> bookLeftOut(vm.bookBetween)
                     vm.bookLocked > 0 -> "Your answered questions are encrypted, and this device does not hold their keys. Use your recovery code, or open the book on the device you asked from."
-                    else -> "There are no answers yet. When someone answers a question you asked, it will appear here as a page of your book."
+                    else -> "There are no answers yet. When someone answers a question you asked, it will appear here as a page of your book. A bound book needs ten answers."
                 },
                 style = Prose,
             )
@@ -342,7 +343,21 @@ private fun BookScreen(vm: AppViewModel) {
                 BasicText(notes.first(), Modifier.padding(bottom = 12.dp), Quiet) // how many, and up to when
                 Btn("Print, or save as PDF", Modifier.fillMaxWidth()) { printing.value = printBook(context, bookTitle(pages), bookDocument(context, pages, vm.bookLocked, vm.bookBetween)) }
                 Gap(16)
-                notes.drop(1).forEach { BasicText(it, Modifier.padding(bottom = 12.dp), Quiet) }
+                // For the member only, never printed, in the web's words (AskBook.tsx): how many answers there are, and what printing means.
+                val enough = pages.size >= BOOK_ENOUGH
+                BasicText(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(if (enough) "${pages.size} answers." else "${pages.size} of $BOOK_ENOUGH answers.") }
+                        append(if (enough) " That is enough for a bound book." else " A bound book needs ten. You can print these pages at home whenever you like, and that is free.")
+                    },
+                    Modifier.padding(bottom = if (enough) 0.dp else 12.dp), Quiet.copy(color = Bone),
+                )
+                if (enough) Btn("Ask for the printed book", kind = Kind.Plain) { view(context, "https://heirloom.blue/book-of-answers") }
+                if (pages.any { it.open.hasAudio }) BasicText(
+                    "Before you print this, or send the file to anyone to print: each code carries the key to its recording. Whoever prints the book, and anyone who holds it afterwards, can play the recordings as well as read the pages. To switch a code off, remove that question. Its recording is then deleted for everyone, and the code plays nothing.",
+                    Modifier.padding(bottom = 12.dp), Quiet.copy(color = Bone),
+                )
+                notes.drop(1).filter { it != BOOK_CODES }.forEach { BasicText(it, Modifier.padding(bottom = 12.dp), Quiet) }
 
                 pages.forEach { p ->
                     Rule()
@@ -354,7 +369,7 @@ private fun BookScreen(vm: AppViewModel) {
                     if (p.open.hasAudio) {
                         FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                             VoiceShape(p.open.levels, small = true)
-                            val code = remember(p.ask.id) { qrBitmap(AskCrypto.link(p.ask.token, p.ask.key!!)).asImageBitmap() }
+                            val code = remember(p.ask.id) { qrBitmap(bookLink(p)).asImageBitmap() }
                             Image(code, "Code that opens the recording", Modifier.size(132.dp))
                             BasicText(bookSpoken(p) + "\nScan to listen.", style = Quiet)
                         }
