@@ -2,12 +2,12 @@ import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { emailVerificationApi } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
-import { HLogo } from '../loom/components/HLogo';
-import { ClothShell } from '../loom/components/ClothShell';
+import { FormError, PublicPage } from '../components/PublicPage';
 import { ProgressHair } from '../loom/components/ProgressHair';
-import { CosmicHeader, WaxSeal } from '../loom/cosmic/CosmicUI';
+import { usePageMeta } from '../lib/usePageMeta';
 
 export function VerifyEmail() {
+  usePageMeta('Confirm your email', 'Confirm your email address for Heirloom.');
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
   const { isAuthenticated } = useAuthStore();
@@ -32,7 +32,7 @@ export function VerifyEmail() {
         if (controller.signal.aborted) return;
         if (response.data.success) {
           setStatus('success');
-          setMessage('Your email has been verified successfully!');
+          setMessage('Your email address is confirmed.');
         } else {
           setStatus('error');
           setMessage(response.data.error || 'Verification failed.');
@@ -66,260 +66,36 @@ export function VerifyEmail() {
     }
   };
 
+  if (status === 'loading') {
+    return (
+      <PublicPage title="Confirming your email" sub="One moment.">
+        <div role="status"><ProgressHair label="Confirming your email" /></div>
+      </PublicPage>
+    );
+  }
+  if (status === 'success') {
+    return (
+      <PublicPage title="Thank you" sub={message}>
+        <Link className="fa-btn" to={isAuthenticated ? '/ask' : '/login'}>{isAuthenticated ? 'Go to your people' : 'Sign in'}</Link>
+      </PublicPage>
+    );
+  }
   return (
-    <ClothShell
-      topbarLeft={<HLogo href="/" />}
-      topbarCenter="verify email"
+    <PublicPage
+      title={status === 'no-token' ? 'Confirm your email' : 'This link does not work'}
+      sub={status === 'no-token' ? 'Please tap the link in the email we sent you.' : message}
     >
-      <div
-        style={{
-          maxWidth: 480,
-          margin: '0 auto',
-          padding: 'var(--page-pad-top) var(--page-pad-x) var(--page-clear)',
-          textAlign: 'center',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 0,
-        }}
-      >
-
-        {/* ── Pending ── */}
-        {status === 'loading' && (
-          <div role="status" style={{ width: '100%' }}>
-            <CosmicHeader
-              align="center"
-              eyebrow="verifying"
-              title="Confirming your address."
-              sub="One moment — checking your link."
-            />
-            <div style={{ maxWidth: 240, margin: '0 auto' }}>
-              <ProgressHair label="verifying email address" />
-            </div>
-          </div>
-        )}
-
-        {/* ── Success ── */}
-        {status === 'success' && (
-          <div role="status" style={{ width: '100%' }}>
-            <CosmicHeader
-              align="center"
-              eyebrow="verified"
-              title="Your account is confirmed."
-              sub={message}
-            />
-            <div style={{ marginTop: 32 }}>
-              <Link
-                to="/ask"
-                className="hl-mono"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  minHeight: 44,
-                  color: 'var(--warm)',
-                  textDecoration: 'none',
-                  fontSize: 13,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  borderBottom: '1px solid var(--warm)',
-                  paddingBottom: 2,
-                  transition: 'opacity 180ms var(--ease)',
-                }}
-                onMouseEnter={e => (e.currentTarget.style.opacity = '0.7')}
-                onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
-              >
-                ask your first question
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* ── Error ── */}
-        {status === 'error' && (
-          <div role="status" style={{ width: '100%' }}>
-            <CosmicHeader
-              align="center"
-              eyebrow="not verified"
-              title="Something went wrong."
-              sub={message}
-            />
-
-            <div style={{ display: 'grid', gap: 20, marginTop: 8 }}>
-              <button
-                type="button"
-                onClick={handleResendVerification}
-                disabled={isResending}
-                className="hl-mono"
-                style={{
-                  background: 'transparent',
-                  border: 0,
-                  borderBottom: '1px solid var(--warm)',
-                  paddingBottom: 2,
-                  cursor: isResending ? 'default' : 'pointer',
-                  color: 'var(--warm)',
-                  fontSize: 13,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  minHeight: 44,
-                  opacity: isResending ? 0.5 : 1,
-                  transition: 'opacity 180ms var(--ease)',
-                }}
-                onMouseEnter={e => { if (!isResending) e.currentTarget.style.opacity = '0.7'; }}
-                onMouseLeave={e => { if (!isResending) e.currentTarget.style.opacity = '1'; }}
-              >
-                {isResending ? 'sending…' : 'resend verification email →'}
-              </button>
-
-              {resendStatus === 'success' && (
-                <p
-                  role="status"
-                  className="hl-mono"
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--warm)',
-                    letterSpacing: '0.16em',
-                    textTransform: 'uppercase',
-                    margin: 0,
-                  }}
-                >
-                  verification email sent.
-                </p>
-              )}
-              {resendStatus === 'error' && (
-                <p
-                  role="alert"
-                  className="hl-mono"
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--warm)',
-                    letterSpacing: '0.16em',
-                    textTransform: 'uppercase',
-                    margin: 0,
-                  }}
-                >
-                  Failed to send. Please try again.
-                </p>
-              )}
-
-              <Link
-                to="/login"
-                className="hl-mono"
-                style={{
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  minHeight: 44,
-                  justifyContent: 'center',
-                }}
-              >
-                ← back to sign in
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* ── No token ── */}
-        {status === 'no-token' && (
-          <div role="status" style={{ width: '100%' }}>
-            <CosmicHeader
-              align="center"
-              eyebrow="verify"
-              title="Verify your email."
-              sub="Check your inbox for a verification link, or request a new one below."
-            />
-
-            <div style={{ display: 'grid', gap: 20, marginTop: 8 }}>
-              <button
-                type="button"
-                onClick={handleResendVerification}
-                disabled={isResending}
-                className="hl-mono"
-                style={{
-                  background: 'transparent',
-                  border: 0,
-                  borderBottom: '1px solid var(--warm)',
-                  paddingBottom: 2,
-                  cursor: isResending ? 'default' : 'pointer',
-                  color: 'var(--warm)',
-                  fontSize: 13,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  minHeight: 44,
-                  opacity: isResending ? 0.5 : 1,
-                  transition: 'opacity 180ms var(--ease)',
-                }}
-                onMouseEnter={e => { if (!isResending) e.currentTarget.style.opacity = '0.7'; }}
-                onMouseLeave={e => { if (!isResending) e.currentTarget.style.opacity = '1'; }}
-              >
-                {isResending ? 'sending…' : 'send verification email →'}
-              </button>
-
-              {resendStatus === 'success' && (
-                <p
-                  role="status"
-                  className="hl-mono"
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--warm)',
-                    letterSpacing: '0.16em',
-                    textTransform: 'uppercase',
-                    margin: 0,
-                  }}
-                >
-                  verification email sent.
-                </p>
-              )}
-              {resendStatus === 'error' && (
-                <p
-                  role="alert"
-                  className="hl-mono"
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--warm)',
-                    letterSpacing: '0.16em',
-                    textTransform: 'uppercase',
-                    margin: 0,
-                  }}
-                >
-                  Failed to send. Please log in first.
-                </p>
-              )}
-
-              <Link
-                to="/login"
-                className="hl-mono"
-                style={{
-                  fontSize: 10,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'var(--bone-faint)',
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  minHeight: 44,
-                  justifyContent: 'center',
-                }}
-              >
-                ← back to sign in
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* Foot seal */}
-        <div style={{ marginTop: 80 }}>
-          <WaxSeal size={28} />
-        </div>
-
-      </div>
-    </ClothShell>
+      {resendStatus === 'success' ? <p role="status" className="fa-note">Sent. Please check your email.</p> : isAuthenticated ? (
+        <>
+          <FormError>{resendStatus === 'error' ? 'That did not go through. Please try again.' : null}</FormError>
+          <button type="button" className="fa-btn" disabled={isResending} onClick={handleResendVerification}>{isResending ? 'Sending…' : 'Send a new link'}</button>
+        </>
+      ) : (
+        <>
+          <p className="fa-note">To get a new link, sign in first.</p>
+          <Link className="fa-btn" to="/login?redirect=%2Fverify-email">Sign in</Link>
+        </>
+      )}
+    </PublicPage>
   );
 }
